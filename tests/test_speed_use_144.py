@@ -86,7 +86,7 @@ def _steps(db, fn):
     return n[0]
 
 
-def test_a_few_letters_no_longer_sort_the_whole_history(tmp_path):
+def test_a_few_letters_no_longer_sort_the_whole_history(tmp_path, slower):
     """Two letters that most addresses hold: every page that matched was grouped and
     sorted (58 ms with 100,000 pages, on the interface's thread). Counted in the steps of
     SQLite's machine, which do not depend on the computer."""
@@ -95,10 +95,11 @@ def test_a_few_letters_no_longer_sort_the_whole_history(tmp_path):
                        for i in range(20_000)])
     before = _steps(st.db, lambda: _suggest_before(st.db, "ex"))
     now = _steps(st.db, lambda: st.suggest("ex"))
-    assert now * 2 < before, (now, before)
+    slower("history search, SQLite steps against half the old way's", now, before / 2)
     # and never more work than before when nothing, or little, matches
     for text in ("zzzz", "page/1999"):
-        assert _steps(st.db, lambda t=text: st.suggest(t)) <= _steps(st.db, lambda t=text: _suggest_before(st.db, t)) * 1.1
+        slower("history search for %r, SQLite steps" % text, _steps(st.db, lambda t=text: st.suggest(t)),
+               _steps(st.db, lambda t=text: _suggest_before(st.db, t)) * 1.1)
 
 
 AWKWARD = ["https://site.example/dl", "https://dl.site.example/get", "https://a_b.example/x",

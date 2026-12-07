@@ -239,11 +239,11 @@ def test_only_a_request_that_cannot_fit_at_all_is_skipped_with_its_reason(tmp_pa
 # 3. The reviews are never skipped
 # =====================================================================================================
 
-def test_a_fix_still_needs_two_independent_reviews_to_merge():
-    # the merge requires the ai-review status of two independent providers on that very commit: nothing here
-    # changes it (tools/automerge.py, tools/ai-review.py NEEDED)
+def test_a_fix_still_needs_an_independent_review_to_merge():
+    # the merge requires the ai-review status of an independent provider on that very commit: nothing here
+    # changes it (tools/automerge.py, tools/ai-review.py LIGHT)
     rv = load("ai-review")
-    assert rv.NEEDED == 2 and rv.STATUS == "ai-review"
+    assert rv.LIGHT == 1 and rv.STATUS == "ai-review"
     text = (ROOT / "tools/automerge.py").read_text("utf-8")
     assert 'return "wait", "the status ai-review of the workflow is not on this commit yet"' in text
     assert "defer_reviews" not in text and "reviews_deferred" not in text
@@ -345,9 +345,8 @@ def test_the_watchdog_reaches_the_signing_notice_and_the_reserves_message(tmp_pa
 
 
 def test_the_proofs_of_the_deadlock_stay_protected_and_documented():
-    # the new proofs are the AIs' to keep, never to change (a test keeps the two lists together)
-    assert "tests/test_automat_deadlock.py" in (ROOT / "tools/check-autofix-patch.py").read_text("utf-8")
-    assert "tests/test_automat_deadlock.py" in (ROOT / "tools/autofix-context.py").read_text("utf-8")
+    # the new proofs are the AIs' to keep, never to change (tools/automat-rules.py JUDGE_TESTS)
+    assert load("autofix-context").never_changed("tests/test_automat_deadlock.py")
     doc = (ROOT / "docs/MAINTENANCE.md").read_text("utf-8")
     assert "No deadlock of the free quotas" in doc and "tests/test_automat_deadlock.py" in doc
 

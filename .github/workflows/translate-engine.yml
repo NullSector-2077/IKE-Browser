@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   models:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 180
     permissions:
       contents: read
@@ -73,7 +73,7 @@ jobs:
 
   runtime:
     if: inputs.runtime
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 180
     permissions:
       contents: read
@@ -120,7 +120,7 @@ jobs:
   catalog:
     needs: [models, runtime]
     if: ${{ !cancelled() && needs.models.result == 'success' && needs.runtime.result != 'failure' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     permissions:
       contents: read

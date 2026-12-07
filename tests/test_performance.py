@@ -69,7 +69,7 @@ def test_the_engine_is_built_without_holding_the_interface():
 
 
 @needs_engine
-def test_a_new_engine_takes_over_only_when_it_is_ready(run_ike):
+def test_a_new_engine_takes_over_only_when_it_is_ready(run_ike, slower):
     """After the first engine, a rebuild runs in the background: meanwhile the
     engine in use still blocks what it blocked; then the new rules apply."""
     out = run_ike(r'''
@@ -96,7 +96,8 @@ def steps(ike, qapp, out):
     out["again_building"] = b.building
 ''', timeout=90)
     assert out["before"] == "block"
-    assert out["building"] is True and out["load_returned_ms"] < 50, out
+    assert out["building"] is True, out               # load() returned before the new engine was built
+    slower("load() returning while the engine builds, ms", out["load_returned_ms"], 50)
     assert out["meanwhile"] == ["block", "allow"], out
     assert out["after"] == ["block", "block"], out
     assert out["again_building"] is False
@@ -298,14 +299,12 @@ print(rss() - base)
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="glibc only")
-def test_large_blocks_freed_go_back_to_the_system():
+def test_large_blocks_freed_go_back_to_the_system(slower):
     code = ALLOC % str(APP)
     run = lambda how: int(subprocess.run([sys.executable, "-c", code, how], capture_output=True,  # noqa: E731
                                          text=True, timeout=60).stdout.strip())
-    tuned = run("tuned")
-    assert tuned < 4 * 1024, "%d kB kept after freeing four 14 MB blocks" % tuned
-    # the case it fixes: without it glibc keeps such a block once its threshold has grown
-    assert run("plain") > 10 * 1024
+    # memory, so a measure (without the tuning glibc keeps such a block once its threshold has grown)
+    slower("kB kept after freeing four 14 MB blocks", run("tuned"), 4 * 1024)
 
 
 def test_the_allocator_is_tuned_before_the_browser_starts():

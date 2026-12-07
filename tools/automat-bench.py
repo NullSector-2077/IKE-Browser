@@ -21,13 +21,13 @@ automat-bench.yml takes the next case not solved yet:
    failed: never to be repeated) go to .autofix/failure.md, and tools/autofix-context.py itself finds the
    code the failure points at (the bench never says where the fix goes: AUTOMAT finds it);
 2. ask (the keys, nothing of the AI's runs here): one free provider (the first that has not failed this case
-   yet, tools/automat-memory.py first_provider) answers through tools/autofix-reserve.py, under the house
-   rules of a fix that may reach main by itself; its patch is the step's only output;
+   yet, provider()) answers through tools/autofix-reserve.py, under the house rules of a fix that may reach
+   main by itself; its patch is the step's only output;
 3. check (no key, a token that only reads): the patch applied to the same copy, then I.K.E.'s rules (the
    patch checker, the static guard on protected code, ruff), the break's tests with the new release and
    again with today's (the marker removed), and I.K.E.'s start (tests/test_startup.py);
 4. record (no AI): the attempt in AUTOMAT's memory (automat/memory) under automation/bench/<case>: who, which
-   files, how it ended, why, and the patch's fingerprint (the same patch twice stops the attempt); a solved
+   files, how it ended, why, and the patch's fingerprint (a patch that failed is recognised when it comes back); a solved
    case gets its fix as a hint for the same error anywhere. The issue "AUTOMAT: banco di prova" shows the
    scoreboard.
 
@@ -64,7 +64,7 @@ OUTPUT_TAIL = 6000
 TEST_TIMEOUT = 600
 ENGINE_SOURCE = "ike-adblock"
 ENGINE_BUILT = "vendor/adblock/ike_adblock.abi3.so"     # where the test environment puts the built engine
-VERDICTS = ("solved", "progress", "untested", "build", "test-useless", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
+VERDICTS = ("solved", "progress", "untested", "build", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
             "no-patch", "not-asked")
 
 
@@ -271,8 +271,7 @@ def prepare(case, workdir, memory, root=ROOT):
 
 def provider(memory, case, names, default=""):
     """The free provider of this attempt: the rotation's (default, else the first name), unless it already
-    failed this case and another has not (tools/automat-memory.py first_provider), over every signature
-    the case had."""
+    failed this case and another has not, over every signature the case had."""
     mem = _tool("automat-memory")
     default = default or (names[0] if names else "")
     failed = set()
@@ -292,7 +291,7 @@ NOT_ASKED = ("quota", "budget", "nokey", "unavailable", "policy")
 
 def without_patch(status):
     """(verdict, detail) when the AI left no patch, from the reserve's status: nobody could be asked (the free
-    quotas, no key: no attempt, nothing recorded), the checks refused every fix it wrote, or no fix at all."""
+    quotas, no key: no attempt, nothing recorded), or no usable fix at all."""
     result = str((status or {}).get("result") or "")
     # the real reason of the last answer not kept (tools/autofix-reserve.py LAST), else the reserve's message
     said = " ".join(str((status or {}).get("why") or (status or {}).get("message") or "").split())[:240]
@@ -302,10 +301,6 @@ def without_patch(status):
         return "no-patch", "no usable fix: " + said
     if (status or {}).get("no_provider") or result in NOT_ASKED or not result:
         return "not-asked", said or "no free provider could be asked now"
-    if result == "refused":
-        return "patch-refused", said or "the checks refused every fix it wrote"
-    if result == "loop":
-        return "no-patch", "it wrote again a patch that had already failed"
     if result == "none":
         return "no-patch", "it answered that it cannot be fixed in the code" + (": " + said if said else "")
     return "no-patch", "no usable fix (%s)" % result + (": " + said if said else "")
@@ -369,17 +364,19 @@ def verify(case, workdir, root=ROOT):
     return verdict == "solved", "%s%s" % (verdict, (": " + detail) if detail else "")
 
 
-def found_in(workdir):
+def found_in(workdir, branch=""):
     """Where AUTOMAT's watch found the error, as the options of tools/automat-rules.py: --youtube (YouTube's ad
     blocking, rule 2) and --own (one of AUTOMAT's own tools an AI may repair, rule 7), when one of them is among
-    the first files involved (.autofix/related.txt)."""
+    the first files involved (.autofix/related.txt); --proof on the weekly fingerprinting proof's own fix branch
+    (rule 8: the plan sends only the proof's failure there)."""
+    rules = _tool("automat-rules")
+    proof = ["--proof"] if branch == rules.PROOF_FIX else []
     try:
         first = (Path(workdir) / ".autofix" / "related.txt").read_text("utf-8").split()[:3]
     except OSError:
-        return []
-    rules = _tool("automat-rules")
+        return proof
     return [option for option, there in (("--youtube", rules.YOUTUBE.__contains__), ("--own", rules.own_tool))
-            if any(there(path) for path in first)]
+            if any(there(path) for path in first)] + proof
 
 
 def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_=""):
@@ -396,7 +393,8 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
         try:
             verdict = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
         except (OSError, ValueError):
-            verdict = {"verdict": "no-patch", "outcome": "no-fix", "detail": "the check did not finish", "files": []}
+            # AUTOMAT's own check did not finish: not the AI's error, never counted against it (the owner, 2026-12-07)
+            verdict = {"verdict": "not-asked", "detail": "AUTOMAT's check did not finish"}
         if (a / "usage.json").is_file() and quota_path:
             _run([sys.executable, "-I", str(Path(root) / "tools" / "ai-quota.py"), "merge", "--state",
                   str(quota_path), "--delta", str(a / "usage.json")], Path(memory_path).parent)
@@ -467,13 +465,12 @@ def _failed(out, limit=300):
 
 # the memory's outcome of each verdict (tools/automat-memory.py OUTCOMES)
 OUTCOME = {"solved": "published", "progress": "published", "untested": "published", "build": "tests-failed",
-           "test-useless": "guard-refused",
            "patch-refused": "guard-refused", "guard-refused": "guard-refused",
            "lint": "tests-failed", "tests-new": "tests-failed", "tests-today": "tests-failed",
            "start": "tests-failed", "no-patch": "no-fix", "not-asked": ""}
 SAY = {"solved": "**risolto**", "progress": "un errore risolto, ne restano altri",
        "untested": "passa i controlli rapidi, decidono le prove complete", "build": "non si compila",
-       "test-useless": "il test aggiunto non dimostra niente", "patch-refused": "patch rifiutata dalle regole", "guard-refused":
+       "patch-refused": "patch rifiutata dalle regole", "guard-refused":
        "codice protetto cambiato (rifiutato)", "lint": "errore di stile", "tests-new": "la prova fallisce ancora",
        "tests-today": "rompe la versione di oggi", "start": "I.K.E. non parte", "no-patch": "nessuna risposta",
        "no-fix": "nessuna correzione", "tests-failed": "prove fallite", "published": "risolto (da confermare)",
@@ -517,6 +514,7 @@ def main(argv=None):
     ap.add_argument("--memory")
     ap.add_argument("--case", default="")
     ap.add_argument("--workdir")
+    ap.add_argument("--branch", default="", help="found: the branch the fix goes to")
     ap.add_argument("--out")
     ap.add_argument("--patch")
     ap.add_argument("--names", default="")
@@ -528,7 +526,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     root = Path(a.repo)
     if a.cmd == "found":                        # where AUTOMAT found the error, for the reserves and the rules
-        print(" ".join(found_in(a.workdir)))
+        print(" ".join(found_in(a.workdir, a.branch)))
         return 0
     if a.cmd == "others":
         # every provider of the registry, not the round's: a round started by hand for one provider alone

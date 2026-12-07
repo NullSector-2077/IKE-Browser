@@ -10,9 +10,13 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
 
     prepare  the failing tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
              happened, caught or not): when they pass the failure was not the code's (flaky: the run is started
-             again, no AI); otherwise .autofix/ gets the failure, AUTOMAT's memory of what was already tried (never
-             to be repeated) and the code at the error with the lines around it (tools/autofix-context.py); a
-             failure that names no test (a build, a compiler, a builder) is given as its log says it
+             again, no AI), but for a failure on Arch Linux's own packages, which this machine has not, and one
+             that came back when its run was started again (both given as the log says it); otherwise .autofix/
+             gets the failure, AUTOMAT's memory of what was already tried (never to be repeated) and the code at
+             the error with the lines around it (tools/autofix-context.py); a failure that names no test (a build,
+             a compiler, a builder) is given as its log says it. The tests an answer may adapt: those of a real
+             update (rule 6 of tools/automat-rules.py) and those GitHub's machines broke (rule 9: the list the
+             job prep read from GitHub's runs, beside the failure, ENV_LIST)
     ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the
              failing tests, I.K.E.'s start; the first one that passes is the fix (with no test named: those
@@ -27,8 +31,10 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
                           --out FILE
     automat-fix.py resume --runs FILE --waiting DIR --tips FILE [--now ISO]   (the rounds to start again, JSON)
 
-A round where nobody could be asked (the free quotas spent, real work first) leaves its next round waiting
-(automat-waiting.json); every hour resume starts it again when nothing newer happened on its branch.
+A round where nobody could be asked (the free quotas spent, real work first), or that stopped short of a fix (the
+branch not brought up to date, the failed run not started again, the answer refused by the last check), leaves its
+next round waiting (automat-waiting.json); every hour resume starts it again when nothing newer happened on its
+branch.
 """
 
 import argparse
@@ -61,7 +67,10 @@ TEST_RAISED = re.compile(r"^E\s+((?!AssertionError\b)\w+(?:Error|Exception))\b[^
 RUST_ERROR = re.compile(r"^\s*error(\[E\d{4}\])?: ([^\n]{1,200})\n\s*--> (src/[\w/.-]+\.rs):\d+", re.M)
 ENGINE = "ike-adblock/Cargo.toml"
 RAISED_LIST = "raised.txt"   # in .autofix/: where the errors are raised before any answer (raised_at)
-ADAPT_LIST = "adapt.txt"     # in .autofix/: the tests an answer may adapt (tools/automat-rules.py rule 6)
+ADAPT_LIST = "adapt.txt"     # in .autofix/: the tests an answer may adapt (tools/automat-rules.py rules 6 and 9)
+# beside the failure (automat-fix.yml, job prep): the tests GitHub's machines broke (tools/automerge.py
+# environment_tests); none when it could not be read, and then no test is adaptable by rule 9
+ENV_LIST = "environment.txt"
 
 
 def rust_errors(output):
@@ -197,7 +206,6 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     tests = [t for t in failing(original, root) if (workdir / t.split("::", 1)[0]).is_file()]
     auto = workdir / ".autofix"
     auto.mkdir(exist_ok=True)
-    mem = _tool("automat-memory", root)
     if not tests and rust_errors(original) and (workdir / ENGINE).is_file():
         # the engine did not build: its errors as they are now on the branch (an earlier round may have taken some
         # away), so the AIs read today's errors and an answer that takes one away is progress
@@ -207,18 +215,9 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
                         "the branch as it is now (run again by AUTOMAT) follow.\n\n```text\n%s\n```\n"
                         % out.strip()[-bench.OUTPUT_TAIL:])
     if not tests:
-        # a failure that names no test (a build, a compiler, a builder that refused a new upstream version): the
-        # AIs get its log as it is; the quick checks judge their answers, then the whole run on the branch
-        sig = mem.signature(original)
-        (auto / "failure-core.md").write_text(original, "utf-8")
-        (auto / "failure.md").write_text(original + upstream(workdir, component, original, root)
-                                         + mem.prompt_section(memory, component, sig), "utf-8")
-        (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
-        (auto / "tests.txt").write_text("", "utf-8")
-        (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(original)) + rust_errors(original)),
-                                         "utf-8")
-        return _context(workdir, auto, root, wide, {"ok": True, "flaky": False, "tests": [], "signature": sig,
-                                                    "untested": True, "why": ""})
+        # a failure that names no test (a build, a compiler, a builder that refused a new upstream version)
+        return _as_logged(workdir, original, component, memory, root, wide)
+    mem = _tool("automat-memory", root)
     # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
     # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py).
     # With them the start-up test: when the fault is main's own these tests fail there too and teach nothing,
@@ -231,6 +230,12 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     _tool("automat-drill", root).install_shim(workdir)
     passed, whole = bench.run_tests(workdir, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal)), full=True)
     output = whole[-bench.OUTPUT_TAIL:]          # what the AIs read; the errors are counted on the whole
+    if passed and (ARCH_RUN.search(original) or RUN_AGAIN.search(original)):
+        # 2026-12-07: Arch Linux's own packages failed these tests and this machine's pass them: no chance but an
+        # incompatibility with Arch. So is a failure that came back when its run was started again: these tests fail
+        # only in the whole run (another test before them), and running them again would loop with no AI ever asked.
+        # For the AIs as the run's log says it (the whole run on the branch then judges)
+        return _as_logged(workdir, original, component, memory, root, wide)
     if passed:
         return {"ok": False, "flaky": True, "tests": tests,
                 "why": "the failing tests pass when run again: not a fault of the code (the run starts again)"}
@@ -240,12 +245,15 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
              "```\n" % ("\nFAILED ".join(tests), output.strip()))
     sig = mem.signature(probe)
     (auto / "failure-core.md").write_text(probe, "utf-8")
-    (auto / "failure.md").write_text(probe + every_error(whole) + upstream(workdir, component, probe, root)
+    (auto / "failure.md").write_text(probe + proof_note(component, root) + every_error(whole)
+                                     + upstream(workdir, component, probe, root)
                                      + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
-    # rule 6: the tests an answer may adapt, on the branch of a real update only
-    (auto / ADAPT_LIST).write_text("".join(t + "\n" for t in _rules(root).adaptable(component, tests)), "utf-8")
+    # the tests an answer may adapt: on the branch of a real update (rule 6), or proven broken by GitHub's machines
+    rules = _rules(root)
+    may = rules.adaptable(component, tests, rules.listed(Path(failure_path).with_name(ENV_LIST)))
+    (auto / ADAPT_LIST).write_text("".join(t + "\n" for t in may), "utf-8")
     # the errors these tests show now: an answer that removes one of them and adds none is progress (several errors
     # at once: one a round, each judged by what it takes away)
     (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(whole))), "utf-8")
@@ -255,6 +263,37 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     (auto / "failed.txt").write_text("".join(t + "\n" for t in sorted(tests_failed(whole))), "utf-8")
     return _context(workdir, auto, root, wide,
                     {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
+
+
+def proof_note(component, root=ROOT):
+    """On the weekly fingerprinting proof's own fix branch (tools/automat-rules.py rule 8), the plan's note of what the
+    AIs repair there (tools/autofix-plan.py PROOF_NOTE), kept when the failing tests run again here: it names
+    "Nothing gets worse", whose code the AIs are then shown; "" on any other branch."""
+    plan = _tool("autofix-plan", root)
+    return plan.PROOF_NOTE if component == plan.PROOF_FIX else ""
+
+
+# the failure of a run on Arch Linux's own packages, as tools/autofix-plan.py writes it ("Arch Linux (testing)" too)
+ARCH_RUN = re.compile(r"^- Workflow: Arch Linux\b", re.M)
+# the failure of a run that had already been started again (its attempt, as tools/autofix-plan.py writes it)
+RUN_AGAIN = re.compile(r"^- Run attempt: (?:[2-9]|\d\d+)$", re.M)
+
+
+def _as_logged(workdir, failure, component, memory, root, wide):
+    """prepare() of a failure no test shows here (a build, a compiler, a builder that refused a new upstream version,
+    a test that fails on Arch Linux only): the AIs get its log as it is; the quick checks judge their answers, then
+    the whole run on the branch."""
+    auto, mem = Path(workdir) / ".autofix", _tool("automat-memory", root)
+    sig = mem.signature(failure)
+    (auto / "failure-core.md").write_text(failure, "utf-8")
+    (auto / "failure.md").write_text(failure + upstream(workdir, component, failure, root)
+                                     + mem.prompt_section(memory, component, sig), "utf-8")
+    (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
+    (auto / "tests.txt").write_text("", "utf-8")
+    (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(failure)) + rust_errors(failure)),
+                                     "utf-8")
+    return _context(workdir, auto, root, wide, {"ok": True, "flaky": False, "tests": [], "signature": sig,
+                                                "untested": True, "why": ""})
 
 
 _CODE_PLACE = re.compile(r'File "(?:[^"\n]*/)?((?:ike|launcher|vendor)/[^"\n]+|ike_boot\.py)", line \d+, in [^\n]*')
@@ -371,9 +410,9 @@ def left_failing(workdir, tests, whole):
     return "; ".join(said)
 
 
-def judge(workdir, patch, root=ROOT, status=None):
+def judge(workdir, patch, root=ROOT, status=None, branch=""):
     """(verdict, detail, files) of one AI's answer on the branch's copy: AUTOMAT's simple rules, ruff, the failing
-    tests, I.K.E.'s start. No key here."""
+    tests, I.K.E.'s start. No key here. branch: where the fix goes (the weekly proof's own branch: rule 8)."""
     import re
     workdir = Path(workdir)
     bench = _bench(root)
@@ -384,7 +423,7 @@ def judge(workdir, patch, root=ROOT, status=None):
     files = sorted(set(re.findall(r"^diff --git a/(\S+) b/", text, re.M)))
     rules = [sys.executable, str(Path(root) / "tools" / "automat-rules.py"), "--repo", str(workdir), "--patch",
              str(patch)]
-    rules += bench.found_in(workdir)
+    rules += bench.found_in(workdir, branch)
     rules += ["--adapt", str(workdir / ".autofix" / ADAPT_LIST)]
     code, out = bench._run(rules, workdir)
     if code != 0:
@@ -401,11 +440,15 @@ def judge(workdir, patch, root=ROOT, status=None):
     added = [f for f in files if _rules(root).ADDED_TEST.match(f)]
     if added:
         # a new test of the AI's (rule 4): it must fail without the rest of the fix and pass with it; it then
-        # joins the failing tests that judge the fix
+        # joins the failing tests that judge the fix. One that proves nothing is dropped and the rest judged
+        # (2026-12-07: until then the whole answer was refused, a fix that made the failing tests pass included)
         why = _added_test_proves(workdir, patch, added[0], bench)
         if why:
-            return "test-useless", why, files
-        tests = tests + [added[0]]
+            text = _drop_test(workdir, patch, added[0], bench, text)
+            files = [f for f in files if f != added[0]]
+            print("%s: dropped, the rest of the answer is judged" % why)
+        else:
+            tests = tests + [added[0]]
     if not tests and any(f.startswith("ike-adblock/") for f in files):
         # no test named the error: the engine's wrapper is compiled here (the whole run on the branch then judges)
         code, out = cargo_check(workdir, bench)
@@ -501,6 +544,17 @@ def _added_test_proves(workdir, patch, test, bench):
     if before:
         return "the new test %s passes without the fix too: it proves nothing" % test
     return ""
+
+
+def _drop_test(workdir, patch, test, bench, text):
+    """The answer without its new test: the test's file taken away from the copy and its part of the patch, which
+    is written back (the workflow commits the patch it judged). Returns the patch's new text."""
+    bench._run(["git", "-C", str(workdir), "-c", "core.hooksPath=/dev/null", "apply", "-R", "--include=" + test,
+                str(patch)], workdir)
+    text = "".join(part for part in re.split(r"(?m)^(?=diff --git )", text)
+                   if not part.startswith("diff --git a/%s b/%s\n" % (test, test)))
+    Path(patch).write_text(text, "utf-8")
+    return text
 
 
 def choose(verdicts, names):
@@ -601,9 +655,13 @@ def main(argv=None):
                 status = json.loads(Path(a.status).read_text("utf-8"))
             except (OSError, ValueError):
                 status = None
-        verdict, detail, files = judge(a.workdir, a.patch, root, status)
+        given = Path(a.patch).read_text("utf-8", "replace") if a.patch and Path(a.patch).is_file() else ""
+        verdict, detail, files = judge(a.workdir, a.patch, root, status, a.component)
         outcome = _bench(root).OUTCOME[verdict]
         may = _rules(root).listed(Path(a.workdir) / ".autofix" / ADAPT_LIST)
+        judged = Path(a.patch).read_text("utf-8", "replace") if given else ""
+        if judged != given:             # a new test that proved nothing was dropped: the patch that is committed
+            Path(a.out).with_name("fix.patch").write_text(judged, "utf-8")
         Path(a.out).write_text(json.dumps({"verdict": verdict, "outcome": outcome, "detail": detail, "files": files,
                                            "adapted": sorted(set(files) & set(may))}, indent=1) + "\n", "utf-8")
         print("%s%s" % (verdict, (" (%s)" % detail) if detail else ""))

@@ -13,13 +13,13 @@ never run, by:
                               order of RESERVES below;
 - tools/provider-check.py     the weekly check (health.yml): every configured
                               provider answers a tiny question, and is free;
-- tools/ai-work.py            work that found no free provider waits
-                              (retry-later) and is tried again by the daily
-                              check, at most RETRY_CAP times.
+- tools/ai-work.py            work that found no free provider is
+                              "retrying" and is tried again by the daily
+                              check, every day, with no cap.
 
 To change the order of the reserves, a default model, a time limit or the
-retry cap, change it here (a person's change: the automatic fix's guard
-refuses this file, tools/check-autofix-patch.py). The models can also be set
+retry wait, change it here (a person's change: the automatic fix's guard
+refuses this file, tools/automat-rules.py). The models can also be set
 without a change of code, in the repository variables named below
 (AUTOFIX_MODEL, AUTOFIX_GROQ_MODELS, AUTOFIX_ZAI_MODELS,
 AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS, AUTOFIX_OPENCODE_MODELS,
@@ -156,28 +156,20 @@ KILO_CANDIDATES = ("reflection/beam-contributor", "baidu/ernie-5.5-flash-preview
                    "nvidia/nemotron-3.5-super-vl:free")
 
 # Work that found no free provider at all (every one busy, out of quota, or
-# unavailable): it stays in the maintenance ledger as "retry-later", with its
+# unavailable): it stays in the maintenance ledger as "retrying", with its
 # branch and its attempts, and the daily check starts it again after
-# RETRY_HOURS. After RETRY_CAP such tries it waits for the owner, who is told
-# once (tools/ai-work.py).
+# RETRY_HOURS, every day with no cap (the owner, 2026-12-07). After
+# RETRY_NOTE_TRIES such tries the owner gets one informational note; the work
+# goes on (tools/ai-work.py).
 RETRY_HOURS = 24
-RETRY_CAP = 5
+RETRY_NOTE_TRIES = 5
 
 # Fixes of one failure (the owner's decision of 2026-11-22: "more attempts and other free
 # providers if needed"). Each attempt is a new run of the automatic fix with a fresh context:
 # only the earlier fix, the new test logs and its summary go in, as data; the tests run again
-# after each (Tests, Security, Arch Linux on the branch). On the isolated candidates of the full
-# chain (automation/update/<id>, automation/builder/<id>, automation/update/arch-testing-<date>)
-# attempt n starts with the n-th provider of all_names(), round robin, so after a fix that did
-# not pass another free provider and model family tries first; at FIX_ATTEMPTS the branch is
-# kept, the maintenance ledger says needs-person and the owner is told once. On main, the
-# automatic fix's branch, the daily candidate and the security branches FIX_ATTEMPTS_MAIN
-# (tools/autofix-plan.py MAX_ATTEMPTS), Antigravity first each time.
-# The owner, 2026-11-30: "le AI e tutte le loro quote devono andare sempre prima agli aggiornamenti veri
-# finché non li risolvono": a real update may use as many attempts a day as the drill (the quotas are the
-# limit), and the drill waits until every real update is done and green (tools/ai-quota.py pending_all).
-FIX_ATTEMPTS = 32
-FIX_ATTEMPTS_MAIN = 2
+# after each. No attempt ends the work: a failing branch is fixed again every day, the free quotas
+# the only limit (the owner, 2026-12-07; the drill waits for the real updates, tools/ai-quota.py
+# pending_all).
 
 
 _ACCOUNT_ID = __import__("re").compile(r"^[0-9a-f]{32}$")
@@ -198,12 +190,6 @@ def cloudflare_list(chat_url):
     """Cloudflare's own list of the text models of the account whose chat address this is (CLOUDFLARE_LIST)."""
     account = str(chat_url).split("/accounts/", 1)[-1].split("/", 1)[0]
     return CLOUDFLARE_LIST.replace("{account}", account)
-
-
-def first_provider(attempt):
-    """The provider attempt n (1, 2, ...) of an isolated candidate starts with."""
-    names = all_names()
-    return names[(max(1, int(attempt)) - 1) % len(names)]
 
 
 def reserve_names():

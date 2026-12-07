@@ -144,8 +144,9 @@ TWICE_ALLOWED = {
     # each tool runs alone (`python3 -I tools/x.py`, which imports nothing from tools/): one that uses
     # another loads it by its path, with a loader of its own
     frozenset({"tools.ai-review:", "tools.ai-work:", "tools.autofix-plan:", "tools.maintenance-ledger:",
-               "tools.provider-check:", "tools.release-notice:", "tools.upstream-diff:"}),
+               "tools.provider-check:", "tools.release-notice:", "tools.security-fix:", "tools.upstream-diff:"}),
     frozenset({"tools.fix-guard:", "tools.sign-light:"}),
+    frozenset({"tools.autofix-context:", "tools.autofix-reserve:"}),
     frozenset({"tools.autofix-plan:", "tools.inventory:"}),
     frozenset({"tools.inventory:", "tools.maintenance-report:"}),
     # tools/publish.py runs on the owner's computer to sign and publish: it loads no other tool
@@ -195,8 +196,7 @@ LONG_KNOWN = {
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
     "tools.automation-health:main": 103,
     "tools.check-components:check_filter_lists": 101,
-    "tools.check-components:main": 112,
-    "tools.fix-guard:_Scopes._visit": 132,
+    "tools.fix-guard:_Scopes._visit": 108,
     "tools.js-parse:Parser.statement": 103,
     "tools.publish:publish": 133,
     "tools.shard-tests:verify": 131,

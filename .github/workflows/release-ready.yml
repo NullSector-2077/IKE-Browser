@@ -32,14 +32,14 @@ jobs:
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
       issues: write
       checks: read
       pull-requests: read      # what each merged pull request changed, and its AI reviews (tools/release-notice.py)
-      actions: read            # the result of "Nothing gets worse" on the merged commits
+      actions: read            # the result of "Nothing gets worse" on the merged commits; main's test results
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -119,8 +119,16 @@ jobs:
           # The traffic light first (the owner's security plan, point 1, 2026-11-30; tools/sign-light.py): main
           # against the last published release, by programs: 🔴 do not sign (the title says it, in capitals),
           # 🟡 reserved files with who asked and when, 🟢 sign without worry. The title is the mail's subject.
+          # main's speed and memory measures over their limits (the summary of its last passed Tests run): listed,
+          # never a reason to hold the version back (the owner, 2026-12-07); unread is said as such
+          run=$(gh api "repos/$GH_REPO/actions/workflows/tests.yml/runs?head_sha=$(git rev-parse HEAD)&status=success&per_page=1" \
+                --jq '.workflow_runs[0].id // empty' 2> /dev/null || true)
+          if [ -n "$run" ]; then
+            gh run download "$run" --repo "$GH_REPO" -n test-results -D "$RUNNER_TEMP/main-results" > /dev/null 2>&1 || true
+          fi
           if python3 -I tools/release-notice.py --repo "$GH_REPO" --version "$version" --owner "$OWNER" \
-               --out "$body.full" --repo-dir . --title-out "$body.title" && grep -q "<!-- release-ready: $version -->" "$body.full"; then
+               --out "$body.full" --repo-dir . --title-out "$body.title" \
+               --measured "$RUNNER_TEMP/main-results/summary.json" && grep -q "<!-- release-ready: $version -->" "$body.full"; then
             mv "$body.full" "$body"
             if [ -s "$body.title" ]; then title=$(head -n 1 "$body.title"); fi
           else

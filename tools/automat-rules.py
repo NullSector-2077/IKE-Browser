@@ -8,9 +8,9 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    workflows, AUTOMAT's own tools (but as rule 7 says), the signing and update channel (ike/updater.py,
    ike/__init__.py, ike/extensions.py), and never what comes from others or is generated (the lists, the bundled
    scriptlets and icons, the engine's Cargo files): those are updated whole, and I.K.E.'s code adapts to them.
-   The one tool that is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
-   (tools/build-ubo-scriptlets.mjs), may change only as tools/builder-anchor.py allows: the path of the library
-   it imports, nothing else.
+   The one tool that is I.K.E.'s own code adapting to others' code in Node, the builder of uBlock Origin's
+   scriptlets (tools/build-ubo-scriptlets.mjs), may change as tools/builder-anchor.py allows: nothing dangerous,
+   an import of the upstream checkout's library included (the Python builders are AUTOMAT's own tools, rule 7).
 2. **YouTube's ad blocking** (ike/resources/videoads.js, videorelay.js, mediahook.js) only when AUTOMAT found the
    error there (--youtube: a place of its watch is in one of those files).
 3. **A plain patch**: it applies; no file removed, renamed or made a link (a new one only as rules 4 and 5 say);
@@ -26,8 +26,8 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    new lines by the danger checks below.
 6. **A failing test adapted to a real update** (the owner, 2026-12-05): when a component's new version really
    changed what a test checks, no fix of I.K.E.'s code can make that test pass. On the branch of an update
-   (ADAPT_ON) the tests the failure names may change (adaptable; --adapt FILE lists them), and only those; never
-   weakened (tools/check-autofix-patch.py weakened: no skip, no assertion or test taken away, no assertion that
+   (ADAPT_ON) the tests the failure names may change (adaptable; --adapt FILE lists them), and only those, never
+   the proofs of what judges the AIs (JUDGE_TESTS); never weakened (weakened: no skip, no assertion or test taken away, no assertion that
    cannot fail). The workflow writes it in the commit (ADAPTED), the reviewing AI must approve that very change
    (tools/ai-review.py) and the signing notice shows it first (tools/release-notice.py).
 7. **AUTOMAT's own tools** (the owner, 2026-12-05: "stiamo costruendo automat per essere indipendente"; until then
@@ -41,6 +41,22 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    shows and tries, never loosen what judges it. The workflow writes it in the commit (OWN_FOUND), the
    reviewing AI judges that very change (tools/ai-review.py) and the signing notice lists it with the reserved
    files, first.
+8. **"Nothing gets worse" made to see more** (the owner, 2026-12-07: the one exception to "never what judges the
+   AIs"): when the weekly fingerprinting proof (tests/test_no_regression_weakened.py, fingerprint-proof.yml) finds
+   tools/no-regression.py blind, it may change on the proof's own fix branch (PROOF_FIX, --proof), and only there.
+   The workflow writes it in the commit (PROOF_FOUND); the verified merge takes it only when the proof passed on that
+   very commit and its tool still measures every key main's measures (tools/automerge.py), and the signing notice
+   marks it among the reserved files.
+9. **A failing test broken by GitHub's machines** (the owner, 2026-12-07): on any of AUTOMAT's fix branches
+   (ENV_ON) a failing test may be adapted as in rule 6 only when it is proven to be the machines, not the code:
+   the same test (the same id) fails now on main's last commit whose run of the tests had passed there before, the
+   same commit and so the same code (tools/automerge.py environment_tests, read from GitHub's own runs; the fix
+   gets them as a list, --adapt). When the proof cannot be read the test is not adaptable and the AI fixes the
+   code. Never a protection's test (protection_test: the proofs of what judges the AIs, the tests of OWN_NEVER's
+   tools, "Nothing gets worse", the ad blocking with YouTube's, the security and privacy with the sandbox and the
+   fingerprinting, the signed updates). The same judge as rule 6 (weakened; a tolerance only on a value that
+   depends on the machine is the reviewer's to judge), the workflow's own line in the commit (ADAPTED_ENV), the
+   reviewer of another provider and the signing notice, first.
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
@@ -53,11 +69,12 @@ verified merge judges it, so that a refusal comes at the quick check, never afte
 Then the failing tests, I.K.E.'s start and the whole suite judge it, one light review looks for a protection taken
 away or data sent out, and the owner's signature comes before any user gets it.
 
-    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--own] [--base REF] [--adapt FILE]
+    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--own] [--proof] [--base REF] [--adapt FILE]
         exit 0: accepted (applied unless --check-only); 1: refused, the reasons on stdout
 """
 
 import argparse
+import ast
 import re
 import subprocess
 import sys
@@ -65,7 +82,7 @@ from pathlib import Path
 
 EDITABLE = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
 NEVER = ("ike/__init__.py", "ike/updater.py", "ike/extensions.py")
-# the translation engine's sandbox and the checks of what it downloads (1.1.41; tools/fix-guard.py TIER_B_FILES)
+# the translation engine's sandbox and the checks of what it downloads (1.1.41)
 TRANSLATION = ("ike/translateworker.py", "ike/translatemodels.py", "ike/translatehw.py")
 FROM_OTHERS = ("ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", "ike/resources/icons/",
                "ike/resources/translate-catalog.json")
@@ -73,10 +90,19 @@ BUILDERS = {"tools/build-ubo-scriptlets.mjs": "ubo-scriptlets"}   # tools/builde
 YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
 BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
 ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
-# rule 6: the branches where a component really changes (the daily candidate and one component's update), and the
+# rule 6: the branches where a component really changes (one component's update), and the
 # line of the commit that names the tests adapted there (written by automat-fix.yml, never by an AI)
-ADAPT_ON = ("automation/daily-maintenance", "automation/update/")
+ADAPT_ON = ("automation/update/",)
 ADAPTED = "Tests adapted to the update: "
+# rule 9: AUTOMAT's fix branches, where a test proven broken by GitHub's machines may be adapted, and its line
+ENV_ON = ("automation/autofix-main", "automation/update/", "automation/builder/")
+ADAPTED_ENV = "Tests adapted to GitHub's machines: "
+# the areas of tools/test-categories.py AREAS whose tests prove a protection: never adapted to the machines
+PROTECTION_AREAS = ("ad blocking", "security and privacy", "updates")
+# the proofs of what judges the AIs and of the full chain: never adapted (the verified merge's own list until 2026-12-07)
+JUDGE_TESTS = frozenset("tests/%s.py" % name for name in (
+    "test_full_chain", "test_full_auto", "test_inventory_guard", "test_automat_part2", "test_automat_priority",
+    "test_automat_deadlock", "test_automat_playbook", "test_branch_sweep", "test_lists_recorded"))
 NEW_IN = ("ike", "ike/resources", "ike-adblock/src")      # the folders a new file of I.K.E.'s own code may sit in
 NEW_CODE = (".py", ".js", ".rs")                          # what tools/fix-guard.py danger_problems reads
 # rule 7: AUTOMAT's own programs, and the ones no AI changes even then, each group with its reason
@@ -84,8 +110,11 @@ OWN_TOOL = re.compile(r"^tools/[a-z0-9-]+\.py$")
 OWN_FOUND = "AUTOMAT's own tools: AUTOMAT found the error there"     # the commit's line (automat-fix.yml, no AI)
 OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     # what judges an AI's change and what lets it into main
-    "automat-rules", "fix-guard", "check-autofix-patch", "builder-anchor", "automerge", "ai-review", "no-regression",
+    "automat-rules", "fix-guard", "builder-anchor", "automerge", "ai-review", "no-regression",
     "mutation-check",
+    # what the danger checks and "Nothing gets worse" read (the page scripts' parser, the users' configurations),
+    # and the merge's rules for an update's own commits (its files, the component manifest's entries)
+    "js-parse", "env-axes", "update-candidates", "component-manifest",
     # which tests run, which a change needs, and when a result of other code counts
     "test-select", "test-categories", "shard-tests", "same-tree",
     # the signing, the release and the package, and what the owner reads before signing
@@ -100,6 +129,11 @@ OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     "vulnerabilities", "security-fix", "branch-sweep", "ci-pins", "translate-update", "translate-models",
     # what the AIs are measured by: the drill (its simulated release) and the bench
     "automat-drill", "automat-drill-shim", "automat-bench"))
+# rule 8: the one judge an AI may repair, only on the weekly proof's own fix branch (tools/autofix-plan.py sends the
+# proof's failure there) and with the line the workflow writes in the commit (automat-fix.yml, no AI)
+PROOF_TOOL = "tools/no-regression.py"
+PROOF_FIX = "automation/autofix-proof"
+PROOF_FOUND = "Nothing gets worse: the weekly fingerprinting proof found it blind"
 
 
 def own_tool(path):
@@ -107,26 +141,44 @@ def own_tool(path):
     return bool(OWN_TOOL.match(path)) and path not in OWN_NEVER
 
 
-def adaptable(branch, failing):
-    """The test files a fix of this branch may adapt (rule 6): the files of its failing tests when a component
-    really changes there, else none."""
-    if not str(branch).startswith(ADAPT_ON):
+def adaptable(branch, failing, environment=()):
+    """The test files a fix of this branch may adapt: the files of its failing tests when a component really
+    changes there (rule 6), and on any of AUTOMAT's fix branches those of its failing tests proven broken by
+    GitHub's machines (rule 9: their ids in environment), never a protection's (protection_test); but the proofs
+    of what judges the AIs (JUDGE_TESTS), else none."""
+    branch = str(branch)
+    if branch.startswith(ADAPT_ON):
+        files = {t.split("::", 1)[0] for t in failing}
+    elif branch == ENV_ON[0] or branch.startswith(ENV_ON[1:]):
+        proven = set(environment)
+        files = {t.split("::", 1)[0] for t in failing if t in proven}
+        files = {f for f in files if not protection_test(f)}
+    else:
         return []
-    return sorted({t.split("::", 1)[0] for t in failing if re.fullmatch(r"tests/test_\w+\.py", t.split("::", 1)[0])})
+    return sorted(f for f in files if re.fullmatch(r"tests/test_\w+\.py", f) and f not in JUDGE_TESTS)
+
+
+def protection_test(path):
+    """A test that proves a protection (rule 9): the proofs of what judges the AIs, the tests of the tools no AI
+    changes (OWN_NEVER), "Nothing gets worse", and the tests of PROTECTION_AREAS (tools/test-categories.py)."""
+    name = Path(path).name
+    never = tuple("test_%s" % Path(tool).stem.replace("-", "_") for tool in sorted(OWN_NEVER))
+    return path in JUDGE_TESTS or name.startswith(never + ("test_no_regression",)) or \
+        _tool("test-categories").area_of(path) in PROTECTION_AREAS
 
 
 def adapted_in(message):
-    """The tests a commit of the simple chain says it adapted (ADAPTED), as a set."""
-    found = re.findall(r"^%s(.+)$" % re.escape(ADAPTED), message or "", re.M)
+    """The tests a commit of the simple chain says it adapted (ADAPTED, ADAPTED_ENV), as a set."""
+    found = re.findall(r"^(?:%s|%s)(.+)$" % (re.escape(ADAPTED), re.escape(ADAPTED_ENV)), message or "", re.M)
     return {name.strip() for line in found for name in line.split(",") if name.strip()}
 
 
-def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=False, adapt=(), own=False):
-    """Why this file may not be changed by an AI ("" when it may). allow_adblock and security are accepted for the
-    callers of the old checker and change nothing: the tests judge. new: the file is added by the patch (a new
+def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=False):
+    """Why this file may not be changed by an AI ("" when it may). new: the file is added by the patch (a new
     test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5). adapt: the failing tests' files
-    of an update's branch (rule 6). own: AUTOMAT found the error in its own tools (rule 7)."""
-    if path.startswith("/") or ".." in Path(path).parts or path.startswith(".git"):
+    a fix may adapt (rules 6 and 9). own: AUTOMAT found the error in its own tools (rule 7). proof: the weekly
+    fingerprinting proof found tools/no-regression.py blind, and this is its own fix branch (rule 8)."""
+    if path.startswith("/") or ".." in Path(path).parts or Path(path).parts[:1] == (".git",):
         return "outside the repository"
     if new and ADDED_TEST.match(path):
         return ""
@@ -139,7 +191,7 @@ def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=F
         return "a test (the tests are the judge: never changed by an AI)"
     if path in BUILDERS:
         return ""                        # its lines are read by check(): only the re-anchoring rule
-    if own_tool(path) and own and not new:
+    if (own_tool(path) and own or path == PROOF_TOOL and proof) and not new:
         return ""
     if path in OWN_NEVER:
         return "what judges, tests, signs or pays (never changed by an AI)"
@@ -165,12 +217,18 @@ def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=F
 CHAIN_MARK = "Chain: AUTOMAT's simple chain"
 
 
-def _guard():
+def _tool(name):
+    """One of AUTOMAT's tools beside this file, loaded by its path."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location("rules_guard", Path(__file__).resolve().parent / "fix-guard.py")
+    spec = importlib.util.spec_from_file_location("rules_" + name.replace("-", "_"),
+                                                  Path(__file__).resolve().parent / (name + ".py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _guard():
+    return _tool("fix-guard")
 
 
 # a key or token, and git run on a tree an AI wrote: one place, tools/fix-guard.py
@@ -196,7 +254,7 @@ def danger(repo, paths, base="HEAD"):
     fg, out = _guard(), []
     for path in sorted(paths):
         if path.startswith("tests/") or path in BUILDERS:
-            continue                  # a new test never ships; the builder's re-anchoring has its own, stricter rule
+            continue                  # a new test never ships; the Node builder has its own rule (builder-anchor)
         p = Path(repo) / path
         if not p.is_file() or p.is_symlink():
             continue
@@ -206,11 +264,7 @@ def danger(repo, paths, base="HEAD"):
 
 
 def _anchor():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("rules_anchor", Path(__file__).resolve().parent / "builder-anchor.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _tool("builder-anchor")
 
 
 def git(repo, *args, stdin=None):
@@ -233,19 +287,311 @@ def changed_lines(patch_text):
     return out
 
 
-def _old_checker():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("rules_weakened", Path(__file__).resolve().parent /
-                                                  "check-autofix-patch.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+# --- rule 6: a test adapted to an update is never weakened ---------------------------------------------
+
+# a skip or an expected failure, in code (the bare word "skip" in a comment is fine)
+WEAKENING = re.compile(r"\bpytest\s*\.\s*(skip|xfail|importorskip)\b|\bmark\s*\.\s*(skip|skipif|xfail)\b"
+                       r"|\bunittest\s*\.\s*skip|\b(skipif|xfail|importorskip|SkipTest|skipTest|skipIf|skipUnless"
+                       r"|expectedFailure)\b|\.\s*skip\b|\bskip\s*\(")
+# an assertion that can never fail (1.1.18), when the line does not parse alone
+TRIVIAL_ASSERT = re.compile(r"^\s*assert\s*\(?\s*(True|1|not\s+(False|None|0))\s*\)?\s*(,.*)?(#.*)?$")
+TEST_DEF = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w*)\s*\(")
+TEST_CLASS = re.compile(r"^\s*class\s+(Test\w*)\b")
+# tests removed, replaced or stopped by code (1.1.18, two reviews): `del test_x`
+# anywhere on the line, a test name assigned, delattr (but monkeypatch's),
+# globals()/vars(), getattr on pytest/unittest or with a name built from pieces,
+# pytest's internals, an exec or exit of the whole run, statements chained with
+# `;` around a deletion, an emptied parameter list ([:0]), code that never runs
+# (`if False:`), a one-line `if ...: return`. Searched in the whole raw line,
+# comments and strings included.
+TEST_TAMPERING = re.compile(
+    r"\bdel\b[^=\n]*\btest_"
+    r"|(?:^|[;,(])\s*\*?test_\w+\s*(?:,[^=\n]*)?(?::[^=\n]*)?[-+*/%|&^@]?=(?!=)"
+    r"|(?<!monkeypatch\.)\bdelattr\s*\(|\bglobals\s*\(\s*\)|\bvars\s*\(\s*\)"
+    r"|\bgetattr\s*\(\s*(pytest|unittest)\b|@\s*getattr\b|\bgetattr\s*\([^)\n]*['\"]\s*\+?\s*['\"]"
+    r"|\b_pytest\b|\bruntest\b|\boutcomes\b|\bSkipped\b"
+    r"|\bos\s*\.\s*exec|\bexec[lv]p?e?\s*\(|\b_exit\b|\bpytest\s*\.\s*exit\b"
+    r"|;.*\b(del|pop|globals|vars|delattr|setattr)\b|\b(del|pop|globals|vars|delattr|setattr)\b.*;"
+    r"|\[\s*(?:0\s*)?:\s*0\s*\]"
+    r"|^\s*(?:el)?if\s*\(?\s*(?:False|0|None|not\s+True)\s*\)?\s*:|^\s*while\s+(?:False|0)\s*:"
+    r"|^\s*if\b.*:\s*return\b"
+    # 1.1.18, third review: an empty parameter list given in place, a module
+    # that tells pytest not to collect it, pytest hooks or plugins in a test
+    # module, an assertion error caught and dropped, a test removed through the
+    # module itself, pytest's or the harness's own functions replaced
+    r"|\bparametrize\s*\(\s*(?:\"[^\"]*\"|'[^']*'|\([^)]*\)|\[[^\]]*\])\s*,\s*"
+    r"(?:\[\s*\]|\(\s*\)|\{\s*\}|(?:list|tuple|set|dict)\s*\(\s*\))\s*[,)]"
+    r"|\bargvalues\s*=\s*(?:\[\s*\]|\(\s*\))"
+    r"|\b__test__\b|\bpytest_plugins\b|\bdef\s+pytest_\w+|^\s*pytest_\w+\s*="
+    r"|\bexcept\b[^:\n]*\bAssertionError\b|\bsuppress\s*\([^)\n]*\b(?:AssertionError|Exception|BaseException)\b"
+    r"|\bsys\s*\.\s*modules\s*\[\s*__name__\s*\]|__dict__\s*(?:\.\s*(?:pop|popitem|clear|update|setdefault)\b"
+    r"|\[[^\]\n]*\]\s*=(?!=))|\bsetattr\s*\([^)\n]*['\"]test_"
+    r"|\bsetattr\s*\(\s*['\"]?(?:pytest|unittest|harness|conftest|builtins)\b"
+    r"|(?<![\w.])(?:pytest|unittest|harness|conftest|builtins)\s*(?:\.\s*\w+\s*)+[-+*/%|&^@]?=(?!=)"
+    # audit of #65: a skip imported under another name, attributes set through
+    # type.__setattr__, pytest under another name or its own item classes, and
+    # output written at exit to fool the count of tests ("No tests lost")
+    r"|\bimport\b[^#\n]*\b(?:skip|xfail|importorskip|exit|fail)\b|\b__(?:set|del)attr__\b"
+    r"|\bimport\s+_?pytest\s+as\b|\b_?pytest\s*\.\s*(?:Function|Item|Collector|Session|Module|Class|Package)\b"
+    r"|\batexit\b|\bos\s*\.\s*write\s*\(\s*[12]\b")
 
 
-def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False):
+def weakened(repo, patch_text):
+    """Why the patch's changes of tests weaken them (empty: they do not): a skip or xfail added, tests removed or
+    stopped by code, more assertions removed than added, and what weakened_tests and emptied_parameters find (rule 6:
+    a test adapted to an update)."""
+    reasons, asserts = [], {}
+    for current, sign, code in patch_lines(patch_text):
+        if not current.startswith("tests/"):
+            continue
+        if sign == "+":
+            if WEAKENING.search(code):
+                reasons.append("%s: adds a skip or xfail: %s" % (current, code.strip()[:120]))
+            if TEST_TAMPERING.search(code):
+                reasons.append("%s: removes or stops tests by code: %s" % (current, code.strip()[:120]))
+            if code.lstrip().startswith("assert"):
+                asserts[current] = asserts.get(current, 0) + 1
+        elif sign == "-" and code.lstrip().startswith("assert"):
+            asserts[current] = asserts.get(current, 0) - 1
+    for path, balance in sorted(asserts.items()):
+        if balance < 0:
+            reasons.append("%s: %d assertion(s) removed" % (path, -balance))
+    return reasons + weakened_tests(patch_text) + emptied_parameters(repo, patch_text)
+
+
+_HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
+_ESCAPES = {"a": 7, "b": 8, "f": 12, "n": 10, "r": 13, "t": 9, "v": 11, "\\": 92, '"': 34}
+
+
+def unquote(text):
+    """A file name as git writes it: plain, or quoted with C escapes (\\t, \\",
+    \\164 in octal...). Git reads "\\164ests/x" as tests/x, and so must the
+    checks (1.1.18, third review)."""
+    if not (len(text) >= 2 and text.startswith('"') and text.endswith('"')):
+        return text
+    out, body, i = bytearray(), text[1:-1], 0
+    while i < len(body):
+        c = body[i]
+        if c == "\\" and i + 1 < len(body):
+            nxt = body[i + 1]
+            if nxt in "01234567":
+                digits = re.match(r"[0-7]{1,3}", body[i + 1:]).group(0)
+                out.append(int(digits, 8) & 0xFF)
+                i += 1 + len(digits)
+                continue
+            out.append(_ESCAPES.get(nxt, ord(nxt) if ord(nxt) < 128 else 63))
+            i += 2
+            continue
+        out += c.encode("utf-8")
+        i += 1
+    return out.decode("utf-8", "replace")
+
+
+def _header_path(text):
+    return unquote(text.split("\t", 1)[0].strip())
+
+
+def patch_lines(patch_text):
+    """(path, sign, text) of each line inside the hunks of a patch, and
+    (path, "@@", "") at the start of each hunk.
+
+    Read as git apply reads it (1.1.18): a hunk holds exactly the number of
+    lines its "@@ -a,b +c,d @@" header says, so a line of content that looks
+    like a header ("+++ x", from an added "++ x") is content. Until 1.1.18 such
+    a line was taken for the next file and blinded every check of the rest of
+    it. Lines are split on "\\n" only, as git does."""
+    path, old_path, old_left, new_left = None, None, 0, 0
+    for line in patch_text.split("\n"):
+        if old_left > 0 or new_left > 0:
+            sign = line[:1] or " "
+            if sign == "\\":                 # "\ No newline at end of file"
+                continue
+            if sign == " ":
+                old_left, new_left = old_left - 1, new_left - 1
+            elif sign == "-":
+                old_left -= 1
+            elif sign == "+":
+                new_left -= 1
+            else:                             # not a hunk line: the hunk is over
+                old_left = new_left = 0
+                continue
+            yield path or "", sign, line[1:]
+            continue
+        if line.startswith("diff --git "):
+            path = old_path = None
+        elif line.startswith("--- "):
+            old_path = _header_path(line[4:]).removeprefix("a/")
+        elif line.startswith("+++ "):
+            new = _header_path(line[4:])
+            path = old_path if new == "/dev/null" else new.removeprefix("b/")
+        elif line.startswith("@@"):
+            m = _HUNK.match(line)
+            if m:
+                old_left = int(m.group(1)) if m.group(1) is not None else 1
+                new_left = int(m.group(2)) if m.group(2) is not None else 1
+                yield path or "", "@@", line           # the whole header: its lines and its context
+
+
+def _code(line):
+    return line.split("#", 1)[0].rstrip()
+
+
+def _same_sides(code):
+    """An assertion comparing a thing with itself: `assert x == x`."""
+    m = re.match(r"^\s*assert\s+\(?\s*([^,#]+?)\s*(==|is|<=|>=)\s*([^,#]+?)\s*\)?\s*(,.*)?(#.*)?$", code)
+    return bool(m) and m.group(1) == m.group(3)
+
+
+def _always_true(node):
+    """An expression that is true whatever the code does: a true constant, a
+    non-empty tuple (`assert (cond, 'msg')`), `... or True`, `x == x`."""
+    if isinstance(node, ast.Constant):
+        return bool(node.value)
+    if isinstance(node, (ast.Tuple, ast.List, ast.Set, ast.Dict)):
+        return bool(getattr(node, "elts", None) or getattr(node, "keys", None))
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+        return any(_always_true(v) for v in node.values)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not) and isinstance(node.operand, ast.Constant):
+        return not node.operand.value
+    if isinstance(node, ast.Compare) and len(node.ops) == 1 and \
+            isinstance(node.ops[0], (ast.Eq, ast.Is, ast.LtE, ast.GtE)):
+        return ast.dump(node.left) == ast.dump(node.comparators[0])
+    return False
+
+
+def never_fails(code):
+    """An added `assert` that can never fail (1.1.18, two reviews). Read with
+    Python's own parser when the line is a whole statement, by pattern when not."""
+    if not re.match(r"^\s*assert\b", code):
+        return False
+    try:
+        tree = ast.parse(code.strip())
+    except (SyntaxError, ValueError):
+        return bool(TRIVIAL_ASSERT.match(code)) or _same_sides(code) or \
+            bool(re.search(r"\bor\s+(True|1)\b", code)) or bool(re.match(r"^\s*assert\s*\(.*,.*\)\s*(#.*)?$", code))
+    stmt = tree.body[0] if tree.body else None
+    return isinstance(stmt, ast.Assert) and _always_true(stmt.test)
+
+
+def _indent(code):
+    return len(code) - len(code.lstrip(" \t"))
+
+
+# decorators that keep a test a test: pytest's marks (a skip or xfail among them
+# is refused by WEAKENING) and mock's patches. Any other one added on a test may
+# replace it (a fixture, a property, a skipif kept in a name: @needs_engine).
+KEEPS_A_TEST = re.compile(r"^\s*@\s*(?:pytest\s*\.\s*)?mark\s*\.|^\s*@\s*(?:unittest\s*\.\s*)?(?:mock\s*\.\s*)?patch\b")
+
+
+def weakened_tests(patch_text):
+    """Tests weakened other than by a removed assertion (1.1.18): a test function
+    removed or renamed, an assertion that cannot fail, a `return` added at the
+    top of a test body (before its first statement); since the third review
+    also a `return` anywhere in the body of a test (not in a nested block), an
+    assertion moved into a block (`if`, `try`, `with`, a loop: re-indented
+    deeper), and a decorator added on a test other than a mark or a patch."""
+    reasons, removed, added = [], {}, set()
+    state, quote = None, ""
+    test = None                               # (indentation of its def, of its body) in the new file
+    decorators = []                           # the decorator lines just above, (sign, code)
+    moved = {}                                # (file, assertion) -> ([removed indents], [added indents])
+    for current, sign, code in patch_lines(patch_text):
+        if sign == "@@":
+            state, test, decorators = None, None, []      # a hunk may start anywhere: no assumption
+            continue
+        if not current.startswith("tests/"):
+            continue
+        found = TEST_DEF.match(code)
+        if code.strip().startswith("assert"):
+            sides = moved.setdefault((current, code.strip()), ([], []))
+            if sign in ("-", "+"):
+                sides[sign == "+"].append(_indent(code))
+        if sign == "-":
+            if found:
+                removed.setdefault(found.group(1), current)
+            continue
+        stripped = code.strip()
+        # the body of the test this line is in (the new file: context and added lines)
+        if stripped and not stripped.startswith("#"):
+            if found or TEST_CLASS.match(code):
+                for d_sign, d_code in decorators:
+                    if d_sign == "+" and not KEEPS_A_TEST.match(d_code):
+                        reasons.append("%s: adds a decorator that may replace a test: %s"
+                                       % (current, d_code.strip()[:120]))
+            decorators = decorators + [(sign, code)] if stripped.startswith("@") else []
+            if found:
+                test = [_indent(code), None]
+            elif test and _indent(code) <= test[0] and not stripped.startswith(("@", ")", "]", "}")):
+                test = None
+            elif test and test[1] is None:
+                test[1] = _indent(code)
+            if test and test[1] is not None and sign == "+" and _indent(code) == test[1] \
+                    and re.match(r"^return\b", stripped) and state != "body":
+                reasons.append("%s: adds a return in the body of a test (the lines after it never run): %s"
+                               % (current, stripped[:120]))
+        if sign == "+" and found:
+            added.add(found.group(1))
+        if sign == "+" and never_fails(code):
+            reasons.append("%s: adds an assertion that cannot fail: %s" % (current, code.strip()[:120]))
+        # where we are in a test: its signature, the start of its body, its docstring
+        stripped = code.strip()
+        if found:
+            state = "body" if _code(code).endswith(":") else "signature"
+        elif state == "signature":
+            if _code(code).endswith(":"):
+                state = "body"
+        elif state == "doc":
+            if quote in stripped:
+                state = "body"
+        elif state == "body":
+            if not stripped or stripped.startswith("#"):
+                continue
+            opening = re.match(r"^[rRbBuU]?(\"\"\"|''')", stripped)
+            if opening:
+                quote = opening.group(1)
+                if stripped.count(quote) < 2:
+                    state = "doc"
+                continue
+            if sign == "+" and re.match(r"^return\b", stripped):
+                reasons.append("%s: adds an early return at the top of a test: %s" % (current, stripped[:120]))
+            state = None
+    for name, path in sorted(removed.items()):
+        if name not in added:
+            reasons.append("%s: test removed or renamed: %s" % (path, name))
+    # an assertion removed and added again deeper: now under an `if`, a `try`
+    # whose except drops it, a `with` or a loop that may never run
+    for (path, text), (gone, back) in sorted(moved.items()):
+        if gone and back and max(back) > min(gone):
+            reasons.append("%s: an assertion moved into a block (if, try, with, loop): %s" % (path, text[:120]))
+    return reasons
+
+
+def emptied_parameters(repo, patch_text):
+    """A list a test is parametrized with, emptied where it is defined
+    (`REAL = []` for `@pytest.mark.parametrize('n', REAL)`): pytest then runs
+    no case of it (third review of 1.1.18)."""
+    reasons, names = [], {}
+    for current, sign, code in patch_lines(patch_text):
+        m = re.match(r"^(\w+)\s*(?::[^=]*)?=\s*(?:\[\s*\]|\(\s*\)|\{\s*\}|(?:list|tuple|set|dict)\s*\(\s*\))\s*(?:#.*)?$",
+                     code)
+        if sign == "+" and current.startswith("tests/") and m:
+            names.setdefault(current, set()).add(m.group(1))
+    for path, found in sorted(names.items()):
+        try:
+            before = (Path(repo) / path).read_text("utf-8", "replace") if not (Path(repo) / path).is_symlink() else ""
+        except OSError:
+            before = ""
+        added = "\n".join(code for p, sign, code in patch_lines(patch_text) if p == path and sign == "+")
+        for name in sorted(found):
+            if re.search(r"\bparametrize\s*\([^)]*\b%s\b" % re.escape(name), before + "\n" + added):
+                reasons.append("%s: empties the parameters of a test: %s" % (path, name))
+    return reasons
+
+
+def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof=False):
     """The reasons the patch is refused (empty: accepted). When the patch is already in the work tree, its danger
-    too (from base: the AI's whole change on the branch). adapt: the tests it may adapt (rule 6). own: AUTOMAT
-    found the error in its own tools (rule 7)."""
+    too (from base: the AI's whole change on the branch). adapt: the tests it may adapt (rules 6, 9). own: AUTOMAT
+    found the error in its own tools (rule 7). proof: the weekly proof's own fix branch (rule 8)."""
     reasons = []
     if re.search(r"\r(?!\n)", patch_text):
         reasons.append("a carriage return inside a line (it hides lines from the checks)")
@@ -279,11 +625,11 @@ def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False):
     if len(tests) > 1:
         reasons.append("more than one new test: %s" % ", ".join(tests))
     for path in sorted(files):
-        why = allowed_path(path, youtube=youtube, new=path in created, adapt=adapt, own=own)
+        why = allowed_path(path, youtube=youtube, new=path in created, adapt=adapt, own=own, proof=proof)
         if why:
             reasons.append("%s: %s" % (path, why))
     if set(files) & set(adapt):
-        reasons += _old_checker().weakened(repo, patch_text)
+        reasons += weakened(repo, patch_text)
     named = set(changed_lines(patch_text))
     for path in sorted(named - set(files) - {"/dev/null"}):
         reasons.append("%s: the patch names a file in a way git reads differently" % path)
@@ -292,7 +638,7 @@ def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False):
             why = _anchor().problem(BUILDERS[path], "\n".join(t for s, t in rows if s == "-"),
                                     "\n".join(t for s, t in rows if s == "+"))
             if why:
-                reasons.append("%s: only the path of the library it imports may change (%s)" % (path, why))
+                reasons.append("%s: the builder's change is dangerous (%s)" % (path, why))
         if any(sign == "+" and SECRET.search(text) for sign, text in rows):
             reasons.append("%s: a key or token in the added lines" % path)
     if applied and not reasons:
@@ -315,15 +661,16 @@ def main(argv=None):
     ap.add_argument("--check-only", action="store_true")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
+    ap.add_argument("--proof", action="store_true", help="the weekly fingerprinting proof's own fix branch (rule 8)")
     ap.add_argument("--base", help="the commit the AI's whole change is judged from (default: ai_base)")
-    ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (rule 6), one a line")
+    ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (rules 6 and 9), one a line")
     a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
     text = Path(a.patch).read_text("utf-8", errors="replace")
     if not text.strip():
         print("an empty patch: nothing to apply")
         return 1
     base, adapt = a.base or ai_base(a.repo), listed(a.adapt)
-    reasons = check(a.repo, text, a.youtube, base, adapt, a.own)
+    reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof)
     if reasons:
         print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
         return 1
@@ -332,7 +679,7 @@ def main(argv=None):
         if done.returncode:
             print("the patch could not be applied: " + done.stderr.strip()[:300])
             return 1
-        reasons = check(a.repo, text, a.youtube, base, adapt, a.own)   # now in the tree: its danger too
+        reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof)   # now in the tree: its danger too
         if reasons:
             git(a.repo, "apply", "--reverse", "-", stdin=text)
             print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))

@@ -305,6 +305,13 @@ def test_the_durations_come_from_junit(tmp_path):
     recorded, default = shards.load_timings()
     assert default > 0 and len(recorded) > 50
     assert all(f.startswith("tests/test_") and f.endswith(".py") for f in recorded)
+    # the weekly fingerprinting proof (the owner, 2026-12-07) runs only in fingerprint-proof.yml, which names it:
+    # never collected with the whole suite (tests/conftest.py), so no shard plans it and no duration is kept for it
+    proof = "tests/test_no_regression_weakened.py"
+    assert (ROOT / proof).exists()
+    assert 'collect_ignore = ["%s"]' % proof.split("/")[1] in (ROOT / "tests/conftest.py").read_text()
+    assert all(proof not in shards.load_timings(profile=kind)[0] for kind in ("arch", "source", "unrecorded"))
+    assert proof in (ROOT / ".github/workflows/fingerprint-proof.yml").read_text()
 
 
 
@@ -565,10 +572,10 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
 
 # --- the automatic fix reads the part that failed, not the gate ------------------------------------
 
-def _run(name="Tests", attempt=1):
-    return {"name": name, "head_branch": "main", "conclusion": "failure", "head_sha": "abc", "run_attempt": attempt,
+def _run(name="Tests", attempt=1, branch="main"):
+    return {"name": name, "head_branch": branch, "conclusion": "failure", "head_sha": "abc", "run_attempt": attempt,
             "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "main1",
-            "_attempts": 0, "_engine_update": False, "_tests": "success"}
+            "_attempts": 0, "_tests": "success"}
 
 
 def _job(name, *steps):
@@ -602,15 +609,38 @@ def test_the_plan_reads_the_failed_part_not_the_gate(workflow, jobs_, action, ki
     p = plan_tool.decide(_run(workflow), jobs_, "")
     assert (p["action"], p["kind"]) == (action, kind), p
     # the second time a test fails, the AI fixes it, reading the shard's own failure; GitHub's own step failing twice
-    # is an issue, never an AI's
+    # on main is an informational issue; on a candidate's branch, where the update may be what broke pip, pacman or
+    # a download, it runs once more again and then the AI fixes it there (2026-12-07: never a person)
     if action == "rerun" and kind == "infra":
         p = plan_tool.decide(_run(workflow, attempt=2), jobs_, "")
-        assert (p["action"], p["kind"]) == ("issue", "infra") and "failed again" in p["reason"], p
+        assert (p["action"], p["kind"]) == ("issue", "infra") and "again after running once more" in p["reason"], p
+        assert "person" not in p["reason"]
+        candidate = "automation/update/darkreader"
+        assert plan_tool.decide(_run(workflow, 2, candidate), jobs_, "")["action"] == "rerun"
+        p = plan_tool.decide(_run(workflow, 3, candidate), jobs_, "")
+        assert (p["action"], p["push_branch"]) == ("fix", candidate), p
     elif action == "rerun":
         p = plan_tool.decide(_run(workflow, attempt=2), jobs_, "")
         assert p["action"] == "fix", p
         if workflow == "Tests":
             assert p["reason"].endswith("(jobs: %s)" % jobs_[0]["name"]), p      # the part, not the gate
+
+
+def test_the_gate_failing_alone_runs_the_whole_run_again_then_an_ai_on_a_candidate():
+    """A part cancelled or out of time, its results missing: the gate fails alone, and the whole run runs once more
+    (re-read alone it would find the same results). Again on main: an informational issue; on a candidate's branch
+    (2026-12-07: until then "for a person") once more again, then the AI fixes it there: the update may be what
+    makes a part run out of time."""
+    gate = [_job("tests", "Every part of the tests passed")]
+    parts = {"tests shard 1/4": "timed_out", "tests shard 2/4": "success"}
+    p = plan_tool.decide(dict(_run(), _parts=parts), gate, "")
+    assert (p["action"], p["rerun"]) == ("rerun", "all") and "tests shard 1/4" in p["reason"], p
+    p = plan_tool.decide(dict(_run(attempt=2), _parts=parts), gate, "")
+    assert (p["action"], p["kind"]) == ("issue", "infra") and "person" not in p["reason"], p
+    candidate = "automation/update/darkreader"
+    assert plan_tool.decide(dict(_run(attempt=2, branch=candidate), _parts=parts), gate, "")["rerun"] == "all"
+    p = plan_tool.decide(dict(_run(attempt=3, branch=candidate), _parts=parts), gate, "")
+    assert (p["action"], p["kind"], p["push_branch"]) == ("fix", "update", candidate), p
 
 
 def test_the_gate_is_set_aside_only_when_a_part_failed():
@@ -732,10 +762,8 @@ def test_the_gate_failing_alone_is_never_an_ais(tmp_path):
 
 
 def test_a_cancelled_run_is_not_handed_over_nor_planned():
-    """Finding 3: a cancelled run's gate runs (if: always()) and fails: no hand-over, no plan."""
-    for name, gate in (("tests.yml", "tests"), ("arch.yml", "arch")):
-        hand = _jobs((WORKFLOWS / name).read_text())["hand-over"]
-        assert "needs: %s" % gate in hand and "failure() && !cancelled() && (" in hand, name
+    """Finding 3: a cancelled run's gate runs (if: always()) and fails: no hand-over (its if:
+    test_merge_and_mail.py), no plan."""
     p = plan_tool.decide(dict(_run(), conclusion="cancelled", _parts={"tests shard 1/4": "cancelled"}),
                          [_job("tests", "Tests")], "")
     assert p["action"] == "skip" and p["reason"].startswith("cancelled"), p
