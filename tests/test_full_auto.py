@@ -193,8 +193,9 @@ def test_a_test_adapted_to_an_update_is_judged_by_the_reviewer_and_shown_first_a
     change = {"n": 9, "title": "Qt 6.140", "self": True, "adapted": ["tests/test_a.py"], "author": "Groq",
               "reviews": {"reviews": [{"provider": "Z.AI", "verdict": "approve"}]}, "files": [], "evidence": []}
     text = notice.body("1.1.50", "o/r", "owner", {"changes": [change]})
-    assert "Prove adattate da un'AI a un aggiornamento" in text and "`tests/test_a.py`" in text
-    assert "Z.AI approva" in text and "Prove adattate" not in notice.body("1.1.50", "o/r", "owner", {
+    assert "PROVE ADATTATE DA UN'AI A UN AGGIORNAMENTO" in text and "`tests/test_a.py`" in text
+    assert "- **PROVA ADATTATA DA UN'AI**: #9" in text.split("```bash")[0]          # in capitals, above the command
+    assert "Z.AI approva" in text and "ADATTAT" not in notice.body("1.1.50", "o/r", "owner", {
         "changes": [dict(change, adapted=[])]})
     assert rules.ADAPTED in (ROOT / ".github" / "workflows" / "automat-fix.yml").read_text()   # the workflow's line
     # a workflow's own step (rule 10, 2026-12-07) or a reserved part (rule 11) repaired: two reviewers of two
@@ -210,7 +211,8 @@ def test_a_test_adapted_to_an_update_is_judged_by_the_reviewer_and_shown_first_a
     repaired = dict(change, n=10, adapted=[], ai=True, tier_b=wf)
     text = notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, tier_b=["tests/test_a.py"]), repaired]})
     reserved = text.split("Modifiche a file riservati", 1)[1]
-    assert "Workflow riparato da un'AI" in reserved and reserved.index("#10") < reserved.index("#9"), reserved
+    assert "**WORKFLOW CAMBIATO DA UN'AI**" in reserved and reserved.index("#10") < reserved.index("#9"), reserved
+    assert "- **WORKFLOW CAMBIATO DA UN'AI**: #10" in text.split("```bash")[0]
 
 
 def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature():
@@ -230,8 +232,10 @@ def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature()
               "author": "Groq", "reviews": {"reviews": [{"provider": "Z.AI", "verdict": "approve"}]}, "files": [],
               "evidence": [], "adapted": []}
     text = notice.body("1.1.50", "o/r", "owner", {"changes": [change]})
-    assert "**Riparazione di un'AI**: revisione di un'AI indipendente (scritta da Groq): Z.AI approva." in text
-    assert "Riparazione di un'AI**:" not in notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, ai=False)]})
+    marked = "**STRUMENTO DI AUTOMAT CAMBIATO DA UN'AI**: revisione di un'AI indipendente (scritta da Groq): Z.AI approva."
+    assert marked in text and "- **STRUMENTO DI AUTOMAT CAMBIATO DA UN'AI**: #9" in text.split("```bash")[0]
+    plain_pin = notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, ai=False)]})
+    assert "CAMBIATO DA UN'AI" not in plain_pin and "ATTENZIONE" not in plain_pin      # no AI: no warning
     # rule 8 (the owner, 2026-12-07): "Nothing gets worse" repaired after the weekly proof, said and marked on its own
     rules = load("automat-rules")
     fake = FakeReserve({"Z.AI": touched})
@@ -239,7 +243,7 @@ def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature()
     user = fake.asked[0][1][1]["content"]
     assert "found \"Nothing gets worse\" blind" in user and "Approve it only when it makes the tool see more" in user
     assert user.index("# \"Nothing gets worse\", repaired") > user.rindex("DATA")
-    blind = "Niente peggiora\" riparato dopo la prova settimanale"
+    blind = "**\"NIENTE PEGGIORA\" CAMBIATO DA UN'AI**"
     assert blind in notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, tier_b=[rules.PROOF_TOOL])]})
     assert blind not in text
 
@@ -960,19 +964,23 @@ def test_the_signing_notice_says_what_the_signature_covers():
     # the owner's words in capitals with the version, then the command in its own block, ready to copy
     lines = text.split("\n")
     assert lines[0] == "**LA RELEASE E' PRONTA DA FIRMARE: I.K.E. 1.1.23**"
-    assert lines[1:5] == ["", "```bash", notice.COMMAND, "```"] and "@owner: **I.K.E. 1.1.23**" in text
+    # above the command, in capitals (the owner, 2026-12-07): each kind of change an AI made, with its pull requests
+    assert lines[2] == "## ⚠ ATTENZIONE: LE AI HANNO CAMBIATO PARTI DELICATE. GUARDALE PRIMA DI FIRMARE"
+    assert lines[4:6] == ["- **RIPARAZIONE RISERVATA CHE ASPETTA IL TUO SÌ**: #130",
+                          "- **CODICE PROTETTO CAMBIATO DA UN'AI**: #121"]
+    assert lines[6:10] == ["", "```bash", notice.COMMAND, "```"] and "@owner: **I.K.E. 1.1.23**" in text
     # the exact invocation: the repository, main up to date, python3 tools/publish.py; the same in fish
     assert notice.COMMAND.startswith("bash -c '") and notice.COMMAND.endswith("python3 tools/publish.py'")
     assert "cd ~/IKE-Browser && git checkout main && git pull --ff-only && python3 tools/publish.py" in notice.COMMAND
     assert "'" not in notice.STEPS and (ROOT / "tools/publish.py").is_file()
     assert subprocess.run(["bash", "-n", "-c", notice.COMMAND], capture_output=True).returncode == 0
     assert text.rstrip().endswith("<!-- release-ready: 1.1.23 -->")
-    reserved, protected, rest, pending = (text.index("File riservati"), text.index("#121"), text.index("#120"),
+    reserved, protected, rest, pending = (text.index("File riservati"), text.index("**#121**"), text.index("#120"),
                                           text.index("Aggiornamenti ancora in corso"))
     assert text.index("Modifiche a file riservati") < reserved < protected < rest < pending   # reserved files first
-    ready = text[text.index("Riparazioni riservate pronte"):text.index("Modifiche a file riservati")]  # before them
+    ready = text[text.index("RIPARAZIONI RISERVATE PRONTE"):text.index("Modifiche a file riservati")]  # before them
     for word in ("**#130** `tools/automerge.py`", "Daily check failed again", "Z.AI: approve, OpenRouter: approve",
-                 "tools/automerge.py +2 -1", "aspettano la tua firma"):
+                 "tools/automerge.py +2 -1", "ASPETTANO LA TUA FIRMA"):
         assert word in ready, word
     assert "https://github.com/o/r/pull/122/files" in text and "`.github/workflows/tests.yml`" in text
     block = text[protected:rest]
@@ -983,7 +991,7 @@ def test_the_signing_notice_says_what_the_signature_covers():
     unread = notice.body("1.1.23", "o/r", "owner", {"changes": [dict(info["changes"][1], reviews=None,
                                                                     no_regression=None)], "pending": []})
     assert "revisione dell'AI: **non letta**" in unread and "**non letto**" in unread
-    assert "Nessuno: tutto quello che è stato trovato" in unread and "Riparazioni riservate" not in unread
+    assert "Nessuno: tutto quello che è stato trovato" in unread and "RIPARAZIONI RISERVATE" not in unread
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert 'tools/release-notice.py --repo "$GH_REPO" --version "$version" --owner "$OWNER"' in rr
     assert "contents: write" not in rr and "the short one is used" in rr

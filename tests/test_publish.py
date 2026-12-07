@@ -285,6 +285,8 @@ def test_a_ready_reserved_repair_is_merged_only_on_the_owners_yes(monkeypatch, c
     out = capsys.readouterr().out
     assert len(asked) == 1 and "#5" in asked[0] and "+2 -1" in out
     flow = part == RESERVED_FLOW
+    # in capitals, what an AI changed (the owner, 2026-12-07: "avvisi chiari scritti in stampatello")
+    assert "UN'AI HA CAMBIATO %s RISERVATO: #5 ASPETTA IL TUO SÌ" % ("UN WORKFLOW" if flow else "UNO STRUMENTO") in out
     assert [c[3] for c in calls if c[:3] == ["gh", "pr", "diff"]] == ([] if flow else ["5"])
     assert ("+++ b/%s" % part in out and "+# repaired" in out) == flow                  # its file's change
     sent = [c for c in calls if "--input" in c]

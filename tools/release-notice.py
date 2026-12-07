@@ -34,6 +34,11 @@ this very signature:
 5. the **free quota of each AI provider** (part 2 of AUTOMAT, tools/ai-quota.py): what was used today
    and in the last days, and which providers said their quota is over (until their reset).
 
+Above the command, since 2026-12-07 (the owner: "voglio avvisi chiari scritti in stampatello quando le ai cambiano i
+workflow"), one warning in capitals names each kind of change an AI made there (a workflow, one of AUTOMAT's tools,
+"Nothing gets worse", a test adapted, protected code, a reserved repair waiting) with its pull requests (ai_banner);
+the sections of those changes have capital titles and each such change says its kind in capitals (ai_kind).
+
 Above all of it, since 2026-11-30 (the owner's security plan, point 1), the **traffic light** of
 tools/sign-light.py: 🔴 do not sign (in the title too, in capitals), 🟡 reserved files with who asked
 and when, 🟢 sign without worry; decided by programs against the last published release, never by an
@@ -259,7 +264,7 @@ def _reserved_ready(rows):
     (none: no lines)."""
     if not rows:
         return []
-    out = ["### ⚠ Riparazioni riservate pronte: aspettano la tua firma (%d)" % len(rows), "",
+    out = ["### ⚠ RIPARAZIONI RISERVATE PRONTE: ASPETTANO LA TUA FIRMA (%d)" % len(rows), "",
            "Un'AI ha riparato una parte che nessuna AI cambia altrimenti (ciò che giudica le correzioni, la firma, "
            "una chiave, le tue regole o i loro workflow), dove AUTOMAT aveva trovato lo stesso errore due volte. "
            "Tutti i controlli sono verdi e due revisori AI di altri fornitori l'hanno approvata, ma non entra in "
@@ -276,7 +281,7 @@ def _adapted(changes, link):
     found = [c for c in changes if c.get("self") and c.get("adapted")]
     if not found:
         return []
-    out = ["### ⚠ Prove adattate da un'AI a un aggiornamento o alle macchine di GitHub", "",
+    out = ["### ⚠ PROVE ADATTATE DA UN'AI A UN AGGIORNAMENTO O ALLE MACCHINE DI GITHUB", "",
            "Guardale per prime. Un componente aggiornato, o le macchine di GitHub (la stessa prova fallisce ora "
            "sull'ultimo `main` che la passava), hanno cambiato quello che queste prove controllavano, e un'AI ha "
            "adattato la prova. Le regole vietano di indebolirla (nessun salto, nessun controllo tolto) e "
@@ -347,16 +352,46 @@ def workflow_repair(c):
 def _reserved_line(c, link):
     """One change of reserved files: an AI's repair marked with its reviewer, and "Nothing gets worse" repaired after
     the weekly fingerprinting proof (rule 8) and a workflow's own step (rule 10) marked on their own."""
-    ai = " **Riparazione di un'AI**: %s." % _verdicts(c) if c.get("ai") else ""
+    ai = " **%s**: %s." % (ai_kind(c), _verdicts(c)) if c.get("ai") else ""
     if workflow_repair(c):
-        ai += (" **Workflow riparato da un'AI**: lo stesso passo era fallito due volte di fila per un errore suo "
+        ai += (" Lo stesso passo era fallito due volte di fila per un errore suo "
                "(un pacchetto, un comando, un parametro); due revisori di due fornitori diversi l'hanno approvato e "
                "il lavoro fallito è passato su questa stessa modifica.")
     if c.get("ai") and _tool("automat-rules").PROOF_TOOL in c["tier_b"]:
-        ai += (" **\"Niente peggiora\" riparato dopo la prova settimanale dell'impronta digitale**, che l'aveva "
-               "trovato cieco: la prova è passata e la riparazione misura tutto ciò che misurava prima.")
+        ai += (" Riparato dopo la prova settimanale dell'impronta digitale, che l'aveva trovato cieco: la prova è passata e la riparazione misura tutto ciò che misurava prima.")
     return "- **#%d** %s. File riservati: %s.%s [Vedi le differenze](%s)" % (
         c["n"], c["title"], ", ".join("`%s`" % f for f in c["tier_b"][:8]), ai, link % c["n"])
+
+
+def ai_kind(c):
+    """What an AI changed among the reserved files, in the owner's capitals (2026-12-07: "avvisi chiari scritti in
+    stampatello quando le ai cambiano i workflow")."""
+    if workflow_repair(c):
+        return "WORKFLOW CAMBIATO DA UN'AI"
+    if _tool("automat-rules").PROOF_TOOL in (c.get("tier_b") or ()):
+        return "\"NIENTE PEGGIORA\" CAMBIATO DA UN'AI"
+    return "STRUMENTO DI AUTOMAT CAMBIATO DA UN'AI"
+
+
+def ai_banner(info):
+    """Above the command, in capitals: every kind of change an AI made where the owner must look (the reserved
+    repairs waiting, the reserved files, the tests adapted, the protected code), with its pull requests; nothing an
+    AI changed there: no lines."""
+    changes = [c for c in info.get("changes") or () if c.get("self")]
+    kinds = {}
+    for r in info.get("reserved") or ():
+        kinds.setdefault("RIPARAZIONE RISERVATA CHE ASPETTA IL TUO SÌ", []).append(r["n"])
+    for c in changes:
+        if c.get("ai") and c.get("tier_b"):
+            kinds.setdefault(ai_kind(c), []).append(c["n"])
+        if c.get("adapted"):
+            kinds.setdefault("PROVA ADATTATA DA UN'AI", []).append(c["n"])
+        if c.get("ai") and c.get("tier_a"):
+            kinds.setdefault("CODICE PROTETTO CAMBIATO DA UN'AI", []).append(c["n"])
+    if not kinds:
+        return []
+    return ["## ⚠ ATTENZIONE: LE AI HANNO CAMBIATO PARTI DELICATE. GUARDALE PRIMA DI FIRMARE", ""] + [
+        "- **%s**: %s" % (kind, ", ".join("#%d" % n for n in numbers)) for kind, numbers in kinds.items()] + [""]
 
 
 def body(version, repo, owner, info, light=None):
@@ -366,7 +401,7 @@ def body(version, repo, owner, info, light=None):
     if light is not None:
         sl = _tool("sign-light")
         head = ["**%s**" % sl.title(version, light, READY), ""] + sl.banner(light)
-    out = head + [
+    out = head + ai_banner(info) + [
            "```bash", COMMAND, "```", "",
            "@%s: **I.K.E. %s** è in `main`, con tutti i test verdi, e non è ancora pubblicata. Per firmarla e "
            "pubblicarla, apri un terminale sul tuo PC e incolla il comando qui sopra (una riga sola; va bene anche in "
@@ -391,7 +426,7 @@ def body(version, repo, owner, info, light=None):
                 "primo).", ""]
         out += [_reserved_line(c, link) for c in reserved[:MAX_LISTED]] + [""]
     if protected:
-        out += ["### Correzioni scritte da un'AI su codice protetto", "",
+        out += ["### ⚠ CODICE PROTETTO CAMBIATO DA UN'AI", "",
                 "Blocco pubblicità, privacy, impronta digitale e script delle pagine. Ognuna è passata da: tutti i "
                 "test, il controllo automatico delle regole di AUTOMAT (niente di pericoloso aggiunto), un'AI "
                 "revisore indipendente e il confronto \"niente peggiora\" con la versione di prima.", ""]

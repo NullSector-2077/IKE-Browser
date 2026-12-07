@@ -306,7 +306,8 @@ def reserved_repairs(dry_run, ask=input):
         return []
     merged = []
     for r in ready:
-        say("Riparazione riservata #%d pronta, aspetta la tua firma: %s" % (r["n"], r["part"]))
+        say("⚠ UN'AI HA CAMBIATO %s RISERVATO: #%d ASPETTA IL TUO SÌ (%s)" % (
+            "UN WORKFLOW" if r["part"].startswith(".github/") else "UNO STRUMENTO", r["n"], r["part"]))
         print("    Perché AUTOMAT ha trovato l'errore lì: %s\n    Revisori: %s\n    Modifiche: %s\n" % (
             r["why"], r["reviews"], r["diffstat"]))
         try:
