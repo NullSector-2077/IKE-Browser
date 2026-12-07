@@ -6,6 +6,7 @@ menu), the command bar (F2) and I.K.E.'s pages for sites that cannot be
 reached. All on this computer."""
 
 import io
+import os
 import struct
 import threading
 import wave
@@ -337,6 +338,7 @@ def test_the_command_bar_without_its_database(tmp_path):
 
     from ike.palette import CommandBar
     from ike.storage import Storage
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")      # no screen on the test machines
     _app = QApplication.instance() or QApplication(["palette-test"])   # kept alive for the list
     storage = Storage(tmp_path / "ike.sqlite")
     storage.add_bookmark("https://zebra.example/stripes", "Zebra stripes")
