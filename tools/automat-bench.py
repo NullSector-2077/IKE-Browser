@@ -396,7 +396,8 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
         try:
             verdict = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
         except (OSError, ValueError):
-            verdict = {"verdict": "no-patch", "outcome": "no-fix", "detail": "the check did not finish", "files": []}
+            # AUTOMAT's own check did not finish: not the AI's error, never counted against it (the owner, 2026-12-07)
+            verdict = {"verdict": "not-asked", "detail": "AUTOMAT's check did not finish"}
         if (a / "usage.json").is_file() and quota_path:
             _run([sys.executable, "-I", str(Path(root) / "tools" / "ai-quota.py"), "merge", "--state",
                   str(quota_path), "--delta", str(a / "usage.json")], Path(memory_path).parent)

@@ -232,17 +232,20 @@ def test_a_round_records_every_ai_and_starts_the_next_at_once(tmp_path):
     memory = tmp_path / "memory.json"
     memory.write_text(json.dumps(mem.empty()))
     answers, verdicts = tmp_path / "answers", tmp_path / "verdicts"
-    for name, verdict, outcome in (("Groq", "tests-new", "tests-failed"), ("Z.AI", "not-asked", "")):
+    for name, verdict, outcome in (("Groq", "tests-new", "tests-failed"), ("Z.AI", "not-asked", ""),
+                                   ("Kilo", "", "")):
         (answers / ("bench-" + name)).mkdir(parents=True)
         (answers / ("bench-" + name) / "failure-core.md").write_text("E   AttributeError: x\nFAILED tests/test_a.py::t\n")
         (answers / ("bench-" + name) / "reserve.json").write_text(json.dumps({"model": name + " / m"}))
-        (verdicts / ("verdict-" + name)).mkdir(parents=True)
-        (verdicts / ("verdict-" + name) / "verdict.json").write_text(json.dumps(
-            {"verdict": verdict, "outcome": outcome, "detail": "AttributeError: still", "files": ["ike/a.py"]}))
-    out = bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq", "Z.AI"])
-    assert out["next"] == "again" and len(out["lines"]) == 2
+        if verdict:                     # Kilo's verdict is missing: AUTOMAT's own check did not finish
+            (verdicts / ("verdict-" + name)).mkdir(parents=True)
+            (verdicts / ("verdict-" + name) / "verdict.json").write_text(json.dumps(
+                {"verdict": verdict, "outcome": outcome, "detail": "AttributeError: still", "files": ["ike/a.py"]}))
+    out = bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq", "Z.AI", "Kilo"])
+    assert out["next"] == "again" and len(out["lines"]) == 3
     rows = [r for k, v in json.loads(memory.read_text())["attempts"].items() for r in v]
-    assert [(r["provider"], r["outcome"]) for r in rows] == [("Groq", "tests-failed")]        # Z.AI was not asked
+    # Z.AI was not asked; Kilo's attempt is AUTOMAT's fault, never counted against it (the owner, 2026-12-07)
+    assert [(r["provider"], r["outcome"]) for r in rows] == [("Groq", "tests-failed")]
     (verdicts / "verdict-Groq" / "verdict.json").write_text(json.dumps(
         {"verdict": "solved", "outcome": "published", "detail": "", "files": ["ike/a.py"]}))
     assert bench.record_round(memory, None, "python-p1", answers, verdicts, ["Groq"])["next"] == "again"  # next case
