@@ -353,6 +353,23 @@ to show that the comparison sees it. The comparisons run outside the repository.
    random actions in 300 panels: every widget, the Tab order, the settings and every call into the
    window and the application, all identical; two faults put in on purpose (two parts made in the other
    order; the HTTPS option kept as 0 rather than off) were seen.
+11. **`PrintPreview.__init__`** (205 lines), the print window. QtPdf's Python module is installed by
+   the Arch job alone, so its test of the print window ran nowhere else; a new test
+   (`tests/test_print_preview.py`) stands in for QtPdf's view and document (the engine still makes the
+   real PDF) and checks the choices in their order and the keyboard's Tab order, the sheets' own buttons,
+   the layout asked of the engine, the destination, the pages and copies, Save, the page's own backgrounds
+   setting given back and a closed tab; of 32 faults put in the old constructor on purpose, all are
+   caught. Then the split: the window's state and timers, the sheets with their bar, and the choices
+   (the destination, the pages and copies, the paper, the backgrounds and the buttons, each a method,
+   each under a heading made by one small method that was a function inside the constructor), then what
+   each control does. Put back in place, the methods give the old constructor statement for statement,
+   but for the lazy imports, each now in the step that uses it. The old and the new window, with the same
+   stand-ins and a recording page (PDFs delivered made, empty or late, printing finishing well or not,
+   printers or none, four languages), were compared after 2,899 random actions in 300 windows (every
+   choice, Print and Save with a file or none, the system's printer window, the timers, a closed tab,
+   Cancel): every widget, the calls into the page, the file written and the window's state, all
+   identical; two faults put in on purpose (a heading 1 pixel closer; a change of copies no longer
+   counted) were seen.
 
 ## Left for the owner
 

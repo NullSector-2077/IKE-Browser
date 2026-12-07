@@ -132,12 +132,31 @@ class PrintPreview(QDialog):
     """The print window of a tab's page (window.print_page)."""
 
     def __init__(self, view, window):
-        from PyQt6.QtPrintSupport import QPrinter, QPrinterInfo
-        from PyQt6.QtWebEngineCore import QWebEngineSettings
         super().__init__(window)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.view, self.win = view, window
         self.setWindowTitle(T("Print preview") + " — " + (view.title() or view.url().toString()))
+        self._print_state(view)
+        root = QHBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        left = self._sheets_side()
+        root.addWidget(left, 1)
+        line = QFrame(self)
+        line.setFrameShape(QFrame.Shape.VLine)
+        line.setFrameShadow(QFrame.Shadow.Plain)
+        root.addWidget(line)
+        side = self._choices_side()
+        root.addWidget(side)
+        self._connect(view)
+        self._dest_changed()
+        self.resize(1180, 820)
+        QTimer.singleShot(0, self._render)
+
+    def _print_state(self, view):
+        """The printer, the preview's PDF, what the window is doing, the page's own backgrounds setting, and the two timers."""
+        from PyQt6.QtPrintSupport import QPrinter
+        from PyQt6.QtWebEngineCore import QWebEngineSettings
         self.printer = QPrinter(QPrinter.PrinterMode.HighResolution)
         self.pdf = b""
         self._buf = None
@@ -156,11 +175,8 @@ class PrintPreview(QDialog):
         self._wait.setInterval(100)
         self._wait.timeout.connect(lambda: None)
 
-        root = QHBoxLayout(self)
-        root.setContentsMargins(0, 0, 0, 0)
-        root.setSpacing(0)
-
-        # --- the sheets, on a surface a little darker than the window ---------------------
+    def _sheets_side(self):
+        """The sheets, on a surface a little darker than the window, with their own bar under them."""
         left = QWidget(self)
         left.setAutoFillBackground(True)
         pal = left.palette()
@@ -189,6 +205,11 @@ class PrintPreview(QDialog):
         self.sheets.setDocumentMargins(m)
         self.sheets.pageNavigator().currentPageChanged.connect(lambda _p: self._show_counts())
         lv.addWidget(self.sheets, 1)
+        self._sheets_bar(left, lv)
+        return left
+
+    def _sheets_bar(self, left, lv):
+        """The page shown and its neighbours, the state of the preview, and the zoom."""
         bar = QHBoxLayout()
         bar.setContentsMargins(12, 6, 12, 8)
         bar.setSpacing(4)
@@ -222,14 +243,9 @@ class PrintPreview(QDialog):
         self.fit_page.clicked.connect(lambda: self.sheets.setZoomMode(QPdfView.ZoomMode.FitInView))
         self.zoom_in.clicked.connect(lambda: self._zoom(1.2))
         self.zoom_out.clicked.connect(lambda: self._zoom(1 / 1.2))
-        root.addWidget(left, 1)
 
-        line = QFrame(self)
-        line.setFrameShape(QFrame.Shape.VLine)
-        line.setFrameShadow(QFrame.Shadow.Plain)
-        root.addWidget(line)
-
-        # --- the choices -------------------------------------------------------------------
+    def _choices_side(self):
+        """The choices beside the sheets, each under its heading, and the buttons."""
         side = QWidget(self)
         side.setMinimumWidth(300)
         sv = QVBoxLayout(side)
@@ -245,16 +261,27 @@ class PrintPreview(QDialog):
         sv.addWidget(self.sheets_count)
         sv.addSpacing(8)
 
-        def heading(text):
-            lab = QLabel(text, side)
-            g = lab.font()
-            g.setWeight(g.Weight.DemiBold)
-            lab.setFont(g)
-            sv.addSpacing(6)
-            sv.addWidget(lab)
-            return lab
+        self._destination(side, sv)
+        self._pages_and_copies(side, sv)
+        self._paper_choices(side, sv)
+        self._backgrounds_and_buttons(side, sv)
+        return side
 
-        heading(T("Destination"))
+    @staticmethod
+    def _heading(side, sv, text):
+        """A choice's heading, a little bolder and a little apart from the choice above."""
+        lab = QLabel(text, side)
+        g = lab.font()
+        g.setWeight(g.Weight.DemiBold)
+        lab.setFont(g)
+        sv.addSpacing(6)
+        sv.addWidget(lab)
+        return lab
+
+    def _destination(self, side, sv):
+        """The printers and Save as PDF; the system's default printer chosen, or the PDF without one."""
+        from PyQt6.QtPrintSupport import QPrinterInfo
+        self._heading(side, sv, T("Destination"))
         self.dest = QComboBox(side)
         printers = QPrinterInfo.availablePrinters()
         default = QPrinterInfo.defaultPrinter().printerName()
@@ -267,7 +294,9 @@ class PrintPreview(QDialog):
             self.dest.setCurrentIndex(self.dest.count() - 1)
         sv.addWidget(self.dest)
 
-        heading(T("Pages"))
+    def _pages_and_copies(self, side, sv):
+        """Every page or only those listed, and the copies."""
+        self._heading(side, sv, T("Pages"))
         self.all_pages = QRadioButton(T("All pages"), side)
         self.all_pages.setChecked(True)
         some = QHBoxLayout()
@@ -279,16 +308,18 @@ class PrintPreview(QDialog):
         sv.addWidget(self.all_pages)
         sv.addLayout(some)
 
-        self.copies_label = heading(T("Copies"))
+        self.copies_label = self._heading(side, sv, T("Copies"))
         self.copies = QSpinBox(side)
         self.copies.setRange(1, 999)
         sv.addWidget(self.copies)
 
-        heading(T("Orientation"))
+    def _paper_choices(self, side, sv):
+        """The orientation, the paper (the printer's own added) and the margins."""
+        self._heading(side, sv, T("Orientation"))
         self.orientation = Segments(side, [T("Portrait"), T("Landscape")])
         sv.addWidget(self.orientation)
 
-        heading(T("Paper size"))
+        self._heading(side, sv, T("Paper size"))
         self.paper = QComboBox(side)
         own = self.printer.pageLayout().pageSize().id()
         ids = list(PAPERS) + ([own] if own not in PAPERS and own != QPageSize.PageSizeId.Custom else [])
@@ -297,11 +328,13 @@ class PrintPreview(QDialog):
         self.paper.setCurrentIndex(max(0, self.paper.findData(own)))
         sv.addWidget(self.paper)
 
-        heading(T("Margins"))
+        self._heading(side, sv, T("Margins"))
         self.margins = Segments(side, [T(n) for n, _mm in MARGINS])
         sv.addWidget(self.margins)
         sv.addSpacing(8)
 
+    def _backgrounds_and_buttons(self, side, sv):
+        """The page's backgrounds, the system's printer window, Cancel and Print."""
         self.backgrounds = Switch(T("Background colours and pictures"), side)
         self.backgrounds.setChecked(self._bg_before)
         sv.addWidget(self.backgrounds)
@@ -318,8 +351,9 @@ class PrintPreview(QDialog):
         buttons.addWidget(self.cancel)
         buttons.addWidget(self.go)
         sv.addLayout(buttons)
-        root.addWidget(side)
 
+    def _connect(self, view):
+        """What the choices and the buttons do; the page's setting given back at the end."""
         self.cancel.clicked.connect(self.reject)
         self.go.clicked.connect(self._go_clicked)
         self.more.clicked.connect(self._more)
@@ -333,9 +367,6 @@ class PrintPreview(QDialog):
         self.page_list.textChanged.connect(self._page_list_changed)
         self.finished.connect(self._restore)
         view.destroyed.connect(self._tab_gone)
-        self._dest_changed()
-        self.resize(1180, 820)
-        QTimer.singleShot(0, self._render)
 
     # --- the sheets ------------------------------------------------------------------------
     def page_layout(self):
