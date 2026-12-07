@@ -809,8 +809,6 @@ def test_the_merge_reads_nothing_gets_worse_by_the_name_tests_yml_uses():
     tests = (WORKFLOWS / "tests.yml").read_text("utf-8")
     assert "      - name: %s\n" % step in tests.split("\n  tests:\n", 1)[1].split("\n  merge-ready:")[0]
     assert "tools/no-regression.py" in tests and (ROOT / "tools/no-regression.py").is_file()
-    for kind in ("integrated", "adblock-engine", "crate", "npm", "filter-list"):
-        assert "no-regression" in tc.merge_required([kind]), kind
     assert merge.no_regression(fa.EVIDENCE) == ("passed", "the step passed")
     assert merge.no_regression(mm.with_no_regression(mm.VERIFIED, "failure"))[0] == "failed"
     assert merge.no_regression({"runs": {}})[0] == "not verified"

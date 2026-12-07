@@ -3,7 +3,7 @@
 # an AutoFix fix automation/autofix-main or automation/update/...) goes into
 # main by itself only when it is FULLY VERIFIED: every check of its last commit
 # passed (tests, sandbox, Security, Arch Linux), every category of
-# tools/test-categories.py its components need was run and passed with no
+# tools/test-categories.py (one rule for every change) was run and passed with no
 # required test skipped, no test file changed or removed, no protected file or
 # workflow touched, the licences up to date and no security finding open.
 # Then the tests of main run and release-ready.yml tells the owner a version
