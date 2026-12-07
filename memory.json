@@ -2432,6 +2432,36 @@
     "provider": "Kilo",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Il gradiente di sfondo con due colori bianchi non viene scurito: il motore oscura i colori singoli ma non i colori dentro le funzioni gradient. Ho fatto mappare anche i colori all'interno di gradient(), ripetendo-radiale e conico inclusi, lasciando fuori url(). _(Una riserva (Kil"
+   },
+   {
+    "attempt": 0,
+    "change": "var GRADRE = /(?:repeating-)?(?:linear|radial|conic)-gradient\\(([^)]+)\\)/gi;; r = v.replace(GRADRE, function (match, inner) {; return match.replace(COLRE, funct",
+    "date": "2026-12-07",
+    "detail": "tests-new: AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "820e909e3662a135",
+    "provider": "OpenRouter",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test 'layers' fallisce perch\u00e9 il dark engine non trasforma i colori dentro ai gradienti quando questi sono combinati con altri valori in background-image (es. 'linear-gradient(...), rgba(...)'). Il primo colore trovato \u00e8 ancora bianco (rgb(255,255,255)) invece di essere scurit"
+   },
+   {
+    "attempt": 0,
+    "change": "var clip = st.getPropertyValue('background-clip') || st.getPropertyValue('-webkit-background-clip') || '';; var gradKind = /text/.test(clip) ? 'fg' : 'bg';; if ",
+    "date": "2026-12-07",
+    "detail": "tests-new: AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "891c937880f37ff7",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il motore scuro non scuriva il gradiente quando nello stesso sfondo c'era anche un colore: il gradiente restava bianco. Ho fatto in modo che, dopo aver letto le regole, il motore rimappi i colori dei gradienti di sfondo (testo o fondo) anche in quel caso. _(Una riserva (Kilo / ba"
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -10236,9 +10266,9 @@
    "since": "2026-12-07"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-07T00:07:02Z",
+   "at": "2026-12-07T01:53:36Z",
    "date": "2026-12-07",
-   "n": 43,
+   "n": 45,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },

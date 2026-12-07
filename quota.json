@@ -1491,8 +1491,8 @@
        "tokens": 846861
       },
       "automation/bench/real-dark-gradient": {
-       "requests": 11,
-       "tokens": 456351
+       "requests": 16,
+       "tokens": 726446
       },
       "automation/bench/real-worker-addresses": {
        "requests": 20,
@@ -1513,14 +1513,14 @@
      },
      "classes": {
       "4": {
-       "requests": 118,
-       "tokens": 5853334
+       "requests": 123,
+       "tokens": 6123429
       }
      },
      "observed": {},
-     "requests": 118,
+     "requests": 123,
      "spent": "",
-     "tokens": 5853334
+     "tokens": 6123429
     },
     "Cline": {
      "by": {
@@ -1882,11 +1882,11 @@
    }
   },
   "2026-12-07": {
-   "answered": 7,
+   "answered": 8,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-cache-partition": 1,
-    "automation/bench/real-dark-gradient": 1,
+    "automation/bench/real-dark-gradient": 2,
     "automation/bench/real-worker-addresses": 1,
     "automation/bench/sistema-s1": 1,
     "automation/bench/sistema-s4": 1,
@@ -1963,6 +1963,10 @@
        "requests": 8,
        "tokens": 161142
       },
+      "automation/bench/real-dark-gradient": {
+       "requests": 3,
+       "tokens": 25439
+      },
       "automation/bench/real-worker-addresses": {
        "requests": 7,
        "tokens": 73937
@@ -1982,14 +1986,14 @@
      },
      "classes": {
       "4": {
-       "requests": 25,
-       "tokens": 556964
+       "requests": 28,
+       "tokens": 582403
       }
      },
      "observed": {},
-     "requests": 25,
+     "requests": 28,
      "spent": "",
-     "tokens": 556964
+     "tokens": 582403
     },
     "OpenCode": {
      "by": {
@@ -2022,6 +2026,10 @@
        "requests": 11,
        "tokens": 308867
       },
+      "automation/bench/real-dark-gradient": {
+       "requests": 3,
+       "tokens": 63360
+      },
       "automation/bench/real-worker-addresses": {
        "requests": 2,
        "tokens": 33278
@@ -2041,14 +2049,14 @@
      },
      "classes": {
       "4": {
-       "requests": 36,
-       "tokens": 1204236
+       "requests": 39,
+       "tokens": 1267596
       }
      },
      "observed": {},
-     "requests": 36,
+     "requests": 39,
      "spent": "",
-     "tokens": 1204236
+     "tokens": 1267596
     },
     "Z.AI": {
      "by": {
@@ -2059,6 +2067,10 @@
       "automation/bench/real-cache-partition": {
        "requests": 5,
        "tokens": 70992
+      },
+      "automation/bench/real-dark-gradient": {
+       "requests": 5,
+       "tokens": 66192
       },
       "automation/bench/real-worker-addresses": {
        "requests": 3,
@@ -2079,17 +2091,17 @@
      },
      "classes": {
       "4": {
-       "requests": 29,
-       "tokens": 514725
+       "requests": 34,
+       "tokens": 580917
       }
      },
      "observed": {},
-     "requests": 29,
+     "requests": 34,
      "spent": "",
-     "tokens": 514725
+     "tokens": 580917
     }
    },
-   "runs": 7
+   "runs": 8
   }
  },
  "schema": 1
