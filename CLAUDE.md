@@ -96,16 +96,40 @@ decisions, status) and CHANGELOG.md.
   2026-12-07: tools/no-regression.py may be repaired by the AIs only to see
   more, when the weekly fingerprinting proof found it blind, under the
   conditions in docs/MAINTENANCE.md), what decides the tests,
-  the signing and the release, the owner's own rules (`OWN_NEVER`), never
-  a workflow; the reviewing AI must approve that very change and the
+  the signing and the release, what holds a key, the owner's rules on
+  money, privacy, security verdicts and the archive (`OWN_NEVER`, nothing
+  else since 2026-12-07, the owner: AUTOMAT "deve essere indipendente ... e
+  usare le ai per correggersi"; its build scripts `tools/*.sh` too, never
+  what they download), a workflow only by rule 10 (the owner, 2026-12-07,
+  option A: when the same job failed twice the same way, the error is in
+  the step itself and nothing else is at fault; only the `run` and `with`
+  of existing steps, nothing that reaches out, calls GitHub or reads a key;
+  never the workflows of `WORKFLOW_NEVER`; two reviewers of two other
+  providers and the failed job green on that commit; the owner's
+  `IKE_WORKFLOW_TOKEN` only in `automat-fix.yml`'s push step); the reviewing AI must approve that very change and the
   signing notice marks it among the reserved files. Since 2026-12-07 (the
   owner: "PROCEDI CON TUTTE LE PROPOSTE") a failing test broken by GitHub's
   machines, not by the code, may be adapted the same way as rule 6 on any of
   AUTOMAT's fix branches, `automation/autofix-main` included, only when it is
   proven: the same test fails now on main's last commit whose tests had
   passed there (read from GitHub's own runs; when it cannot be read the AI
-  fixes the code), never a protection's test (rule 9). Workflows stay
-  outside what an AI may change.
+  fixes the code), never a protection's test (rule 9). Rule 11 (the owner,
+  2026-12-07: "a me resta solo la firma"): a reserved part (`OWN_NEVER`,
+  `WORKFLOW_NEVER`) where AUTOMAT found the error twice the same way is
+  repaired by the AIs on `automation/reserved/<id>` with every check of any
+  fix, the danger checks, absolute limits (no key or token new or moved, no
+  new host, download, hash, expression, trigger or action, no wider
+  permission, never its own tests or `JUDGE_TESTS`) and two reviewers of
+  other free providers. A workflow or an action is delivered only as data
+  (`.automat/reserved/<id>/`), never as a file under `.github/` on any
+  branch and never pushed with `IKE_WORKFLOW_TOKEN`, so nothing of it runs
+  before the owner's yes. It never merges by itself (verdict "reserved:
+  waits for the owner's signature", label `automat-reserved`), is never
+  closed nor retried once ready, is listed first in the signing notice, and
+  is merged only when the owner answers yes in `tools/publish.py` while
+  signing: a proposal is first put in its file's place with the owner's own
+  login, in one commit on exactly the reviewed commit, then merged pinned to
+  that commit.
   The AIs repair everything else
   (the owner, 2026-12-03: "devono riparare tutto"; the reviewer checks):
   the sandbox and start (ike/app.py, ike_boot.py, launcher/) included, and
@@ -176,5 +200,19 @@ decisions, status) and CHANGELOG.md.
   the old one is removed in the same change. A test is never weakened to make
   it shorter, and AUTOMAT's AIs still never remove a test (tier B): cutting
   duplicates is the agents' work in their own pull requests.
+- **When AUTOMAT cannot integrate an update** (the owner's procedure of
+  2026-12-07, for every Claude session that follows AUTOMAT): pause the
+  drill and the bench at once (disable `automat-drill.yml` and
+  `automat-bench.yml`) so the machines and the free quotas stay for the real
+  work; let AUTOMAT try to repair it by itself; where it jams, refine only
+  AUTOMAT's own code (never hints to its AIs, never the repair done by hand),
+  until AUTOMAT integrates the update by itself; then enable the drill and
+  the bench again. The same round every time it happens again. The same
+  for the drill and the bench (the owner, 2026-12-07): where they show
+  AUTOMAT doing something wrong or jamming, refine AUTOMAT's code the same
+  way. Every change an AI makes to a workflow, one of AUTOMAT's tools, a test
+  or protected code is told to the owner in capitals, above the signing
+  command (`tools/release-notice.py ai_banner`) and while signing (the
+  owner, 2026-12-07: "voglio avvisi chiari scritti in stampatello").
 - Do not stop for small things; keep going. If the owner interrupts, stop and
   wait.

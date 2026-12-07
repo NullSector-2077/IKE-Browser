@@ -38,7 +38,7 @@ automat-bench.yml takes the next case not solved yet:
     automat-bench.py check --case ID --workdir DIR --patch FILE --out FILE [--repo DIR]
     automat-bench.py report --memory FILE --out FILE [--repo DIR]
     automat-bench.py verify --case ID --workdir DIR [--repo DIR]     (a real fault, before it is listed)
-    automat-bench.py found --workdir DIR          (prints --youtube, --own: where AUTOMAT found the error)
+    automat-bench.py found --workdir DIR          (prints --youtube, --own, --workflow: where AUTOMAT found the error)
     automat-bench.py others --provider NAME       (prints every other provider: a job asks its own only)
     automat-bench.py record --memory FILE --quota FILE --case ID --answers DIR --verdicts DIR --names JSON --out FILE
 """
@@ -366,16 +366,19 @@ def verify(case, workdir, root=ROOT):
 
 def found_in(workdir, branch=""):
     """Where AUTOMAT's watch found the error, as the options of tools/automat-rules.py: --youtube (YouTube's ad
-    blocking, rule 2) and --own (one of AUTOMAT's own tools an AI may repair, rule 7), when one of them is among
-    the first files involved (.autofix/related.txt); --proof on the weekly fingerprinting proof's own fix branch
-    (rule 8: the plan sends only the proof's failure there)."""
+    blocking, rule 2), --own (one of AUTOMAT's own tools an AI may repair, rule 7) and --workflow (a workflow whose
+    own step the plan found at fault, rule 10), when one of them is among the first files involved
+    (.autofix/related.txt); --proof on the weekly fingerprinting proof's own fix branch (rule 8: the plan sends only
+    the proof's failure there); --reserved and its part on a reserved part's own branch (rule 11)."""
     rules = _tool("automat-rules")
-    proof = ["--proof"] if branch == rules.PROOF_FIX else []
+    part = rules.reserved_part(branch)
+    proof = (["--proof"] if branch == rules.PROOF_FIX else []) + (["--reserved", part] if part else [])
     try:
         first = (Path(workdir) / ".autofix" / "related.txt").read_text("utf-8").split()[:3]
     except OSError:
         return proof
-    return [option for option, there in (("--youtube", rules.YOUTUBE.__contains__), ("--own", rules.own_tool))
+    return [option for option, there in (("--youtube", rules.YOUTUBE.__contains__), ("--own", rules.own_tool),
+                                         ("--workflow", rules.own_workflow))
             if any(there(path) for path in first)] + proof
 
 

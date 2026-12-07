@@ -740,7 +740,8 @@ def test_every_shipped_automation_fix_raises_the_version():
     # step that writes its commit raises the version when the fix changes what ships, with a plain CHANGELOG line
     fix = (WORKFLOWS / "automat-fix.yml").read_text()
     step = fix.split("# a fix that changes what ships gets the next version", 1)[1].split("\n          youtube=", 1)[0]
-    assert "grep -qvE '^(tools|tests|docs|\\.github)/'" in step and "prepare-maintenance.py" in step
+    # never for a reserved workflow's proposal (.automat/, rule 11): data, nothing that ships
+    assert "grep -qvE '^(tools|tests|docs|\\.github|\\.automat)/'" in step and "prepare-maintenance.py" in step
     assert "tr -d '`\\r'" in step and "--bullet \"$line\"" in step
     sec = af.split("\n  security-update:\n", 1)[1].split("\n  report:\n", 1)[0]
     assert "prepare-maintenance.py" in sec
@@ -919,7 +920,7 @@ def test_the_installed_suite_on_arch_skips_nothing_unexpected():
 
 def test_no_agent_may_change_the_chains_own_tools():
     ctx = load("autofix-context")
-    for path in ("tools/update-candidates.py", "tools/ci-pins.py", "tools/builder-anchor.py",
+    for path in ("tools/update-candidates.py", "tools/builder-anchor.py",
                  "tools/pkgbuild-sync.py", "tests/test_full_chain.py"):
         assert ctx.never_changed(path), path
         assert rules_tool.allowed_path(path), path

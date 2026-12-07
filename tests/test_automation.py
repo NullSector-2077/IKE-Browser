@@ -137,6 +137,7 @@ NOTHING_WORSE = _failed_steps(("tests checks", "Nothing gets worse"), ("tests", 
 
     ("Tests", "automation/autofix-main", NOTHING_WORSE, "main"),
     ("Tests", plan_tool.PROOF_FIX, NOTHING_WORSE, "main"),                   # the weekly proof's fix (rule 8)
+    ("Tests", "automation/reserved/tool-automerge", NOTHING_WORSE, "main"),  # a reserved part's repair (rule 11)
     ("Tests", SECURITY_BRANCH, NOTHING_WORSE, "security"),
     ("Tests", UPDATE, _failed_steps(("tests", "Lint")), "update"),
     ("Arch Linux", SECURITY_BRANCH, _failed_steps(("Arch Linux", "Lint")), "security"),
@@ -331,6 +332,13 @@ def test_only_the_last_line_of_a_report_names_its_commit(monkeypatch):
 
 TOOL_TRACEBACK = ('Traceback (most recent call last):\n  File "/home/runner/work/r/r/tools/%s.py", line 12, in main\n'
                   "KeyError: 'x'\n##[error]Process completed with exit code 1.")
+# 2026-12-07, the daily candidate of the translation runtime: a build script failed under the tool that ran it
+SCRIPT_RAN = ("CMake Error at CMakeLists.txt:17 (cmake_minimum_required):\n  Compatibility with CMake < 3.5 has been "
+              "removed from CMake.\nTraceback (most recent call last):\n  File \"/home/runner/work/r/r/tools/"
+              "translate-update.py\", line 456, in build_runtime\nsubprocess.CalledProcessError: Command '['bash', "
+              "'/home/runner/work/r/r/tools/build-translate-runtime.sh', '/home/runner/work/_temp/translate/runtime', "
+              "'python3.14', 'python3.15']' returned non-zero exit status 1.\n##[error]Process completed with exit "
+              "code 1.")
 
 
 def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
@@ -357,18 +365,19 @@ def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
     assert "- name: " + plan_tool.SOURCES_STEP in (WORKFLOWS / "daily-maintenance.yml").read_text()
     # the same failure again: an AI fix of main only where the log shows code an AI may repair
     retry = plan_tool.decide(failed_run(name=name, _again=True), [made], "")
-    for log, run, fixed in ((TOOL_TRACEBACK % "check-components", {}, True),
-                            ("error[E0599]: no method\n  --> src/lib.rs:3:1\n", {}, True),
-                            (TOOL_TRACEBACK % "automerge", {}, False),            # what judges the AIs: never
-                            ("curl: (6) Could not resolve host", {}, False),
-                            (TOOL_TRACEBACK % "check-components", {"_again": False}, False),
-                            (TOOL_TRACEBACK % "check-components", {"head_branch": "trial/x"}, False)):
+    for log, run, at_fault in ((TOOL_TRACEBACK % "check-components", {}, "tools/check-components.py"),
+                               ("error[E0599]: no method\n  --> src/lib.rs:3:1\n", {}, "engine wrapper"),
+                               (TOOL_TRACEBACK % "automerge", {}, ""),            # what judges the AIs: never
+                               (SCRIPT_RAN, {}, "tools/build-translate-runtime.sh, tools/translate-update.py at"),
+                               ("Run bash tools/build-translate-runtime.sh out python3.14\n", {},
+                                "tools/build-translate-runtime.sh"),
+                               ("curl: (6) Could not resolve host", {}, ""),
+                               (TOOL_TRACEBACK % "check-components", {"_again": False}, ""),
+                               (TOOL_TRACEBACK % "check-components", {"head_branch": "trial/x"}, "")):
         p = plan_tool.repeat_fix(dict(retry), failed_run(**dict({"name": name, "_again": True}, **run)), [log])
-        assert (p["action"] == "fix") == fixed, (log, run, p)
-        if fixed:
+        assert (p["action"] == "fix") == bool(at_fault) and at_fault in p["reason"], (log, run, p)
+        if at_fault:
             assert (p["kind"], p["push_branch"], p["checkout"]) == ("main", plan_tool.FIX_MAIN, "main1"), p
-    assert "tools/check-components.py" in plan_tool.repeat_fix(
-        dict(retry), failed_run(name=name, _again=True), [TOOL_TRACEBACK % "check-components"])["reason"]
     # what the plan reads of the runs before: whether a newer one ended, and the jobs the one before failed in
     days = [{"id": n, "created_at": "2026-12-0%dT06:17:00Z" % n} for n in (3, 2, 1)]
 
@@ -379,14 +388,76 @@ def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
         return {"jobs": [job("candidate (x%d)" % n), {"name": "plan-candidates", "conclusion": "success"}]}
     monkeypatch.setattr(plan_tool, "gh_api", api)
     run = {"workflow_id": 9, "head_branch": "main"}
-    assert plan_tool.daily_history("o/r", dict(run, **days[0])) == (False, {"candidate (x2)"})
-    assert plan_tool.daily_history("o/r", dict(run, **days[1])) == (True, {"candidate (x1)"})
-    assert plan_tool.daily_history("o/r", dict(run, **days[2])) == (True, set())
+    assert plan_tool.run_history("o/r", dict(run, **days[0])) == (False, {"candidate (x2)": set()})
+    assert plan_tool.run_history("o/r", dict(run, **days[1])) == (True, {"candidate (x1)": set()})
+    assert plan_tool.run_history("o/r", dict(run, **days[2])) == (True, {})
 
     def down(path, raw=False):
         raise RuntimeError("HTTP 502")
     monkeypatch.setattr(plan_tool, "gh_api", down)
-    assert plan_tool.daily_history("o/r", dict(run, **days[0])) == (False, set())
+    assert plan_tool.run_history("o/r", dict(run, **days[0])) == (False, {})
+
+
+APT_RENAMED = ("Run sudo apt-get install -y libasound2t64\nE: Unable to locate package libasound2t64\n"
+               "##[error]Process completed with exit code 100.")
+ENV_STEP = {"tests (3.14)": {"Test environment"}}
+
+
+DAILY = {"name": "Daily maintenance candidate", "_before": ENV_STEP, "path": ".github/workflows/daily-maintenance.yml"}
+UNZIP = "bash: line 3: unzip: command not found\n"
+
+
+@pytest.mark.parametrize("log, run, files, reserved", [
+    # the owner's example (2026-12-07, option A): a package renamed, the same step failed in the run before too
+    (APT_RENAMED, {"_before": ENV_STEP}, ".github/workflows/tests.yml, .github/actions/ike-test-env/action.yml", ""),
+    (APT_RENAMED, {"_before": ENV_STEP, "path": ".github/workflows/arch.yml", "name": "Arch Linux"},
+     ".github/workflows/arch.yml, .github/actions/ike-test-env/action.yml", ""),
+    (APT_RENAMED, {}, "", ""),                                                 # a first failure: as before
+    (APT_RENAMED, {"_before": {"tests (3.14)": {"Tests"}}}, "", ""),           # not the same way
+    (APT_RENAMED + "\n" + TOOL_TRACEBACK % "check-components", {"_before": ENV_STEP}, "", ""),  # a tool: rule 7's
+    ("FAILED tests/test_window.py::test_width - assert 0\n", {"_before": ENV_STEP}, "", ""),   # the code's
+    (UNZIP, {"_before": ENV_STEP, "path": ".github/workflows/automerge.yml"}, "",       # WORKFLOW_NEVER: rule 11's
+     ".github/workflows/automerge.yml"),
+    (APT_RENAMED, {"_before": ENV_STEP, "name": "Security"}, "", ""),          # its own plans
+    # rule 11 (the owner, 2026-12-07): a reserved part at fault twice the same way, its repair on its own branch
+    (UNZIP, DAILY, "", ".github/workflows/daily-maintenance.yml"),
+    (UNZIP, dict(DAILY, _held="12"), "", ""),                                  # its pull request is open: it waits
+    (UNZIP, dict(DAILY, _before={}), "", ""),                                  # once: the next daily run
+    (TOOL_TRACEBACK % "automerge", dict(DAILY, _again=True), "", "tools/automerge.py"),
+    (TOOL_TRACEBACK % "automerge", DAILY, "", ""),                             # once: the next daily run
+    (TOOL_TRACEBACK % "check-components", dict(DAILY, _again=True), "", ""),   # not reserved: rule 7's fix of main
+])
+def test_a_workflow_or_a_reserved_part_failing_again_is_repaired_by_an_ai(monkeypatch, log, run, files, reserved):
+    """Rule 10 of tools/automat-rules.py: the same job failed twice in a row the same way, in a step whose log shows
+    the error in the step itself and no code to fix: an AI fix of the workflow (and of the local action the step
+    uses) on automation/autofix-main, the line in the failure's header, the commit's line from it. Rule 11: found
+    the same way in a reserved part (a workflow of WORKFLOW_NEVER, a tool of OWN_NEVER in a daily workflow's log
+    twice), the fix of main goes to that part's own branch, unless its pull request is open already."""
+    rules = plan_tool._tool("automat-rules")
+    monkeypatch.setattr(plan_tool, "job_log", lambda repo, j, *a: log)
+    monkeypatch.setattr(plan_tool, "tip", lambda branch: "tip")
+    monkeypatch.setattr(plan_tool, "local_actions", lambda sha, path, steps: [".github/actions/ike-test-env/action.yml"])
+    monkeypatch.setattr(plan_tool, "open_pr", lambda repo, branch: run.get("_held", ""))
+    failed = [_with_steps("tests (3.14)", "Test environment")]
+    r = failed_run(**dict({"path": ".github/workflows/tests.yml", "_own_branch": False, "run_attempt": 2}, **run))
+    plan, text = plan_tool._failure_text("o/r", r, failed, plan_tool.decide(r, failed, ""), None)
+    line = plan_tool.workflow_commit_line(text)
+    assert (plan["action"] == "fix" and "rule 10" in plan["reason"]) == bool(files), plan
+    assert (plan_tool.WORKFLOW_LINE + files in text and "own step" in text) if files else not line, text
+    if files:
+        assert (plan["kind"], plan["push_branch"]) == ("main", plan_tool.FIX_MAIN), plan
+        assert line == plan_tool._tool("automat-rules").workflow_line(r["path"], "tests (3.14)")
+        # read only above the first section, where no log is: a log that writes the line is never read
+        assert not plan_tool.workflow_found("# x\n\n## Job\n" + plan_tool.WORKFLOW_LINE + files + " (failed: a, job b)")
+    found = plan_tool.reserved_found(text)
+    assert (found or ("",))[0] == reserved and (plan_tool.RESERVED_NOTE in text) == bool(reserved), text
+    assert not rules.reserved_part(plan["push_branch"]) or reserved, plan
+    if reserved:
+        assert (plan["action"], plan["kind"], plan["push_branch"], plan["checkout"]) == (
+            "fix", "main", rules.reserved_branch(reserved), "main1") and "rule 11" in plan["reason"], plan
+        assert plan_tool.reserved_commit_line(text, plan["push_branch"]) == rules.reserved_line(reserved, found[1])
+    if run.get("_held"):
+        assert plan["action"] == "retry" and "pull request #12" in plan["reason"], plan
 
 
 def test_plan_settings_and_workflow_problems_become_an_issue():
@@ -809,6 +880,20 @@ def test_a_file_the_failure_names_in_quotes_is_shown(repo):
     assert "tests/test_other.py" not in related and "tools/fix-guard.py" not in related
     assert "ike/missing.py" not in related
     assert "`ike-adblock/src/lib.rs`" in text.split("Files involved")[1]
+    # a build script a failed command ran (tools/autofix-plan.py tool_ran): first, before the tool that ran it, so
+    # that it is shown whole and rule 7 holds for it (2026-12-07)
+    (repo / "tools/build-translate-runtime.sh").write_text("set -e\n")
+    (repo / "tools/translate-update.py").write_text("x = 1\n" * 500)
+    assert ctx.build(repo, SCRIPT_RAN, recent=False)[1] == ["tools/build-translate-runtime.sh",
+                                                            "tools/translate-update.py"]
+    assert ctx.ran_tool(SCRIPT_RAN.replace("build-translate-runtime.sh", "fix-guard.py"), repo) == []
+    # the workflow the plan found the error in (rule 10): first too, from the failure's header alone, never one of
+    # WORKFLOW_NEVER
+    (repo / ".github/workflows/automerge.yml").write_text("name: x\n")
+    header = "# Failure to fix\n\n%s.github/workflows/tests.yml, .github/workflows/automerge.yml (failed: " \
+             ".github/workflows/tests.yml, job tests)\n\n## Job\n" % load("autofix-plan").WORKFLOW_LINE
+    assert ctx.build(repo, header + APT_RENAMED, recent=False)[1][:1] == [".github/workflows/tests.yml"]
+    assert ctx.workflow_at_fault("# x\n\n## Job\n" + header, repo) == []
 
 
 def test_the_place_of_a_missing_name_comes_before_the_others(repo):
@@ -2039,11 +2124,11 @@ def test_the_latest_commits_never_bring_in_a_protected_file():
     (tools/automat-rules.py, the one list); what an AI may and must repair is shown (2026-12-07: the ad blocker's
     wrapper and AUTOMAT's own tools were hidden from the next round)."""
     ctx = load("autofix-context")
-    for path in ("tools/automerge.py", "ike/updater.py", ".github/workflows/tests.yml", "tests/conftest.py",
+    for path in ("tools/automerge.py", "ike/updater.py", ".github/workflows/automerge.yml", "tests/conftest.py",
                  "tests/test_full_auto.py", "ike/resources/ubo-scriptlets.json"):
         assert ctx.never_changed(path), path
     for path in ("ike/blocker.py", "ike/scriptlets.py", "ike/app.py", "tools/autofix-plan.py",
-                 "ike/resources/videoads.js", "tests/test_tabs.py"):
+                 "ike/resources/videoads.js", "tests/test_tabs.py", ".github/workflows/tests.yml"):
         assert not ctx.never_changed(path), path
 
 
