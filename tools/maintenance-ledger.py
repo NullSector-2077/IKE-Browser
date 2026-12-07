@@ -38,6 +38,9 @@ last_info, tools/automation-health.py key_problems): a key that is refused, by
 the name of its secret, never its value, and too few free providers. An update
 retried many times without a fix, which asks the free providers after the
 other updates (tools/ai-quota.py long_retried), is said once in that comment.
+The reserved parts' repairs ready (tools/automat-rules.py rule 11, tools/automerge.py
+reserved_ready) are one line of the body, "N reserved repairs ready, they wait
+for your signature", and each new one is said once in that comment.
 
     maintenance-ledger.py gather --repo OWNER/NAME --out status.json [--advisories FILE]
                                  [--candidate-sha SHA]
@@ -675,6 +678,28 @@ def _automat(day):
             day.notices.append(LONG_RETRIED % branch)
     for branch in [b for b in told if b not in found]:
         del told[branch]
+    _reserved_ready(day)
+
+
+RESERVED_READY = "%d reserved repairs ready, they wait for your signature"
+RESERVED_TOLD = ("(nota informativa) **#%s**, riparazione di una parte riservata (%s), è pronta: aspetta la tua firma "
+                 "(`python3 tools/publish.py` la mostra e chiede prima di firmare)")
+
+
+def _reserved_ready(day):
+    """The reserved parts' repairs ready (rule 11, tools/automerge.py reserved_ready): the body's line, and each new
+    one told once, forgotten when it is no longer ready. Nothing unread is forgotten."""
+    ledger, found = day.ledger, day.status.get("reserved_ready")
+    if found is None:
+        return
+    ledger["reserved_ready"] = ["#%s %s" % (r["n"], r["part"]) for r in found]
+    told = ledger.setdefault("reserved_told", {})
+    for r in found:
+        if str(r["n"]) not in told and day.notices is not None:
+            told[str(r["n"])] = stamp(day.now)
+            day.notices.append(RESERVED_TOLD % (r["n"], r["part"]))
+    for n in [n for n in told if n not in {str(r["n"]) for r in found}]:
+        del told[n]
 
 
 # --- the issue body -----------------------------------------------------------------------
@@ -737,6 +762,9 @@ def _body(ledger, inv=None, closed=(), compact=False):
         "one component; the same update is never added twice. States: %s." % (
             ledger["updated"][:16].replace("T", " "), (ledger.get("main") or "?")[:10], ", ".join(STATES)), ""]
     head = "| Component | From → to | State | Reason | Attempts | Last run | Next retry |\n|---|---|---|---|---|---|---|"
+    if ledger.get("reserved_ready"):
+        out += ["## Waiting for the signature", "", "- " + _md(RESERVED_READY % len(ledger["reserved_ready"]) + ": " +
+                                                             ", ".join(ledger["reserved_ready"])), ""]
     if ledger.get("stops"):
         out += ["## What stops AUTOMAT", ""] + ["- " + _md(line) for line in ledger["stops"]] + [""]
     out += ["## Open (%d)" % len(open_), ""]
@@ -1017,6 +1045,9 @@ def gather(repo, api=None, candidate_sha=None):
     safe("health", lambda: _tool("provider-check").last_info(repo, api))
     quota = _tool("ai-quota")
     safe("long_retried", lambda: quota.long_retried(quota.read_data(repo, api, "memory.json"), quota.load_limits()))
+    # rule 11: the reserved parts' repairs ready, which wait for the owner's signature
+    safe("reserved_ready", lambda: [{"n": r["n"], "part": r["part"]}
+                                    for r in _tool("automerge").reserved_ready(repo, api)])
     for rep in status.get("reports") or []:
         if rep.get("workflow") == "Security":
             for _, b in rep.get("marks") or []:

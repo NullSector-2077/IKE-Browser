@@ -224,3 +224,112 @@ def test_the_catalogs_older_files_must_be_on_their_releases():
     src = (ROOT / "tools" / "publish.py").read_text("utf-8")
     body = src[src.index("def publish(a):"):]
     assert body.index("engine_older(catalog, tag)") < body.index('"gh", "release", "create"')
+
+
+RESERVED_TOOL, RESERVED_FLOW = "tools/automerge.py", ".github/workflows/daily-check.yml"
+
+
+def _github(ready_reviewers=("Z.AI", "OpenRouter"), part=RESERVED_TOOL):
+    """GitHub as tools/publish.py reads it with the owner's gh: four open reserved repairs (rule 11) of this part, #5
+    ready, #6 with one reviewer, #7 without the label, #8 with a check failed; a workflow's repair kept as data (its
+    proposal: the file with one line more); every call recorded, with what it sent."""
+    rv = load("ai_review_for_publish", ROOT / "tools" / "ai-review.py")
+    rules = load("rules_for_publish", ROOT / "tools" / "automat-rules.py")
+    branch = rules.reserved_branch(part)
+    message = 'autofix: attempt 1 after a failure of "x"\n\nChain: AUTOMAT\'s simple chain (round 1)\n%s\nAuthor: Groq / m\n'
+    prs = [{"number": n, "title": "Reserved repair", "draft": n == 5, "labels": [] if n == 7 else [
+        {"name": "automat-reserved"}], "head": {"ref": branch, "sha": str(n) * 40, "repo": {"full_name": publish.REPO}}}
+        for n in (5, 6, 7, 8)]
+    checks = [{"name": c, "status": "completed", "conclusion": "success"} for c in ("tests", "sandbox",
+                                                                                     "rust-advisories", "Arch Linux")]
+
+    def review(n, who):
+        return {"user": {"login": rv.BOT}, "body": rv.comment_text({
+            "sha": str(n) * 40, "pr": n, "verdict": "approve", "author": "Groq", "why": "", "reviews": [
+                {"provider": p, "model": "m", "verdict": "approve", "reasons": []} for p in who]})}
+    proposed = (ROOT / part).read_text("utf-8") + "# repaired\n"
+    answers = {"pulls?state=open": prs, "contents/%s?ref=%s" % (rules.reserved_proposal(part), "5" * 40): {
+        "content": base64.encodebytes(proposed.encode()).decode()}, "git/commits/" + "5" * 40: {"tree": {"sha": "t" * 40}}}
+    for n in (5, 6, 7, 8):
+        answers["commits/%s/check-runs" % (str(n) * 40)] = {"check_runs": checks if n != 8 else [
+            dict(checks[0], conclusion="failure")] + checks[1:]}
+        answers["pulls/%d/commits" % n] = [{"commit": {"message": message % rules.reserved_line(part, "it failed")}}]
+        answers["issues/%d/comments" % n] = [review(n, ready_reviewers if n != 6 else ("Z.AI",))]
+        answers["pulls/%d/files" % n] = [{"filename": rules.reserved_file(part), "additions": 2, "deletions": 1}]
+    calls = []
+
+    def run(cmd, capture=True, check=True, cwd=None, stdin=None):
+        calls.append(cmd + ([json.loads(stdin)] if stdin else []))
+        if cmd[:2] == ["gh", "api"] and len(cmd) == 3:
+            return json.dumps(next(v for k, v in answers.items() if k in cmd[2]))
+        if "--input" in cmd:
+            return json.dumps({"sha": "e" * 40 if cmd[4].endswith("/trees") else "f" * 40})
+        return "diff --git a/%s b/%s" % (part, part) if cmd[:3] == ["gh", "pr", "diff"] else ""
+    return run, calls
+
+
+@pytest.mark.parametrize("answer, dry_run, merged, part", [
+    ("s", False, [5], RESERVED_TOOL), ("sì", False, [5], RESERVED_TOOL), ("N", False, [], RESERVED_TOOL),
+    ("", False, [], RESERVED_TOOL), ("s", True, [], RESERVED_TOOL),
+    ("s", False, [5], RESERVED_FLOW), ("N", False, [], RESERVED_FLOW), ("s", True, [], RESERVED_FLOW)])
+def test_a_ready_reserved_repair_is_merged_only_on_the_owners_yes(monkeypatch, capsys, answer, dry_run, merged, part):
+    """Rule 11 (the owner, 2026-12-07): before signing, only the reserved repairs that are ready (every check green,
+    two reviewers) are shown, their diffstat and diff, and merged through GitHub's API on a yes, at exactly the
+    commit shown; a no, or a dry run, leaves them open. A workflow's repair, kept as data on its branch, is shown as
+    the change of its file and, on a yes, put in that file's place in one commit on exactly the commit shown (the
+    proposal removed), the merge pinned to that commit."""
+    run, calls = _github(part=part)
+    monkeypatch.setattr(publish, "run", run)
+    asked = []
+    assert publish.reserved_repairs(dry_run, ask=lambda q: asked.append(q) or answer) == merged
+    out = capsys.readouterr().out
+    assert len(asked) == 1 and "#5" in asked[0] and "+2 -1" in out
+    flow = part == RESERVED_FLOW
+    assert [c[3] for c in calls if c[:3] == ["gh", "pr", "diff"]] == ([] if flow else ["5"])
+    assert ("+++ b/%s" % part in out and "+# repaired" in out) == flow                  # its file's change
+    sent = [c for c in calls if "--input" in c]
+    if flow and merged:
+        data = "%s/.github__workflows__daily-check.yml" % ".automat/reserved/workflow-daily-check"
+        assert sent[0][-1]["base_tree"] == "t" * 40 and sent[0][-1]["tree"] == [
+            {"path": part, "mode": "100644", "type": "blob", "content": (ROOT / part).read_text() + "# repaired\n"},
+            {"path": data, "mode": "100644", "type": "blob", "sha": None}]
+        assert sent[1][-1]["parents"] == ["5" * 40] and sent[1][-1]["tree"] == "e" * 40
+        assert sent[2][:4] == ["gh", "api", "-X", "PATCH"] and sent[2][4].endswith("/git/refs/heads/" + "automation/"
+                                                                                  "reserved/workflow-daily-check")
+        assert sent[2][-1] == {"sha": "f" * 40, "force": False}               # only if the branch did not move
+    else:
+        assert sent == []
+    put = [c for c in calls if "PUT" in c]
+    pinned = ("f" if flow else "5") * 40
+    assert put == ([["gh", "api", "-X", "PUT", "repos/%s/pulls/5/merge" % publish.REPO, "-f", "merge_method=merge",
+                     "-f", "sha=" + pinned, "-f", put[0][-1]]] if merged else []), put
+    assert (["gh", "pr", "ready", "5", "--repo", publish.REPO] in calls) == bool(merged)     # a draft made ready first
+
+
+def test_reserved_repairs_never_stop_the_signature(monkeypatch):
+    """GitHub not answering, a refused merge or no answer at the prompt: said, and the signing goes on; a workflow's
+    repair put in place and then refused is put back as it was shown."""
+    def down(cmd, **kw):
+        raise publish.Stop("gh api non è riuscito")
+    monkeypatch.setattr(publish, "run", down)
+    assert publish.reserved_repairs(False, ask=lambda q: "s") == []
+    for part in (RESERVED_TOOL, RESERVED_FLOW):
+        run, calls = _github(part=part)
+
+        def refused(cmd, **kw):
+            if "PUT" in cmd:
+                raise publish.Stop("gh api -X non è riuscito: HTTP 409 Head branch was modified")
+            return run(cmd, **kw)
+        monkeypatch.setattr(publish, "run", refused)
+        assert publish.reserved_repairs(False, ask=lambda q: "s") == []
+        back = [c for c in calls if "PATCH" in c][1:]
+        assert back == ([[*back[0][:5], "--input", "-", {"sha": "5" * 40, "force": True}]] if part == RESERVED_FLOW
+                        else []), back
+
+    def closed(q):
+        raise EOFError
+    monkeypatch.setattr(publish, "run", run)
+    assert publish.reserved_repairs(False, ask=closed) == [] and not any("PUT" in c for c in calls)
+    src = (ROOT / "tools" / "publish.py").read_text("utf-8")
+    body = src[src.index("def publish(a):"):]
+    assert body.index("check_tests(sha)") < body.index("reserved_repairs(a.dry_run)") < body.index('["makepkg", "-Csf"]')

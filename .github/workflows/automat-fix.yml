@@ -15,7 +15,8 @@
 #          I.K.E.'s start.
 # decide:  no AI, nothing an AI wrote runs here: every answer in AUTOMAT's memory; the first answer that passed is
 #          committed ("autofix: attempt ..." with the line of the simple chain) and pushed to the branch by a step that
-#          only pushes (the owner's IKE_WORKFLOW_TOKEN there alone, and only for a workflow repaired: rule 10), whose
+#          only pushes (the owner's IKE_WORKFLOW_TOKEN there alone, and only for a workflow repaired: rule 10; a
+#          reserved workflow's repair, rule 11, is pushed as data with the workflow's own token), whose
 #          whole tests then run, and the verified merge takes it when they are green and one other AI approved;
 #          nobody solved it: the next round at once; a failure that was not the code's: the run once more;
 #          nobody could be asked (the free quotas, real work first), or the round stopped short of a fix (the
@@ -678,14 +679,24 @@ jobs:
           # rule 8: "Nothing gets worse" only on the weekly fingerprinting proof's own fix branch
           proof=""
           if [ "$PUSH_BRANCH" = automation/autofix-proof ]; then proof="--proof"; fi
+          # rule 11: the reserved part on its own repair branch (main's reserved_part, "" on any other branch), within
+          # the limits no AI passes; a workflow or an action repaired is kept as data, never as the file GitHub runs
+          # (--as-data: its proposal under .automat/reserved/, the file itself as it was)
+          part=$(python3 -I -c 'import importlib.util,sys
+          s = importlib.util.spec_from_file_location("rules", sys.argv[1]); m = importlib.util.module_from_spec(s)
+          s.loader.exec_module(m)
+          print(m.reserved_part(sys.argv[2]))' "$t/automat-rules.py" "$PUSH_BRANCH")
+          reserved=""
+          if [ -n "$part" ]; then reserved="--reserved $part --as-data"; fi
           # shellcheck disable=SC2086
-          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$patch" --youtube --own --workflow $proof \
+          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$patch" --youtube --own --workflow $proof $reserved \
               --adapt "$RUNNER_TEMP/adapted"; then
             echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
             wait_round "the chosen answer does not keep to AUTOMAT's rules"
             exit 1
           fi
           git diff --name-only -z | xargs -0 -r git add --
+          if [ -n "$part" ]; then git add -A -- .automat/reserved/; fi
           # the files the patch created (AUTOMAT's rules 4 and 5: one new test, new files of I.K.E.'s own code;
           # tools/automat-rules.py accepted each of them just above)
           git apply --summary "$patch" | sed -n 's/^ create mode 100644 //p' | xargs -r -d '\n' git add --
@@ -693,7 +704,7 @@ jobs:
           # unless its branch raised it already (as the old fix did; 2026-12-03: without it the verified merge
           # refused the fix, "main's version is published already", and the refusal went back to the AIs, which
           # may never change the version)
-          if git diff --cached --name-only | grep -qvE '^(tools|tests|docs|\.github)/' \
+          if git diff --cached --name-only | grep -qvE '^(tools|tests|docs|\.github|\.automat)/' \
               && [ -z "$(git diff origin/main -- CHANGELOG.md)" ]; then
             base=$(git show origin/main:ike/__init__.py | sed -n 's/^__version__ = "\(.*\)"/\1/p')
             keep=""
@@ -722,6 +733,22 @@ jobs:
           # rule 10: a workflow or a local action repaired where AUTOMAT found the error in its own steps (tools/automat-
           # rules.py WORKFLOW_FOUND, with the failed workflow and job the plan's failure names, read by main's plan: the
           # merge requires that job green on this commit and two reviewers, the notice shows it first)
+          # rule 11: a reserved part repaired on its own branch (tools/automat-rules.py RESERVED_FOUND, with why main's
+          # plan found the error there: two reviewers, never the verified merge, the owner approves it while signing)
+          found=""
+          if [ -n "$part" ]; then
+            found=$(python3 -I -c 'import importlib.util,sys
+          s = importlib.util.spec_from_file_location("plan", sys.argv[1]); m = importlib.util.module_from_spec(s)
+          s.loader.exec_module(m)
+          print(m.reserved_commit_line(open(sys.argv[2], encoding="utf-8").read(), sys.argv[3]))' "$t/autofix-plan.py" \
+                "$RUNNER_TEMP/context/failure.md" "$PUSH_BRANCH" || true)
+          fi
+          # rule 11: nothing a reserved repair pushes is ever run by GitHub before the owner approves it
+          if [ -n "$part" ] && git diff --cached --name-only | grep -q '^\.github/'; then
+            echo "::error::a reserved part's repair changes a file under .github: nothing is pushed"
+            wait_round "a reserved part's repair changed a file under .github"
+            exit 1
+          fi
           workflow=""
           if git diff --cached --name-only | grep -Eq '^\.github/(workflows|actions)/'; then
             workflow=$(python3 -I -c 'import importlib.util,sys
@@ -742,6 +769,7 @@ jobs:
             [ -n "$own" ] && printf '%s\n' "$own"
             [ -n "$blind" ] && printf '%s\n' "$blind"
             [ -n "$workflow" ] && printf '%s\n' "$workflow"
+            [ -n "$found" ] && printf '%s\n' "$found"
             # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py
             # ADAPTED on an update's branch, rule 6; ADAPTED_ENV elsewhere, rule 9: proven GitHub's machines)
             if grep -q . "$RUNNER_TEMP/adapted"; then
@@ -771,13 +799,14 @@ jobs:
             if [ -n "$workflow" ]; then echo "workflow=yes"; fi
           } >> "$GITHUB_OUTPUT"
       # the one step that may hold the owner's IKE_WORKFLOW_TOKEN, and only for a commit that changes a workflow
-      # (tools/automat-rules.py rule 10: GitHub refuses such a push without the workflows permission). It runs git
+      # (tools/automat-rules.py rule 10: GitHub refuses such a push without the workflows permission; never a reserved
+      # part's repair, rule 11, which changes no workflow and never gets it). It runs git
       # push of the commit the step before built, nothing else: the token in the header of that one command, no AI,
       # no AI key and no code of the branch here
       - name: The push
         if: steps.fix.outputs.new != ''
         env:
-          PUSH_TOKEN: ${{ steps.fix.outputs.workflow == 'yes' && secrets.IKE_WORKFLOW_TOKEN || github.token }}
+          PUSH_TOKEN: ${{ steps.fix.outputs.workflow == 'yes' && !startsWith(github.event.inputs.push_branch, 'automation/reserved/') && secrets.IKE_WORKFLOW_TOKEN || github.token }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
           NEW: ${{ steps.fix.outputs.new }}
           OLD: ${{ steps.fix.outputs.old }}
@@ -816,12 +845,30 @@ jobs:
               --autofix "$WORKFLOW" --commits "$RUNNER_TEMP/commits.txt" || true
             title="Security fix: \"$WORKFLOW\" failed on $PUSH_BRANCH"
           fi
+          labels="autofix"
+          draft="--draft"
+          case "$PUSH_BRANCH" in automation/reserved/*)
+            # rule 11: a reserved part's repair, never merged by the verified merge: once ready (its checks green, two
+            # other AIs approved it) it waits open for the owner, who approves it while signing (tools/publish.py)
+            {
+              echo "**A reserved part repaired, attempt $ATTEMPT** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), AUTOMAT's simple chain, round $ROUND ($USED)."
+              echo
+              echo "AUTOMAT found the error in a part no AI changes otherwise (tools/automat-rules.py rule 11). The whole tests run on this branch now, and two AIs of other providers review it. The verified merge never takes it: once ready, it waits for the owner's signature (tools/publish.py asks before signing). A workflow or an action is here as data only (.automat/reserved/): nothing of it runs before the owner approves it, and then tools/publish.py puts it in its file's place."
+            } > "$body"
+            title="Reserved repair: \"$WORKFLOW\" failed (${PUSH_BRANCH#automation/reserved/})"
+            labels="autofix,automat-reserved"
+            draft=""
+            gh label create automat-reserved --color 5319e7 \
+                --description "A reserved part's repair: waits for the owner's signature" 2>/dev/null || true
+            ;;
+          esac
           gh label create autofix --color d93f0b --description "Automatic fix prepared by the AI agent" 2>/dev/null || true
           pr=$(retry gh pr list --head "$PUSH_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           if [ -n "$pr" ]; then
             retry gh pr comment "$pr" --body-file "$body"
           else
-            retry gh pr create --draft --base main --head "$PUSH_BRANCH" --label autofix \
+            # shellcheck disable=SC2086
+            retry gh pr create $draft --base main --head "$PUSH_BRANCH" --label "$labels" \
                 --title "$title" --body-file "$body" || true
           fi
           # a push with the workflow's token starts no run by itself, and one with the owner's token only the open pull

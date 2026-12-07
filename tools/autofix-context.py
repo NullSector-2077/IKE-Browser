@@ -20,7 +20,9 @@ outside the tests, the code its own distinctive words point at (words_places,
 I.K.E. the latest commits changed (autofix trial 4: the reserves, which cannot
 open files, were given only the failing tests and could not see the code that
 broke them). A program of AUTOMAT's that a failed command ran (a build script
-under tools/, 2026-12-07) comes first among the files involved (ran_tool). On a
+under tools/, 2026-12-07) comes first among the files involved (ran_tool), and
+before it the reserved part the plan found the error in (reserved_at_fault,
+rule 11: the one file its repair changes). On a
 branch earlier rounds already changed, what their fixes changed in the files
 involved follows the code (kept_fixes).
 
@@ -130,6 +132,14 @@ def workflow_at_fault(failure, repo):
     when a fix may change them: first among the files involved, as ran_tool's, so that rule 10 holds for them."""
     found = _tool("autofix-plan").workflow_found(failure)
     return _changeable(found[0] if found else [], repo)
+
+
+def reserved_at_fault(failure, repo):
+    """[the reserved part the plan found the error in] (tools/autofix-plan.py reserved_found, rule 11): first among
+    the files involved, though no other fix may change it (never_changed), since its repair changes that file only."""
+    found = _tool("autofix-plan").reserved_found(failure)
+    path = found[0] if found and RULES.reserved_branch(found[0]) else ""
+    return [path] if path and (repo / path).is_file() and not (repo / path).is_symlink() else []
 
 
 def _changeable(paths, repo):
@@ -566,7 +576,7 @@ def build(repo, failure, recent=True):
     found = own + named + steps + [p for p in found if p[0].startswith("tests/")]
     # a failure that names no place at all but carries a diff (a refused fix): the code that fix changed
     found = found or diff_places(failure, repo)
-    related = workflow_at_fault(failure, repo) + ran_tool(failure, repo)
+    related = reserved_at_fault(failure, repo) + workflow_at_fault(failure, repo) + ran_tool(failure, repo)
     for path, _line in found:
         if path not in related:
             related.append(path)

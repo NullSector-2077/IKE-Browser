@@ -137,6 +137,7 @@ NOTHING_WORSE = _failed_steps(("tests checks", "Nothing gets worse"), ("tests", 
 
     ("Tests", "automation/autofix-main", NOTHING_WORSE, "main"),
     ("Tests", plan_tool.PROOF_FIX, NOTHING_WORSE, "main"),                   # the weekly proof's fix (rule 8)
+    ("Tests", "automation/reserved/tool-automerge", NOTHING_WORSE, "main"),  # a reserved part's repair (rule 11)
     ("Tests", SECURITY_BRANCH, NOTHING_WORSE, "security"),
     ("Tests", UPDATE, _failed_steps(("tests", "Lint")), "update"),
     ("Arch Linux", SECURITY_BRANCH, _failed_steps(("Arch Linux", "Lint")), "security"),
@@ -402,26 +403,41 @@ APT_RENAMED = ("Run sudo apt-get install -y libasound2t64\nE: Unable to locate p
 ENV_STEP = {"tests (3.14)": {"Test environment"}}
 
 
-@pytest.mark.parametrize("log, run, files", [
+DAILY = {"name": "Daily maintenance candidate", "_before": ENV_STEP, "path": ".github/workflows/daily-maintenance.yml"}
+UNZIP = "bash: line 3: unzip: command not found\n"
+
+
+@pytest.mark.parametrize("log, run, files, reserved", [
     # the owner's example (2026-12-07, option A): a package renamed, the same step failed in the run before too
-    (APT_RENAMED, {"_before": ENV_STEP}, ".github/workflows/tests.yml, .github/actions/ike-test-env/action.yml"),
+    (APT_RENAMED, {"_before": ENV_STEP}, ".github/workflows/tests.yml, .github/actions/ike-test-env/action.yml", ""),
     (APT_RENAMED, {"_before": ENV_STEP, "path": ".github/workflows/arch.yml", "name": "Arch Linux"},
-     ".github/workflows/arch.yml, .github/actions/ike-test-env/action.yml"),
-    (APT_RENAMED, {}, ""),                                                     # a first failure: as before
-    (APT_RENAMED, {"_before": {"tests (3.14)": {"Tests"}}}, ""),               # not the same way
-    (APT_RENAMED + "\n" + TOOL_TRACEBACK % "check-components", {"_before": ENV_STEP}, ""),  # a tool: rule 7's
-    ("FAILED tests/test_window.py::test_width - assert 0\n", {"_before": ENV_STEP}, ""),     # the code's
-    ("bash: line 3: unzip: command not found\n", {"_before": ENV_STEP, "path": ".github/workflows/automerge.yml"},
-     ""),                                                                      # a workflow of WORKFLOW_NEVER
-    (APT_RENAMED, {"_before": ENV_STEP, "name": "Security"}, ""),              # its own plans
+     ".github/workflows/arch.yml, .github/actions/ike-test-env/action.yml", ""),
+    (APT_RENAMED, {}, "", ""),                                                 # a first failure: as before
+    (APT_RENAMED, {"_before": {"tests (3.14)": {"Tests"}}}, "", ""),           # not the same way
+    (APT_RENAMED + "\n" + TOOL_TRACEBACK % "check-components", {"_before": ENV_STEP}, "", ""),  # a tool: rule 7's
+    ("FAILED tests/test_window.py::test_width - assert 0\n", {"_before": ENV_STEP}, "", ""),   # the code's
+    (UNZIP, {"_before": ENV_STEP, "path": ".github/workflows/automerge.yml"}, "",       # WORKFLOW_NEVER: rule 11's
+     ".github/workflows/automerge.yml"),
+    (APT_RENAMED, {"_before": ENV_STEP, "name": "Security"}, "", ""),          # its own plans
+    # rule 11 (the owner, 2026-12-07): a reserved part at fault twice the same way, its repair on its own branch
+    (UNZIP, DAILY, "", ".github/workflows/daily-maintenance.yml"),
+    (UNZIP, dict(DAILY, _held="12"), "", ""),                                  # its pull request is open: it waits
+    (UNZIP, dict(DAILY, _before={}), "", ""),                                  # once: the next daily run
+    (TOOL_TRACEBACK % "automerge", dict(DAILY, _again=True), "", "tools/automerge.py"),
+    (TOOL_TRACEBACK % "automerge", DAILY, "", ""),                             # once: the next daily run
+    (TOOL_TRACEBACK % "check-components", dict(DAILY, _again=True), "", ""),   # not reserved: rule 7's fix of main
 ])
-def test_a_workflows_own_step_failing_again_is_repaired_by_an_ai(monkeypatch, log, run, files):
+def test_a_workflow_or_a_reserved_part_failing_again_is_repaired_by_an_ai(monkeypatch, log, run, files, reserved):
     """Rule 10 of tools/automat-rules.py: the same job failed twice in a row the same way, in a step whose log shows
     the error in the step itself and no code to fix: an AI fix of the workflow (and of the local action the step
-    uses) on automation/autofix-main, the line in the failure's header, the commit's line from it."""
+    uses) on automation/autofix-main, the line in the failure's header, the commit's line from it. Rule 11: found
+    the same way in a reserved part (a workflow of WORKFLOW_NEVER, a tool of OWN_NEVER in a daily workflow's log
+    twice), the fix of main goes to that part's own branch, unless its pull request is open already."""
+    rules = plan_tool._tool("automat-rules")
     monkeypatch.setattr(plan_tool, "job_log", lambda repo, j, *a: log)
     monkeypatch.setattr(plan_tool, "tip", lambda branch: "tip")
     monkeypatch.setattr(plan_tool, "local_actions", lambda sha, path, steps: [".github/actions/ike-test-env/action.yml"])
+    monkeypatch.setattr(plan_tool, "open_pr", lambda repo, branch: run.get("_held", ""))
     failed = [_with_steps("tests (3.14)", "Test environment")]
     r = failed_run(**dict({"path": ".github/workflows/tests.yml", "_own_branch": False, "run_attempt": 2}, **run))
     plan, text = plan_tool._failure_text("o/r", r, failed, plan_tool.decide(r, failed, ""), None)
@@ -433,6 +449,15 @@ def test_a_workflows_own_step_failing_again_is_repaired_by_an_ai(monkeypatch, lo
         assert line == plan_tool._tool("automat-rules").workflow_line(r["path"], "tests (3.14)")
         # read only above the first section, where no log is: a log that writes the line is never read
         assert not plan_tool.workflow_found("# x\n\n## Job\n" + plan_tool.WORKFLOW_LINE + files + " (failed: a, job b)")
+    found = plan_tool.reserved_found(text)
+    assert (found or ("",))[0] == reserved and (plan_tool.RESERVED_NOTE in text) == bool(reserved), text
+    assert not rules.reserved_part(plan["push_branch"]) or reserved, plan
+    if reserved:
+        assert (plan["action"], plan["kind"], plan["push_branch"], plan["checkout"]) == (
+            "fix", "main", rules.reserved_branch(reserved), "main1") and "rule 11" in plan["reason"], plan
+        assert plan_tool.reserved_commit_line(text, plan["push_branch"]) == rules.reserved_line(reserved, found[1])
+    if run.get("_held"):
+        assert plan["action"] == "retry" and "pull request #12" in plan["reason"], plan
 
 
 def test_plan_settings_and_workflow_problems_become_an_issue():

@@ -73,6 +73,22 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    providers must approve that very change (tools/ai-review.py WORKFLOW_REVIEWS), the merge takes it only when the
    failed job passed on that very commit (tools/automerge.py), and the signing notice shows it first among the
    reserved files.
+11. **A reserved repair waits for the signature** (the owner, 2026-12-07: nothing of AUTOMAT waits for a person but
+   the owner's signature): when AUTOMAT finds the error twice the same way in a part no AI may change otherwise (a
+   tool of OWN_NEVER, a workflow or an action of WORKFLOW_NEVER: tools/autofix-plan.py reserved_at_fault, as rules 7
+   and 10 find theirs), the AIs repair that one part on its own branch, automation/reserved/<id> (reserved_branch,
+   --reserved: the part the branch is for), beside what rules 7 and 10 allow. The danger checks hold, a workflow's
+   run-and-with limit lifted for that one file (what a changed line downloads, trusts, reads or writes still
+   refused), and limits no AI passes (tools/fix-guard.py reserved_workflow_problems, reserved_text_problems): no key
+   or token new or moved, no new expression, host, download or hash, no wider permission, no new trigger, no new
+   action; the tests that prove the reserved part (proves_reserved) never change. A workflow or an action repaired
+   is kept as data on its branch, never as the file GitHub runs (a branch's workflow runs with the repository's
+   keys before anybody approved it): its whole new content in its proposal, .automat/reserved/<id>/<its path with
+   / as __> (reserved_proposal, --as-data), judged against main's file; the AI's patch changes the part itself and
+   never writes a proposal. The workflow writes it in the commit (RESERVED_FOUND), two reviewers of two other providers must approve it
+   (tools/ai-review.py), and it is never merged by itself (tools/automerge.py: "reserved"): its pull request,
+   labelled automat-reserved, waits open for the owner, who approves and merges it when signing (tools/publish.py,
+   which puts a proposal in its file's place with the owner's own login first), listed first in the signing notice.
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
@@ -86,8 +102,9 @@ Then the failing tests, I.K.E.'s start and the whole suite judge it, one light r
 away or data sent out, and the owner's signature comes before any user gets it.
 
     automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--own] [--proof] [--workflow] [--base REF]
-                     [--adapt FILE]
-        exit 0: accepted (applied unless --check-only); 1: refused, the reasons on stdout
+                     [--adapt FILE] [--reserved PATH [--as-data]]
+        exit 0: accepted (applied unless --check-only; with --as-data a reserved workflow's new content then moved
+        into its proposal); 1: refused, the reasons on stdout
 """
 
 import argparse
@@ -168,6 +185,15 @@ WORKFLOW_NEVER = frozenset((
     ".github/workflows/branch-sweep.yml",
     # what tells the owner and starts the others: the daily check (the ledger issue, the fixes, the merge)
     ".github/workflows/daily-check.yml"))
+# rule 11: a reserved part (OWN_NEVER, WORKFLOW_NEVER) repaired on its own branch, never merged by itself; the
+# commit's line, followed by ": <the part> (<why AUTOMAT found the error there>)" (automat-fix.yml, no AI)
+RESERVED_PREFIX = "automation/reserved/"
+RESERVED_FOUND = "A reserved part: AUTOMAT found the error there"
+# the branch's id of each kind of reserved part, and back (reserved_branch, reserved_part)
+RESERVED_KINDS = (("tool-", "tools/%s.py"), ("workflow-", ".github/workflows/%s.yml"),
+                  ("action-", ".github/actions/%s/action.yml"))
+# where a reserved workflow's or action's repair is kept as data on its branch (reserved_proposal)
+RESERVED_DATA = ".automat/reserved/"
 
 
 def own_tool(path):
@@ -178,6 +204,83 @@ def own_tool(path):
 def own_workflow(path):
     """A workflow, or a local action, an AI may repair when the error is found in its own steps (rule 10)."""
     return bool(WORKFLOW_FILE.match(path)) and path not in WORKFLOW_NEVER
+
+
+def reserved(path):
+    """A part no AI changes but as rule 11 says: a tool of OWN_NEVER, a workflow or an action of WORKFLOW_NEVER."""
+    return path in OWN_NEVER or path in WORKFLOW_NEVER
+
+
+def reserved_branch(path):
+    """automation/reserved/<id>: the one branch where the AIs repair this reserved part (rule 11), or ""."""
+    for kind, form in RESERVED_KINDS:
+        head, tail = form.split("%s")
+        if reserved(path) and path.startswith(head) and path.endswith(tail):
+            return RESERVED_PREFIX + kind + path[len(head):len(path) - len(tail)]
+    return ""
+
+
+def reserved_part(branch):
+    """The reserved part a branch of rule 11 is for (reserved_branch, read back), or ""."""
+    rest = str(branch or "")[len(RESERVED_PREFIX):] if str(branch or "").startswith(RESERVED_PREFIX) else ""
+    for kind, form in RESERVED_KINDS:
+        if rest.startswith(kind) and re.fullmatch(r"[a-z0-9-]+", rest[len(kind):]):
+            path = form % rest[len(kind):]
+            return path if reserved_branch(path) == branch else ""
+    return ""
+
+
+def reserved_proposal(part):
+    """Where the repair of a reserved workflow or action is kept as data on its branch (rule 11):
+    .automat/reserved/<id>/<the part's path with / as __>, never the file GitHub runs; "" for a tool, repaired in
+    place (a tool of a branch runs only in jobs without keys)."""
+    branch = reserved_branch(part)
+    if not branch or not part.startswith(".github/"):
+        return ""
+    return RESERVED_DATA + branch[len(RESERVED_PREFIX):] + "/" + part.replace("/", "__")
+
+
+def proposed_part(path):
+    """The reserved workflow or action a proposal stands for (reserved_proposal, read back), or ""."""
+    part = str(path or "").rsplit("/", 1)[-1].replace("__", "/")
+    return part if str(path or "").startswith(RESERVED_DATA) and reserved_proposal(part) == path else ""
+
+
+def reserved_file(part):
+    """The one file a repair of this reserved part writes on its branch: its proposal for a workflow or an action,
+    the part itself for a tool ("" for no reserved part)."""
+    return reserved_proposal(part) or (part if reserved_branch(part) else "")
+
+
+def keep_as_data(repo, part):
+    """Rule 11: a reserved workflow or action the AI's accepted patch changed is kept as data: its new content into
+    its proposal, the part back as the commit had it, so nothing new can run on the branch. Nothing for a tool."""
+    data, path = reserved_proposal(part), Path(repo) / part
+    if not data or not path.is_file() or path.is_symlink():
+        return
+    new = path.read_bytes()
+    git(repo, "checkout", "HEAD", "--", part)
+    if path.read_bytes() != new:
+        (Path(repo) / data).parent.mkdir(parents=True, exist_ok=True)
+        (Path(repo) / data).write_bytes(new)
+
+
+def reserved_line(path, why):
+    """Rule 11's line of a commit: the reserved part and why AUTOMAT found the error there (automat-fix.yml)."""
+    return "%s: %s (%s)" % (RESERVED_FOUND, path, " ".join(str(why).split())[:300])
+
+
+def reserved_in(message):
+    """{the reserved part: why} the rule 11 lines of a commit name (reserved_line)."""
+    return dict(re.findall(r"^%s: (\S+) \((.*)\)$" % re.escape(RESERVED_FOUND), message or "", re.M))
+
+
+def proves_reserved(path, part):
+    """A test that proves the reserved part (rule 11): the proofs of what judges the AIs (JUDGE_TESTS) and the part's
+    own test files (tests/test_<its name>*.py); never changed by its repair."""
+    name = Path(part).parent.name if Path(part).name == "action.yml" else Path(part).stem
+    return path in JUDGE_TESTS or path.startswith("tests/") and Path(path).name.startswith(
+        "test_" + name.replace("-", "_"))
 
 
 def adaptable(branch, failing, environment=()):
@@ -223,25 +326,32 @@ def adapted_in(message):
     return {name.strip() for line in found for name in line.split(",") if name.strip()}
 
 
-def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=False, workflow=False):
+def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=False, workflow=False, reserved=""):
     """Why this file may not be changed by an AI ("" when it may). new: the file is added by the patch (a new
     test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5). adapt: the failing tests' files
     a fix may adapt (rules 6 and 9). own: AUTOMAT found the error in its own tools (rule 7). proof: the weekly
     fingerprinting proof found tools/no-regression.py blind, and this is its own fix branch (rule 8). workflow:
-    AUTOMAT found the error in a workflow's own steps (rule 10)."""
+    AUTOMAT found the error in a workflow's own steps (rule 10). reserved: the reserved part AUTOMAT found the error
+    in, on its own branch (rule 11)."""
     if path.startswith("/") or ".." in Path(path).parts or Path(path).parts[:1] == (".git",):
         return "outside the repository"
+    if reserved and path == reserved_proposal(reserved):
+        return ""                        # rule 11: the reserved workflow's repair, kept as data (keep_as_data)
     if new and ADDED_TEST.match(path):
         return ""
     if new and not path.startswith("tests/") and (str(Path(path).parent) not in NEW_IN or not path.endswith(NEW_CODE)):
         return "a new file may only be %s directly in %s (or one new test tests/test_ai_<name>.py)" % (
             " or ".join(NEW_CODE), ", ".join(n + "/" for n in NEW_IN))
+    if reserved and proves_reserved(path, reserved):
+        return "a test that proves the reserved part being repaired (never changed by its repair)"
     if path in adapt and not new:
         return ""
     if path.startswith("tests/"):
         return "a test (the tests are the judge: never changed by an AI)"
     if path in BUILDERS:
         return ""                        # its lines are read by check(): only the re-anchoring rule
+    if path == reserved and reserved_branch(path) and not new:
+        return ""
     if (own_tool(path) and own or path == PROOF_TOOL and proof) and not new:
         return ""
     if path in OWN_NEVER:
@@ -304,8 +414,9 @@ def ai_base(repo):
     return base
 
 
-def danger(repo, paths, base="HEAD"):
-    """The dangerous parts of the AI's change of these files, from base to the work tree (fix-guard)."""
+def danger(repo, paths, base="HEAD", reserved=""):
+    """The dangerous parts of the AI's change of these files, from base to the work tree (fix-guard); reserved: the
+    part rule 11 lets it repair, judged by its own limits."""
     fg, out = _guard(), []
     for path in sorted(paths):
         if path.startswith("tests/") or path in BUILDERS:
@@ -314,7 +425,8 @@ def danger(repo, paths, base="HEAD"):
         if not p.is_file() or p.is_symlink():
             continue
         old = git(repo, "show", "%s:%s" % (base, path))
-        out += fg.danger_problems(path, old.stdout if old.returncode == 0 else "", p.read_text("utf-8", "replace"))
+        out += fg.danger_problems(path, old.stdout if old.returncode == 0 else "", p.read_text("utf-8", "replace"),
+                                  reserved=path == reserved)
     return out
 
 
@@ -643,11 +755,11 @@ def emptied_parameters(repo, patch_text):
     return reasons
 
 
-def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof=False, workflow=False):
+def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof=False, workflow=False, reserved=""):
     """The reasons the patch is refused (empty: accepted). When the patch is already in the work tree, its danger
     too (from base: the AI's whole change on the branch). adapt: the tests it may adapt (rules 6, 9). own: AUTOMAT
     found the error in its own tools (rule 7). proof: the weekly proof's own fix branch (rule 8). workflow: AUTOMAT
-    found the error in a workflow's own steps (rule 10)."""
+    found the error in a workflow's own steps (rule 10). reserved: the reserved part of rule 11's branch."""
     reasons = []
     if re.search(r"\r(?!\n)", patch_text):
         reasons.append("a carriage return inside a line (it hides lines from the checks)")
@@ -682,7 +794,9 @@ def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof
         reasons.append("more than one new test: %s" % ", ".join(tests))
     for path in sorted(files):
         why = allowed_path(path, youtube=youtube, new=path in created, adapt=adapt, own=own, proof=proof,
-                           workflow=workflow)
+                           workflow=workflow, reserved=reserved)
+        if proposed_part(path):
+            why = "a reserved part's proposal (written by AUTOMAT from a change of the part itself, never by a patch)"
         if why:
             reasons.append("%s: %s" % (path, why))
     if set(files) & set(adapt):
@@ -699,7 +813,7 @@ def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof
         if any(sign == "+" and SECRET.search(text) for sign, text in rows):
             reasons.append("%s: a key or token in the added lines" % path)
     if applied and not reasons:
-        reasons += danger(repo, files, base or ai_base(repo))
+        reasons += danger(repo, files, base or ai_base(repo), reserved)
     return reasons
 
 
@@ -723,13 +837,17 @@ def main(argv=None):
                     help="AUTOMAT found the error in a workflow's own steps (rule 10)")
     ap.add_argument("--base", help="the commit the AI's whole change is judged from (default: ai_base)")
     ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (rules 6 and 9), one a line")
+    ap.add_argument("--reserved", default="", help="the reserved part of rule 11's branch (reserved_part)")
+    ap.add_argument("--as-data", action="store_true",
+                    help="once applied, a reserved workflow's new content kept as data (rule 11: keep_as_data)")
     a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
     text = Path(a.patch).read_text("utf-8", errors="replace")
     if not text.strip():
         print("an empty patch: nothing to apply")
         return 1
     base, adapt = a.base or ai_base(a.repo), listed(a.adapt)
-    reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof, a.workflow)
+    part = a.reserved if reserved_branch(a.reserved) else ""
+    reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof, a.workflow, part)
     if reasons:
         print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
         return 1
@@ -738,11 +856,13 @@ def main(argv=None):
         if done.returncode:
             print("the patch could not be applied: " + done.stderr.strip()[:300])
             return 1
-        reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof, a.workflow)   # now in the tree: its danger too
+        reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof, a.workflow, part)   # now in the tree too
         if reasons:
             git(a.repo, "apply", "--reverse", "-", stdin=text)
             print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
             return 1
+        if a.as_data and part:
+            keep_as_data(a.repo, part)
     print("accepted")
     return 0
 

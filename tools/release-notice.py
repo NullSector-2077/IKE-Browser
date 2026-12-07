@@ -4,8 +4,14 @@
 Since 2026-11-22 the only human step of the maintenance is the owner's signature
 (``python3 tools/publish.py`` on the owner's computer), so the notice release-ready.yml opens (GitHub
 mails it) must let the owner judge before signing. For the version in main that is not published
-yet it lists every change merged since the last published version:
+yet it lists every change merged since the last published version, and before them the repairs that wait for
+this very signature:
 
+00. first of all, the **reserved parts' repairs ready** (tools/automat-rules.py rule 11; the owner, 2026-12-07): an
+   AI repaired a tool of OWN_NEVER or a workflow of WORKFLOW_NEVER where AUTOMAT found the error twice, every check
+   passed and two reviewers of other providers approved it, and it never merges by itself: each with its number, the
+   file, why AUTOMAT found the error there, the reviewers' verdicts and a short diffstat (tools/automerge.py
+   reserved_ready); tools/publish.py shows each one and asks before signing;
 0. before everything else, the **tests an AI adapted to an update** (tools/automat-rules.py rule 6; the owner,
    2026-12-05) **or to GitHub's machines** (rule 9, 2026-12-07): the tests the simple chain's commits name, with
    the reviewer's verdict and the diff link;
@@ -204,6 +210,10 @@ def gather(repo, api=gh_api):
         info["stuck"] = quota.stuck_text(state)
     except Exception:
         info["unread"].append("l'uso della quota gratuita degli assistenti AI")
+    try:
+        info["reserved"] = tools[2].reserved_ready(repo, api)
+    except Exception:
+        info["unread"].append("le riparazioni riservate pronte")
     return info
 
 
@@ -242,6 +252,23 @@ def quota_lines(rows):
 def _regression(change):
     return {"passed": "superato", "failed": "**fallito**", "not verified": "**non verificato**"}.get(
         change.get("no_regression"), "**non letto**")
+
+
+def _reserved_ready(rows):
+    """The notice's very first section (rule 11): the reserved parts' repairs ready, which wait for this signature
+    (none: no lines)."""
+    if not rows:
+        return []
+    out = ["### ⚠ Riparazioni riservate pronte: aspettano la tua firma (%d)" % len(rows), "",
+           "Un'AI ha riparato una parte che nessuna AI cambia altrimenti (ciò che giudica le correzioni, la firma, "
+           "una chiave, le tue regole o i loro workflow), dove AUTOMAT aveva trovato lo stesso errore due volte. "
+           "Tutti i controlli sono verdi e due revisori AI di altri fornitori l'hanno approvata, ma non entra in "
+           "`main` da sola: il comando qui sotto te la mostra prima di firmare e chiede se unirla. Se rispondi no "
+           "resta aperta.", ""]
+    out += ["- **#%d** `%s`: %s. Revisori: %s. Modifiche: %s." % (
+        r["n"], r["part"], plain(r.get("why"), 300), plain(r.get("reviews"), 120), plain(r.get("diffstat"), 300))
+        for r in rows[:MAX_LISTED]]
+    return out + [""]
 
 
 def _adapted(changes, link):
@@ -349,7 +376,7 @@ def body(version, repo, owner, info, light=None):
            "modifica entrata in `main` dall'ultima versione pubblicata%s." % (
                " (%s)" % info["last"] if info.get("last") else ""), ""]
     changes = info.get("changes") or []
-    out += _adapted(changes, link)
+    out += _reserved_ready(info.get("reserved")) + _adapted(changes, link)
     reserved = sorted((c for c in changes if c.get("self") and c.get("tier_b")), key=lambda c: not workflow_repair(c))
     protected = [c for c in changes if c.get("self") and c.get("tier_a")]
     rest = [c for c in changes if c not in reserved and c not in protected]

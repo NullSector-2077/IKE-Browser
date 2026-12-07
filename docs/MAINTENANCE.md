@@ -719,6 +719,70 @@ branch (main's own copies of the tools, the security report's included). The pul
 are made with the workflow's own token; a pushed workflow's own pull request runs come from the owner's token, and
 the verified merge starts the pull request's own required checks as before (`retrigger`).
 
+**A reserved repair waits for the signature** (the owner, 2026-12-07: nothing of AUTOMAT waits for any person
+but the owner's signature; rule 11). A part no AI changes otherwise, a tool of `OWN_NEVER` or a workflow or action
+of `WORKFLOW_NEVER`, used to wait for a person when AUTOMAT found the error there. Now the AIs write its repair, and
+the owner approves it while signing.
+
+- **Found as rules 7 and 10 find theirs** (`tools/autofix-plan.py reserved_at_fault`, `reserved_fix`): a failure on
+  `main` of a daily workflow whose run before failed in the same jobs (`_again`) and whose log shows a tool of
+  `OWN_NEVER` at fault (`own_tools_at_fault` with that list), or a workflow of `WORKFLOW_NEVER` whose own step failed
+  twice in a row the same way (`step_at_fault`, the conditions of rule 10). Once is a retry, as before. The plan is
+  the simple chain's fix of `main` on that part's own branch, `automation/reserved/<id>` (`tool-<name>`,
+  `workflow-<name>`, `action-<name>`: `tools/automat-rules.py reserved_branch`, read back by `reserved_part`), unless
+  its pull request is open already: its own runs go on there. The failure's header names the part and why
+  (`- Reserved part at fault: ...`, read only above the first section), the AI is told (`RESERVED_NOTE`), the
+  context shows the file first (`tools/autofix-context.py reserved_at_fault`), and the bench passes `--reserved`
+  with the part from the branch, never from what an AI says (`tools/automat-bench.py found_in`).
+- **What may change**: that one file (`allowed_path(..., reserved=part)`), beside what rules 7 and 10 allow; never
+  another reserved part, never `JUDGE_TESTS` and never the part's own tests (`proves_reserved`:
+  `tests/test_<its name>*.py`). The danger checks hold as for any fix; for a workflow, rule 10's limit to the `run`
+  and `with` of its steps is lifted for that one file, and rule 10's check of every changed command (`WORKFLOW_TRUST`)
+  now reads every step, environment and condition (`_commands`). Limits no AI passes, kept by code with no exception
+  (`tools/fix-guard.py reserved_workflow_problems`, `reserved_text_problems`): no key or token new or moved (its
+  places in the workflow, a job and a step; a token input of a step, a checkout without `persist-credentials` counted
+  as keeping it; a new step beside one a job holds), no new name of a key or a token, no new expression `${{ }}`, no
+  new host, download, commit or hash, no wider permission (a missing `permissions` counted as `write-all`), no new
+  trigger, no new action (owner/repo) in `uses`. A reserved tool keeps the danger checks of any tool, and no new hash
+  or name of a key or a token.
+- **Written by the workflow, never the AI**: `automat-fix.yml` reads the part with main's own `automat-rules.py`,
+  passes `--reserved` to the rules, and writes "A reserved part: AUTOMAT found the error there: <part> (<why>)" in the
+  commit with main's own plan (`RESERVED_FOUND`, `reserved_commit_line`). Its pull request is labelled
+  `automat-reserved`, never a draft.
+- **A workflow or an action only as data**: GitHub runs a branch's workflows from the branch, with the
+  repository's keys, so a reserved workflow or action changed on its branch could run before the owner said yes.
+  It never is: the AI's patch changes the file itself (the check job's tests read it there, on a copy), and once the
+  rules accept it the workflow moves its whole new content into its proposal,
+  `.automat/reserved/<id>/<its path with / as __>` (`tools/automat-rules.py --as-data`, `keep_as_data`,
+  `reserved_proposal`), and puts the file back as it was. A patch that writes a proposal itself is refused; a commit
+  of a reserved branch that names a file under `.github/` is never pushed, and never merged (`_files_problem`); the
+  push takes the workflow's own token, never `IKE_WORKFLOW_TOKEN`. The proposal is judged against main's file: the
+  danger checks and the limits above (`tools/automerge.py _pr_contents`, `simple_requirements`), and the reviewers
+  see it as the change of that file (`tools/ai-review.py ai_diff`). Each round proposes the whole file again. A
+  reserved tool stays a real file: a branch's code runs only in jobs without keys (the push triggers are `main`'s,
+  the pull request's runs hold no secret, and their jobs that may write run only main's
+  `.github/actions/automat-dispatch`, which such a branch never changes).
+- **The same checks as any fix, and more**: every check of its last commit passed, every category, two reviewers of
+  two other providers approved that very change (`tools/ai-review.py RESERVED_NOTE`, `WORKFLOW_REVIEWS`), and the
+  verified merge reads the line on every commit that touches the part (`tools/automerge.py reserved_there`).
+- **Never merged by itself**: where it would merge, `tools/automerge.py judge` says "reserved: waits for the owner's
+  signature"; `main()` labels it and writes one note (its verdict mark `reserved`, never `retrying`), and `merge_it`
+  refuses it. It stays open: never closed, never retried once ready (the daily round starts nothing for it); while
+  its checks fail it is retried like any fix (`autofix-plan.py fixable`, `plan_refused`).
+- **The owner's signature**: the signing notice lists the ready ones first, each with its number, the file, why
+  AUTOMAT found the error there, the reviewers' verdicts and a short diffstat (`tools/release-notice.py
+  _reserved_ready`, from `tools/automerge.py reserved_ready`: open, labelled, on a reserved branch, every check green,
+  two approving reviews). `python3 tools/publish.py`, once the tests of the commit to sign passed, shows each one with
+  its diffstat and `gh pr diff` (a proposal as the change of its file, against the clone's `main`), and asks
+  "Approvi e unisci #N in main? [s/N]": on yes it merges through GitHub's API with the owner's own `gh` login,
+  pinned to the commit it showed (`sha`); for a proposal it first makes one commit on exactly that commit that puts
+  the proposal in its file's place and removes it (GitHub's git API, which asks the login for the workflow scope),
+  moves the branch to it only if it has not moved, and merges pinned to that commit; a refused merge puts the branch
+  back as it was shown (`_put_in_place`, `_merge_reserved`). No leaves it open. None ready: nothing is
+  said; GitHub not answering is said and the signing goes on (`reserved_repairs`). The ledger's body has the line
+  "N reserved repairs ready, they wait for your signature", and each new one is told once in its comment
+  (`tools/maintenance-ledger.py _reserved_ready`).
+
 **Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
 Python drill a working fix of the password generator passed the quick check, the whole tests and the review,
 and was refused at the very end by the old fix's static guard: "import random" was taken for a reach-out, and
