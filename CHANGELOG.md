@@ -10,6 +10,12 @@ a screen scaled by a fraction (125 %, 150 %). The shield's count is centred
 between its rails, the two rails are the mirror of each other and the figures
 are centred by their own outline, while they turn too.
 
+### A taller address bar
+
+The address bar is 32 px tall (30 before), with the lock and the search
+engine's button at 18 px (16 before); the shield's octagon and the effects on
+it grow with it.
+
 ### The toolbar no longer turns black as pages load
 
 The toolbar's buttons could disappear behind a black background after the
