@@ -113,7 +113,7 @@ def notify(title, text):
                           html.escape(str(text)[:2000].replace("\0", ""), quote=False),
                           typed([], QMetaType.Type.QStringList), hints, -1])
         bus.asyncCall(msg)
-    except Exception:
+    except Exception:    # the desktop's message bus, through Qt, fails in its own ways: a notice is not worth an error
         pass
 
 
