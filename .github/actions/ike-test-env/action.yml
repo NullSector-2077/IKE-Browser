@@ -53,7 +53,7 @@ runs:
         path: ~/.cache/ike-apt
         key: ike-apt-${{ steps.apt.outputs.key }}
         restore-keys: ike-apt-${{ steps.apt.outputs.system }}-
-    - name: System libraries and packaging tools
+    - name: The system packages' files
       shell: bash
       env:
         PACKAGES: ${{ steps.apt.outputs.packages }}
@@ -66,24 +66,41 @@ runs:
         cut -d' ' -f1 "$RUNNER_TEMP/ike-apt.files" > "$RUNNER_TEMP/ike-apt.names"
         find "$cache" -maxdepth 1 -name '*.deb' -printf '%f\n' | { grep -vxFf "$RUNNER_TEMP/ike-apt.names" || true; } \
             | while read -r old; do sudo rm -f "$cache/$old"; done
-        # shellcheck disable=SC2086
-        apt_install() { sudo "$@" -yq -o Dir::Cache::Archives="$cache" -o APT::Keep-Downloaded-Packages=true $OPTIONS $PACKAGES; }
-        # the download apart, so that a mirror that sends a few kB/s is asked again (apt goes on from the
-        # files it has); never a failure: what is still missing then comes with the installation, unhurried
+        # a mirror that sends a few kB/s is asked again (apt goes on from the files it has); never a failure:
+        # what is still missing then comes with the installation, unhurried
         start=$SECONDS
         for again in 1 2 3; do
-          apt_install timeout 120 apt-get install --download-only 2>&1 | tee "$RUNNER_TEMP/ike-apt.log" && break
+          # shellcheck disable=SC2086
+          sudo timeout 120 apt-get install --download-only -yq -o Dir::Cache::Archives="$cache" $OPTIONS $PACKAGES 2>&1 \
+              | tee "$RUNNER_TEMP/ike-apt.log" && break
           echo "::warning::Ubuntu's mirror was slow or did not answer (attempt $again): asked again"
         done
-        downloaded=$((SECONDS - start))
-        apt_install apt-get install
         need=$(sed -n 's/^Need to get \(.*\) of archives.*/\1/p' "$RUNNER_TEMP/ike-apt.log" | head -1)
-        echo "System packages: ${need:-0 B} downloaded in $downloaded s, installed in $((SECONDS - start - downloaded)) s" \
-            "(the cache's exact name found: ${FOUND:-false})" | tee -a "$GITHUB_STEP_SUMMARY"
+        echo "System packages: ${need:-0 B} downloaded in $((SECONDS - start)) s (the cache's exact name found:" \
+            "${FOUND:-false})" | tee -a "$GITHUB_STEP_SUMMARY"
         # the cache is saved by this user
         sudo rm -rf "$cache/partial" "$cache/lock"
         sudo chown -R "$(id -u):$(id -g)" "$cache"
         echo "packages kept for the next run: $(find "$cache" -name '*.deb' | wc -l), $(du -sh "$cache" | cut -f1)"
+    # kept at once, before the installation and not at the end of the job: the jobs of a round that start first
+    # (the package, the checks) prepare the files for the shards that start after them, with no job more and
+    # no waiting; a shard that comes too early downloads what it misses by itself
+    - if: steps.apt-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ike-apt
+        key: ${{ steps.apt-cache.outputs.cache-primary-key }}
+    - name: System libraries and packaging tools
+      shell: bash
+      env:
+        PACKAGES: ${{ steps.apt.outputs.packages }}
+        OPTIONS: ${{ steps.apt.outputs.options }}
+      run: |
+        start=$SECONDS
+        # shellcheck disable=SC2086
+        sudo apt-get install -yq -o Dir::Cache::Archives="$HOME/.cache/ike-apt" -o APT::Keep-Downloaded-Packages=true \
+            $OPTIONS $PACKAGES
+        echo "System packages: installed in $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
         # the font of a Plasma desktop: the layout tests measure text widths
         mkdir -p ~/.config/fontconfig
         printf '%s\n' '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>' \
@@ -93,13 +110,6 @@ runs:
         fc-match sans-serif
         # the runner restricts the user namespaces Chromium's sandbox needs
         echo "QTWEBENGINE_DISABLE_SANDBOX=1" >> "$GITHUB_ENV"
-    # kept at once, not at the end of the job: the jobs of a round that start first (the package, the starting
-    # commit's tests) prepare the files for the shards that start after them, with no job more and no waiting
-    - if: steps.apt-cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ~/.cache/ike-apt
-        key: ${{ steps.apt-cache.outputs.cache-primary-key }}
     - name: Python packages
       shell: bash
       run: |

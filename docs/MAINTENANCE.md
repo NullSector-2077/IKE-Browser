@@ -1367,8 +1367,9 @@ parallel jobs, with no test lost and no gate weakened:
   package with makepkg and installs it with pacman; since 2026-11-29 the one
   suite on Arch: the sources run in `tests.yml`) and `Arch Linux styles` (the widget styles, an independent
   collection of the tests, and the record `arch-versions` of the daily check);
-  the engine's crates and build are kept in GitHub's cache by `Cargo.lock`, its
-  sources and the Rust compiler. Every part installs the same packages: the job
+  the engine's crates and build are kept in GitHub's cache by its Cargo files, its
+  sources and the Rust compiler (how every cache of the runners is named, and why:
+  docs/review/ci-cache-audit-2026-12-07.md). Every part installs the same packages: the job
   `Arch Linux plan` picks one day's snapshot of Arch's repositories in the Arch
   Linux Archive (today's when it is there, else yesterday's; with
   `[core-testing]` and `[extra-testing]` for `arch-testing.yml`), every part
