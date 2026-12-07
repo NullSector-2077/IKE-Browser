@@ -58,6 +58,13 @@ from .config import (
 from .i18n import T
 from .uistyle import Switch, SwitchDelegate
 
+# A language file (a pack or the list of packs) chosen or downloaded, on its
+# way in (i18n.install_pack): not read or not kept (OSError), not UTF-8 JSON or
+# not a pack (ValueError), JSON that is not an object (AttributeError), no
+# answer from the download (TypeError, AttributeError), nested too deep to read
+# (RecursionError).
+_LANG_FILE_ERRORS = (OSError, ValueError, AttributeError, TypeError, RecursionError)
+
 
 def _fmt_size(n):
     for unit in ("B", "KB", "MB", "GB"):
@@ -1403,7 +1410,7 @@ class SettingsDialog(QDialog):
             return
         try:
             code = i18n.install_pack(Path(path).read_bytes())
-        except Exception as exc:
+        except _LANG_FILE_ERRORS as exc:
             QMessageBox.warning(self, "I.K.E.", T("This is not a valid language pack: %s") % exc)
             return
         self._fill_languages()
@@ -1423,7 +1430,7 @@ class SettingsDialog(QDialog):
         try:
             set_default_browser()
             QMessageBox.information(self, "I.K.E.", T("I.K.E. is now the default browser."))
-        except Exception:
+        except (OSError, ValueError):       # a list not written, or one not UTF-8 left as it was
             QMessageBox.warning(self, "I.K.E.", T(
                 "Could not change the default browser. Set it in System Settings → Default Applications."))
 
@@ -3286,7 +3293,7 @@ class LanguageDownloadDialog(QDialog):
         import json
         try:
             entries = json.loads(data.decode("utf-8"))
-        except Exception:
+        except _LANG_FILE_ERRORS:
             self.info.setText(T("Could not load the list of languages."))
             return
         self.info.setText(T("Languages available for download:"))
@@ -3308,7 +3315,7 @@ class LanguageDownloadDialog(QDialog):
         self.go.setEnabled(True)
         try:
             self.installed = i18n.install_pack(data)
-        except Exception as exc:
+        except _LANG_FILE_ERRORS as exc:
             QMessageBox.warning(self, "I.K.E.", T("This is not a valid language pack: %s") % exc)
             return
         self.accept()
