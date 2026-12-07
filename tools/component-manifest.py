@@ -184,7 +184,7 @@ def spec(cid, root=ROOT):
     e = components(root).get(cid)
     if not e:
         return None
-    out = {"files": tuple(e["files"]) + ((FILE,) if e.get("download") else ()), "serial": "", "ships": True,
+    out = {"files": tuple(e["files"]) + ((FILE,) if e.get("download") else ()), "ships": True,
            "wrapper": False, "kinds": tuple(e.get("kinds") or DEFAULT_KINDS), "manifest": True,
            "tests": tuple(e.get("tests") or DEFAULT_TESTS)}
     if e.get("build"):

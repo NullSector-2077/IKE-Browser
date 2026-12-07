@@ -275,16 +275,13 @@ def test_workflows():
     assert "windows" not in tests.lower() and "appimage" not in tests.lower()
 
 def test_maintenance_artifact_paths_are_consistent():
+    """Each candidate's bundle goes from the job that makes it to the job that publishes it under one name."""
     workflow = (ROOT / ".github/workflows/daily-maintenance.yml").read_text()
-    assert 'mkdir -p "$RUNNER_TEMP/maintenance-candidate"' in workflow
-    assert 'git bundle create "$RUNNER_TEMP/maintenance-candidate/candidate.bundle" HEAD' in workflow
-    assert 'cp component-report.md "$RUNNER_TEMP/maintenance-candidate/component-report.md"' in workflow
-    assert 'path: ${{ runner.temp }}/maintenance-candidate/*' in workflow
-    assert 'path: ${{ runner.temp }}/maintenance-candidate' in workflow
-    assert 'test -s "$RUNNER_TEMP/maintenance-candidate/candidate.bundle"' in workflow
-    assert 'test -s "$RUNNER_TEMP/maintenance-candidate/component-report.md"' in workflow
-    assert 'git bundle verify "$RUNNER_TEMP/maintenance-candidate/candidate.bundle"' in workflow
-    assert 'git fetch "$RUNNER_TEMP/maintenance-candidate/candidate.bundle" HEAD:refs/heads/automation/daily-maintenance' in workflow
+    assert 'out="$RUNNER_TEMP/candidate"' in workflow and 'git bundle create "$out/candidate.bundle" HEAD' in workflow
+    assert workflow.count("name: candidate-${{ matrix.id }}") == 2
+    assert "path: ${{ runner.temp }}/candidate/\n" in workflow and "path: ${{ runner.temp }}/candidate\n" in workflow
+    assert 'cand="$RUNNER_TEMP/candidate"' in workflow and 'git bundle verify "$cand/candidate.bundle"' in workflow
+    assert 'git fetch -q "$cand/candidate.bundle" HEAD:refs/ike/candidate' in workflow
 
 
 @pytest.mark.skipif(not os.environ.get("IKE_TEST_NETWORK"), reason="IKE_TEST_NETWORK=1 to use the real sources")
@@ -313,15 +310,9 @@ def test_prepare_maintenance_bumps_candidate_version(tmp_path):
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, dest)
     (root / "CHANGELOG.md").write_text("# Changelog\n\n## 1.0.0\n\n- First release.\n", "utf-8")
-    report = tmp_path / "report.json"
-    # a source unreachable today holds back only its own component (2026-12-07)
-    report.write_text(json.dumps({"errors": 1, "components": [{
-        "name": "adblock-rust (AdBlock engine)", "current": "0.13.5",
-        "latest": "0.14.0", "update": True, "note": "system API update", "also": ""
-    }, {"name": "uBlock Origin scriptlets", "current": "", "latest": "", "update": False, "note": "", "also": "",
-        "error": "source unreachable: OSError: timed out"}]}), "utf-8")
     script = ROOT / "tools" / "prepare-maintenance.py"
-    subprocess.run(["python3", str(script), "--root", str(root), "--report", str(report),
+    subprocess.run(["python3", str(script), "--root", str(root), "--bullet",
+                    "- adblock-rust (AdBlock engine): 0.13.5 -> 0.14.0 (system API update)",
                     "--base-version", "1.0.0"], check=True)
     init = (root / "ike/__init__.py").read_text()
     assert '__version__ = "1.0.1"' in init
@@ -335,12 +326,9 @@ def test_prepare_maintenance_bumps_candidate_version(tmp_path):
     assert log.startswith("# Changelog\n\n## 1.0.1\n") and "## 1.0.0" in log
 
     # the next day's candidate for the same release adds to the same section
-    report.write_text(json.dumps({"errors": 0, "components": [{
-        "name": "uBlock Origin scriptlets", "current": "old", "latest": "new",
-        "update": True, "note": "scriptlet changes", "also": ""
-    }]}), "utf-8")
-    subprocess.run(["python3", str(script), "--root", str(root), "--report", str(report),
-                    "--base-version", "1.0.0"], check=True)
+    subprocess.run(["python3", str(script), "--root", str(root), "--bullet",
+                    "- uBlock Origin scriptlets: old -> new (scriptlet changes)", "--base-version", "1.0.0"],
+                   check=True)
     assert '__version__ = "1.0.1"' in (root / "ike/__init__.py").read_text()
     log = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     assert log.count("## 1.0.1") == 1 and "scriptlet changes" in log and "adblock-rust" in log
@@ -833,7 +821,7 @@ def test_the_maintenance_and_the_plan_tell_refused_from_unreachable():
     each keeps only its own component, and the report reaches a person through the components issue and
     the candidate's PR."""
     maint = (ROOT / ".github/workflows/daily-maintenance.yml").read_text()
-    assert "- name: Check and apply component updates (an unreachable source or a refused builder keeps only" in maint
+    assert "- name: Check and apply component updates (one candidate per component)" in maint
     plan = (ROOT / "tools/autofix-plan.py").read_text()
     assert 'SOURCES_STEP = "Check and apply component updates"' in plan
     assert "an unreachable source only waits for the next day" in plan

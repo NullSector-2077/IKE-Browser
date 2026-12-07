@@ -70,6 +70,10 @@ def test_a_new_runtime_takes_the_onednn_of_its_own_build_script_and_only_the_pin
     assert len(after.splitlines()) == len(before.splitlines()) and len(changed) == 6
     assert "CTranslate2 5.0.0 (MIT), oneDNN 3.4.0 (Apache-2.0), SentencePiece 0.2.4" in \
         (root / m.MODELS_TOOL).read_text("utf-8")
+    # a release whose oneDNN this tool cannot read is AUTOMAT's tool to repair, never a silent wait (2026-12-07)
+    blind = dict(sources(m, {"v6.0.0": SHA}, pypi("0.2.4", ["cp314", "cp315"])), text=lambda url: "cmake ..\n")
+    with pytest.raises(ValueError, match="no oneDNN version"):
+        m.check_runtime(root, **blind)
 
 
 def test_a_sentencepiece_without_a_wheel_for_every_python_waits(root):
@@ -212,7 +216,7 @@ def test_the_candidates_change_only_their_pins_and_the_catalog():
     uc = tool("update-candidates")
     for cid in ("translate-runtime", "translate-models"):
         s = uc.spec(cid)
-        assert s and s["ships"] and not s["wrapper"] and s["serial"] == "translate"
+        assert s and s["ships"] and not s["wrapper"]
         assert uc.branch_for(cid) == "automation/update/" + cid and uc.id_of_branch("automation/update/" + cid) == cid
         first = uc.message({"id": cid, "from": "a", "to": "b"})
         assert uc.commit_problem(cid, first, ["ike/resources/translate-catalog.json", "tools/translate-models.py",

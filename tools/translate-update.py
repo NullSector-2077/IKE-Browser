@@ -159,9 +159,10 @@ def check_runtime(root=ROOT, get=fetch_json, text=lambda url: fetch(url).decode(
     if vkey(newest) > vkey(pins["ct2"]):
         found = re.search(r'build_onednn\.sh"?\s+([0-9][0-9.]*)', text(CT2_BUILD_SCRIPT % newest))
         if not found:
-            notes.append("CTranslate2 %s: its build script names no oneDNN version (kept at %s)" % (newest, pins["ct2"]))
-        else:
-            new.update(ct2=newest, ct2_commit=stable["v" + newest], onednn=found.group(1))
+            # never a silent wait (2026-12-07): this tool no longer reads the new release, so AUTOMAT's chain
+            # repairs it (tools/check-components.py: an error of AUTOMAT's own tool), tried again every day
+            raise ValueError("CTranslate2 %s: its build script names no oneDNN version this tool can read" % newest)
+        new.update(ct2=newest, ct2_commit=stable["v" + newest], onednn=found.group(1))
     data = get(PYPI)
     spm = data["info"]["version"]
     if vkey(spm) > vkey(pins["spm"]) and re.fullmatch(r"[0-9.]+", spm):

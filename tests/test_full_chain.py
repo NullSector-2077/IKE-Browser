@@ -124,10 +124,10 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch):
                 "_candidates": [{"id": "crates", "from": "80 crates", "to": "81 crates", "note": "new: newcrate"}]}]
     report = {"candidates": cc.candidates_of(results)}
     assert [c["id"] for c in report["candidates"]] == ["adblock", "crates"]
-    # 2. its own candidate; the crates' one waits (one change of Cargo.lock at a time)
+    # 2. its own candidate; the crates' one too, the same day (2026-12-07: nothing waits for another candidate)
     rows = {r["id"]: r for r in uc.plan(report, {})}
     assert rows["adblock"]["action"] == "make" and rows["adblock"]["branch"] == "automation/update/adblock"
-    assert rows["crates"]["action"] == "queued" and "Cargo.lock" in rows["crates"]["reason"]
+    assert rows["crates"]["action"] == "make" and rows["crates"]["branch"] == "automation/update/crates"
     message = rows["adblock"]["message"]
     assert message == "update: adblock 0.13.6 -> 0.14.0 (no AI)"
     files = ["ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "ike-adblock/src/lib.rs", "licenses/newcrate-MIT",
@@ -187,26 +187,23 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch):
     assert "python3 tools/publish.py" in rr and "(merged by itself" in rr
 
 
-def test_the_crates_wait_one_change_of_cargo_lock_at_a_time():
-    """Idempotent and serialised: a security fix opened today or another candidate holds Cargo.lock; the same
-    candidate open already is rebuilt, never opened twice; the test packages wait for each other."""
+def test_every_candidate_is_made_the_day_it_is_found():
+    """The owner, 2026-12-07: no candidate waits for another. Two that change one file (the engine's
+    Cargo.lock, the test packages' pins), or one beside an open security fix, are both made the same day, each
+    on its own branch; the same candidate open already is rebuilt at today's version, never opened twice."""
     report = {"candidates": [{"id": "crates", "from": "a", "to": "b"}, {"id": "pyo3", "from": "0.30", "to": "0.31"},
                              {"id": "test-qt", "from": "1", "to": "2"}, {"id": "test-tools", "from": "1", "to": "2"},
                              {"id": "darkreader", "from": "1", "to": "2"}]}
     security = "automation/update/security-rustsec-2026-0001"
-    rows = {r["id"]: r for r in uc.plan(report, {security: {"pr": 9, "created": "2026-12-07"}}, today="2026-12-07")}
-    assert rows["crates"]["action"] == rows["pyo3"]["action"] == "queued"
-    # a security fix holds Cargo.lock on its own day only (2026-12-07): stuck, it never keeps the crates queued
-    later = {r["id"]: r for r in uc.plan(report, {security: {"pr": 9, "created": "2026-12-06"}}, today="2026-12-07")}
-    assert later["pyo3"]["action"] == "make" and later["crates"]["action"] == "queued"     # one change at a time
-    pulls = [{"number": 9, "title": "Security fix", "created_at": "2026-12-06T04:30:00Z",
-              "head": {"ref": security, "sha": "s", "repo": {"full_name": "o/r"}}}]
-    assert uc.open_branches("o/r", api=lambda path: pulls)[security]["created"] == "2026-12-06"
-    assert rows["test-qt"]["action"] == "make" and rows["test-tools"]["action"] == "queued"
-    assert rows["darkreader"]["action"] == "make"
-    rows = {r["id"]: r for r in uc.plan(report, {"automation/update/pyo3": {"pr": 12}})}
-    assert rows["pyo3"]["action"] == "make" and "PR #12" in rows["pyo3"]["reason"]      # rebuilt, not duplicated
-    assert rows["crates"]["action"] == "queued" and "automation/update/pyo3" in rows["crates"]["reason"]
+    for branches in ({}, {security: {"pr": 9}}, {"automation/update/pyo3": {"pr": 12}}):
+        rows = {r["id"]: r for r in uc.plan(report, branches)}
+        assert {cid: (r["action"], r["branch"]) for cid, r in rows.items()} == {
+            cid: ("make", "automation/update/" + cid) for cid in ("crates", "pyo3", "test-qt", "test-tools",
+                                                                  "darkreader")}, branches
+    assert "PR #12" in rows["pyo3"]["reason"] and "PR #" not in rows["crates"]["reason"]   # rebuilt, not duplicated
+    pulls = [{"number": 9, "title": "Security fix", "head": {"ref": security, "sha": "s", "repo": {"full_name": "o/r"}}},
+             {"number": 10, "title": "x", "head": {"ref": security, "sha": "s", "repo": {"full_name": "a/fork"}}}]
+    assert uc.open_branches("o/r", api=lambda path: pulls) == {security: {"pr": 9, "sha": "s", "title": "Security fix"}}
     # an unreachable source makes nothing of its own component only (2026-12-07): the others are made the same
     # day; an error of AUTOMAT's own tool is said as one (the simple chain repairs the tool); every builder that
     # refused, whatever it builds, starts the builders' path, where the simple chain repairs it (2026-12-07)
@@ -223,7 +220,7 @@ def test_the_crates_wait_one_change_of_cargo_lock_at_a_time():
         assert "simple chain repairs the builder" in rows[cid]["reason"]
     again = {r["id"]: r for r in uc.plan(report, {"automation/builder/ubo-scriptlets": {"pr": 3}})}
     assert again["ubo-scriptlets"]["action"] == "skip" and "PR #3" in again["ubo-scriptlets"]["reason"]
-    assert [m["id"] for m in uc.matrix(uc.plan(report, {}))] == ["test-tools", "breeze-icons", "ubo-scriptlets"]
+    assert [m["id"] for m in uc.matrix(uc.plan(report, {}))] == ["breeze-icons", "test-tools", "ubo-scriptlets"]
 
 
 def test_an_update_commit_changes_only_its_own_files():
@@ -895,9 +892,15 @@ def test_no_agent_may_change_the_chains_own_tools():
 
 def test_the_workflows_are_wired_for_the_whole_chain():
     dm = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    for job in ("plan-candidates:", "candidate:", "publish:", "retire-combined:", "prepare:", "publish-candidate:"):
-        assert "\n  %s\n" % job in dm, job
-    assert "github.event.inputs.mode == 'combined'" in dm.split("\n  prepare:\n", 1)[1].split("\n", 1)[0]
+    # 2026-12-07: the single combined candidate (automation/daily-maintenance) is gone; only the candidates per
+    # component, and a candidate whose update changes nothing fails its job instead of passing in silence
+    assert set(re.findall(r"\n  ([a-z-]+):\n", dm.split("\njobs:\n", 1)[1])) == {"plan-candidates", "candidate",
+                                                                                "publish"}
+    assert "automation/daily-maintenance" not in dm and "combined" not in dm
+    assert '::error::the update of $ID ($FROM -> $TO) changed nothing' in dm and "changed=false" not in dm
+    # nor are the workflows' pins dropped when their tool fails: the other candidates go on, the job fails at its end
+    assert "|| echo '{\"candidates\": []}'" not in dm and "::error::tools/ci-pins.py failed" in dm
+    assert "if: ${{ !cancelled() && needs.plan-candidates.outputs.any == 'true' }}" in dm
     assert "python3 -I tools/update-candidates.py check --id" in dm
     assert 'gh workflow run autofix.yml --ref main -f run_id="$GITHUB_RUN_ID" -f work="builder/$ID/' in dm
     assert "IKE_WORKFLOW_TOKEN" in dm and "persist-credentials: false" in dm
