@@ -363,6 +363,10 @@ def test_the_weekly_check_of_the_providers_reaches_the_simple_chain():
     jobs = _jobs(WORKFLOW.read_text())
     assert "provider-check.py unavailable" in jobs["prep"] and "provider-check.py discovered" in jobs["prep"]
     assert "AUTOFIX_DISCOVERED" in jobs["ask"]
+    # the replay bench too (2026-12-07): a provider found not free is never asked there, by hand neither
+    pick = _jobs((ROOT / ".github" / "workflows" / "automat-bench.yml").read_text())["pick"]
+    who = pick.split("- name: Who is asked\n", 1)[1]
+    assert "provider-check.py unavailable" in who and "n not in gone" in who.split('names=",$WANT"', 1)[1]
 
 
 def test_a_round_after_a_refusal_records_it_and_a_real_fix_is_never_called_merged(tmp_path):

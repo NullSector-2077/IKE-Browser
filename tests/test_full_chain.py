@@ -183,8 +183,6 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch):
     assert any("repos/o/r/pulls/41/merge" in c and "sha=" + "a" * 40 in c for c in flat), flat
     for wf in ("tests.yml", "security.yml", "arch.yml"):
         assert "workflow run %s --repo o/r --ref main" % wf in flat, flat
-    tests = (WORKFLOWS / "tests.yml").read_text().split("\n  merge-ready:\n", 1)[1]
-    assert 'gh workflow run release-ready.yml --ref main' in tests
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert "python3 tools/publish.py" in rr and "(merged by itself" in rr
 
@@ -915,6 +913,3 @@ def test_the_workflows_are_wired_for_the_whole_chain():
     assert "builder/(ubo-scriptlets)/" in af and "--builder-work" in af
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert "IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}" in am
-    for name in ("tests.yml", "arch.yml"):
-        hand = (WORKFLOWS / name).read_text().split("\n  hand-over:\n", 1)[1]
-        assert "startsWith(github.ref_name, 'automation/builder/')" in hand, name

@@ -1,0 +1,63 @@
+# What the automation's own runs of Tests, Arch Linux and Security hand on, decided in one place (2026-12-07:
+# the jobs hand-over and merge-ready were copied in tests.yml, arch.yml and security.yml, and their branch lists
+# drifted). A run started with GITHUB_TOKEN sends no "workflow_run" (events of that token start nothing else;
+# found on 2026-11-19), so its result is asked for with a dispatch:
+#   ask fix    a failed run, to the automatic fix (autofix.yml): a dispatch of the automation, a run it started
+#              again (a pull request's run reads its own branch, never "<number>/merge": the drill of
+#              2026-11-23) and, with every-run (Security's findings), any run but a pull request's (a
+#              candidate's pull request run reaches the fix by autofix.yml's workflow_run: one path each)
+#   ask merge  a passed dispatch of the automation, to the verified merge (automerge.yml, review 2 of 1.1.19,
+#              H1); on main, after a merge made by itself, to the release notice (release-ready.yml, H2)
+# Only on main and the automation's own branches; anything else (a person's run) asks nothing. The caller
+# checks this folder out and gives its job "actions: write"; the job's "if" holds only the result it hands on.
+name: AUTOMAT's dispatch
+description: "a failed run to the automatic fix, a passed one to the merge, for the automation's own runs only"
+inputs:
+  ask:
+    description: "fix or merge"
+    required: true
+  every-run:
+    description: "true: any run but a pull request's is handed to the fix (Security's findings)"
+    required: false
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Ask, when the run is the automation's
+      shell: bash
+      env:
+        ASK: ${{ inputs.ask }}
+        EVERY_RUN: ${{ inputs.every-run }}
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+        case "$branch" in
+          main|automation/autofix-main|automation/daily-maintenance|automation/update/*|automation/builder/*) ;;
+          *) echo "$branch is not a branch of the automation: nothing to ask"; exit 0 ;;
+        esac
+        bot="github-actions[bot]"
+        if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_ACTOR" = "$bot" ]; then
+          why="a dispatch of the automation"
+        elif [ "$ASK" = fix ] && [ "${GITHUB_RUN_ATTEMPT:-1}" -gt 1 ] && [ "$GITHUB_TRIGGERING_ACTOR" = "$bot" ]; then
+          why="a run the automation started again"
+        elif [ "$ASK" = fix ] && [ "$EVERY_RUN" = true ] && [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+          why="a run that is no pull request's"
+        else
+          echo "not a run the automation hands on: nothing to ask"
+          exit 0
+        fi
+        if [ "$ASK" = fix ]; then
+          set -- autofix.yml --ref main -f run_id="$GITHUB_RUN_ID"
+        elif [ "$branch" = main ]; then
+          set -- release-ready.yml --ref main
+        else
+          set -- automerge.yml --ref main -f sha="$GITHUB_SHA"
+        fi
+        echo "$why on $branch: gh workflow run $*"
+        # asked again after a pause: a dropped hand-over loses the failure (audit of #65)
+        for pause in 15 30 0; do
+          if gh workflow run "$@"; then exit 0; fi
+          sleep "$pause"
+        done
+        exit 1

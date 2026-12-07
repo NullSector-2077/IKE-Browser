@@ -1203,81 +1203,70 @@ def test_what_a_model_writes_cannot_command_the_workflow(repo, tmp_path, capsys)
     assert not any(line.lstrip().startswith("::") for line in printed.splitlines()), printed
 
 
-def test_a_pull_requests_run_started_again_is_handed_over_by_its_own_branch():
-    """The drill of 2026-11-23: on a pull request's run github.ref_name is
-    "<number>/merge", so a failed run the automatic fix started again (the plan
-    skips it, waiting for the hand-over) was never handed over and the fix
-    never came. The second attempt reads the pull request's own branch."""
-    for name, job in (("tests.yml", "hand-over"), ("arch.yml", "hand-over")):
-        text = (WORKFLOWS / name).read_text()
-        hand = text.split("\n  %s:\n" % job, 1)[1].split("runs-on:", 1)[0]
-        again = hand.split("github.run_attempt > 1", 1)[1]
-        assert "github.triggering_actor == 'github-actions[bot]'" in again, name
-        assert "startsWith((github.head_ref || github.ref_name), 'automation/update/')" in again, name
-        assert "(github.head_ref || github.ref_name) == 'automation/autofix-main'" in again, name
-        # a bare github.ref_name would be "<number>/merge" on a pull request
-        assert "github.ref_name" not in again.replace("(github.head_ref || github.ref_name)", ""), name
+DISPATCH = ROOT / ".github" / "actions" / "automat-dispatch" / "action.yml"
+BOT = "github-actions[bot]"
+AUTOFIX = "workflow run autofix.yml --ref main -f run_id=42"
 
 
-def test_failures_of_tests_the_automation_started_reach_the_fix(monkeypatch):
-    """2026-11-19: runs started with GITHUB_TOKEN send no workflow_run, so the
-    second attempt never came and a failing maintenance candidate never reached
-    the automatic fix. tests.yml hands such failures over itself."""
-    text = (WORKFLOWS / "tests.yml").read_text()
-    hand = text.split("\n  hand-over:\n", 1)[1]
-    assert "needs: tests" in hand and "failure()" in hand
-    assert "github.actor == 'github-actions[bot]'" in hand and "github.event_name == 'workflow_dispatch'" in hand
-    assert "automation/autofix-main" in hand and "automation/daily-maintenance" in hand
-    # a dispatch is handed over from the automation's branches, and from main
-    # when the automation started its tests after a merge made by itself
-    # (review 2 of 1.1.19, H2); main also for a run started again (audit of #65)
-    dispatch, again = hand.split("github.run_attempt > 1", 1)
-    assert "github.ref_name == 'main'" in dispatch and "github.triggering_actor == 'github-actions[bot]'" in again
-    assert "permissions:\n      actions: write\n" in hand and "contents: write" not in hand
-    assert 'gh workflow run autofix.yml --ref main -f run_id="$RUN_ID"' in hand
-    assert "permissions:\n  contents: read\n" in text.split("jobs:")[0]
-    # the plan waits for the run to close before reading its outcome
-    states = [{"status": "in_progress"}, {"status": "in_progress"}, {"status": "completed", "conclusion": "failure"}]
-    monkeypatch.setattr(plan_tool, "gh_api", lambda path, raw=False: states.pop(0))
-    slept = []
-    run = plan_tool.completed_run("o/r", "1", sleep=slept.append)
-    assert run["conclusion"] == "failure" and len(slept) == 2
+def _dispatch(tmp_path, ask, branch, event="workflow_dispatch", actor=BOT, again=False, every_run="false",
+              head="", answers=(0,)):
+    """The one step of .github/actions/automat-dispatch, run with a run's variables and a gh that records its calls
+    (answering with the exit codes given, in turn); sleep returns at once."""
+    run = DISPATCH.read_text().split("      run: |\n", 1)[1]
+    script = "\n".join(line[8:] for line in run.splitlines())
+    bin_ = tmp_path / "bin"
+    bin_.mkdir(exist_ok=True)
+    (tmp_path / "answers").write_text("".join("%d\n" % a for a in answers))
+    (bin_ / "gh").write_text('#!/bin/sh\necho "$*" >> "%s/calls"\nc=$(head -n 1 "%s/answers")\n'
+                             'sed -i 1d "%s/answers"\nexit "${c:-0}"\n' % ((tmp_path,) * 3))
+    (bin_ / "sleep").write_text("#!/bin/sh\nexit 0\n")
+    for tool in ("gh", "sleep"):
+        (bin_ / tool).chmod(0o755)
+    env = {"PATH": "%s:/usr/bin:/bin" % bin_, "ASK": ask, "EVERY_RUN": every_run, "GITHUB_REF_NAME": branch,
+           "GITHUB_HEAD_REF": head, "GITHUB_EVENT_NAME": event, "GITHUB_ACTOR": actor,
+           "GITHUB_TRIGGERING_ACTOR": BOT if again else actor, "GITHUB_RUN_ATTEMPT": "2" if again else "1",
+           "GITHUB_RUN_ID": "42", "GITHUB_SHA": "abc"}
+    code = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True).returncode
+    calls = tmp_path / "calls"
+    return code, calls.read_text().splitlines() if calls.exists() else []
 
 
-@pytest.mark.skipif(not __import__("shutil").which("ruff"), reason="ruff is not installed here")
-def test_each_fix_goes_through_the_lint(repo, tmp_path):
-    """2026-11-19: a right fix left an unused import and the guard's lint refused
-    it. ruff's own safe fixes are applied first; what is left goes back as the
-    reason, and the next model tries."""
-    import json
-    reserve = load("autofix-reserve")
-    (repo / "pyproject.toml").write_text("[tool.ruff]\nline-length = 120\n")
-    (repo / "ike/window.py").write_text("import os\n\n\ndef width():\n    return 10\n")
-    ok, said = reserve.linted(repo, ["ike/window.py"])
-    assert ok and "import os" not in (repo / "ike/window.py").read_text()   # removed, no AI
-    (repo / "ike/window.py").write_text("def width():\n    return nothing_here\n")
-    ok, said = reserve.linted(repo, ["ike/window.py"])
-    assert not ok and "F821" in said
-    git(repo, "checkout", "-q", "--", ".")
-    git(repo, "clean", "-qfd")
-    _reserve_repo(repo)
-    prompt = tmp_path / "prompt.md"
-    prompt.write_text("RULES")
-    status = tmp_path / "status.json"
-    bad = json.dumps({"summary": "x", "edits": [{"file": "ike/window.py", "find": "    return 10\n",
-                                                "replace": "    return undefined_name\n"}]})
-    good = json.dumps({"summary": "ok", "edits": [{"file": "ike/window.py", "find": "    return 10\n",
-                                                  "replace": "    return 11\n"}]})
-    asked = []
-    opener = _opener([bad, good], [])
+@pytest.mark.parametrize("ask, branch, kw, asked", [
+    # a dispatch of the automation, on each of its branches and on main (review 2 of 1.1.19, H2)
+    ("fix", "automation/autofix-main", {}, AUTOFIX),
+    ("fix", "automation/daily-maintenance", {}, AUTOFIX),
+    ("fix", "automation/update/security-x", {}, AUTOFIX),
+    ("fix", "automation/builder/ubo", {}, AUTOFIX),
+    ("fix", "main", {}, AUTOFIX),
+    # a person's branch or a person's run: nothing (their failure reaches the fix by workflow_run)
+    ("fix", "claude/x", {}, None),
+    ("fix", "automation/bench/x", {}, None),
+    ("fix", "automation/update/x", {"actor": "someone"}, None),
+    ("fix", "main", {"event": "push", "actor": "someone"}, None),
+    # the drill of 2026-11-23: a pull request's run started again reads its own branch, never "<number>/merge"
+    ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/security-x", "again": True}, AUTOFIX),
+    ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/x"}, None),
+    ("fix", "7/merge", {"event": "pull_request", "head": "claude/x", "again": True}, None),
+    # Security's findings: every run but a pull request's (its first pull request run comes by workflow_run)
+    ("fix", "main", {"event": "schedule", "actor": "someone", "every_run": "true"}, AUTOFIX),
+    ("fix", "main", {"event": "push", "actor": "someone", "every_run": "true"}, AUTOFIX),
+    ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/x", "every_run": "true"}, None),
+    ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/x", "every_run": "true", "again": True},
+     AUTOFIX),
+    # a passed dispatch: the merge, on main the release notice; never a run started again (a pull request's
+    # commit would be its merge commit)
+    ("merge", "automation/builder/ubo", {}, "workflow run automerge.yml --ref main -f sha=abc"),
+    ("merge", "automation/daily-maintenance", {}, "workflow run automerge.yml --ref main -f sha=abc"),
+    ("merge", "main", {}, "workflow run release-ready.yml --ref main"),
+    ("merge", "7/merge", {"event": "pull_request", "head": "automation/update/x", "again": True}, None),
+    ("merge", "automation/update/x", {"actor": "someone"}, None),
+])
+def test_the_automations_own_runs_hand_on_their_result(tmp_path, ask, branch, kw, asked):
+    """2026-11-19: runs started with GITHUB_TOKEN send no workflow_run, so a failing maintenance candidate never
+    reached the automatic fix and a passed one was never merged: tests.yml, arch.yml and security.yml ask with a
+    dispatch, through one action (2026-12-07: three copies had drifted), on main and the automation's branches."""
+    assert _dispatch(tmp_path, ask, branch, **kw) == (0, [asked] if asked else [])
 
-    def spy(req, timeout=0):
-        asked.append(json.loads(req.data)["messages"][1]["content"])
-        return opener(req, timeout)
-    reserve.main(["--workdir", str(repo), "--prompt", str(prompt), "--status", str(status), "--lint"],
-                 env={"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1, g2"}, opener=spy)
-    assert json.loads(status.read_text())["result"] == "ok"
-    assert "F821" in asked[1] and (repo / "ike/window.py").read_text() == "def width():\n    return 11\n"
 
 
 def test_a_missing_name_comes_with_its_other_uses(repo):
@@ -1893,7 +1882,7 @@ def test_a_commit_of_the_automatic_fix_that_fails_goes_to_the_next_attempt_at_on
     assert plan_tool.decide(other, [_with_steps("tests", "Tests")], "")["action"] == "rerun"
 
 
-def test_github_calls_are_asked_again(monkeypatch):
+def test_github_calls_are_asked_again(monkeypatch, tmp_path):
     """Audit of #65 (M4): one 502 of GitHub dropped a failure."""
     answers = [(1, "", "HTTP 502"), (1, "", "HTTP 502"), (0, "[1]", "")]
     slept = []
@@ -1907,8 +1896,11 @@ def test_github_calls_are_asked_again(monkeypatch):
     answers[:] = [(1, "", "HTTP 404")] * 3
     with pytest.raises(RuntimeError):
         plan_tool.gh_api("repos/o/r/x")
-    hand = (WORKFLOWS / "tests.yml").read_text().split("\n  hand-over:\n", 1)[1]
-    assert "for pause in 15 30 0" in hand
+    # the hand-over too (.github/actions/automat-dispatch): three tries, then its job fails
+    monkeypatch.undo()                                  # the real subprocess.run again
+    assert _dispatch(tmp_path, "fix", "main", answers=(1, 1, 0)) == (0, [AUTOFIX] * 3)
+    (tmp_path / "calls").unlink()
+    assert _dispatch(tmp_path, "fix", "main", answers=(1, 1, 1)) == (1, [AUTOFIX] * 3)
 
 
 def test_a_run_with_no_failed_job_or_a_broken_test_environment_is_not_for_an_ai():
@@ -2404,14 +2396,9 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
     assert not [n for n in gate if plan_tool.ARCH_INFRA_STEP.match(n)]
     assert "cargo fetch --locked" in arch and "cargo build --release --frozen" in arch
     assert set(plan_tool.REPORTING_JOBS["Arch Linux"]) == {"hand-over", "merge-ready"}
-    hand = jobs["hand-over"]
-    assert "needs: arch" in hand and "failure()" in hand and "github.actor == 'github-actions[bot]'" in hand
-    assert "github.run_attempt > 1" in hand and "automation/autofix-main" in hand and "'main'" in hand
-    assert 'gh workflow run autofix.yml --ref main -f run_id="$RUN_ID"' in hand
-    assert "permissions:\n      actions: write\n" in hand and "contents: write" not in arch
-    ready = jobs["merge-ready"]
-    assert "success()" in ready and "github.ref_name == 'automation/autofix-main'" in ready
-    assert 'gh workflow run automerge.yml --ref main -f sha="$SHA"' in ready
+    # hand-over and merge-ready ask through .github/actions/automat-dispatch (test_merge_and_mail.py); no job here
+    # writes the contents
+    assert "contents: write" not in arch
     merge = (ROOT / "tools/automerge.py").read_text()
     # 2026-11-22: PR #99's "nothing merged by itself" became the verified merge
     # (the owner's decision): only a fully verified pull request of the

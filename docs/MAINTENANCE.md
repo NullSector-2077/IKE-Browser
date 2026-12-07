@@ -431,8 +431,10 @@ each with its source (`"verified": false` until a person checks one), corrected 
 headers and by the limit a 413/429 names; a request is fitted to it, a request larger than it is not sent,
 and a short wait is waited out. The use of each day is kept in `quota.json` on the data branch
 `automat/memory`, per provider, candidate and class; the steps that hold the keys only write numbers, and
-jobs without keys add them to the record (job `remember` of `autofix.yml`; `automat-quota.yml` for the
-reviewers, so `ai-review.yml` never gets the right to write). The signing notice shows the use per provider
+jobs without keys add them to the record (job `remember` of `autofix.yml`; for the reviewers the
+job `record` of `ai-review.yml`, the only job there with the right to write, and no key: until
+2026-12-07 another workflow, `automat-quota.yml`, waited for a `workflow_run` of the review that a run
+started with the workflow's token never sends, so their use was never recorded). The signing notice shows the use per provider
 and which ones said their quota is over. Until 2026-12-02 a prediction decided when to ask (daily limits
 estimated per provider, a share per candidate, a reserve kept for the reviewers, leftover windows for the
 background, a "way forward" out of the reserve's deadlock); it kept leaving providers unasked while they
@@ -1140,7 +1142,7 @@ mirror is never news.
 |---|---|---|---|
 | By hand (`gh workflow run automat-drill.yml --ref main`), every three hours while it runs | The AUTOMAT drill: a simulated major Qt release on `automation/update/drill-<name>`, fixed by AUTOMAT's real chain, never merged (no key, no AI here) | `automat-drill.yml` | The drill's pull request "DRILL: ..." and issue (label `automat-drill`), the report in the issue and the run's summary; at the end one comment naming the owner |
 | Sundays, 03:17 UTC | The cleanup of the branches: those merged into `main` at their tip, fully contained in it, with no open pull request of them or based on them, older than seven days and not protected, each by compare-and-swap (no key, no AI) | `branch-sweep.yml` | The deleted branches listed in the run's summary ("The cleanup of the branches") |
-| After every run of the two AI reviewers | Their use of the free quotas, added to the day's record (numbers only; no key, no AI) | `automat-quota.yml` | `quota.json` on the data branch `automat/memory` ("The free quotas") |
+| After every run of the two AI reviewers | Their use of the free quotas, added to the day's record (numbers only; no key, no AI) | `ai-review.yml`, job `record` | `quota.json` on the data branch `automat/memory` ("The free quotas") |
 | Every day, 05:17 UTC | Upstream versions of the bundled components (and whether I.K.E.'s builders still accept them), Arch Linux's own packages and their whole dependency closure against what the last green `arch.yml` run on `main` tested, and the default filter lists loaded into `main`'s AdBlock engine | `daily-check.yml` | Issue labelled `components` (titled "Component incompatibility: ..." when a builder refused a new version); when anything of Arch's closure changed, `arch.yml` started on `main`; the inventory of every external component and the issue "Maintenance ledger" (label `maintenance-ledger`), see "Inventory, ledger and what is verified" |
 | Every day, 06:17 UTC | One candidate per component (the full chain), each made from current `main`; a builder that refused starts its repair | `daily-maintenance.yml` | Branches `automation/update/<id>`, each with its draft PR labelled `maintenance` and its Tests, Security and Arch Linux; `automation/builder/<id>` for a builder (see "One candidate per component") |
 | On every PR, every push to `main`, every candidate or fix | Lint, all the tests, the Arch package and its tests; on a commit of the automation that changes the engine, today's filter lists in its engine against `main`'s | `tests.yml` | Checks on the PR, package download `ike-browser-package` |
@@ -1943,7 +1945,8 @@ day, never a week later):
   **unavailable**: the result is kept as the artifact `ai-providers` (90 days),
   the plan of `autofix.yml` reads it (`provider-check.py unavailable`, GET
   only) and the agent and the reserves skip that provider
-  (`AUTOFIX_UNAVAILABLE`); the issue "Automation health" tells the owner;
+  (`AUTOFIX_UNAVAILABLE`); the simple chain (`automat-fix.yml`) and, since
+  2026-12-07, the replay bench (`automat-bench.yml`) do not ask it at all; the issue "Automation health" tells the owner;
 - Kilo: its own list is read; each configured model (none yet: the
   candidates) must be free there, and the first free one is asked (the next
   when it gives no answer now, three at most); no list,
@@ -1997,7 +2000,9 @@ fixed. Nothing of it waits for a person; only an advisory with no fixed version 
 **From a finding to a fix.** `security.yml`'s job `hand-over` gives a failure
 on `main`, a maintenance branch or an isolated branch to `autofix.yml`; a
 candidate's pull request run reaches it by `autofix.yml`'s `workflow_run`
-(one path for each run; a person's pull request is left to its checks);
+(one path for each run; a person's pull request is left to its checks), and
+since 2026-12-07 one the automatic fix started again by the hand-over too
+(that run sends no `workflow_run`; `.github/actions/automat-dispatch`);
 `tools/autofix-plan.py` decides:
 
 | Finding | On | What happens |
@@ -2412,7 +2417,13 @@ never touched.
 5. If the tests fail again, a second attempt follows. (Tests started by the
    automation itself send no `workflow_run` to GitHub, so `tests.yml` hands
    their failure over with a dispatch, job `hand-over`, on the automation's own
-   branches only; the plan waits for that run to close.) After two, or when nothing
+   branches only; the plan waits for that run to close. Since 2026-12-07 the
+   `hand-over` and `merge-ready` jobs of `tests.yml`, `arch.yml` and
+   `security.yml` keep only the result in their `if` and ask through one
+   action, `.github/actions/automat-dispatch`: one list of branches (`main`,
+   `automation/autofix-main`, `automation/daily-maintenance`,
+   `automation/update/*`, `automation/builder/*`) and one rule of which runs
+   ask, where three copies had drifted.) After two, or when nothing
    could be fixed, the issue **"ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (<workflow>)"** is opened (1.1.19: that title, in the owner's words, assigned to the owner and naming the owner, so GitHub mails it). Its
    reason is plain: quota, chiave, modello, tempo, rifiutata or sicurezza
    (and, 1.1.18, "una riserva ha preparato una correzione, ma i controlli

@@ -462,14 +462,16 @@ def test_the_review_workflow_keeps_keys_and_token_apart():
     text = (WORKFLOWS / "ai-review.yml").read_text()
     parts = re.split(r"^  ([a-z-]+):\n", text.split("\njobs:\n", 1)[1], flags=re.M)
     jobs = dict(zip(parts[1::2], parts[2::2]))
-    assert set(jobs) == {"prepare", "review", "publish"} and "\npermissions: {}\n" in text
+    assert set(jobs) == {"prepare", "review", "publish", "record"} and "\npermissions: {}\n" in text
     assert "secrets." in jobs["review"] and "github.token" not in jobs["review"] and "GH_TOKEN" not in jobs["review"]
     assert re.search(r"permissions:\n\s+contents: read\n\s+steps:", jobs["review"])
-    for name in ("prepare", "publish"):
+    for name in ("prepare", "publish", "record"):
         assert "secrets." not in jobs[name] and "persist-credentials: false" in jobs[name], name
-    assert "statuses: write" in jobs["publish"] and "contents: write" not in text and "gh pr merge" not in text
+    assert "statuses: write" in jobs["publish"] and "gh pr merge" not in text
+    # the right to write only where no key is: the reviewers' use of the quotas, to the data branch (record)
+    assert text.count("contents: write") == 1 and "contents: write" in jobs["record"]
     assert 'work="refused/$SHA"' in jobs["publish"] and "automerge.yml" in jobs["publish"]
-    assert "pull_request_target" not in text and text.count("ref: main") == 3
+    assert "pull_request_target" not in text and text.count("ref: main") == 4
 
 
 # --- the verified merge: what a commit of an AI needs --------------------------------------------------
