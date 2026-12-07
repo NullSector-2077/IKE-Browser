@@ -60,7 +60,11 @@ that then received the keys. Now nothing of the branch runs where the keys are. 
 `test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed` checks it.
 
 An ask job may run for at most 20 minutes (it was 45): the AI's step has 15 minutes, and setting up now takes
-seconds. A slow, failed or exhausted provider is still `not-asked`, and the memory never counts that against the
+seconds. Measured on every ask of `automat-fix.yml` from 2026-12-04 to 2026-12-07 (463 answers): the slowest AI's
+step took 630 s (Antigravity; Kilo 610 s, OpenCode 610 s, Z.AI 611 s, Cloudflare 536 s), held by the reserve's own
+600 s (`--total-timeout`), and none reached the step's 15 minutes. The rest of those jobs, which this change
+removes, took 132 to 380 s in the median and up to 1458 s. The step's limit is unchanged, and the job keeps more
+than 4 minutes over it. A slow, failed or exhausted provider is still `not-asked`, and the memory never counts that against the
 model (unchanged since docs/automat/JUDGE.md).
 
 ### The checks: the baseline reused only on the same machine
