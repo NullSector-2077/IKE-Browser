@@ -36,6 +36,13 @@ decisions, status) and CHANGELOG.md.
   everything possible" (Settings, Appearance; off by default; the owner,
   2026-12-05) asks the engine for the card where it would not choose it by
   itself, and it turns itself off when I.K.E. then does not close normally.
+- **Speed and memory never block** (the owner's order of 2026-12-07, for every check and every agent): no
+  update, candidate, test, verified merge or release is held back because it is slower or heavier. Speed and
+  memory are measured, recorded and shown (the fixture `slower` in tests/conftest.py, the run's summary, the
+  signing notice; tools/translate-update.py `slower`), never a failure. What still blocks: security and
+  privacy, the protections' integrity, compatibility, a wrong result, a crash, a hang or a frozen interface, a
+  lost feature, damaged data or components. A time limit that catches a hang stays a failure. No exception
+  for one component, no other threshold in its place.
 - Do not change YouTube ad blocking and do not reorganize menus or settings
   without asking.
 - GitHub: Claude does everything on GitHub by itself (branches, pull requests,
@@ -50,15 +57,16 @@ decisions, status) and CHANGELOG.md.
   vai avanti"); the other rules here still hold. ChatGPT merges only on the owner's explicit
   order, after green tests; people's PRs (ChatGPT's included) wait for the
   owner's order. The one exception, the verified merge (the owner's second decision of 2026-11-22):
-  the automation's own PRs (the daily candidate
-  `automation/daily-maintenance`, an AutoFix fix `automation/autofix-main` or
+  the automation's own PRs (a component's candidate
+  `automation/update/<id>`, an AutoFix fix `automation/autofix-main` or
   `automation/update/*`) are merged by the workflow's own code read from
   `main` (`tools/automerge.py`, `automerge.yml`), only when fully verified:
   every check of the last commit passed (tests, sandbox, Security, Arch
   Linux), every category of `tools/test-categories.py` (one rule for every
   change) passed with nothing "not verified" and no required test
   skipped, no test file changed or removed, no protected file or workflow
-  touched, licences up to date, no open security finding. AUTOMAT, the full
+  touched, licences up to date, its own security checks passed (an open
+  finding about something else never holds it, 2026-12-07). AUTOMAT, the full
   automation (the owner's third decision of 2026-11-22; AUTOMAT is the
   owner's name for the whole automatic maintenance; in the owner's words:
   "intervento umano limitato solo alla firma. ike deve cercarsi gli
@@ -84,10 +92,20 @@ decisions, status) and CHANGELOG.md.
   and an AI may repair one of AUTOMAT's own tools when AUTOMAT found the
   error there (rule 7; the owner: "stiamo costruendo automat per essere
   indipendente", and: "non possono cambiare le regole di firma e le
-  regole"): never the rules that judge the AIs, what decides the tests,
+  regole"): never the rules that judge the AIs (one exception, the owner
+  2026-12-07: tools/no-regression.py may be repaired by the AIs only to see
+  more, when the weekly fingerprinting proof found it blind, under the
+  conditions in docs/MAINTENANCE.md), what decides the tests,
   the signing and the release, the owner's own rules (`OWN_NEVER`), never
   a workflow; the reviewing AI must approve that very change and the
-  signing notice marks it among the reserved files.
+  signing notice marks it among the reserved files. Since 2026-12-07 (the
+  owner: "PROCEDI CON TUTTE LE PROPOSTE") a failing test broken by GitHub's
+  machines, not by the code, may be adapted the same way as rule 6 on any of
+  AUTOMAT's fix branches, `automation/autofix-main` included, only when it is
+  proven: the same test fails now on main's last commit whose tests had
+  passed there (read from GitHub's own runs; when it cannot be read the AI
+  fixes the code), never a protection's test (rule 9). Workflows stay
+  outside what an AI may change.
   The AIs repair everything else
   (the owner, 2026-12-03: "devono riparare tutto"; the reviewer checks):
   the sandbox and start (ike/app.py, ike_boot.py, launcher/) included, and

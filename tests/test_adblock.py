@@ -152,7 +152,7 @@ def test_engine_error_lets_request_through_and_is_counted(run_ike, server):
 
 
 @needs_engine
-def test_a_check_does_not_wait_for_other_python_threads():
+def test_a_check_does_not_wait_for_other_python_threads(slower):
     """1.1.18: one check takes microseconds and keeps Python's lock. When the
     engine let go of it for each check, a busy Python thread (an engine being
     built in the background after a list update) made every check of the
@@ -186,6 +186,6 @@ def test_a_check_does_not_wait_for_other_python_threads():
     finally:
         stop.append(1)
         t.join()
-    # a few microseconds each now; 0.1 to 5 ms each when the lock was let go
-    # (0.2 ms leaves room for a slow, busy machine)
-    assert per_check < 0.0002, "a check waited for another thread: %.2f ms" % (per_check * 1000)
+    # a few microseconds each now; 0.1 to 5 ms each when the lock was let go (a measure: 0.2 ms leaves room for a
+    # slow, busy machine)
+    slower("one check beside a busy thread, seconds", per_check, 0.0002)

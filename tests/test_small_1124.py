@@ -207,15 +207,15 @@ def test_psl_old_marshal_cache_is_ignored_and_deleted(psl):
     assert not old.exists() and len(list(cache.glob("psl-*.json"))) == 1
 
 
-def test_psl_cache_load_is_not_slower_than_a_few_ms():
-    """The JSON copy of a real-sized list (about 9000 rules) loads in about a millisecond."""
+def test_psl_cache_load_is_measured(slower):
+    """The JSON copy of a real-sized list (about 9000 rules) loads in about a millisecond (a measure)."""
     rules = ["rule%d.example.com" % i for i in range(9000)]
     blob = json.dumps([rules, ["ck"], ["www.ck"]], separators=(",", ":")).encode("ascii")
     t = time.perf_counter()
     for _ in range(20):
         a, b, c = json.loads(blob)
         frozenset(a), frozenset(b), frozenset(c)
-    assert (time.perf_counter() - t) / 20 < 0.02
+    slower("public suffix list's cache load, seconds", (time.perf_counter() - t) / 20, 0.02)
 
 
 def test_shields_has_no_marshal():

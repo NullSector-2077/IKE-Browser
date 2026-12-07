@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """The tests a fix of AUTOMAT answers, and what they say about it (no AI here).
 
-- **The tests that failed** (failing_tests): the ids of the failing tests of the group this attempt was asked to
-  fix ("One problem per attempt"), else every failing test of the description; only ids of a safe shape. The
-  simple chain runs them first on each fix (tools/automat-fix.py), and so does autofix.yml's job try.
+- **The tests that failed** (failing_tests): the ids of the failing tests of the description; only ids of a safe
+  shape. The simple chain runs them first on each fix (tools/automat-fix.py), and so does autofix.yml's job try.
 - **Their verdict** (try_verdict): what pytest's own output (data) says about a fix: passed, failed (the same
   error, or another that is not the machine's own), or not-run.
 
@@ -22,24 +21,11 @@ MAX_TESTS = 25
 
 
 def failing_tests(failure, limit=MAX_TESTS):
-    """The ids of the failing tests an attempt answers: those of the group it was asked to fix ("One
-    problem per attempt"), else every failing test of the description. Only ids of a safe shape."""
-    failure = failure or ""
-    focus = re.search(r"\n## One problem per attempt\n(.*?)(?:\n## |\Z)", failure, re.S)
-    ids = []
-    if focus:
-        for line in focus.group(1).splitlines():
-            m = re.match(r"^- (tests/.+)$", line.strip())
-            if m:
-                ids.append(m.group(1))
-    if not ids:
-        head = re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                        r"|The fix of this attempt's last round)",
-                        failure)[0]
-        for line in head.splitlines():
-            m = TEST_ID.match(line.strip())
-            if m:
-                ids.append(m.group(1))
+    """The ids of the failing tests of the description (not of the notes the plan adds to it). Only ids of a
+    safe shape."""
+    head = re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
+                    r"|The fix of this attempt's last round)", failure or "")[0]
+    ids = [m.group(1) for m in (TEST_ID.match(line.strip()) for line in head.splitlines()) if m]
     out = []
     for i in ids:
         i = re.sub(r"\s+-\s.*$", "", i).strip()

@@ -24,7 +24,8 @@ def tu():
 
 @pytest.fixture
 def root(tmp_path):
-    for name in ("tools/build-translate-runtime.sh", "tools/translate-models.py", "ike/resources/translate-catalog.json"):
+    for name in ("tools/build-translate-runtime.sh", "tools/translate-models.py", "ike/resources/translate-catalog.json",
+                 "ike/translatehw.py"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, tmp_path / name)
     return tmp_path
@@ -70,6 +71,10 @@ def test_a_new_runtime_takes_the_onednn_of_its_own_build_script_and_only_the_pin
     assert len(after.splitlines()) == len(before.splitlines()) and len(changed) == 6
     assert "CTranslate2 5.0.0 (MIT), oneDNN 3.4.0 (Apache-2.0), SentencePiece 0.2.4" in \
         (root / m.MODELS_TOOL).read_text("utf-8")
+    # a release whose oneDNN this tool cannot read is AUTOMAT's tool to repair, never a silent wait (2026-12-07)
+    blind = dict(sources(m, {"v6.0.0": SHA}, pypi("0.2.4", ["cp314", "cp315"])), text=lambda url: "cmake ..\n")
+    with pytest.raises(ValueError, match="no oneDNN version"):
+        m.check_runtime(root, **blind)
 
 
 def test_a_sentencepiece_without_a_wheel_for_every_python_waits(root):
@@ -79,12 +84,19 @@ def test_a_sentencepiece_without_a_wheel_for_every_python_waits(root):
     assert not found["update"] and "0.2.4 has no wheel yet" in found["note"]
 
 
-def test_a_new_python_on_arch_is_said(root):
+def test_a_new_python_on_arch_is_taken_when_sentencepiece_has_its_wheel(root):
+    """The owner, 2026-12-07: a new Python on Arch must not stop the translation; the runtime candidate takes it
+    as soon as SentencePiece has its wheel, and the browser takes a runtime for it (ike/translatehw.py)."""
     m = tu()
     pins = m.runtime_pins(root)
-    found = m.check_runtime(root, **sources(m, {"v" + pins["ct2"]: pins["ct2_commit"]},
-                                            pypi(pins["spm"], ["cp314", "cp315"]), arch="3.16.0-1"))
-    assert not found["update"] and "now 3.16.0" in found["note"] and "cp316" in found["note"]
+    same = {"v" + pins["ct2"]: pins["ct2_commit"]}
+    found = m.check_runtime(root, **sources(m, same, pypi(pins["spm"], ["cp314", "cp315"]), arch="3.16.0-1"))
+    assert not found["update"] and "no wheel yet" in found["note"] and "cp316" in found["note"]
+    found = m.check_runtime(root, **sources(m, same, pypi(pins["spm"], ["cp314", "cp315", "cp316"]), arch="3.16.0-1"))
+    assert found["update"] and found["latest"].endswith(", for Python cp316 too") and not found["note"]
+    m.apply_runtime(root, found)
+    assert set(m.runtime_pins(root)["spm_sha256"]) == {"cp314", "cp315", "cp316"}
+    assert 'PYTHON_TAGS = frozenset({"cp314", "cp315", "cp316"})' in (root / m.HW_MODULE).read_text("utf-8")
 
 
 def hf(sha, weights="w1", card="c1", licence="apache-2.0"):
@@ -142,10 +154,19 @@ def test_chrf_and_the_limits_against_the_published_file():
     assert m.chrf(["Il gatto dorme."], ["Il gatto dorme."]) == pytest.approx(100)
     assert m.chrf(["Xyz qwk."], ["Il gatto dorme."]) < 20
     old = {"chrf": 60.0, "seconds": 1.0, "rss_mb": 200.0}
-    assert m.worse(dict(old), old) == ""
+    assert m.worse(dict(old), old) == "" and m.slower(dict(old), old) == ""
     assert "quality" in m.worse(dict(old, chrf=50.0), old)
-    assert " s, published" in m.worse(dict(old, seconds=1.5), old)
-    assert "memory" in m.worse(dict(old, rss_mb=300.0), old)
+    # slower or heavier is reported, never a reason to stop the candidate (the owner, 2026-12-07)
+    heavy = dict(old, seconds=1.5, rss_mb=300.0)
+    assert m.worse(heavy, old) == ""
+    assert " s, published" in m.slower(heavy, old) and "memory" in m.slower(heavy, old)
+    report = {"measured": []}
+    m.judge(report, "slow", heavy, old, True)
+    m.judge(report, "an old path", dict(old, chrf=50.0), old, False)
+    assert [line.split(":")[0] for line in report["measured"]] == ["slow", "an old path"]
+    with pytest.raises(SystemExit, match="quality"):
+        m.judge(report, "worse", dict(old, chrf=50.0), old, True)
+    assert "never a reason" in m.markdown(dict(report, verified=["x"]))
 
 
 def test_a_new_runtime_is_tried_on_every_kind_of_published_model():
@@ -189,26 +210,21 @@ def tool(name):
     return mod
 
 
-def test_automat_checks_the_runtime_daily_and_the_models_on_mondays(monkeypatch):
-    import datetime as dt
+def test_automat_checks_the_runtime_and_the_models_daily(monkeypatch):
     cc = tool("check-components")
     assert {"translate-runtime", "translate-models"} <= set(cc.FAMILIES)
     assert cc.family_of("translate-runtime") == "translate-runtime"
     assert cc.family_of("translate-models") == "translate-models"
     monkeypatch.setattr(cc, "_translate_update", lambda: (_ for _ in ()).throw(AssertionError("read")))
-    found = cc.check_translate_models(ROOT, today=dt.date(2026, 12, 3))        # a Thursday: nothing read
-    assert not found["update"] and "Mondays" in found["note"]
     with pytest.raises(AssertionError):
-        cc.check_translate_models(ROOT, today=dt.date(2026, 11, 30))            # a Monday
-    with pytest.raises(AssertionError):
-        cc.check_translate_models(ROOT, forced=True, today=dt.date(2026, 12, 3))  # its candidate is made
+        cc.check_translate_models(ROOT)                   # read every day, no weekly wait (2026-12-07)
 
 
 def test_the_candidates_change_only_their_pins_and_the_catalog():
     uc = tool("update-candidates")
     for cid in ("translate-runtime", "translate-models"):
         s = uc.spec(cid)
-        assert s and s["ships"] and not s["wrapper"] and s["serial"] == "translate"
+        assert s and s["ships"] and not s["wrapper"]
         assert uc.branch_for(cid) == "automation/update/" + cid and uc.id_of_branch("automation/update/" + cid) == cid
         first = uc.message({"id": cid, "from": "a", "to": "b"})
         assert uc.commit_problem(cid, first, ["ike/resources/translate-catalog.json", "tools/translate-models.py",
@@ -217,9 +233,6 @@ def test_the_candidates_change_only_their_pins_and_the_catalog():
         assert uc.commit_problem(cid, first, [".github/workflows/translate-engine.yml"])
     assert uc.commit_problem("translate-models", uc.message({"id": "translate-models", "from": "a", "to": "b"}),
                              ["tools/build-translate-runtime.sh"])
-    assert uc.weekly("translate-models") and not uc.weekly("translate-runtime")
-    assert uc.candidate_for({"kind": "translation-runtime", "name": "ctranslate2"}) == "translate-runtime"
-    assert uc.candidate_for({"kind": "translation-model", "name": "opus-mt"}) == "translate-models"
 
 
 def test_the_inventory_has_the_runtime_onednn_and_the_models():
