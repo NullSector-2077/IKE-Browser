@@ -1717,7 +1717,7 @@ class Shields(QObject):
             hints.setPlatform(ident["platform"])
             hints.setPlatformVersion(ident["platform_version"])
             hints.setModel("")
-        except Exception:  # client hints are missing in older Qt: the profile must still be made
+        except Exception:  # the engine's client hints, absent or refusing a value: the profile must still be made
             pass
 
     def make_profile(self, private=False, parent=None, container=None, quiet=False):
@@ -2240,7 +2240,7 @@ class Shields(QObject):
             # I.K.E.'s own requests ask the same provider (review of 1.1.19, M3)
             own.configure(template if ok else None)
             return ok
-        except Exception:  # DNS settings are missing in older Qt: then I.K.E.'s own requests use the system's too
+        except Exception:  # the engine's DNS settings, absent or refused: I.K.E.'s own requests use the system's too
             from . import doh as own
             own.configure(None)
             return False
