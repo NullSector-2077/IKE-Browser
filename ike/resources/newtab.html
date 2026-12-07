@@ -425,10 +425,14 @@ html.kd-quick .kd-card,html.kd-still .kd-card{transition:none}
 .kd-btn img{width:16px;height:16px}
 .kd-btn:hover,.kd-btn:focus-visible{background:var(--m-sel-fill);outline:none}
 .kd-btn.on{background:var(--m-sel-fill);box-shadow:inset 0 0 0 1px var(--m-sel-line)}
+/* 1.2.0: the points between the grid's, where an element lands too, smaller and fainter */
 .kd-grid{position:fixed;inset:0;z-index:1;pointer-events:none;display:none;
- background-image:radial-gradient(circle,color-mix(in srgb,var(--fg) 45%,transparent) 1.5px,transparent 1.7px);
- background-size:calc(100vw / var(--gc)) calc(100vh / var(--gr));
- background-position:calc(-50vw / var(--gc)) calc(-50vh / var(--gr))}
+ background-image:radial-gradient(circle,color-mix(in srgb,var(--fg) 45%,transparent) 1.5px,transparent 1.7px),
+  radial-gradient(circle,color-mix(in srgb,var(--fg) 30%,transparent) 1px,transparent 1.2px);
+ background-size:calc(100vw / var(--gc)) calc(100vh / var(--gr)),
+  calc(100vw / var(--gc) / var(--gs)) calc(100vh / var(--gr) / var(--gs));
+ background-position:calc(-50vw / var(--gc)) calc(-50vh / var(--gr)),
+  calc(-50vw / var(--gc) / var(--gs)) calc(-50vh / var(--gr) / var(--gs))}
 html.kd-grid-on .kd-grid{display:block}
 .kd-handle{position:fixed;z-index:8;display:none;flex-direction:column;gap:2px;padding:5px;border-radius:var(--m-radius);
  background:var(--m-bg);box-shadow:0 0 0 1px var(--m-sep),0 3px 12px rgba(0,0,0,.4)}
@@ -504,7 +508,7 @@ function ikeIconLater(img) {
 (function () {
   var D = {};
   try { D = JSON.parse(document.getElementById("layout-data").textContent); } catch (e) { return; }
-  var C = D.grid[0], R = D.grid[1], SZ = D.sizes, BG = D.bg, W = D.words, KEY = D.k;
+  var C = D.grid[0], R = D.grid[1], F = D.grid[2], SZ = D.sizes, BG = D.bg, W = D.words, KEY = D.k;
   var L = D.layout, de = document.documentElement, body = document.body, E = null, KS = 1, KX = 0, KY = 0;
   var IDS = D.elements.map(function (x) { return x[0]; });
   function q(id) { return document.querySelector('[data-el="' + id + '"]'); }
@@ -534,7 +538,8 @@ function ikeIconLater(img) {
     keepRoom(n, id, p && !on(L.hidden, id));
     if (!p) {
       n.classList.remove("el-free");
-      n.style.left = n.style.top = n.style.transformOrigin = "";
+      n.style.left = n.style.top = "";
+      n.style.transformOrigin = s !== 1 ? anchor(n) : "";
       return;
     }
     n.classList.add("el-free");
@@ -542,6 +547,18 @@ function ikeIconLater(img) {
     n.style.left = Math.round(b[0]) + "px";
     n.style.top = Math.round(b[1]) + "px";
     n.style.transformOrigin = b[4][0] * 50 + "% " + b[4][1] * 50 + "%";
+  }
+  // 1.2.0 (the owner: resized, an element jumped): one never moved stays where the page has it, made larger
+  // or smaller from its side as the part of the page it is in (a corner's stays in its corner), the column's
+  // from its middle, as the room it keeps there
+  function anchor(n) {
+    var sized = n.classList.contains("el-sized");
+    n.classList.remove("el-sized");
+    var r = n.getBoundingClientRect(), a = page(r.left, r.top), b = page(r.right, r.bottom);
+    n.classList.toggle("el-sized", sized);
+    if (!/fixed|absolute/.test(getComputedStyle(n).position)) return "50% 50%";
+    var c = side((a[0] + b[0]) / 2 / innerWidth * C, (a[1] + b[1]) / 2 / innerHeight * R);
+    return c[0] * 50 + "% " + c[1] * 50 + "%";
   }
   // 1.1.48 (the owner: moving the name moved the whole block, logo and tiles too): an element of the column
   // moved away leaves its room there, an empty box of its own size, so the others stay exactly where they
@@ -698,12 +715,14 @@ function ikeIconLater(img) {
       '<span class="kd-sp"></span>' + btn("reset", "undo", W.reset) + btn("exit", "ok", W.exit));
     de.style.setProperty("--gc", C);
     de.style.setProperty("--gr", R);
+    de.style.setProperty("--gs", F);
     mk("div", "kd-grid", body);
     E.place = mk("div", "kd-place", body);
     E.home = mk("div", "kd-home", body);
     E.handle = mk("div", "kd-handle", body,
       '<button type="button" data-act="configure" title="' + esc(W.configure) + '"><img alt="" src="' + icon("configure") + '"></button>' +
       '<button type="button" data-act="bg"><img alt="" src="' + icon("showbg") + '"></button>' +
+      '<button type="button" data-act="home" title="' + esc(W.home) + '"><img alt="" src="' + icon("undo") + '"></button>' +
       '<button type="button" data-act="remove" title="' + esc(W.remove) + '"><img alt="" src="' + icon("remove") + '"></button>');
     E.dots = ["nw", "ne", "sw", "se"].map(function (c) { var d = mk("div", "kd-rh " + c, body); d.dataset.c = c; return d; });
     de.classList.add("editing", "kd-grid-on");
@@ -750,6 +769,7 @@ function ikeIconLater(img) {
     E.handle.querySelector('[data-act="bg"]').hidden = !bg;
     E.handle.querySelector('[data-act="bg"]').title = plain ? W.showbg : W.hidebg;
     E.handle.querySelector('[data-act="configure"]').hidden = on(["name", "search", "settings"], id) && !L.at[id];
+    E.handle.querySelector('[data-act="home"]').hidden = !L.at[id] && !L.size[id];
     E.handle.classList.add("on");
     var hw = E.handle.offsetWidth, hh = E.handle.offsetHeight, x = b[0] + 18;
     if (x + hw > innerWidth - 8) x = a[0] - 18 - hw;
@@ -759,6 +779,13 @@ function ikeIconLater(img) {
     E.dots.forEach(function (d) { d.style.left = c[d.dataset.c][0] + "px"; d.style.top = c[d.dataset.c][1] + "px"; d.classList.add("on"); });
   }
   function grab(n) { return n.closest("[data-el]"); }
+  // the point a resize measures from (1.2.0): the one that stays still, the element's side (its transform
+  // origin), so the handle follows the pointer; the middle for a handle on that side itself
+  function still(n, o, p) {
+    var r = n.getBoundingClientRect(), a = page(r.left, r.top), b = page(r.right, r.bottom), f = o.split(" ");
+    var s = [a[0] + (b[0] - a[0]) * parseFloat(f[0]) / 100, a[1] + (b[1] - a[1]) * parseFloat(f[1]) / 100];
+    return Math.hypot(p[0] - s[0], p[1] - s[1]) * 2 >= Math.hypot(b[0] - a[0], b[1] - a[1]) ? s : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  }
   function down(e) {
     if (e.button !== 0) return;
     var t = e.target, act = t.closest("[data-act]"), dot = t.closest(".kd-rh"), it = t.closest(".kd-it");
@@ -769,9 +796,8 @@ function ikeIconLater(img) {
     var p = page(e.clientX, e.clientY);
     if (dot && E.cur) {
       e.preventDefault();
-      var r = E.cur.getBoundingClientRect(), m = page((r.left + r.right) / 2, (r.top + r.bottom) / 2);
-      var id = E.cur.getAttribute("data-el");
-      E.size = {n: E.cur, id: id, m: m, d0: Math.max(8, Math.hypot(p[0] - m[0], p[1] - m[1])), s0: L.size[id] || 1};
+      var id = E.cur.getAttribute("data-el"), o = L.at[id] ? E.cur.style.transformOrigin : anchor(E.cur), m = still(E.cur, o, p);
+      E.size = {n: E.cur, id: id, m: m, d0: Math.max(8, Math.hypot(p[0] - m[0], p[1] - m[1])), s0: L.size[id] || 1, o: o};
       return;
     }
     var n = grab(t);
@@ -802,7 +828,7 @@ function ikeIconLater(img) {
       z.s = Math.round(s * 20) / 20;
       z.n.classList.add("el-sized");
       z.n.style.setProperty("--s", z.s);
-      if (!L.at[z.id]) z.n.style.transformOrigin = "50% 50%";
+      z.n.style.transformOrigin = z.o;
       return;
     }
     if (E.add) {
@@ -821,7 +847,7 @@ function ikeIconLater(img) {
   // grid, kept inside the page (KDE's PlaceHolder shows it) -> {p: [x, y], r: its box}
   function target(n, id, x, y, w, h) {
     var vw = innerWidth, vh = innerHeight, a = side((x + w / 2) / vw * C, (y + h / 2) / vh * R);
-    var px = Math.round((x + a[0] * w / 2) / vw * C), py = Math.round((y + a[1] * h / 2) / vh * R);
+    var px = Math.round((x + a[0] * w / 2) / vw * C * F) / F, py = Math.round((y + a[1] * h / 2) / vh * R * F) / F;
     px = Math.max(0, Math.min(C, px));
     py = Math.max(0, Math.min(R, py));
     var s = L.size[id] || 1, b = spot(w / s, h / s, [px, py], s);
@@ -832,34 +858,37 @@ function ikeIconLater(img) {
     n.classList.add("on");
   }
   // 1.1.48 (the owner: an element moved never went back): where the page has an element of its own, as it
-  // would be drawn there now, its size kept -> [x, y, w, h] in the page's pixels; dropped within a step of the
-  // grid of it, it goes back there
+  // would be drawn there now, its size kept -> [x, y, w, h] in the page's pixels; dropped within one point of
+  // the grid of it (1.2.0: a step of the grid kept it from moving a little), it goes back there
   function home(n, id) {
-    var r = ROOM[id], free = n.classList.contains("el-free"), at = [n.style.left, n.style.top], s = L.size[id] || 1;
+    var r = ROOM[id], free = n.classList.contains("el-free"), at = [n.style.left, n.style.top], o = n.style.transformOrigin;
     if (r) r.style.display = "none";
-    n.classList.remove("el-free", "el-sized");
+    n.classList.remove("el-free");
     n.style.left = n.style.top = "";
-    var b = n.getBoundingClientRect(), a = page(b.left, b.top), c = page(b.right, b.bottom), w = c[0] - a[0], h = c[1] - a[1];
+    n.style.transformOrigin = anchor(n);
+    var b = n.getBoundingClientRect(), a = page(b.left, b.top), c = page(b.right, b.bottom);
     n.classList.toggle("el-free", free);
-    n.classList.toggle("el-sized", s !== 1);
     n.style.left = at[0];
     n.style.top = at[1];
+    n.style.transformOrigin = o;
     if (r) r.style.display = "";
-    return [a[0] + w * (1 - s) / 2, a[1] + h * (1 - s) / 2, w * s, h * s];
+    return [a[0], a[1], c[0] - a[0], c[1] - a[1]];
   }
   function near(r, h) {
-    return Math.abs(r[0] + r[2] / 2 - h[0] - h[2] / 2) <= innerWidth / C && Math.abs(r[1] + r[3] / 2 - h[1] - h[3] / 2) <= innerHeight / R;
+    return Math.abs(r[0] + r[2] / 2 - h[0] - h[2] / 2) <= innerWidth / C / F && Math.abs(r[1] + r[3] / 2 - h[1] - h[3] / 2) <= innerHeight / R / F;
   }
-  // "Back to its place" (the element's own menu, newtabmenu.py) or dropped by it: where the page has it
-  function back(id) {
-    if (!L.at[id]) return;
+  // dropped by its place: where the page has it, its size kept; "Back to its place" (its own menu,
+  // newtabmenu.py, and beside it in "Edit page"; 1.2.0, the owner: each one as it was) with its size too
+  function back(id, size) {
+    if (!L.at[id] && !(size && L.size[id])) return;
     delete L.at[id];
+    if (size) delete L.size[id];
     put(id);
     save();
     room();
     if (E) hover(null);
   }
-  window.ikeHome = back;
+  window.ikeHome = function (id) { back(id, true); };
   function up(e) {
     if (!E) return;
     var p = page(e.clientX, e.clientY);
@@ -884,10 +913,6 @@ function ikeIconLater(img) {
       E.size = null;
       if (z.s && z.s !== z.s0) {
         if (z.s === 1) delete L.size[z.id]; else L.size[z.id] = z.s;
-        if (!L.at[z.id]) {               // resized where the page had it: it stays there, now on the grid
-          var r = z.n.getBoundingClientRect(), a = page(r.left, r.top), b = page(r.right, r.bottom);
-          L.at[z.id] = target(z.n, z.id, a[0], a[1], b[0] - a[0], b[1] - a[1]).p;
-        }
         put(z.id);
         save();
       }
@@ -929,6 +954,7 @@ function ikeIconLater(img) {
       return;
     }
     if (!id) return;
+    if (act === "home") return back(id, true);
     if (act === "configure") { var r2 = b.getBoundingClientRect(); return menu(id, r2.right + 4, r2.top, r2.top); }
     if (act === "bg") {
       L.plain = on(L.plain, id) ? L.plain.filter(function (x) { return x !== id; }) : L.plain.concat([id]);

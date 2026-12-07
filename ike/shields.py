@@ -1515,7 +1515,7 @@ class Shields(QObject):
         language, the icons it asks for), as JSON data for the page (1.1.34); never script."""
         from . import newtab
         from .i18n import T
-        data = {"layout": newtab.layout(self.config), "grid": list(newtab.GRID), "sizes": list(newtab.SIZES),
+        data = {"layout": newtab.layout(self.config), "grid": [*newtab.GRID, newtab.GRID_STEPS], "sizes": list(newtab.SIZES),
                 "bg": list(newtab.HAS_BACKGROUND), "words": {k: T(v) for k, v in newtab.EDIT_WORDS.items()},
                 "elements": [[el, T(name), T(about) if about != newtab.NAME_TEXT else about]
                              for el, name, about in newtab.EDIT_ELEMENTS],
