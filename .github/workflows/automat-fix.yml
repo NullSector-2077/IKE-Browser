@@ -326,9 +326,11 @@ jobs:
     outputs:
       ready: ${{ steps.prep.outputs.ready }}
     steps:
+      # the run's own commit of main (checkout's default), the same in base, ask and check: one set of tools a
+      # round (tools/automat-bench.py basis), and origin/main is that commit (the earlier rounds' fixes the AIs are
+      # shown are read against it: tools/autofix-context.py kept_fixes)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}     # the round's tools, the same in base, ask and check (tools/automat-bench.py basis)
           persist-credentials: false
       - name: Test environment
         uses: ./.github/actions/ike-test-env
@@ -376,7 +378,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
       # no tests' environment: nothing of the branch runs where the keys are. The AI's own checks need Python, ruff
       # at the version of the tests and git (tools/autofix-reserve.py --lint, --checker)
@@ -488,7 +489,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
