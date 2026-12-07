@@ -1470,11 +1470,11 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
     spend = _quota_budget(a, env, opener)
     # OpenRouter's and Kilo's free models of this moment, from their own lists (refreshed), when they may be asked
     # at all today
-    listed = {}
-    plan = refreshed(plan, opener, listed, skip={p for p in REGISTRY.CATALOGS if spend is not None and (
-        spend.spent(p) or spend.priority_why(p))})
+    listed, waiting, wanted = {}, _waiting(spend), {p[0] for p in plan}
+    plan = refreshed(plan, opener, listed, skip=waiting)
     loop = _tool("automat-route").Loop(_tried(a.tried)) if a.tried else None
     ch = _Chain(bool(listed.get("read")))
+    _left_out(ch, spend, wanted - {p[0] for p in plan}, waiting)
     asking = {"system": rules + "\n" + instructions(), "deadline": deadline, "opener": opener, "failure": failure,
               "context": context, "shown": shown, "related": related, "workdir": workdir, "editable": editable,
               "a": a, "spend": spend, "loop": loop}
@@ -1568,6 +1568,22 @@ def _quota_budget(a, env, opener):
                                              REGISTRY.OPENROUTER_KEY_INFO)):
         print("OpenRouter: the account is on the free tier (read from the account)", flush=True)
     return spend
+
+
+def _waiting(spend):
+    """The providers with a list of their own that are not asked today, each with why (its quota spent until its
+    reset, or real work first): refreshed() does not read their lists."""
+    return {p: spend.allows(p, 0)[1] for p in REGISTRY.CATALOGS
+            if spend is not None and (spend.spent(p) or spend.priority_why(p))}
+
+
+def _left_out(ch, spend, providers, waiting):
+    """The providers refreshed() took out of the chain because they wait: said with their reason, as for every
+    other provider that is not asked (2026-12-07: Cloudflare, its day's allocation spent, was left out in
+    silence, and the run ended as "no keys configured")."""
+    for provider in sorted(providers & set(waiting)):
+        spend.skipped[provider] = waiting[provider]
+        ch.outcomes.append("budget")
 
 
 class _Chain:
