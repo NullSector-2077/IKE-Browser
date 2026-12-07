@@ -485,7 +485,7 @@ class PageBridge(QObject):
         """Video-ad fallback for a top-level YouTube page."""
         try:
             self.page.trusted_click(x, y)
-        except Exception:    # called by a page through the bridge: a closed page or the engine never raises there
+        except Exception:
             pass
 
     @pyqtSlot(float, float)
@@ -493,7 +493,7 @@ class PageBridge(QObject):
         """Validated relay request from a cross-origin YouTube iframe."""
         try:
             self.page.trusted_click(x, y, allow_embedded=True)
-        except Exception:    # called by a page through the bridge: a closed page or the engine never raises there
+        except Exception:
             pass
 
 
