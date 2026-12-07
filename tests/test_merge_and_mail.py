@@ -162,6 +162,10 @@ def test_a_green_fix_of_interface_code_is_merged():
     assert decide() == ("merge", "")
     assert decide(files=CODE + VERSION) == ("merge", "")                 # the automation's own version raise
     assert decide(files=CODE + VERSION, published=True) == ("merge", "")  # a published version raised
+    # nothing users receive (AUTOMAT's own tools, docs): no version to raise, published or not
+    for name in ("tools/build-translate-runtime.sh", "tools/autofix-context.py", "docs/MAINTENANCE.md"):
+        assert decide(files=[f(name)], published=True) == ("merge", ""), name
+    assert "the version must be raised" in decide(files=[f("tools/x.sh"), f("ike/window.py")], published=True)[1]
     gpt = OK_CHECKS + [{"name": "guard", "status": "completed", "conclusion": "success"}]
     assert decide(pr("chatgpt/fix-20261121-0505"), commits=[{"commit": {"message": "Fix the tab bar"}}],
                   checks=gpt) == ("person", "not a pull request of the automation")

@@ -329,6 +329,17 @@ next to the code it guards.
 - **Guard**: `tests/test_automat_fix.py`, `test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai`.
 - **Rule**: a guard that stops AI work must say whose work it stops; a fix branch's leftovers are never the work.
 
+### 25. A repair of AUTOMAT's own build script raised the browser's version (2026-12-07, #540)
+
+- **Sign**: the AI's repair of `tools/build-translate-runtime.sh` on `automation/autofix-main` got a refresh
+  "version raised": `ike/__init__.py`, `PKGBUILD`, `README.md` and `CHANGELOG.md` moved to a new version.
+- **Cause**: the merge judge asked a fix of main for a raised version whenever main's version was published, even
+  when nothing users receive changed; candidates and reserved repairs already asked it only then.
+- **Done**: one rule for every branch, `tools/automerge.py ships`: a published version must be raised only when a
+  file outside `tools/`, `tests/`, `docs/`, `.github/` and `.automat/` changes.
+- **Guard**: `tests/test_merge_and_mail.py`, `test_a_green_fix_of_interface_code_is_merged`.
+- **Rule**: one rule in one place; a branch kind never gets a stricter copy of it.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

@@ -812,8 +812,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     why = _files_problem(files, commits, ref)
     if not why and (ref == FIX_MAIN or reserved_ref(ref)):
         # a reserved part's repair (rule 11) is a fix of main too; the version only when it changes what ships
-        why = _fix_main_problem(files, repo, simple, published and (ref == FIX_MAIN or any(
-            not f.get("filename", "").startswith(NOT_SHIPPED) for f in files)))
+        why = _fix_main_problem(files, repo, simple, published and ships(f.get("filename", "") for f in files))
     elif not why:
         why = _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of, raised)
     if not why and main_version is not None:
@@ -905,6 +904,13 @@ def _pins_only(name, commits, ref):
                                   for c in touching)
 
 
+def ships(names):
+    """Something users receive changes: only then a published version must be raised, on every branch (2026-12-07:
+    an AI's repair of one of AUTOMAT's build scripts on automation/autofix-main had the browser's version raised by
+    the refresh, a new release for nothing that reaches users)."""
+    return any(not n.startswith(NOT_SHIPPED) for n in names)
+
+
 def _fix_main_problem(files, repo, simple, published):
     """The automatic fix of main: its version lines, its AI's files from the simple chain only, and a version
     raised when main's is published; why not, or ""."""
@@ -941,7 +947,7 @@ def _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of, 
         if why:
             return why
     names = [f.get("filename", "") for f in files]
-    if published and "ike/__init__.py" not in names and any(not n.startswith(NOT_SHIPPED) for n in names):
+    if published and "ike/__init__.py" not in names and ships(names):
         return "main's version is published already: the version must be raised"
     return ""
 
