@@ -29,6 +29,7 @@ import time
 from PyQt6.QtCore import QByteArray, QEvent, QPoint, QPointF, Qt, QTimer
 from PyQt6.QtGui import QSurface, QSurfaceFormat, QVector2D, QVector3D, QVector4D
 from PyQt6.QtOpenGLWidgets import QOpenGLWidget
+from PyQt6.QtWidgets import QWidget
 
 FRAME_MS = 16                    # 60 pictures a second: the card's rhythm
 SOFT = re.compile("swiftshader|llvmpipe|softpipe|software", re.I)     # the processor in a card's place
@@ -361,6 +362,27 @@ def drawn(host):
     return made if made is not None and made.ok else None
 
 
+def redraw_later(window):
+    """Every widget of window painted again, whole, once the events of now are handled: what switching to
+    another program does. 1.2.x (the owner, after three tries that repainted only round an effect: the
+    toolbar's buttons turned black until the mouse passed over each one or another program was opened):
+    when a sheet of the card comes or goes, the desktop that puts the window together with the sheets may
+    go on showing parts of the window as nothing was painted there, until they are painted again."""
+    if window is None or getattr(window, "_redraw_pending", False):
+        return
+    window._redraw_pending = True
+
+    def redraw():
+        from PyQt6 import sip
+        if sip.isdeleted(window):
+            return
+        window._redraw_pending = False
+        for widget in (window, *window.findChildren(QWidget)):
+            if widget.isVisible() and widget.window() is window:
+                widget.update()
+    QTimer.singleShot(0, redraw)
+
+
 class Sheet(QOpenGLWidget):
     """A see-through sheet over host, of its size: at every picture the card runs one of SHADERS for each
     of its pixels, with the numbers values() gives then (a number, or 2 to 4 of them, or a list of points
@@ -382,6 +404,14 @@ class Sheet(QOpenGLWidget):
         host.installEventFilter(self)
         self.setGeometry(host.rect())
         self.show()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        redraw_later(self.window())
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        redraw_later(self.window())
 
     def run(self, on):
         """on: a picture at every FRAME_MS by itself (a light that never rests while it shows)."""
