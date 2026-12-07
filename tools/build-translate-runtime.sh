@@ -20,7 +20,8 @@ CT2_VERSION=4.9.1
 CT2_COMMIT=88e735ac42a2a97c7c10daec4e7ce9db49edf562
 ONEDNN_VERSION=3.1.1          # the version CTranslate2's own wheels are built with
 SPM_VERSION=0.2.3
-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer
+# the builder's own glibc (Ubuntu's runner of tools/ci-pins.py); Arch Linux's is newer
+PLATFORM=manylinux_$(ldd --version | head -1 | grep -oE '[0-9]+\.[0-9]+$' | tr . _)_x86_64
 declare -A SPM_SHA256=(
   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2
   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612
@@ -34,7 +35,8 @@ jobs=$(nproc)
 mkdir -p "$out"
 
 git clone -q --depth 1 --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"
-cmake -S "$work/onednn" -B "$work/onednn-build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+# CMake 4 no longer configures projects that ask for CMake < 3.5 (oneDNN 3.1.1 asks for 2.8.12)
+cmake -S "$work/onednn" -B "$work/onednn-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \
   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE="CONVOLUTION;REORDER" \
