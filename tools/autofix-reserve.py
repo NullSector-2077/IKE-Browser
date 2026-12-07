@@ -262,6 +262,12 @@ Answer with ONE JSON object and nothing else:
 - Which files may change is said in "The rules" above. "find" is copied from
   the text you were shown of that file: the whole file, an excerpt, or its
   lines of code in the failure.
+- Write the code as I.K.E.'s rules say (the owner, 2026-12-04 and 2026-12-06):
+  the smallest change that fixes the failure, tidy and easy to change; before
+  writing a function, use the one that already does it instead of a copy; leave
+  nothing unused; a new function is short (under 100 lines), does one thing and
+  has a name that says it; a long function is never made longer; a comment says
+  why, not what. tests/test_code_order.py checks this: a fix that breaks it fails.
 - If the failure cannot be fixed in the code, answer {"summary": "...",
   "fixable": false, "edits": []}.
 """
