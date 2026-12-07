@@ -31,7 +31,7 @@ from PyQt6.QtWidgets import (
     QWidgetAction,
 )
 
-from . import APP_LONG_NAME, APP_NAME, __version__, effects, polish, tabmemory, themeart, toolpress
+from . import APP_LONG_NAME, APP_NAME, __version__, cardlight, effects, polish, tabmemory, themeart, toolpress
 from .config import LEVEL_NAMES, LEVELS, rank
 from .features import WindowFeatures, tab_icon
 from .i18n import T
@@ -2592,6 +2592,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self._update_nav()
             self._update_bookbar()
             self.loading_line.set_state(loading, getattr(view, "progress", 0))
+            cardlight.redraw_later(self)          # the owner: the toolbar turned black as pages loaded
 
     # the mark on the tab of a page that is loading (see effects.py)
     MARK_AFTER = 0.25            # seconds: pages that load at once show no mark

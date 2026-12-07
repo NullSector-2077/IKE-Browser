@@ -365,9 +365,10 @@ def drawn(host):
 def redraw_later(window):
     """Every widget of window painted again, whole, once the events of now are handled: what switching to
     another program does. 1.2.x (the owner, after three tries that repainted only round an effect: the
-    toolbar's buttons turned black until the mouse passed over each one or another program was opened):
-    when a sheet of the card comes or goes, the desktop that puts the window together with the sheets may
-    go on showing parts of the window as nothing was painted there, until they are painted again."""
+    toolbar's buttons turned black as pages loaded and round the effects, until the mouse passed over each
+    one or another program was opened): when what the card draws comes or goes (a sheet, the page, a page's
+    new surface), the window put together with it may go on showing parts of the window as if nothing was
+    painted there, until they are painted again."""
     if window is None or getattr(window, "_redraw_pending", False):
         return
     window._redraw_pending = True
