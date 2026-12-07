@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Widevine %s, iliyopakuliwa na toleo la awali la I.K.E. kwenye folda yake yenyewe, inatumika. I.K.E. haiipakui wala kuisasisha tena: sakinisha kifurushi cha mfumo, ambacho kidhibiti cha vifurushi hukisasisha kila wakati.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s inatoka kwenye AUR, ambayo Arch Linux haiikagui: soma faili yake ya ujenzi (PKGBUILD) msaidizi wa AUR anapoionyesha.",
 "Press Enter to close this window.": "Bonyeza Enter ili kufunga dirisha hili.",
-"old copy, no longer updated": "nakala ya zamani, haisasishwi tena"
+"old copy, no longer updated": "nakala ya zamani, haisasishwi tena",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Cheti cha %s kimebatilishwa na mamlaka iliyokitoa (huenda kiliibwa au kilitolewa kwa makosa): muunganisho huu huenda si wa faragha.",
+"Synchronization": "Usawazishaji",
+"Choose a folder…": "Chagua folda…",
+"Stop synchronizing": "Acha kusawazisha",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Huweka alamisho, nenosiri, mipangilio na historia sawa kwenye kompyuta zako, kupitia faili moja lililosimbwa kwa njia fiche katika folda wanayoshiriki (Nextcloud, Syncthing, kifaa cha USB…).",
+"Wrong password for this sync file.": "Nenosiri si sahihi kwa faili hili la usawazishaji.",
+"The folder cannot be reached: %s": "Folda haiwezi kufikiwa: %s",
+"The folder could not be used: %s": "Folda haikuweza kutumika: %s",
+"%d files of other computers could not be read.": "Faili %d za kompyuta nyingine hazikuweza kusomwa.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Hifadhi ya kompyuta nyingine ina nenosiri kuu tofauti: manenosiri yake hayasawazishwi.",
+"On: %s": "Imewashwa: %s",
+"Last synchronized: %s": "Ilisawazishwa mara ya mwisho: %s",
+"Passwords are synchronized while the password vault is open.": "Manenosiri husawazishwa wakati hifadhi ya nenosiri iko wazi.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Chagua nenosiri la faili la usawazishaji. Tumia hilo hilo kwenye kompyuta zako nyingine: haliwezi kurejeshwa.",
+"Password of the sync file in this folder:": "Nenosiri la faili la usawazishaji katika folda hii:",
+"The password must have at least 8 characters.": "Nenosiri lazima liwe na angalau herufi 8.",
+"Repeat the password:": "Rudia nenosiri:"
 }
 }

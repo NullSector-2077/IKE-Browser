@@ -63,6 +63,8 @@ class IkeApp(QObject):
         self.blocker = Blocker(config, self)
         self.blocker.prepare()               # built meanwhile; start() waits for it before any page
         self.shields = Shields(config, self.blocker, self)
+        from .revocation import Checker as Revocation
+        self.revocation = Revocation(self)    # revoked certificates, Mozilla's lists (1.2.0)
         # the diagnosis of incompatibilities (1.1.32, incompat.py): evidence from the
         # request check, findings per tab, "Repair this site" from the shield
         from .incompat import Diagnosis
@@ -81,6 +83,8 @@ class IkeApp(QObject):
         from .passwords import PasswordManager
         from .updater import Updater
         self.passwords = PasswordManager(self)
+        from .sync import Sync
+        self.sync = Sync(self)               # the encrypted sync file, if chosen (1.2.0)
         from .breach import BreachCheck
         self.breach = BreachCheck(self)      # opt-in (1.1.24)
         self.shields.pw_source = self.passwords.script_source()
@@ -646,6 +650,8 @@ class IkeApp(QObject):
         for db in (getattr(self, "storage", None), getattr(self, "favicons", None)):
             if db is not None:
                 db.flush()                 # the visits and icons of the last seconds
+        if getattr(self, "sync", None) is not None:
+            self.sync.closing()            # before "Clear history when I.K.E. is closed" (sync.py)
         updater.confirm_healthy()          # a clean exit also proves the version works
         if getattr(self, "_restored", False):
             self.config.save = lambda: None
@@ -744,6 +750,7 @@ class IkeApp(QObject):
             self.blocker.update(fast=True)
         self._update_dark_lists()
         self._update_debounce()
+        self._update_revocations()
         cfg = self.config
         if (cfg["app_updates"] != "off" and self.updater.configured()
                 and time.time() - cfg["last_app_check"] > 24 * 3600):
@@ -759,48 +766,44 @@ class IkeApp(QObject):
             pass
 
     def _update_dark_lists(self):
-        """Dark Reader's lists, fetched once a day by the browser itself (1.1.27):
-        no new version of I.K.E. for a change of the lists only (darklists.py)."""
+        """Dark Reader's lists (darklists.py, 1.1.27)."""
         from . import darkfixes, darklists
-        if getattr(self, "_dark_lists", None) is not None or not darklists.needs_update(self.config):
-            return
-        self._dark_lists = darklists.make_thread(darkfixes.bundled(), self)
-
-        def done(ok, why):
-            self._dark_lists = None
-            now = int(time.time())
-            # a failure is tried again in a few hours, not at every check
-            self.config["last_darklists_update"] = (
-                now if ok else now - darklists.UPDATE_INTERVAL + darklists.RETRY_FAILED_AFTER)
-            self.config.save()
-            if ok:
-                darkfixes.reset()               # the dark pages loaded next take the new lists
-            elif why:
-                print("I.K.E.: Dark Reader's lists not updated: %s" % why, file=sys.stderr)
-        self._dark_lists.done.connect(done)
-        background.start(self._dark_lists)
+        self._daily_list("_dark_lists", "darklists", darklists, lambda: darklists.make_thread(darkfixes.bundled(), self),
+                         "Dark Reader's lists", darkfixes.reset)     # the dark pages loaded next take them
 
     def _update_debounce(self):
-        """Brave's debounce list, fetched once a day by the browser itself (1.1.34, the owner's
-        decision): no new version of I.K.E. for a change of the list only (debounce.py)."""
+        """Brave's debounce list (debounce.py, 1.1.34)."""
         from . import debounce
-        if getattr(self, "_debounce_list", None) is not None or not debounce.needs_update(self.config):
+        self._daily_list("_debounce_list", "debounce", debounce, lambda: debounce.make_thread(self),
+                         "Brave's debounce list", debounce.reset)    # the links opened next take it
+
+    def _update_revocations(self):
+        """Mozilla's revocation lists (crlitefetch.py, 1.2.0)."""
+        from . import crlitefetch
+        self._daily_list("_crlite_lists", "crlite", crlitefetch, lambda: crlitefetch.make_thread(self),
+                         "Mozilla's revocation lists", self.revocation.reload)
+
+    def _daily_list(self, attr, name, module, make, label, applied):
+        """One of the lists the browser fetches itself once a day: no new version of I.K.E. for a change
+        of a list only. attr: where its running download is kept; name: its "last_<name>_update" setting;
+        applied: what takes the new list. A failure is tried again in a few hours, not at every check."""
+        if getattr(self, attr, None) is not None or not module.needs_update(self.config):
             return
-        self._debounce_list = debounce.make_thread(self)
+        worker = make()
+        setattr(self, attr, worker)
 
         def done(ok, why):
-            self._debounce_list = None
+            setattr(self, attr, None)
             now = int(time.time())
-            # a failure is tried again in a few hours, not at every check
-            self.config["last_debounce_update"] = (
-                now if ok else now - debounce.UPDATE_INTERVAL + debounce.RETRY_FAILED_AFTER)
+            self.config["last_%s_update" % name] = (
+                now if ok else now - module.UPDATE_INTERVAL + module.RETRY_FAILED_AFTER)
             self.config.save()
             if ok:
-                debounce.reset()                # the links opened next take the new list
+                applied()
             elif why:
-                print("I.K.E.: Brave's debounce list not updated: %s" % why, file=sys.stderr)
-        self._debounce_list.done.connect(done)
-        background.start(self._debounce_list)
+                print("I.K.E.: %s not updated: %s" % (label, why), file=sys.stderr)
+        worker.done.connect(done)
+        background.start(worker)
 
     def check_app_update(self, manual=False):
         from .i18n import T

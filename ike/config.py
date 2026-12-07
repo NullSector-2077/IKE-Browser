@@ -330,6 +330,7 @@ DEFAULTS = {
     "last_fast_update": 0,              # urgent-fix lists (see blocker.FAST_INTERVAL)
     "last_darklists_update": 0,         # Dark Reader's lists fetched by the browser (darklists.py, 1.1.27)
     "last_debounce_update": 0,          # Brave's debounce list fetched by the browser (debounce.py, 1.1.34)
+    "last_crlite_update": 0,            # Mozilla's revocation lists fetched by the browser (crlitefetch.py, 1.2.0)
     "lists_version": 6,                 # bumped when the default lists change
     "auto_update": True,
     # downloads
@@ -444,6 +445,7 @@ DEFAULTS = {
     "spellcheck_langs": [],             # dictionary names to use; empty: the interface's language
     "engine_advisory": {},              # the last verified advisory of the web engine
     "battery_saver": False,             # lighter work while on battery (opt-in)
+    "sync_folder": "",                  # the folder of the encrypted sync file ("": off; sync.py, 1.2.0)
 }
 
 

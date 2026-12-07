@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Está en uso Widevine %s, descargado por unha versión anterior de I.K.E. no seu propio cartafol. I.K.E. xa non o descarga nin o actualiza: instala o paquete do sistema, que o xestor de paquetes mantén actualizado.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s vén de AUR, que Arch Linux non revisa: le o seu ficheiro de compilación (PKGBUILD) cando o asistente de AUR o amose.",
 "Press Enter to close this window.": "Preme Intro para pechar esta xanela.",
-"old copy, no longer updated": "copia antiga, xa non se actualiza"
+"old copy, no longer updated": "copia antiga, xa non se actualiza",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "A autoridade que emitiu o certificado de %s revogouno (pode ter sido roubado ou emitido por erro): esta conexión pode non ser privada.",
+"Synchronization": "Sincronización",
+"Choose a folder…": "Escoller un cartafol…",
+"Stop synchronizing": "Deixar de sincronizar",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Mantén iguais os marcadores, os contrasinais, os axustes e o historial nos teus computadores, mediante un único ficheiro cifrado nun cartafol que comparten (Nextcloud, Syncthing, unha memoria USB…).",
+"Wrong password for this sync file.": "Contrasinal incorrecto para este ficheiro de sincronización.",
+"The folder cannot be reached: %s": "Non se pode acceder ao cartafol: %s",
+"The folder could not be used: %s": "Non se puido usar o cartafol: %s",
+"%d files of other computers could not be read.": "Non se puideron ler %d ficheiros doutros computadores.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "A caixa forte doutro computador ten un contrasinal mestre distinto: os seus contrasinais non se sincronizan.",
+"On: %s": "Activada: %s",
+"Last synchronized: %s": "Última sincronización: %s",
+"Passwords are synchronized while the password vault is open.": "Os contrasinais sincronízanse mentres a caixa forte de contrasinais está aberta.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Escolle un contrasinal para o ficheiro de sincronización. Usa o mesmo nos teus outros computadores: non se pode recuperar.",
+"Password of the sync file in this folder:": "Contrasinal do ficheiro de sincronización deste cartafol:",
+"The password must have at least 8 characters.": "O contrasinal debe ter polo menos 8 caracteres.",
+"Repeat the password:": "Repite o contrasinal:"
 }
 }

@@ -525,6 +525,24 @@ engine as it is.
   list is not applied (Chromium 140 is too old for it); I.K.E.'s automatic
   HTTPS still sends every `http://` page to HTTPS. Certificate Transparency
   and the GPU process on real hardware were not measurable here.
+- Revoked certificates since 1.2.0 (`ike/crlite.py`, `ike/crlitefetch.py`,
+  `ike/revocation.py`; the owner's choice of 2026-12-06): I.K.E. fetches
+  Mozilla's CRLite lists once a day (the record list must carry Mozilla's
+  content signature, chained to the root Firefox pins for it; every file
+  has the signed size and SHA-256), and for each https site opened, once a
+  day, reads the site's certificate on a connection of its own (the same
+  proxy and encrypted DNS as I.K.E.'s other requests; nothing is sent).
+  A revoked one shows the safety bar and the shield's red; the page is not
+  stopped (the owner: never slow the browser) and "Continue anyway" ends the
+  warning for that site until I.K.E. closes. Limits: the warning comes a
+  moment after the page opened; that connection may meet another
+  certificate than the page did (another server of the same site); only the
+  log timestamps a certificate carries itself are read (one whose
+  timestamps come in the handshake alone is not covered, as for a
+  certificate outside Certificate Transparency or newer than the lists);
+  lists older than 10 days, or a filter in a format other than version 3,
+  answer nothing; behind a proxy that opens TLS (a company's filter) the
+  certificate seen is the proxy's.
 - `IKE_ALLOW_UNSAFE_ENGINE=1` exists for tests and special cases: with it the
   user takes protections away on purpose, and the window says so.
 
@@ -578,6 +596,18 @@ engine as it is.
   memory (Python cannot wipe the bytes themselves: they are freed). A message
   on the bus can only lock, never open the vault. Not covered: a vault open
   while someone else uses I.K.E. within the minutes chosen.
+- The encrypted sync file (`ike/sync.py`, `ike/syncdata.py`, 1.2.0): each
+  computer writes its own file in the folder the user chose, AES-256-GCM
+  under a scrypt key of the sync password (the vault's profile); the
+  passwords inside are sealed again under a key of the vault's master
+  password, so they open only on a computer whose vault is open with the
+  same master password. This computer keeps the sync key (never the
+  password) in a file only the user can read, next to its other data. Not
+  covered: someone who can read this computer's files can open the
+  bookmarks, history and settings of the sync file, as they can already
+  read them here; the passwords stay sealed. Settings of one computer
+  (graphics card, folders, counters) stay on it, and with "Clear history
+  when I.K.E. is closed" the history is not synchronized from it.
 - Spell checking runs in the engine with Hunspell's dictionaries on this
   computer: nothing typed is sent anywhere, and a page cannot read which words
   were underlined.

@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Widevine %s, téléchargé par une version précédente d'I.K.E. dans son propre dossier, est utilisé. I.K.E. ne le télécharge plus et ne le met plus à jour : installez le paquet du système, que le gestionnaire de paquets maintient à jour.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s provient de l'AUR, qu'Arch Linux ne vérifie pas : lisez son fichier de construction (PKGBUILD) quand l'assistant AUR l'affiche.",
 "Press Enter to close this window.": "Appuyez sur Entrée pour fermer cette fenêtre.",
-"old copy, no longer updated": "ancienne copie, plus mise à jour"
+"old copy, no longer updated": "ancienne copie, plus mise à jour",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Le certificat de %s a été révoqué par l'autorité qui l'a émis (il a pu être volé ou émis par erreur) : cette connexion n'est peut-être pas privée.",
+"Synchronization": "Synchronisation",
+"Choose a folder…": "Choisir un dossier…",
+"Stop synchronizing": "Arrêter la synchronisation",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Garde les marque-pages, les mots de passe, les paramètres et l'historique identiques sur vos ordinateurs, grâce à un seul fichier chiffré dans un dossier qu'ils partagent (Nextcloud, Syncthing, une clé USB…).",
+"Wrong password for this sync file.": "Mot de passe incorrect pour ce fichier de synchronisation.",
+"The folder cannot be reached: %s": "Le dossier est inaccessible : %s",
+"The folder could not be used: %s": "Le dossier n'a pas pu être utilisé : %s",
+"%d files of other computers could not be read.": "%d fichiers d'autres ordinateurs n'ont pas pu être lus.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Le coffre d'un autre ordinateur a un mot de passe principal différent : ses mots de passe ne sont pas synchronisés.",
+"On: %s": "Activée : %s",
+"Last synchronized: %s": "Dernière synchronisation : %s",
+"Passwords are synchronized while the password vault is open.": "Les mots de passe sont synchronisés tant que le coffre de mots de passe est ouvert.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Choisissez un mot de passe pour le fichier de synchronisation. Utilisez le même sur vos autres ordinateurs : il ne peut pas être récupéré.",
+"Password of the sync file in this folder:": "Mot de passe du fichier de synchronisation dans ce dossier :",
+"The password must have at least 8 characters.": "Le mot de passe doit comporter au moins 8 caractères.",
+"Repeat the password:": "Répétez le mot de passe :"
 }
 }

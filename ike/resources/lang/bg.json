@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Използва се Widevine %s, изтеглен от по-стара версия на I.K.E. в собствената папка на I.K.E. I.K.E. вече не го изтегля и не го обновява: инсталирайте системния пакет, който мениджърът на пакети поддържа актуален.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s идва от AUR, който Arch Linux не проверява: прочетете файла му за компилиране (PKGBUILD), когато AUR помощникът го покаже.",
 "Press Enter to close this window.": "Натиснете Enter, за да затворите този прозорец.",
-"old copy, no longer updated": "старо копие, вече не се обновява"
+"old copy, no longer updated": "старо копие, вече не се обновява",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Сертификатът на %s е отменен от органа, който го е издал (може да е откраднат или издаден по грешка): тази връзка може да не е поверителна.",
+"Synchronization": "Синхронизиране",
+"Choose a folder…": "Избор на папка…",
+"Stop synchronizing": "Спиране на синхронизирането",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Поддържа отметките, паролите, настройките и историята еднакви на вашите компютри чрез един шифрован файл в споделена от тях папка (Nextcloud, Syncthing, USB флашка…).",
+"Wrong password for this sync file.": "Грешна парола за този файл за синхронизиране.",
+"The folder cannot be reached: %s": "Папката не е достъпна: %s",
+"The folder could not be used: %s": "Папката не можа да бъде използвана: %s",
+"%d files of other computers could not be read.": "Файлове от други компютри, които не можаха да бъдат прочетени: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Хранилището на друг компютър има различна главна парола: паролите му не се синхронизират.",
+"On: %s": "Включено: %s",
+"Last synchronized: %s": "Последно синхронизиране: %s",
+"Passwords are synchronized while the password vault is open.": "Паролите се синхронизират, докато хранилището за пароли е отворено.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Изберете парола за файла за синхронизиране. Използвайте същата на другите си компютри: тя не може да бъде възстановена.",
+"Password of the sync file in this folder:": "Парола на файла за синхронизиране в тази папка:",
+"The password must have at least 8 characters.": "Паролата трябва да е поне 8 знака.",
+"Repeat the password:": "Повторете паролата:"
 }
 }

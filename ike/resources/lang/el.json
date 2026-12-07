@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Χρησιμοποιείται το Widevine %s, που κατέβασε μια παλαιότερη έκδοση του I.K.E. στον δικό της φάκελο. Το I.K.E. δεν το κατεβάζει ούτε το ενημερώνει πλέον: εγκαταστήστε το πακέτο συστήματος, το οποίο ο διαχειριστής πακέτων διατηρεί ενημερωμένο.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "Το %s προέρχεται από το AUR, το οποίο το Arch Linux δεν ελέγχει: διαβάστε το αρχείο κατασκευής του (PKGBUILD) όταν σας το δείξει ο βοηθός AUR.",
 "Press Enter to close this window.": "Πατήστε Enter για να κλείσετε αυτό το παράθυρο.",
-"old copy, no longer updated": "παλιό αντίγραφο, δεν ενημερώνεται πλέον"
+"old copy, no longer updated": "παλιό αντίγραφο, δεν ενημερώνεται πλέον",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Το πιστοποιητικό του %s ανακλήθηκε από την αρχή που το εξέδωσε (μπορεί να έχει κλαπεί ή να εκδόθηκε κατά λάθος): αυτή η σύνδεση μπορεί να μην είναι ιδιωτική.",
+"Synchronization": "Συγχρονισμός",
+"Choose a folder…": "Επιλογή φακέλου…",
+"Stop synchronizing": "Διακοπή συγχρονισμού",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Διατηρεί ίδιους τους σελιδοδείκτες, τους κωδικούς πρόσβασης, τις ρυθμίσεις και το ιστορικό στους υπολογιστές σας, μέσω ενός κρυπτογραφημένου αρχείου σε έναν φάκελο που μοιράζονται (Nextcloud, Syncthing, ένα USB stick…).",
+"Wrong password for this sync file.": "Λάθος κωδικός πρόσβασης για αυτό το αρχείο συγχρονισμού.",
+"The folder cannot be reached: %s": "Ο φάκελος δεν είναι προσβάσιμος: %s",
+"The folder could not be used: %s": "Δεν ήταν δυνατή η χρήση του φακέλου: %s",
+"%d files of other computers could not be read.": "Δεν ήταν δυνατή η ανάγνωση %d αρχείων άλλων υπολογιστών.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Το θησαυροφυλάκιο ενός άλλου υπολογιστή έχει διαφορετικό κύριο κωδικό πρόσβασης: οι κωδικοί πρόσβασής του δεν συγχρονίζονται.",
+"On: %s": "Ενεργός: %s",
+"Last synchronized: %s": "Τελευταίος συγχρονισμός: %s",
+"Passwords are synchronized while the password vault is open.": "Οι κωδικοί πρόσβασης συγχρονίζονται όσο το θησαυροφυλάκιο κωδικών πρόσβασης είναι ανοιχτό.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Επιλέξτε κωδικό πρόσβασης για το αρχείο συγχρονισμού. Χρησιμοποιήστε τον ίδιο στους άλλους υπολογιστές σας: δεν μπορεί να ανακτηθεί.",
+"Password of the sync file in this folder:": "Κωδικός πρόσβασης του αρχείου συγχρονισμού σε αυτόν τον φάκελο:",
+"The password must have at least 8 characters.": "Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 8 χαρακτήρες.",
+"Repeat the password:": "Επαναλάβετε τον κωδικό πρόσβασης:"
 }
 }

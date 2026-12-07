@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "V uporabi je Widevine %s, ki ga je starejša različica I.K.E. prenesla v svojo mapo. I.K.E. ga ne prenaša in ne posodablja več: namestite sistemski paket, ki ga upravljalnik paketov posodablja.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s prihaja iz AUR, ki ga Arch Linux ne preverja: preberite njegovo datoteko za gradnjo (PKGBUILD), ko jo pomočnik AUR prikaže.",
 "Press Enter to close this window.": "Pritisnite Enter, da zaprete to okno.",
-"old copy, no longer updated": "stara kopija, ni več posodobljena"
+"old copy, no longer updated": "stara kopija, ni več posodobljena",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Potrdilo za %s je preklical organ, ki ga je izdal (morda je bilo ukradeno ali izdano pomotoma): ta povezava morda ni zasebna.",
+"Synchronization": "Sinhronizacija",
+"Choose a folder…": "Izberi mapo…",
+"Stop synchronizing": "Ustavi sinhronizacijo",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Ohranja enake zaznamke, gesla, nastavitve in zgodovino na vaših računalnikih prek ene šifrirane datoteke v mapi, ki si jo delijo (Nextcloud, Syncthing, ključek USB…).",
+"Wrong password for this sync file.": "Napačno geslo za to datoteko za sinhronizacijo.",
+"The folder cannot be reached: %s": "Mapa ni dosegljiva: %s",
+"The folder could not be used: %s": "Mape ni bilo mogoče uporabiti: %s",
+"%d files of other computers could not be read.": "Datoteke drugih računalnikov, ki jih ni bilo mogoče prebrati: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Trezor drugega računalnika ima drugačno glavno geslo: njegova gesla se ne sinhronizirajo.",
+"On: %s": "Vklopljeno: %s",
+"Last synchronized: %s": "Zadnja sinhronizacija: %s",
+"Passwords are synchronized while the password vault is open.": "Gesla se sinhronizirajo, ko je trezor gesel odprt.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Izberite geslo za datoteko za sinhronizacijo. Enako uporabite na drugih računalnikih: ni ga mogoče obnoviti.",
+"Password of the sync file in this folder:": "Geslo datoteke za sinhronizacijo v tej mapi:",
+"The password must have at least 8 characters.": "Geslo mora imeti vsaj 8 znakov.",
+"Repeat the password:": "Ponovite geslo:"
 }
 }
