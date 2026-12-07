@@ -99,9 +99,9 @@ DEFAULT_AREA = "interface and features"
 MAX_LISTED = 200
 
 
-# A skipped test is a required test not run, and keeps the merge for the
-# owner, unless another check of the same commit runs it or it only runs on
-# purpose. (reason, as pytest writes it) -> where it is verified instead.
+# A skipped test is a required test not run, and holds the merge back (AUTOMAT's AI fix then makes it run,
+# tools/automerge.py next_step), unless another check of the same commit runs it or it only runs on purpose.
+# (reason, as pytest writes it) -> where it is verified instead.
 EXPECTED_SKIPS = (
     (r"^IKE_TEST_SANDBOX=1 only", "security.yml's sandbox job runs it with the sandbox on (and fails if it skips)"),
     (r"^this run has every protection on", "the sandbox run of security.yml"),

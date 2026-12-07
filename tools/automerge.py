@@ -105,8 +105,9 @@ Nothing waits for a person any more, and nothing is closed or dropped: a pull re
 merged gets one informational comment (no action asked) saying why and what happens next
 (next_step): the automatic fix tries again with the reasons (at most its attempts of the day, again
 the next day: tools/autofix-plan.py), the candidate is rebuilt from main (the daily maintenance), its
-checks are started again by the daily check, or main is merged in with the files in conflict taken
-from main (refresh: "conflicts as main's") and the version files and CHANGELOG moved to main's
+checks are started again once by the daily check (2026-12-07: a commit still not fully verified after
+that, or with a required test skipped, goes to the automatic fix), or main is merged in with the files in
+conflict taken from main (refresh: "conflicts as main's") and the version files and CHANGELOG moved to main's
 unpublished version. The ledger shows these as "retrying" (tools/maintenance-ledger.py reads the comment's
 verdict mark).
 
@@ -498,7 +499,7 @@ def verification_problems(evidence):
     rows = tc.verify(tc.CATEGORIES, tc.results_from_runs(runs), skips)
     out = ["%s %s (%s)" % (r["category"], r["state"], r["detail"]) for r in rows if r["state"] != "passed"]
     for s in tc.unexpected_skips(skips):
-        out.append("a required test was skipped: %s (%s)" % (s.get("test", "?"), (s.get("reason") or "")[:120]))
+        out.append("%s: %s (%s)" % (SKIPPED_WHY, s.get("test", "?"), (s.get("reason") or "")[:120]))
     return out
 
 
@@ -575,10 +576,12 @@ def verified_file_problem(f, by, repo, ref="", tags=None, sha_of=None):
     if not by:
         return "%s: no commit of the branch accounts for it" % name
     if by == {"update"}:
-        if f.get("status") in ("renamed", "copied") or f.get("previous_filename"):
-            return "%s: renamed" % name
-        if f.get("status") == "removed" and not name.startswith("licenses/"):
-            return "%s: removed" % name
+        own = _candidates().spec(cid)["files"] if cid and _candidates().spec(cid) else ()
+        # 2026-12-07: an update may rename or remove its component's own files (an icon set renamed upstream);
+        # anywhere else the candidate is made again from main
+        moved = f.get("status") in ("renamed", "copied", "removed") or f.get("previous_filename")
+        if moved and not all(n.startswith(UPDATE_FILES + own) for n in (name, f.get("previous_filename")) if n):
+            return "%s: %s outside the update's own files" % (name, f.get("status") or "renamed")
         if name == "PKGBUILD" and cid == "pkgbuild":
             # tools/pkgbuild-sync.py's rule: depends, optdepends and the version only
             if "old_source" not in f or "new_source" not in f:
@@ -596,7 +599,6 @@ def verified_file_problem(f, by, repo, ref="", tags=None, sha_of=None):
             ci = _tool("ci-pins")
             why = ci.verify_change(cid, f["old_source"], f["new_source"], **({"tags": tags} if tags else {}))
             return "%s: %s" % (name, why) if why else ""
-        own = _candidates().spec(cid)["files"] if cid and _candidates().spec(cid) else ()
         mf = _tool("component-manifest")
         if name == mf.FILE and name in own:
             # a plain download of the component manifest: only its entry's version and checksums
@@ -1236,7 +1238,8 @@ def judge(repo, pr, commits, files, checks, review=None, **kw):
 #   rebuild   the daily maintenance rebuilds the candidate from main (its update applied again)
 #   refresh   main merged in, the version files and CHANGELOG moved to main's unpublished version
 #   checks    the daily check starts its Tests, Security and Arch Linux again
-#   judge     nothing to start: the daily check judges it again (a trial, a person's commit)
+#   judge     nothing to start: the daily check judges it again (a trial, a person's commit, a refresh that stopped,
+#             which the judging tries again)
 NEXT = {
     "fix": "la correzione automatica riprova partendo da questo motivo (i tentativi di oggi, poi di nuovo domani, "
            "con un altro assistente gratuito per primo)",
@@ -1253,6 +1256,7 @@ FOREIGN_WHY = ("a trial", "a commit the automation did not write", "a commit the
                "not an open pull request", "not a branch of this repository", "not a pull request of the automation",
                "no commits", "no files")
 CHECK_WHY = ("not fully verified", "the check ", NO_REGRESSION)
+SKIPPED_WHY = "a required test was skipped"          # a rerun does not change it: the AI fix makes it run
 
 
 def rebuilt_daily(ref):
@@ -1262,8 +1266,9 @@ def rebuilt_daily(ref):
                                 and not _tool("automat-drill").is_drill_branch(ref))
 
 
-def next_step(why, ref, has_ai):
-    """What happens next to a pull request the judge did not merge (a key of NEXT)."""
+def next_step(why, ref, has_ai, again=False):
+    """What happens next to a pull request the judge did not merge (a key of NEXT). again: its checks already
+    ran again on this commit after the same kind of verdict (checked_again)."""
     if why.startswith(FOREIGN_WHY):
         return "judge"
     if why.startswith(VERSION_WHY) or "the version jumps" in why or "more than the version" in why:
@@ -1271,10 +1276,37 @@ def next_step(why, ref, has_ai):
     if why.startswith(RAISE_WHY):
         return "rebuild" if rebuilt_daily(ref) else "fix"
     if why.startswith(CHECK_WHY):
-        return "checks"
-    if has_ai:
-        return "fix"                             # the static guard, the reviewers, a file rule of the AI's change
-    return "rebuild" if rebuilt_daily(ref) else "judge"
+        # the owner, 2026-12-07: what an update leaves unverified is the AIs' work. One rerun for what did not
+        # run or a runner's hiccup; a skipped required test (a rerun does not change it), or the same verdict
+        # once the checks ran again, goes to the AI fix, every day until it passes
+        return "fix" if again or SKIPPED_WHY in why else "checks"
+    # the static guard, the reviewers, a file rule: the AI's change goes back to the AI; an update's own file is
+    # made again from main where the daily maintenance makes the branch, else the AI fix tries from the reason
+    return "fix" if has_ai or not rebuilt_daily(ref) else "rebuild"
+
+
+def recorded_step(notes, sha):
+    """(step, when): the next step the last note of this pull request recorded for this commit and when it was
+    written, or ("judge", "") (no note, or one of an older commit). notes: the bot's notes (MARK), oldest first."""
+    last = notes[-1] if notes else {}
+    body = last.get("body") or ""
+    step = NEXT_RE.search(body)
+    if not step or VERDICT % (sha, "retrying") not in body:
+        return "judge", ""
+    return step.group(1), last.get("updated_at") or last.get("created_at") or ""
+
+
+def checked_again(repo, sha, step, when):
+    """Whether the checks of this commit started again after the note that asked for it (step "checks",
+    written at when): then the same verdict is no longer the runners' and goes to the AI fix."""
+    if step != "checks" or not when:
+        return False
+    try:
+        runs = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
+    except (RuntimeError, ValueError, AttributeError):
+        return False                              # not read: the checks again, as recorded
+    return any((c.get("name") or "").split(" / ")[-1] in VERIFIED_CHECKS and (c.get("started_at") or "") > when
+               for c in runs)
 
 
 def gh(*args, data=None):
@@ -1379,13 +1411,18 @@ def person_text(why, owner, sha, step="judge", drill_pr=False):
                                  VERDICT % (sha or "-", "retrying")))
 
 
+def notes(repo, n):
+    """The bot's notes on a pull request (MARK), oldest first: [{"id", "body", "updated_at"}]."""
+    said = json.loads(gh("api", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
+                         '[.[] | select(.user.login == "%s") | {id, body, updated_at}]' % BOT) or "[]")
+    return [c for c in said if MARK in (c.get("body") or "")]
+
+
 def tell_person(repo, n, why, owner, sha="", step="judge", drill_pr=False):
     """One comment per pull request (informational; the missing token names the owner, never on a
     drill's); a later reason is written into that same comment, never in a new one."""
     body = person_text(why, owner, sha, step, drill_pr)
-    said = json.loads(gh("api", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
-                         '[.[] | select(.user.login == "%s") | {id, body}]' % BOT) or "[]")
-    mine = [c for c in said if MARK in (c.get("body") or "")]
+    mine = notes(repo, n)
     if mine:
         if mine[0].get("body") != body:
             gh("api", "-X", "PATCH", "repos/%s/issues/comments/%s" % (repo, mine[0]["id"]), "-f", "body=" + body)
@@ -1690,10 +1727,10 @@ def daily(repo, dry_run=False):
             said = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
         except (RuntimeError, ValueError):
             said = []
-        mine = [c.get("body") or "" for c in said if (c.get("user") or {}).get("login") == BOT
-                and MARK in (c.get("body") or "")]
-        step = (NEXT_RE.search(mine[-1]) if mine else None)
-        step = step.group(1) if step and (VERDICT % (sha, "retrying")) in mine[-1] else "judge"
+        step, when = recorded_step([c for c in said if (c.get("user") or {}).get("login") == BOT
+                                    and MARK in (c.get("body") or "")], sha)
+        if checked_again(repo, sha, step, when):
+            step = "judge"                     # judged again: the same verdict now goes to the AI fix
         review = rv.result_in(said, sha)
         if review and review.get("verdict") == "reject":
             step = "fix"
@@ -1768,7 +1805,8 @@ def main(argv=None):
     if a.dry_run or kind == "wait":
         return 0
     if kind == "person":
-        step = follow(a.repo, pr, a.sha, why, next_step(why, ref, has_ai))
+        again = checked_again(a.repo, a.sha, *recorded_step(notes(a.repo, n), a.sha))
+        step = follow(a.repo, pr, a.sha, why, next_step(why, ref, has_ai, again))
         print("#%d (%s): next: %s" % (n, ref, step))
         return 0
     if behind_main(a.repo, a.sha):

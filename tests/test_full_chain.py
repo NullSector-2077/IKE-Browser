@@ -237,6 +237,16 @@ def test_an_update_commit_changes_only_its_own_files():
              change("ike/resources/ubo-scriptlets.json", "@@ -1 +1 @@\n-a\n+b")]
     kind, why = decide("automation/update/darkreader", commits, files)
     assert kind == "person" and "ubo-scriptlets.json" in why
+    # 2026-12-07: an update renames or removes its own files (an icon set renamed upstream) and merges; a file
+    # renamed or removed anywhere else by an update is not merged (its candidate is made again from main)
+    icons, sets = "update: breeze-icons 6.20 -> 6.21 (no AI)", "ike/resources/icons/sets/breeze/"
+    moved = dict(change(sets + "edit-clear.svg", "", status="renamed"), previous_filename=sets + "edit-clear-all.svg")
+    gone = change(sets + "zoom-in.svg", "@@ -1 +0,0 @@\n-a", status="removed")
+    commits = [commit(icons, [moved["filename"], moved["previous_filename"], gone["filename"]])]
+    assert decide("automation/update/breeze-icons", commits, [moved, gone]) == ("merge", "")
+    for elsewhere in (dict(gone, filename="ike/tabs.py"), dict(moved, previous_filename="ike/tabs.py")):
+        why = merge.verified_file_problem(elsewhere, {"update"}, REPO, "automation/update/breeze-icons")
+        assert "outside the update's own files" in why, elsewhere
 
 
 # --- the Arch closure ------------------------------------------------------------------------
