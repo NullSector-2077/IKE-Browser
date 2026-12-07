@@ -2279,6 +2279,66 @@
     "provider": "Kilo",
     "sig": "ca69606d0bbf0b3e",
     "summary": "Il caso 'layers' ha un background con due livelli separati da virgola (un gradiente e un colore con alpha). Il motore mappava solo il primo livello e lasciava il gradiente bianco. Ho fatto in modo che mapColors elabori ogni livello separato da virgola, mappando i colori anche den"
+   },
+   {
+    "attempt": 0,
+    "change": "return { value: v.indexOf('gradient') = 0 ? useVars(v, gradKind) : null, pending: false };; return { pending: pending, value: changed ? mapGradients(out, gradKi",
+    "date": "2026-12-07",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "tests-failed",
+    "ph": "a358296ba39161e2",
+    "provider": "Antigravity",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Fallimento nel test dei casi difficili della dark mode per sfondi con multiple immagini/gradienti e valori 'none'. In mapImage(), quando una stringa di background conteneva sia un gradiente sia 'none' (o altre chiavi), la funzione restituiva 'none' incontaminato oppure un valore "
+   },
+   {
+    "attempt": 0,
+    "change": "if (mine['background-image'] && /gradient\\(/i.test(mine['background-image'])) {; var bgc = st.backgroundColor;; if (bgc && bgc !== 'transparent' && bgc !== 'rgb",
+    "date": "2026-12-07",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "ec397a02c4e3adf7",
+    "provider": "Groq",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test falliva perch\u00e9, quando un elemento ha sia un gradiente che un colore di sfondo (es. background: linear-gradient(...), #fff), il motore scuriva il gradiente ma lasciava il colore di sfondo chiaro. Ho corretto la funzione che gestisce la propriet\u00e0 background: ora, se il gra"
+   },
+   {
+    "attempt": 0,
+    "change": "var m = listMapped[kind], r = m.get(v);; if (r !== undefined) return r;; r = v.replace(/#(?:[0-9a-f]{3}){1,2}/gi, function(x) {; var c = parse(x);; return c ? m",
+    "date": "2026-12-07",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "tests-failed",
+    "ph": "86f80499db42aa0b",
+    "provider": "Z.AI",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il test 'layers' fallisce perch\u00e9 il gradiente bianco non viene scurito. Il problema \u00e8 che la funzione mapColors non gestisce i colori esadecimali (#fff) nel gradiente. Ho modificato mapColors per processare prima i colori esadecimali e poi gli altri formati di colore. _(Una riser"
+   },
+   {
+    "attempt": 0,
+    "change": "var GRADRE = /(?:repeating-)?(?:linear|radial|conic)-gradient\\((?:[^()\"]|\"[^\"]*\"|\\([^()]*\\))*\\)/gi;; r = v.replace(GRADRE, function (g) { return /\\burl\\(/i.test",
+    "date": "2026-12-07",
+    "detail": "tests-new: FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255, 255)), none'}; FAILED tests/test_dark_engine_hard.py: :test_hard_cases - AssertionError: {'img': 'linear-gradient(0deg, rgb(255, 255, 255), rgb(255, 255",
+    "files": [
+     "ike/darkengine.js"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "tests-failed",
+    "ph": "9d9d1f1e6dfe38a8",
+    "provider": "Kilo",
+    "sig": "ca69606d0bbf0b3e",
+    "summary": "Il gradiente di sfondo con due colori bianchi non viene scurito: il motore oscura i colori singoli ma non i colori dentro le funzioni gradient. Ho fatto mappare anche i colori all'interno di gradient(), ripetendo-radiale e conico inclusi, lasciando fuori url(). _(Una riserva (Kil"
    }
   ],
   "automation/bench/real-downloads-programs@b881e2dd9f28c38f": [
@@ -9842,9 +9902,9 @@
    "since": "2026-12-06"
   },
   "automation/bench/real-dark-gradient": {
-   "at": "2026-12-06T22:07:57Z",
-   "date": "2026-12-06",
-   "n": 39,
+   "at": "2026-12-07T00:07:02Z",
+   "date": "2026-12-07",
+   "n": 43,
    "sig": "ca69606d0bbf0b3e",
    "since": "2026-12-02"
   },
