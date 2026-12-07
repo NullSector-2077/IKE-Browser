@@ -207,6 +207,12 @@ decisions, status) and CHANGELOG.md.
   work; let AUTOMAT try to repair it by itself; where it jams, refine only
   AUTOMAT's own code (never hints to its AIs, never the repair done by hand),
   until AUTOMAT integrates the update by itself; then enable the drill and
-  the bench again. The same round every time it happens again.
+  the bench again. The same round every time it happens again. The same
+  for the drill and the bench (the owner, 2026-12-07): where they show
+  AUTOMAT doing something wrong or jamming, refine AUTOMAT's code the same
+  way. Every change an AI makes to a workflow, one of AUTOMAT's tools, a test
+  or protected code is told to the owner in capitals, above the signing
+  command (`tools/release-notice.py ai_banner`) and while signing (the
+  owner, 2026-12-07: "voglio avvisi chiari scritti in stampatello").
 - Do not stop for small things; keep going. If the owner interrupts, stop and
   wait.
