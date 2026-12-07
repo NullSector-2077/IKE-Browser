@@ -27,9 +27,11 @@ decisions, status) and CHANGELOG.md.
   (windows/port, windows/engine, linux/packages, linux/flatpak,
   linux/distro-checks, automation/audit, docs/multiplatform-plan) are the
   archive: never delete them.
-- Priorities: simplicity, speed, protection, privacy. I.K.E. must run on old
-  PCs (about 10-15 years old, processors without AVX2) and on any graphics card (NVIDIA, AMD,
-  Intel, old and new). By default the web engine chooses the GPU path, no
+- Priorities: simplicity, speed, protection, privacy. I.K.E. runs on any
+  graphics card (NVIDIA, AMD, Intel, old and new). Processors without AVX2 are
+  no longer a requirement (the owner, 2026-12-07: "Lasciamo che sia adatto ad
+  AVX2, per i PC vecchi ci guarderemo"): no check holds an update back for
+  them, and none is added again without the owner's word. By default the web engine chooses the GPU path, no
   forced flags. Only the user's own switch "Use the graphics card for
   everything possible" (Settings, Appearance; off by default; the owner,
   2026-12-05) asks the engine for the card where it would not choose it by
@@ -53,8 +55,8 @@ decisions, status) and CHANGELOG.md.
   `automation/update/*`) are merged by the workflow's own code read from
   `main` (`tools/automerge.py`, `automerge.yml`), only when fully verified:
   every check of the last commit passed (tests, sandbox, Security, Arch
-  Linux), every category `tools/test-categories.py` requires for the changed
-  components passed with nothing "not verified" and no required test
+  Linux), every category of `tools/test-categories.py` (one rule for every
+  change) passed with nothing "not verified" and no required test
   skipped, no test file changed or removed, no protected file or workflow
   touched, licences up to date, no open security finding. AUTOMAT, the full
   automation (the owner's third decision of 2026-11-22; AUTOMAT is the

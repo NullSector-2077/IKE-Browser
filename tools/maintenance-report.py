@@ -32,9 +32,6 @@ import json
 import sys
 from pathlib import Path
 
-# tools/check-components.py's component names -> tools/inventory.py's kinds
-KINDS = (("adblock-rust", "adblock-engine"), ("Rust crates", "crate"), ("uBlock Origin", "integrated"),
-         ("Dark Reader", "integrated"), ("Qt WebEngine / PyQt6", "pypi-test"))
 LIMITS = (
     "GitHub's runners have no desktop session and no graphics card: KDE Plasma, notifications, the default "
     "browser setting and video decoding are **not verified** here (the owner tries them on CachyOS).",
@@ -60,13 +57,6 @@ def _tests_tool():
 
 def _md(text):
     return str(text or "").replace("|", "\\|").replace("\n", " ")
-
-
-def kind_of(name):
-    for prefix, kind in KINDS:
-        if str(name).startswith(prefix):
-            return kind
-    return "integrated"
 
 
 def compose(components, report_md="", status=None, autofix="", licences="", lists=None, engine="",
@@ -110,12 +100,8 @@ def compose(components, report_md="", status=None, autofix="", licences="", list
 
     cand = (status or {}).get("candidate") or {}
     runs = {} if pushed else (cand.get("runs") or {})
-    required = tc.required_for(sorted({kind_of(c.get("name")) for c in moving} or {"integrated"}))
     results = tc.results_from_runs(runs)
-    if lists is not None:
-        results["filter-lists"] = "failure" if lists.get("findings") else (
-            "success" if lists.get("state") == "ok" else "")
-    rows = tc.verify(required, results, None if pushed else cand.get("skips"))
+    rows = tc.verify(tc.CATEGORIES, results, None if pushed else cand.get("skips"))
     verdict = tc.verdict(rows)
     out += ["", "## Tests on this commit", ""]
     if pushed or not (runs.get("tests.yml") or {}).get("status"):

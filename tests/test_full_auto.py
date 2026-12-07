@@ -678,7 +678,7 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
     ("CHANGELOG.md: a heading of another version (1.1.24; main's is 1.1.23)", "automation/autofix-main", True, "refresh"),
     ("main's version is published already: the version must be raised", "automation/update/darkreader", False, "rebuild"),
     ("main's version is published already: the version must be raised", "automation/autofix-main", True, "fix"),
-    ("not fully verified: old-cpu failed", "automation/update/crates", False, "checks"),
+    ("not fully verified: build failed", "automation/update/crates", False, "checks"),
     ("the check tests did not pass", "automation/update/crates", True, "checks"),
     ("ike/x.py: the update's commit may not change it", "automation/update/crates", False, "rebuild"),
     ("a trial", "automation/autofix-main", True, "judge"),
