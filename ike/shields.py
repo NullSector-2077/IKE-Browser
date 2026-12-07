@@ -333,7 +333,7 @@ def _referer(info):
         for k, v in info.httpHeaders().items():
             if bytes(k).lower() == b"referer":
                 return bytes(v).decode("latin-1")
-    except Exception:
+    except Exception:  # the engine's own headers: a request must never fail on reading its Referer
         pass
     return ""
 
@@ -392,7 +392,7 @@ def _common_network(info):
     Strict and Maximum. Only hints the engine is already sending are changed."""
     try:
         headers = info.httpHeaders()
-    except Exception:
+    except Exception:  # the engine's own headers: unreadable, the request goes on unchanged
         return
     for k in headers:
         name = bytes(k)
@@ -410,7 +410,7 @@ def _reduce_full_version(info):
     added."""
     try:
         headers = info.httpHeaders()
-    except Exception:
+    except Exception:  # the engine's own headers: unreadable, the request goes on unchanged
         return
     for k, v in headers.items():
         name = bytes(k)
@@ -749,7 +749,7 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
                         is_local_name(url.host()) and init.scheme() in ("http", "https")
                         and not is_local_name(init.host())):
                     info.block(True)
-            except Exception:
+            except Exception:  # the last guard of every request: it must never fail itself
                 pass
 
     def _intercept(self, info):
@@ -1717,7 +1717,7 @@ class Shields(QObject):
             hints.setPlatform(ident["platform"])
             hints.setPlatformVersion(ident["platform_version"])
             hints.setModel("")
-        except Exception:
+        except Exception:  # client hints are missing in older Qt: the profile must still be made
             pass
 
     def make_profile(self, private=False, parent=None, container=None, quiet=False):
@@ -1858,7 +1858,7 @@ class Shields(QObject):
             try:
                 from . import lookalike
                 hit = bool(lookalike.check(host, allowed=set(ok)))
-            except Exception:
+            except Exception:  # Sosia only warns: an error in it must never stop the page
                 hit = False
             if len(self._lookalikes) > 2000:
                 self._lookalikes.clear()
@@ -2240,7 +2240,7 @@ class Shields(QObject):
             # I.K.E.'s own requests ask the same provider (review of 1.1.19, M3)
             own.configure(template if ok else None)
             return ok
-        except Exception:
+        except Exception:  # DNS settings are missing in older Qt: then I.K.E.'s own requests use the system's too
             from . import doh as own
             own.configure(None)
             return False
