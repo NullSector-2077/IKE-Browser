@@ -295,6 +295,18 @@ to show that the comparison sees it. The comparisons run outside the repository.
    left to right and right to left, with or without icon and shortcut, too long, three palettes, two
    fonts in three sizes) into pictures that are the same to the last pixel, with the painter left as it
    was; a fault put in on purpose (the highlight 1 % more opaque) was seen at once.
+7. **`WelcomeDialog.__init__`** (108 lines), the welcome of the first start. Its test first: a new file,
+   `tests/test_welcome.py`, walks the four steps (each count, question and choice, Back and Next) and
+   checks what Skip and Done keep (only what changed, the protection applied again only for a new level,
+   the default browser asked only when ticked); of 18 faults put in the old dialog on purpose, all are
+   caught. Then the split: the constructor lays out the dialog in its old order, the heading, each step's
+   page (one method builds a page from its widgets; the language, the levels and the search engine are
+   each a method) and the buttons. The old and the new dialog, shown on the same settings (each level,
+   known or not, each engine in use), were compared after 1,768 random actions in 400 dialogs (Next,
+   Back, Skip, Done, a step, a level, an engine, the switch, a language), every widget of it each time
+   (its kind, order, text, font, place and size, state, buddy) with the settings written and the calls
+   made: all identical; a fault put in on purpose (a level's line 1 pixel closer to the next) was seen at
+   once.
 
 ## Left for the owner
 
