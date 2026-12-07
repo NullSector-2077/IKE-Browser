@@ -22,7 +22,7 @@ from urllib.parse import urlsplit
 from PyQt6.QtCore import QObject, pyqtSignal
 
 KEEP = 50                      # entries kept across restarts
-LIVE = ("running", "paused")   # states of a download still going on
+LIVE = ("running", "paused", "waiting", "checking", "review", "saving")   # states of a download still going on
 SMOOTH = 0.3                   # weight of the newest speed sample
 
 
@@ -37,6 +37,8 @@ class Entry:
         self.private = bool(private)
         self.item = None             # the engine's request while it is known
         self.known = False           # a program from a site visited before (safedownload)
+        self.integrity = ""          # in memory only
+        self.findings = ()
         self.risk = None             # stopped: what safedownload.risk found
         self.anyway = None           # stopped in this session: lets it through, at the user's risk
         self.speed = None            # bytes per second, smoothed
@@ -75,8 +77,16 @@ class Entry:
             return False
         state = {S.DownloadCompleted: "done", S.DownloadCancelled: "cancelled",
                  S.DownloadInterrupted: "failed"}.get(st, "paused" if paused else "running")
+        transfer = getattr(item, "_ike_transfer", None)
+        if transfer is not None:
+            state = transfer.state or ("checking" if state == "done" else state)
+            reason = transfer.note or reason
+            self.findings = transfer.findings
+            if transfer.integrity:
+                self.integrity = transfer.integrity
         if path:
-            self.path, self.name = path, path.rsplit("/", 1)[-1] or self.name
+            self.name = path.rsplit("/", 1)[-1] or self.name
+            self.path = path if state == "done" else ""
         self.got = got
         if total > 0:
             self.size = total
@@ -145,7 +155,7 @@ class DownloadList(QObject):
             sig = getattr(item, signal, None)
             if sig is not None:
                 sig.connect(lambda *_a, x=e: self._item_changed(x))
-        self._changed()
+        self._changed(save=not e.private)
         return e
 
     def add_stopped(self, url, name, risk, private=False):
@@ -154,35 +164,37 @@ class DownloadList(QObject):
                   private=private)
         e.risk = risk
         self.entries.insert(0, e)
-        self._changed()
+        self._changed(save=not e.private)
         return e
 
     def _item_changed(self, e):
         if e.sync(self.path_of):
-            self._changed()
+            self._changed(save=not e.private)
 
     def update_item(self, item):
         """The file of a download was moved to the place the user chose: read it again."""
         for e in self.entries:
             if e.item is item:
                 e.sync(self.path_of)
-                self._changed()
+                self._changed(save=not e.private)
                 return
+
+    def item_lost(self, entry):
+        entry.item = None
+        entry.state = "failed"
+        self._changed(save=not entry.private)
 
     def tick(self):
         """While files arrive: their bytes and speed (app._download_tick)."""
-        changed = False
-        for e in self.entries:
-            if e.item is not None and e.live:
-                changed |= e.sync(self.path_of)
-        if changed:
-            self._changed()
+        changes = [e for e in self.entries if e.item is not None and e.live and e.sync(self.path_of)]
+        if changes:
+            self._changed(save=any(not e.private for e in changes))
 
     # --- removing ------------------------------------------------------------
     def remove(self, e):
         if e in self.entries:
             self.entries.remove(e)
-            self._changed()
+            self._changed(save=not e.private)
 
     def clear(self, private=False):
         """The finished, failed and stopped entries of normal (or private) windows
@@ -190,7 +202,7 @@ class DownloadList(QObject):
         gone = [e for e in self.shown(private) if not e.live]
         if gone:
             self.entries[:] = [e for e in self.entries if e not in gone]
-            self._changed()
+            self._changed(save=not private)
         return gone
 
     def forget(self, since=None):
@@ -224,7 +236,7 @@ class DownloadList(QObject):
             return
         for name, path, url, size, state, when, host, note in rows:
             if state in LIVE:             # cut by the end of the last session
-                state, note = "failed", note or ""
+                state, path, note = "failed", "", note or ""
             if state not in ("done", "failed", "cancelled", "stopped"):
                 continue
             self.entries.append(Entry(str(name or ""), str(path or ""), str(url or ""), size, state, when,
@@ -309,6 +321,11 @@ def status(e):
         if e.left() is not None and e.speed:
             parts.append(time_left(e.left()))
         return sep.join(parts)
+    if e.state == "review" and e.findings:
+        from .downloadverify import finding_text
+        return finding_text(e.findings[0])
+    if e.state in ("waiting", "checking", "saving"):
+        return {"waiting": T("Waiting"), "checking": T("Verifying download"), "saving": T("Saving")}[e.state]
     if e.state == "paused":
         done = T("%s of %s") % (size_text(e.got), size_text(e.size)) if e.size > 0 else size_text(e.got)
         return T("Paused") + sep + done
@@ -318,6 +335,13 @@ def status(e):
         return T("Failed") + (sep + e.note if e.note else "")
     if e.state == "cancelled":
         return sep.join(x for x in (T("Cancelled"), e.host) if x)
+    if e.integrity:
+        from .downloadverify import Finding, finding_text
+        if e.integrity == "verified":
+            return T("SHA-256 verified")
+        if e.integrity == "checking":
+            return T("Verifying SHA-256")
+        return finding_text(Finding(e.integrity))
     if e.known:
         return size_text(e.size) + sep + T("Program from a site you visited before")
     return sep.join(x for x in (size_text(e.size), e.host, when_text(e.when)) if x)
