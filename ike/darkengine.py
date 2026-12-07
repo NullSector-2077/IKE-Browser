@@ -104,7 +104,7 @@ def _script(name, source):
     s = QWebEngineScript()
     s.setName(name)
     s.setSourceCode(source)
-    s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+    s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated)
     s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
     s.setRunsOnSubFrames(True)
     return s

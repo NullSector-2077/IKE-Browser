@@ -663,7 +663,7 @@ def sync(profile, dark_for, enabled):
         s = QWebEngineScript()
         s.setName(key)
         s.setSourceCode(source)          # reads the @match lines
-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated)
         s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
         s.setRunsOnSubFrames(False)
         scripts.insert(s)

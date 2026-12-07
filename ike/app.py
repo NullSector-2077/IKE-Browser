@@ -972,7 +972,7 @@ class IkeApp(QObject):
         if not passed and self._download_risk(item, private):
             return
         folder = self.download_dir()
-        name = item.downloadFileName()
+        name = item.fileName()
         item._ike_tmp = item._ike_target = item._ike_final = None
         ask = self.config["ask_download_location"] and not os.environ.get("IKE_TEST_NOASK")
         if ask:
@@ -987,7 +987,7 @@ class IkeApp(QObject):
             except OSError:
                 folder = Path.home()
             item.setDownloadDirectory(str(folder))
-        item.setDownloadFileName(name)
+        item.setFileName(name)
         item.accept()
         self.downloads.insert(0, item)
         # the downloads panel's list (1.1.25): a program that passed the checks comes from a site visited before
@@ -1129,7 +1129,7 @@ class IkeApp(QObject):
             page_url = page.url().toString() if page is not None else ""
         except RuntimeError:
             page, page_url = None, ""
-        found = safedownload.risk(item.url().toString(), page_url, item.downloadFileName(), item.mimeType(),
+        found = safedownload.risk(item.url().toString(), page_url, item.fileName(), item.mimeType(),
                                   self.blocker, self.storage.visited_before)
         if not found:
             return False
@@ -1178,7 +1178,7 @@ class IkeApp(QObject):
         """A program or a script that passed the safety checks (safedownload.py) from a
         web site: that site was visited before (the panel says so, with a shield)."""
         from . import safedownload
-        if not safedownload.is_executable(item.downloadFileName(), item.mimeType()):
+        if not safedownload.is_executable(item.fileName(), item.mimeType()):
             return False
         try:
             page = item.page()
@@ -1313,7 +1313,7 @@ class IkeApp(QObject):
         self._handoff_n = getattr(self, "_handoff_n", 0) + 1
         name = "%d-%d-%s" % (int(time.time()), self._handoff_n, handoff.safe_name(item.downloadFileName(), want[1]))
         item.setDownloadDirectory(str(folder))
-        item.setDownloadFileName(name)
+        item.setFileName(name)
         item.isFinishedChanged.connect(lambda i=item, k=want[1]: self._handoff_finished(i, k))
         item.accept()
         return True
@@ -1324,7 +1324,7 @@ class IkeApp(QObject):
         from . import handoff
         if not item.isFinished():
             return
-        path = Path(item.downloadDirectory()) / item.downloadFileName()
+        path = Path(item.downloadDirectory()) / item.fileName()
         if item.state() != DR.DownloadState.DownloadCompleted or not path.is_file():
             path.unlink(missing_ok=True)
             return
@@ -1343,7 +1343,7 @@ class IkeApp(QObject):
     def download_path(self, item):
         """Where the file of a download is (or will be)."""
         final = getattr(item, "_ike_final", None) or getattr(item, "_ike_target", None)
-        return Path(final) if final else Path(item.downloadDirectory()) / item.downloadFileName()
+        return Path(final) if final else Path(item.downloadDirectory()) / item.fileName()
 
     def _download_target(self, item, path):
         from .i18n import T
@@ -1384,7 +1384,7 @@ class IkeApp(QObject):
                 return                      # still waiting for the user to pick a place
             try:
                 item._ike_target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(tmp / item.downloadFileName()), str(item._ike_target))
+                shutil.move(str(tmp / item.fileName()), str(item._ike_target))
                 item._ike_final = item._ike_target
             except OSError as exc:
                 self._notify(T("Download failed: %s") % exc)

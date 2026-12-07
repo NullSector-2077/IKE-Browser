@@ -51,7 +51,8 @@ import functools
 import json
 import re
 import time
-from urllib.parse import parse_qsl, unquote, urlsplit
+from urllib.parse import parse_pairs as parse_qsl
+from urllib.parse import unquote, urlsplit
 
 try:                                       # the parser of re (Python 3.11 and later)
     from re import _parser as _re_parser

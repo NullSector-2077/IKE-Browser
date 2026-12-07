@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+- Automatic fix after a failure of "Tests" on automation/update/drill-sistema (AUTOMAT, Groq / openai/gpt-oss-120b).
+
 ## 1.2.0
 
 ### Revoked certificates recognised

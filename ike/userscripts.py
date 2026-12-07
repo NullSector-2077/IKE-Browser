@@ -773,7 +773,7 @@ class UserScripts(QObject):
         P = QWebEngineScript.InjectionPoint
         run_at = s.get("run_at", "")
         if run_at == "document-start" or self._world(s) == 0:
-            return P.DocumentCreation
+            return P.DocumentCreated
         if run_at in ("document-end", "document-body"):
             return P.DocumentReady
         return P.Deferred

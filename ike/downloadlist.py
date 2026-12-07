@@ -136,7 +136,7 @@ class DownloadList(QObject):
     def add_live(self, item, private=False, known=False):
         """A download the engine started."""
         url = item.url().toString()
-        e = Entry(item.downloadFileName(), "", url, max(0, item.totalBytes()), "running", time.time(),
+        e = Entry(item.fileName(), "", url, max(0, item.totalBytes()), "running", time.time(),
                   host_of(url), private=private)
         e.item, e.known = item, bool(known)
         e.sync(self.path_of)
