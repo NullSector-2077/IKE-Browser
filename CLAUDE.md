@@ -100,7 +100,13 @@ decisions, status) and CHANGELOG.md.
   money, privacy, security verdicts and the archive (`OWN_NEVER`, nothing
   else since 2026-12-07, the owner: AUTOMAT "deve essere indipendente ... e
   usare le ai per correggersi"; its build scripts `tools/*.sh` too, never
-  what they download), never a workflow; the reviewing AI must approve that very change and the
+  what they download), a workflow only by rule 10 (the owner, 2026-12-07,
+  option A: when the same job failed twice the same way, the error is in
+  the step itself and nothing else is at fault; only the `run` and `with`
+  of existing steps, nothing that reaches out, calls GitHub or reads a key;
+  never the workflows of `WORKFLOW_NEVER`; two reviewers of two other
+  providers and the failed job green on that commit; the owner's
+  `IKE_WORKFLOW_TOKEN` only in `automat-fix.yml`'s push step); the reviewing AI must approve that very change and the
   signing notice marks it among the reserved files. Since 2026-12-07 (the
   owner: "PROCEDI CON TUTTE LE PROPOSTE") a failing test broken by GitHub's
   machines, not by the code, may be adapted the same way as rule 6 on any of
