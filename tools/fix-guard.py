@@ -111,11 +111,15 @@ TIER_B_FILES = {
     "ike/translatemodels.py": "the download and check of the translation engine and its models",
     "ike/translatehw.py": "the checks of the translation catalog (what may be downloaded)",
 }
-# the modules where one line decides the user's safety (tools/automerge.py PERSON_FILES, without tier B)
+# the modules where one line decides the user's safety
 PROTECTED_PY = ("ike/blocker.py", "ike/scriptlets.py", "vendor/adblock/__init__.py", "ike/__main__.py",
                 "ike/config.py", "ike/osinfo.py", "ike/passwords.py", "ike/userscripts.py", "ike/webview.py",
                 "ike/shields.py", "ike/doh.py", "ike/sitedata.py", "ike/drm.py", "ike/chromever.py",
-                "ike/debounce.py", "ike/translatebridge.py")
+                "ike/debounce.py", "ike/translatebridge.py",
+                # 1.2.0: revoked certificates (the lists, their signed download, the warning), I.K.E.'s own
+                # downloads (https, the one host, never redirected) and the encrypted sync file
+                "ike/crlite.py", "ike/crlitefetch.py", "ike/revocation.py", "ike/ownfetch.py", "ike/sync.py",
+                "ike/syncdata.py")
 # I.K.E.'s own page scripts (the others under ike/resources/ come from upstream or are YouTube's)
 # (ike/resources/darkmode.js, unused since 1.1.30, removed by a person on the owner's order of 2026-11-28)
 PROTECTED_JS = ("ike/resources/fingerprint.js", "ike/resources/consent.js",

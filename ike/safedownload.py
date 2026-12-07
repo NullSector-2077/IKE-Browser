@@ -72,7 +72,7 @@ def listed(blocker, url):
         return False
     try:
         return bool(blocker.should_block(url, url, "document"))
-    except Exception:
+    except Exception:          # the filter engine is native and fails in unlisted ways: then not listed
         return False
 
 

@@ -23,6 +23,15 @@ Since 2026-12-06 (the owner): AUTOMAT's code and the browser's alike are
 written this way from the first line, by every agent and every AI fix, so that
 no tidy round is ever needed again.
 
+## No duplicate tests
+
+The owner's rule of 2026-12-07 (the full text is in CLAUDE.md, "No duplicate
+tests"): one test for one thing. Extend the test that already drives a path
+instead of adding another, keep it in the module's own test file, make cases
+that differ only in their data one parametrized test, and remove an older test
+that a new one fully covers, in the same change. Never weaken a test to make it
+shorter; AUTOMAT's AIs never remove a test.
+
 ## Your git identity
 
 Git writes a name and an e-mail address into every commit, as author and as

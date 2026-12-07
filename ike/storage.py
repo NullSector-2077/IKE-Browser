@@ -51,7 +51,7 @@ class Deferred:
             from PyQt6.QtCore import QCoreApplication, QTimer
             if QCoreApplication.instance() is None:
                 raise RuntimeError("no event loop")
-        except Exception:
+        except (ImportError, RuntimeError):      # no Qt, or no application: nothing to wait on
             self.flush()
             return
         self._pending = True
@@ -273,6 +273,29 @@ class Storage(Deferred):
     def bookmarks(self):
         return self.db.execute(
             "SELECT url,title,folder FROM bookmarks ORDER BY folder, id").fetchall()
+
+    # --- the encrypted sync (sync.py, 1.2.0) ---------------------------
+    def sync_values(self):
+        """{"bookmarks": {url: [title, folder]}, "history": {url: [title, last, visits]}}."""
+        return {"bookmarks": {u: [t or u, f or ""] for u, t, f in self.bookmarks()},
+                "history": {u: [t or u, int(last or 0), int(n or 1)] for u, t, last, n in
+                            self.db.execute("SELECT url,title,last,visits FROM history")}}
+
+    def apply_sync(self, bookmarks=None, history=None):
+        """The changes of the other computers: each a pair ({url: value} to write, [urls] to delete)."""
+        if bookmarks:
+            put, gone = bookmarks
+            self.db.executemany(
+                "INSERT INTO bookmarks(url,title,folder,added) VALUES(?,?,?,?) "
+                "ON CONFLICT(url) DO UPDATE SET title=excluded.title, folder=excluded.folder",
+                [(u, v[0], v[1], int(time.time())) for u, v in put.items()])
+            self.db.executemany("DELETE FROM bookmarks WHERE url=?", [(u,) for u in gone])
+        if history:
+            put, gone = history
+            self.db.executemany("INSERT OR REPLACE INTO history(url,title,last,visits) VALUES(?,?,?,?)",
+                                [(u, v[0], int(v[1]), int(v[2])) for u, v in put.items()])
+            self.db.executemany("DELETE FROM history WHERE url=?", [(u,) for u in gone])
+        checkpoint(self.db)              # nothing of what was deleted left in the -wal file
 
     def export_bookmarks_html(self):
         out = ["<!DOCTYPE NETSCAPE-Bookmark-file-1>",

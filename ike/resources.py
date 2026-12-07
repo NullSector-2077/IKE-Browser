@@ -19,6 +19,7 @@ touched. Qt WebEngine offers no way to cap CPU or network use itself.
 
 import os
 import time
+from functools import partial
 
 from PyQt6.QtCore import QObject, Qt, QTimer
 from PyQt6.QtWebEngineCore import QWebEnginePage, QWebEngineScript
@@ -85,7 +86,7 @@ def pid_of(view):
         return 0
     try:
         return int(view.page().renderProcessPid() or 0)
-    except Exception:
+    except RuntimeError:            # the tab was closed meanwhile: its page is deleted
         return 0
 
 
@@ -150,7 +151,7 @@ class Monitor(QObject):
                 row["pids"].add(pid)
             row["data"] += self.net.get(id(v), 0)
             if net:
-                v.page().runJavaScript(_NET_JS, _WORLD, lambda n, k=id(v): self.net.__setitem__(k, int(n or 0)))
+                v.page().runJavaScript(_NET_JS, _WORLD, partial(self._note_net, id(v)))
         for row in sites.values():
             mem, cpu, known = 0, 0.0, False
             for pid in row["pids"]:
@@ -183,6 +184,10 @@ class Monitor(QObject):
                 self.net.pop(k)
         return sorted(sites.values(), key=lambda r: -(r["memory"] or 0))
 
+    def _note_net(self, key, n):
+        """The page's answer to _NET_JS: the bytes it reports downloading."""
+        self.net[key] = int(n or 0)
+
     # --- limits ----------------------------------------------------------
     def _background(self, win, view):
         if view is win.current_view() or view is getattr(win, "split", None):
@@ -191,7 +196,7 @@ class Monitor(QObject):
             return False
         try:
             return not view.page().recentlyAudible()
-        except Exception:
+        except RuntimeError:        # the tab was closed meanwhile
             return False
 
     def _tick(self):
@@ -233,7 +238,7 @@ class Monitor(QObject):
             tabmemory.note_left(view)
         try:
             view.page().setLifecycleState(QWebEnginePage.LifecycleState.Frozen)
-        except Exception:
+        except RuntimeError:        # the tab was closed meanwhile
             return False
         view.frozen = view.page().lifecycleState() == QWebEnginePage.LifecycleState.Frozen
         return view.frozen
@@ -245,7 +250,7 @@ class Monitor(QObject):
             view.frozen = False
             try:
                 view.page().setLifecycleState(QWebEnginePage.LifecycleState.Active)
-            except Exception:
+            except RuntimeError:    # the tab was closed meanwhile
                 pass
 
 

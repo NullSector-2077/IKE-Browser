@@ -333,7 +333,7 @@ def _referer(info):
         for k, v in info.httpHeaders().items():
             if bytes(k).lower() == b"referer":
                 return bytes(v).decode("latin-1")
-    except Exception:
+    except Exception:  # the engine's own headers: a request must never fail on reading its Referer
         pass
     return ""
 
@@ -392,7 +392,7 @@ def _common_network(info):
     Strict and Maximum. Only hints the engine is already sending are changed."""
     try:
         headers = info.httpHeaders()
-    except Exception:
+    except Exception:  # the engine's own headers: unreadable, the request goes on unchanged
         return
     for k in headers:
         name = bytes(k)
@@ -410,7 +410,7 @@ def _reduce_full_version(info):
     added."""
     try:
         headers = info.httpHeaders()
-    except Exception:
+    except Exception:  # the engine's own headers: unreadable, the request goes on unchanged
         return
     for k, v in headers.items():
         name = bytes(k)
@@ -535,6 +535,37 @@ def strip_tracking(url):
     if len(kept) == len(pairs):
         return None
     return urlunsplit(parts._replace(query=urlencode(kept, quote_via=quote)))
+
+
+class _Request:
+    """One request as the steps of Interceptor._intercept read it: the address asked for, the
+    page it belongs to and that page's protection level."""
+    __slots__ = ("info", "url", "scheme", "rtype", "main", "first", "first_known", "first_host", "first_site",
+                 "level", "host", "host_site", "method", "get")
+
+    def __init__(self, info, url, scheme, rtype, main):
+        self.info, self.url, self.scheme, self.rtype, self.main = info, url, scheme, rtype, main
+        first = url if main else info.firstPartyUrl()
+        # the page the request belongs to is known (not a service worker's own
+        # request, which has none): only then can it go the "free way"
+        self.first_known = main or not first.isEmpty()
+        if not main and first.isEmpty():
+            try:
+                first = info.initiator()
+            except AttributeError:
+                pass
+        if first.isEmpty():
+            first = url
+        self.first = first
+        self.first_host = first.host().lower()
+        self.first_site = site_of(self.first_host)
+
+    def read_target(self):
+        """The host asked for, its site and the method: read once the page's level is not Off."""
+        self.host = self.url.host().lower()
+        self.host_site = site_of(self.host)
+        self.method = bytes(self.info.requestMethod())
+        self.get = self.method == b"GET"
 
 
 class Interceptor(QWebEngineUrlRequestInterceptor):
@@ -718,12 +749,15 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
                         is_local_name(url.host()) and init.scheme() in ("http", "https")
                         and not is_local_name(init.host())):
                     info.block(True)
-            except Exception:
+            except Exception:  # the last guard of every request: it must never fail itself
                 pass
 
     def _intercept(self, info):
+        """One request of a page, judged step by step; the first step that decides it ends the
+        judgement: a file of the computer, an address of the home network, the level Off and
+        "hands off" (sensitive services, payments), the workers, the page's own address
+        rewritten, the "free way", the filter lists, and last the headers of the protection."""
         s = self.s
-        cfg = s.config
         url = info.requestUrl()
         scheme = url.scheme()
         if scheme == "file":
@@ -736,185 +770,222 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
         main = rtype == _RT.ResourceTypeMainFrame
         if self._lan_refused(info, url, main):
             return
-        first = url if main else info.firstPartyUrl()
-        # the page the request belongs to is known (not a service worker's own
-        # request, which has none): only then can it go the "free way"
-        first_known = main or not first.isEmpty()
-        if not main and first.isEmpty():
-            try:
-                first = info.initiator()
-            except AttributeError:
-                pass
-        if first.isEmpty():
-            first = url
-        first_host = first.host().lower()
-        first_site = site_of(first_host)
+        r = _Request(info, url, scheme, rtype, main)
         if not self.quiet:
-            s.requests[first_site] = s.requests.get(first_site, 0) + 1      # per-site resources
-        lv = rank(cfg.level_for(first_host))
-        if lv == 0:
+            s.requests[r.first_site] = s.requests.get(r.first_site, 0) + 1      # per-site resources
+        r.level = rank(s.config.level_for(r.first_host))
+        if r.level == 0:
             return
-        host = url.host().lower()
-        host_site = site_of(host)
-        if host_site != first_site and host_site and not self.quiet:
-            # the other sites a page of first_site loaded (cleanpanel.py), a few hundred at most
-            seen = s.page_sites.get(first_site)
-            if seen is None and len(s.page_sites) < 500:
-                seen = s.page_sites[first_site] = set()
-            if seen is not None and len(seen) < 200:
-                seen.add(host_site)
-        method = bytes(info.requestMethod())
-        get = method == b"GET"
-        if cfg.sensitive_hands_off(first_host, host):
-            # a sensitive Google service (AI Studio, Cloud Console, account,
-            # payments): Google's own requests go through untouched - no filter
-            # list, no address clean-up, no changed header (1.1.14); the
-            # connection is still made secure (1.1.18, independent review: an
-            # http address of such a service was not upgraded)
-            if main and get and self._https_upgrade(info, url, host, scheme):
-                return
-            if main and not self.quiet:
-                key = url.toString()
-                if key in s.redirected:
-                    s.redirected.discard(key)
-                else:
-                    s.reset_count(host)
+        r.read_target()
+        self._note_page_site(r)
+        if self._hands_off(r):
             return
-        if not main and payment_owned(host):
+        if not main and payment_owned(r.host):
             # PayPal's and Stripe's own parts of a shop (payment buttons and
             # fields, anti-fraud checks): never blocked or changed (1.1.14)
             return
-        if lv >= 3 and rtype in _WORKER_SCRIPTS:
-            # only the visited site's own file (1.1.32, the independent review:
-            # a frame of another site, an embedded widget, an ad, stays out at
-            # Kontrol too, and is never counted for the site nor offered to it).
-            # Kontrol (1.1.32): the site's own run, except where the user
-            # blocked them on the site (the shield) or on a page I.K.E.'s safety
-            # warnings call dangerous; there whatever the repairs left (the
-            # fingerprinting protection off too: the review)
-            # Maximum (the owner's decision of 2026-11-28, after the worker
-            # guard study): a worker script asked for as a worker is one the
-            # protection could not wrap (the protected copy loads the site's
-            # file as a script), so it never runs at Maximum: no exception
-            # there, neither the site's choice made at Kontrol nor the
-            # fingerprinting switch of the site (1.1.31 let the latter in);
-            # the user who wants such workers chooses Kontrol for the site
-            own = host_site == first_site
-            fp_on = cfg.site_opt(first_host, "fp") is not False
-            if lv >= 4 or self.s.worker_danger(first_host) or (
-                    fp_on and (not own or cfg.site_opt(first_host, "workers") is True)):
-                info.block(True)       # no worker from a file without the protection (1.1.25)
-                if own:
-                    self._count(first_host, "workers")
-                    self._note(first_host, "worker:" + _WORKER_KIND.get(rtype, "dedicated"))
-                return
-            if fp_on:                  # (the protection off on the site: as Balanced, not counted)
-                self._count(first_host, "workers_open")     # the site's own, with the engine's values (1.1.32)
-                # for the rest of the session: a service or shared worker
-                # started now keeps running across this site's later pages
-                # without asking for its script again (no green there)
-                (self.s.workers_open_private if self.private else self.s.workers_open_sites).add(first_site)
-        if cfg["login_compat"]:
-            try:
-                init_host = info.initiator().host().lower()
-            except AttributeError:
-                init_host = ""
-            if firefox_request(first_host, host, init_host):
-                # Google refuses sign-in from Qt WebEngine's Chromium; it accepts
-                # the same request from a current Firefox (1.1.27: on all of
-                # Google's sites, the engine's own client hints emptied; until
-                # 1.1.26 only accounts.google.com got an old Firefox 140 with
-                # the hints still saying "Chromium")
-                info.setHttpHeader(b"User-Agent", FIREFOX_UA.encode())
-                for name in CHROMIUM_HINTS:
-                    info.setHttpHeader(name, b"")
-
+        if r.level >= 3 and rtype in _WORKER_SCRIPTS and self._worker_refused(r):
+            return
+        self._sign_in_as_firefox(r)
         if main:
-            # a new page starts: restart the per-site counters, except when this
-            # request is the continuation of our own redirect
-            key = url.toString()
+            self._page_starts(r)
+            if r.get and self._page_address_changed(r):
+                return
+        if self._free_way(r) or self._filtered(r):
+            return
+        self._protection_headers(r)
+
+    def _note_page_site(self, r):
+        """The other sites a page of first_site loaded (cleanpanel.py), a few hundred at most."""
+        if r.host_site != r.first_site and r.host_site and not self.quiet:
+            page_sites = self.s.page_sites
+            seen = page_sites.get(r.first_site)
+            if seen is None and len(page_sites) < 500:
+                seen = page_sites[r.first_site] = set()
+            if seen is not None and len(seen) < 200:
+                seen.add(r.host_site)
+
+    def _hands_off(self, r):
+        """A sensitive Google service (AI Studio, Cloud Console, account,
+        payments): Google's own requests go through untouched - no filter
+        list, no address clean-up, no changed header (1.1.14); the
+        connection is still made secure (1.1.18, independent review: an
+        http address of such a service was not upgraded). True when it is one."""
+        s = self.s
+        if not s.config.sensitive_hands_off(r.first_host, r.host):
+            return False
+        if r.main and r.get and self._https_upgrade(r.info, r.url, r.host, r.scheme):
+            return True
+        if r.main and not self.quiet:
+            key = r.url.toString()
             if key in s.redirected:
                 s.redirected.discard(key)
-            elif not self.quiet:
-                s.reset_count(host)
-                d = getattr(s, "diagnosis", None)
-                if d is not None:
-                    d.page_started(id(self), host)          # a new page: its own evidence (incompat.py)
-        if main and get:
-            if lv >= 2 and cfg["strip_tracking_params"] and self._skip_tracker(info, url, host):
-                return
-            if self._https_upgrade(info, url, host, scheme):
-                return
-            if cfg["strip_tracking_params"] and cfg.site_opt(host, "params") is not False:
-                clean = strip_tracking(url.toString())
-                if clean:
-                    self._count(host, "params")
-                    s.redirected.add(QUrl(clean).toString())
-                    info.redirect(QUrl(clean))
-                    return
+            else:
+                s.reset_count(r.host)
+        return True
 
-        if (not main and lv <= 2 and first_known
-                and (host_site == first_site or (google_owned(host) and google_site(first_host)))
-                and first_site not in s.full_blocking_sites()):
-            # "Same site, free way" (1.1.15): at Balanced and below, what a site
-            # asks of itself is not checked against the filter lists - faster
-            # (most requests of a page are the site's own) and fewer broken sites. The ads and trackers of
-            # other companies stay blocked, element hiding stays on, Strict and
-            # Maximum block everything, and the video sites always do. On
-            # Google's sites (1.1.27) Google's own domains (gstatic.com,
-            # googleapis.com...) count as the site, as Firefox's entity list
-            # counts them; its ad and analytics domains are not among them.
-            if cfg["send_gpc"]:
-                info.setHttpHeader(b"Sec-GPC", b"1")
+    def _worker_refused(self, r):
+        """A worker's script at Kontrol and Maximum; True when it is refused.
+
+        Only the visited site's own file (1.1.32, the independent review:
+        a frame of another site, an embedded widget, an ad, stays out at
+        Kontrol too, and is never counted for the site nor offered to it).
+        Kontrol (1.1.32): the site's own run, except where the user
+        blocked them on the site (the shield) or on a page I.K.E.'s safety
+        warnings call dangerous; there whatever the repairs left (the
+        fingerprinting protection off too: the review)
+        Maximum (the owner's decision of 2026-11-28, after the worker
+        guard study): a worker script asked for as a worker is one the
+        protection could not wrap (the protected copy loads the site's
+        file as a script), so it never runs at Maximum: no exception
+        there, neither the site's choice made at Kontrol nor the
+        fingerprinting switch of the site (1.1.31 let the latter in);
+        the user who wants such workers chooses Kontrol for the site"""
+        s, cfg = self.s, self.s.config
+        own = r.host_site == r.first_site
+        fp_on = cfg.site_opt(r.first_host, "fp") is not False
+        if r.level >= 4 or s.worker_danger(r.first_host) or (
+                fp_on and (not own or cfg.site_opt(r.first_host, "workers") is True)):
+            r.info.block(True)       # no worker from a file without the protection (1.1.25)
+            if own:
+                self._count(r.first_host, "workers")
+                self._note(r.first_host, "worker:" + _WORKER_KIND.get(r.rtype, "dedicated"))
+            return True
+        if fp_on:                  # (the protection off on the site: as Balanced, not counted)
+            self._count(r.first_host, "workers_open")     # the site's own, with the engine's values (1.1.32)
+            # for the rest of the session: a service or shared worker
+            # started now keeps running across this site's later pages
+            # without asking for its script again (no green there)
+            (s.workers_open_private if self.private else s.workers_open_sites).add(r.first_site)
+        return False
+
+    def _sign_in_as_firefox(self, r):
+        """Google refuses sign-in from Qt WebEngine's Chromium; it accepts
+        the same request from a current Firefox (1.1.27: on all of
+        Google's sites, the engine's own client hints emptied; until
+        1.1.26 only accounts.google.com got an old Firefox 140 with
+        the hints still saying "Chromium")"""
+        if not self.s.config["login_compat"]:
             return
+        try:
+            init_host = r.info.initiator().host().lower()
+        except AttributeError:
+            init_host = ""
+        if firefox_request(r.first_host, r.host, init_host):
+            r.info.setHttpHeader(b"User-Agent", FIREFOX_UA.encode())
+            for name in CHROMIUM_HINTS:
+                r.info.setHttpHeader(name, b"")
 
-        # Main-frame GET requests must also be evaluated by the filter engine.
-        # Previously the `elif` paired with the main-frame URL rewriting branch
-        # skipped network filters for every normal top-level navigation.
-        if ((cfg["comp_adblock"] or cfg["comp_consent"])
-                and cfg.site_opt(first_host, "ads") is not False
-                and not (main and host in s.pages_allowed)):
-            method = method.decode("ascii", "ignore").upper() or "GET"
-            action, target = s.blocker.request_action(
-                url.toString(), first.toString(), _TYPES.get(rtype, "other"), method)
-            if action == "redirect" and target:
-                # Redirect resources supplied by adblock-rust are data: URLs.
-                # Do not let a filter list turn the interceptor into an
-                # unrestricted redirector.
-                if target.startswith("data:"):
-                    info.redirect(QUrl(target))
-                else:
-                    info.block(True)
-                self._count(first_host, "scripts" if rtype == _RT.ResourceTypeScript else "ads")
-                return
-            if action == "block":
+    def _page_starts(self, r):
+        """A new page starts: restart the per-site counters, except when this
+        request is the continuation of our own redirect."""
+        s = self.s
+        key = r.url.toString()
+        if key in s.redirected:
+            s.redirected.discard(key)
+        elif not self.quiet:
+            s.reset_count(r.host)
+            d = getattr(s, "diagnosis", None)
+            if d is not None:
+                d.page_started(id(self), r.host)          # a new page: its own evidence (incompat.py)
+
+    def _page_address_changed(self, r):
+        """A page opened by GET: past a tracker's link, to its https address, or
+        without the tracking parameters of its address. True when it was sent there."""
+        s, cfg, info, url, host = self.s, self.s.config, r.info, r.url, r.host
+        if r.level >= 2 and cfg["strip_tracking_params"] and self._skip_tracker(info, url, host):
+            return True
+        if self._https_upgrade(info, url, host, r.scheme):
+            return True
+        if cfg["strip_tracking_params"] and cfg.site_opt(host, "params") is not False:
+            clean = strip_tracking(url.toString())
+            if clean:
+                self._count(host, "params")
+                s.redirected.add(QUrl(clean).toString())
+                info.redirect(QUrl(clean))
+                return True
+        return False
+
+    def _free_way(self, r):
+        """"Same site, free way" (1.1.15): at Balanced and below, what a site
+        asks of itself is not checked against the filter lists - faster
+        (most requests of a page are the site's own) and fewer broken sites. The ads and trackers of
+        other companies stay blocked, element hiding stays on, Strict and
+        Maximum block everything, and the video sites always do. On
+        Google's sites (1.1.27) Google's own domains (gstatic.com,
+        googleapis.com...) count as the site, as Firefox's entity list
+        counts them; its ad and analytics domains are not among them.
+        True when the request goes that way."""
+        s, cfg = self.s, self.s.config
+        if (not r.main and r.level <= 2 and r.first_known
+                and (r.host_site == r.first_site or (google_owned(r.host) and google_site(r.first_host)))
+                and r.first_site not in s.full_blocking_sites()):
+            if cfg["send_gpc"]:
+                r.info.setHttpHeader(b"Sec-GPC", b"1")
+            return True
+        return False
+
+    def _filtered(self, r):
+        """The filter lists' verdict on the request; True when they blocked,
+        redirected or rewrote it.
+
+        Main-frame GET requests must also be evaluated by the filter engine.
+        Previously the `elif` paired with the main-frame URL rewriting branch
+        skipped network filters for every normal top-level navigation."""
+        s, cfg, info, url = self.s, self.s.config, r.info, r.url
+        if not ((cfg["comp_adblock"] or cfg["comp_consent"])
+                and cfg.site_opt(r.first_host, "ads") is not False
+                and not (r.main and r.host in s.pages_allowed)):
+            return False
+        method = r.method.decode("ascii", "ignore").upper() or "GET"
+        action, target = s.blocker.request_action(
+            url.toString(), r.first.toString(), _TYPES.get(r.rtype, "other"), method)
+        kind = "scripts" if r.rtype == _RT.ResourceTypeScript else "ads"
+        if action == "redirect" and target:
+            # Redirect resources supplied by adblock-rust are data: URLs.
+            # Do not let a filter list turn the interceptor into an
+            # unrestricted redirector.
+            if target.startswith("data:"):
+                info.redirect(QUrl(target))
+            else:
                 info.block(True)
-                if host_site == first_site and rtype in _OWN_KINDS:
-                    # the site's own request blocked by the lists (Kontrol and
-                    # Maximum): evidence for the diagnosis (incompat.py)
-                    self._note(first_host, "own:" + _OWN_KINDS[rtype])
-                if main and not self.quiet:
-                    if len(s.blocked_pages) > 100:
-                        s.blocked_pages.clear()
-                    s.blocked_pages.add(url.toString())   # the window explains it (securebar.py)
-                self._count(first_host, "scripts" if rtype == _RT.ResourceTypeScript else "ads")
-                return
-            if action == "rewrite" and target and method == "GET":
-                # A list rule removed tracking parameters from the address. Only
-                # the query may differ: same scheme, host and path.
-                new = QUrl(target)
-                if (new.isValid() and new.scheme() == url.scheme() and new.host() == url.host()
-                        and new.path() == url.path() and new != url):
-                    info.redirect(new)
-                    self._count(first_host, "params")
-                    return
+            self._count(r.first_host, kind)
+            return True
+        if action == "block":
+            info.block(True)
+            if r.host_site == r.first_site and r.rtype in _OWN_KINDS:
+                # the site's own request blocked by the lists (Kontrol and
+                # Maximum): evidence for the diagnosis (incompat.py)
+                self._note(r.first_host, "own:" + _OWN_KINDS[r.rtype])
+            if r.main and not self.quiet:
+                if len(s.blocked_pages) > 100:
+                    s.blocked_pages.clear()
+                s.blocked_pages.add(url.toString())   # the window explains it (securebar.py)
+            self._count(r.first_host, kind)
+            return True
+        if action == "rewrite" and target and method == "GET":
+            # A list rule removed tracking parameters from the address. Only
+            # the query may differ: same scheme, host and path.
+            new = QUrl(target)
+            if (new.isValid() and new.scheme() == url.scheme() and new.host() == url.host()
+                    and new.path() == url.path() and new != url):
+                info.redirect(new)
+                self._count(r.first_host, "params")
+                return True
+        return False
 
+    def _protection_headers(self, r):
+        """The headers of a request that goes on: the user's "do not sell", what the
+        fingerprinting protection says of the network, the browser and the language, and
+        the Referer cut to its origin."""
+        cfg, info, lv = self.s.config, r.info, r.level
         if cfg["send_gpc"]:
             info.setHttpHeader(b"Sec-GPC", b"1")
-        if lv >= 2 and cfg.site_opt(first_host, "fp") is not False:
+        fp = lv >= 2 and cfg.site_opt(r.first_host, "fp") is not False
+        if fp:
             # the common network of the page (Balanced too since 1.1.30)
             _common_network(info)
-        if lv >= 3 and cfg.site_opt(first_host, "fp") is not False:
+        if fp and lv >= 3:
             _reduce_full_version(info)
             # Maximum: en-US; Strict: the one language navigator.languages
             # shows, as Chrome writes it; the full list in the header
@@ -924,23 +995,27 @@ class Interceptor(QWebEngineUrlRequestInterceptor):
             want = b"en-US,en;q=0.9" if lv >= 4 else one_language(cfg)
             if want != _profile_language(cfg):
                 info.setHttpHeader(b"Accept-Language", want)
-        if (lv >= 2 and cfg["trim_referrer"] and not main
-                and host_site != first_site
-                and cfg.site_opt(first_host, "params") is not False):
-            # Only a Referer the request already carries is cut to its origin
-            # (1.1.18, independent review): adding one where the page's
-            # referrer policy sends none (no-referrer, same-origin) made the
-            # engine cancel the request, and a frame's own requests got the
-            # top site's origin instead of the frame's.
-            ref = _referer(info)
-            if ref:
-                r = QUrl(ref)
-                if r.scheme() in ("http", "https") and r.host():
-                    origin = "%s://%s/" % (r.scheme(), r.host())
-                    if r.port() > 0:
-                        origin = "%s://%s:%d/" % (r.scheme(), r.host(), r.port())
-                    if origin != ref:
-                        info.setHttpHeader(b"Referer", origin.encode())
+        if (lv >= 2 and cfg["trim_referrer"] and not r.main
+                and r.host_site != r.first_site
+                and cfg.site_opt(r.first_host, "params") is not False):
+            self._trim_referrer(info)
+
+    @staticmethod
+    def _trim_referrer(info):
+        """Only a Referer the request already carries is cut to its origin
+        (1.1.18, independent review): adding one where the page's
+        referrer policy sends none (no-referrer, same-origin) made the
+        engine cancel the request, and a frame's own requests got the
+        top site's origin instead of the frame's."""
+        ref = _referer(info)
+        if ref:
+            r = QUrl(ref)
+            if r.scheme() in ("http", "https") and r.host():
+                origin = "%s://%s/" % (r.scheme(), r.host())
+                if r.port() > 0:
+                    origin = "%s://%s:%d/" % (r.scheme(), r.host(), r.port())
+                if origin != ref:
+                    info.setHttpHeader(b"Referer", origin.encode())
 
 
 class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
@@ -963,6 +1038,8 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
         return who.isEmpty() or who.scheme() == "ike"
 
     def requestStarted(self, job):
+        """An ike: address: refused to a web page; a search; one of the new tab page's own
+        actions, with this session's key; else what I.K.E.'s pages show."""
         url = job.requestUrl()
         path = url.path()
         if not self.own_request(job):
@@ -974,81 +1051,85 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
             q = q.replace("+", " ")
             job.redirect(QUrl(self.s.search_url(q)))
             return
-        if path in ("open", "engine", "tile", "greet", "ntset", "menu", "layout", "icon") and not secrets.compare_digest(
-                QUrlQuery_value(url, "k") or "", self.s.action_key):
-            # an address that changes something works only from the new tab
-            # page itself, which carries this session's key in its links: a
-            # web page's link opened from the right-click menu (no initiator)
-            # cannot add a bookmark or change the search engine (1.1.17)
-            job.redirect(QUrl("ike:newtab"))
+        action = {"open": self._open, "engine": self._engine, "tile": self._tile, "greet": self._greet,
+                  "ntset": self._ntset, "menu": self._menu, "layout": self._layout, "icon": self._icon}.get(path)
+        if action is not None:
+            if not secrets.compare_digest(QUrlQuery_value(url, "k") or "", self.s.action_key):
+                # an address that changes something works only from the new tab
+                # page itself, which carries this session's key in its links: a
+                # web page's link opened from the right-click menu (no initiator)
+                # cannot add a bookmark or change the search engine (1.1.17)
+                job.redirect(QUrl("ike:newtab"))
+                return
+            action(job, url)
             return
-        if path == "open":
-            # the Settings or the background photo, asked for on the new tab page itself
-            what = QUrlQuery_value(url, "what")
-            if what in ("settings", "background", "newtab"):
-                self.s.open_requested.emit(what)
-            job.redirect(QUrl("ike:newtab"))
-            return
-        if path == "menu":
-            # a widget's gear on the new tab page: its menu, a real one of I.K.E.'s
-            # (newtabmenu.py), under the gear (x, y: the page's own pixels)
-            try:
-                x, y = int(QUrlQuery_value(url, "x") or 0), int(QUrlQuery_value(url, "y") or 0)
-                top = int(QUrlQuery_value(url, "t") or y)
-            except ValueError:
-                x = y = top = 0
-            editing = QUrlQuery_value(url, "m") == "1"
-            if editing:
-                self.s.edit_touch()
-            self.s.menu_requested.emit(QUrlQuery_value(url, "w") or "", x, y, top, editing)
-            buf = QBuffer(job)
-            buf.setData(QByteArray(b""))
-            buf.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(b"image/gif", buf)
-            return
-        if path == "layout":
-            # 1.1.34: "Edit page": the page's layout as the page sent it (cleaned and kept, newtab.set_layout);
-            # e=1 / e=0: the page went into or out of the edit mode (out: the other new tab pages drawn again)
-            self.s.layout_from_page(QUrlQuery_value(url, "set"), QUrlQuery_value(url, "e"))
-            buf = QBuffer(job)
-            buf.setData(QByteArray(b""))
-            buf.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(b"image/gif", buf)
-            return
-        if path == "icon":
-            # 1.1.34: an icon of the desktop's theme for "Edit page" (only the names it uses, newtab.EDIT_ICONS)
-            buf = QBuffer(job)
-            buf.setData(QByteArray(self.s.edit_icon_png(QUrlQuery_value(url, "n"), QUrlQuery_value(url, "s"))))
-            buf.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(b"image/png", buf)
-            return
-        if path == "greet":
-            # the little the greeting remembers, sent home by the new tab page itself (greeting.py)
-            self.s.keep_greeting(QUrlQuery_value(url, "s"))
-            buf = QBuffer(job)
-            buf.setData(QByteArray(b""))
-            buf.open(QIODevice.OpenModeFlag.ReadOnly)
-            job.reply(b"image/gif", buf)
-            return
-        if path == "ntset":
-            # 1.1.31: a choice made in one of the page's own small panels (newtab.panel_html);
-            # the page is shown again with the same panel open (newtab_html, once, at once)
-            self.s.panel_setting(QUrlQuery_value(url, "s"), QUrlQuery_value(url, "v"), QUrlQuery_value(url, "p"))
-            job.redirect(QUrl("ike:newtab"))
-            return
-        if path == "engine":
-            # an engine chosen in the new tab page's search box: the default from now on
-            self.s.choose_engine(QUrlQuery_value(url, "name"))
-            job.redirect(QUrl("ike:newtab"))
-            return
-        if path == "tile":
-            # an answer given on the new tab page itself (a tile hidden or added);
-            # the page is shown again afterwards
-            from PyQt6.QtCore import QUrlQuery
-            items = QUrlQuery(url).queryItems(QUrl.ComponentFormattingOption.FullyDecoded)
-            self.s.newtab_answer(path, dict(items))
-            job.redirect(QUrl("ike:newtab"))
-            return
+        self._serve(job, url, path)
+
+    @staticmethod
+    def _reply(job, mime, data):
+        buf = QBuffer(job)
+        buf.setData(QByteArray(data))
+        buf.open(QIODevice.OpenModeFlag.ReadOnly)
+        job.reply(mime, buf)
+
+    def _open(self, job, url):
+        """The Settings or the background photo, asked for on the new tab page itself."""
+        what = QUrlQuery_value(url, "what")
+        if what in ("settings", "background", "newtab"):
+            self.s.open_requested.emit(what)
+        job.redirect(QUrl("ike:newtab"))
+
+    def _menu(self, job, url):
+        """A widget's gear on the new tab page: its menu, a real one of I.K.E.'s
+        (newtabmenu.py), under the gear (x, y: the page's own pixels)."""
+        try:
+            x, y = int(QUrlQuery_value(url, "x") or 0), int(QUrlQuery_value(url, "y") or 0)
+            top = int(QUrlQuery_value(url, "t") or y)
+        except ValueError:
+            x = y = top = 0
+        editing = QUrlQuery_value(url, "m") == "1"
+        if editing:
+            self.s.edit_touch()
+        self.s.menu_requested.emit(QUrlQuery_value(url, "w") or "", x, y, top, editing)
+        self._reply(job, b"image/gif", b"")
+
+    def _layout(self, job, url):
+        """1.1.34: "Edit page": the page's layout as the page sent it (cleaned and kept, newtab.set_layout);
+        e=1 / e=0: the page went into or out of the edit mode (out: the other new tab pages drawn again)."""
+        self.s.layout_from_page(QUrlQuery_value(url, "set"), QUrlQuery_value(url, "e"))
+        self._reply(job, b"image/gif", b"")
+
+    def _icon(self, job, url):
+        """1.1.34: an icon of the desktop's theme for "Edit page" (only the names it uses, newtab.EDIT_ICONS)."""
+        self._reply(job, b"image/png", self.s.edit_icon_png(QUrlQuery_value(url, "n"), QUrlQuery_value(url, "s")))
+
+    def _greet(self, job, url):
+        """The little the greeting remembers, sent home by the new tab page itself (greeting.py)."""
+        self.s.keep_greeting(QUrlQuery_value(url, "s"))
+        self._reply(job, b"image/gif", b"")
+
+    def _ntset(self, job, url):
+        """1.1.31: a choice made in one of the page's own small panels (newtab.panel_html);
+        the page is shown again with the same panel open (newtab_html, once, at once)."""
+        self.s.panel_setting(QUrlQuery_value(url, "s"), QUrlQuery_value(url, "v"), QUrlQuery_value(url, "p"))
+        job.redirect(QUrl("ike:newtab"))
+
+    def _engine(self, job, url):
+        """An engine chosen in the new tab page's search box: the default from now on."""
+        self.s.choose_engine(QUrlQuery_value(url, "name"))
+        job.redirect(QUrl("ike:newtab"))
+
+    def _tile(self, job, url):
+        """An answer given on the new tab page itself (a tile hidden or added);
+        the page is shown again afterwards."""
+        from PyQt6.QtCore import QUrlQuery
+        items = QUrlQuery(url).queryItems(QUrl.ComponentFormattingOption.FullyDecoded)
+        self.s.newtab_answer("tile", dict(items))
+        job.redirect(QUrl("ike:newtab"))
+
+    def _serve(self, job, url, path):
+        """What I.K.E.'s pages show: a site's icon, ike:kontrol, the logo and wordmark,
+        the background photo, and the new tab page itself for any other address."""
         if path == "favicon":
             data = self.s.favicon_png(QUrlQuery_value(url, "h"))
             mime = b"image/png"
@@ -1074,10 +1155,7 @@ class IkeSchemeHandler(QWebEngineUrlSchemeHandler):
         else:
             data = self.s.newtab_html().encode("utf-8")
             mime = b"text/html"
-        buf = QBuffer(job)
-        buf.setData(QByteArray(data))
-        buf.open(QIODevice.OpenModeFlag.ReadOnly)
-        job.reply(mime, buf)
+        self._reply(job, mime, data)
 
 
 def QUrlQuery_value(url, key):
@@ -1639,7 +1717,7 @@ class Shields(QObject):
             hints.setPlatform(ident["platform"])
             hints.setPlatformVersion(ident["platform_version"])
             hints.setModel("")
-        except Exception:
+        except Exception:  # the engine's client hints, absent or refusing a value: the profile must still be made
             pass
 
     def make_profile(self, private=False, parent=None, container=None, quiet=False):
@@ -1780,7 +1858,7 @@ class Shields(QObject):
             try:
                 from . import lookalike
                 hit = bool(lookalike.check(host, allowed=set(ok)))
-            except Exception:
+            except Exception:  # Sosia only warns: an error in it must never stop the page
                 hit = False
             if len(self._lookalikes) > 2000:
                 self._lookalikes.clear()
@@ -1810,124 +1888,181 @@ class Shields(QObject):
 
     def apply_settings(self, profile=None):
         """(Re)apply everything that depends on the configuration."""
-        cfg = self.config
         for p in ([profile] if profile else list(self.profiles)):
-            from .config import engine_language
-            p.setHttpAcceptLanguage(engine_language(cfg))
-            self._chrome_fonts(p)
-            from . import spelling
-            spelling.apply(p, cfg)            # spell checking while typing (spelling.py)
-            p.settings().setAttribute(
-                QWebEngineSettings.WebAttribute.WebRTCPublicInterfacesOnly,
-                bool(cfg["webrtc_hide_ip"]))
-            self._identity(p)
-            self._autoclean_script(p)
-            # site settings may have changed: scriptlets follow them again
-            self._drop_site_scripts(p)
-            self._video_scripts(p)
-            scripts = p.scripts()
-            for old in (scripts.find(FP_SCRIPT) + scripts.find("ike-consent")
-                        + scripts.find("ike-pw") + scripts.find(MEDIA_SCRIPT)
-                        + scripts.find("ike-autoscroll") + scripts.find(BACKDROP_SCRIPT)):
-                scripts.remove(old)
-            from . import ikeextensions
-            if (cfg.get("di_media", True) and ikeextensions.on(cfg, "plasma")
-                    and not p.isOffTheRecord()):
-                # "next" / "previous" of the desktop's media controls (plasma.py);
-                # inserted before ike-fp: both keep replaced functions native-looking
-                m = QWebEngineScript()
-                m.setName(MEDIA_SCRIPT)
-                sites = [str(h).lower().strip(".") for h in cfg.get("media_sites") or [] if h]
-                m.setSourceCode(limited(self._media_src.replace("__IKE_MEDIA_TOKEN__", self.media_token(p))
-                                        .replace("__IKE_MEDIA_SITES__", json.dumps(sites))))
-                m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-                m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
-                m.setRunsOnSubFrames(True)
-                scripts.insert(m)
-            # the fields and editors typed in, for the suspension of tabs (1.1.37, ike/tabmemory.py)
-            from . import tabmemory
-            tabmemory.install(p)
-            if ikeextensions.on(cfg, "autoscroll"):
-                # automatic scrolling (1.1.20): I.K.E.'s own world, unseen by the page
-                a = QWebEngineScript()
-                a.setName("ike-autoscroll")
-                a.setSourceCode(ikeextensions.AUTOSCROLL_JS)
-                a.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
-                a.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-                a.setRunsOnSubFrames(True)
-                scripts.insert(a)
-            if getattr(self, "pw_source", "") and ikeextensions.on(cfg, "passwords"):
-                pw = QWebEngineScript()
-                pw.setName("ike-pw")
-                pw.setSourceCode(self.pw_source)
-                pw.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
-                pw.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-                pw.setRunsOnSubFrames(False)
-                scripts.insert(pw)
-            # the colour behind a page while it arrives is dark grey, never white (the
-            # owner, 2026-11-30); a page with no background of its own (the browser's
-            # white) says so at its first frame and gets its white back (webview.py)
-            b = QWebEngineScript()
-            b.setName(BACKDROP_SCRIPT)
-            b.setSourceCode(BACKDROP_JS.replace("__IKE_RK__", json.dumps(self.report_key)))
-            b.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-            b.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-            b.setRunsOnSubFrames(False)
-            scripts.insert(b)
-            if self.user_scripts is not None:
-                self.user_scripts.apply(p)
-            sites = dict(cfg["site_levels"])
-            if cfg["login_compat"] and rank(cfg["shield_level"]) > 1:
-                for h in LOGIN_HOSTS:
-                    if not google_site(h):            # Google's: protections on, as Firefox (1.1.27)
-                        sites.setdefault(h, "compatibility")
-            for h in SENSITIVE_HOSTS:
-                # as config.sensitive_hands_off: nothing changed in the page
-                # (1.1.14; "compatibility" from 1.1.12 still added the GPC
-                # signal and the Firefox identity of embedded sign-in frames)
-                if cfg.sensitive_hands_off(h):
-                    sites.setdefault(h, "off")
-            ident = osinfo.identity()
-            fp_cfg = {"level": cfg["shield_level"], "sites": sites,
-                      "key": self.profile_keys[id(p)],
-                      "gpc": bool(cfg["send_gpc"]),
-                      "nofp": [h for h, o in cfg["site_opts"].items() if o.get("fp") is False],
-                      "rk": self.report_key,
-                      # where the site's own workers stay out (1.1.32): blocked by
-                      # the user on the site, or a page of a safety warning
-                      "wkout": self.workers_out(),
-                      "payframes": list(PAYMENT_SITES),
-                      "ffua": FIREFOX_UA if cfg["login_compat"] else "",
-                      "ffsignin": list(GOOGLE_SIGNIN_HOSTS), "ffsites": list(GOOGLE_SITES),
-                      "os": ident["os"], "platform": ident["platform"],
-                      "platformVersion": ident["platform_version"],
-                      "ffAppVersion": ident["firefox_app_version"],
-                      "ffOscpu": ident["firefox_oscpu"],
-                      # the masked names a page can find here (fontcheck.py); None: all of them
-                      "fonts": fontcheck.findable(),
-                      # the Public Suffix List's rules, for the site of the noise (L-2)
-                      "psl": psl_codes()}
-            s = QWebEngineScript()
-            s.setName(FP_SCRIPT)
-            s.setSourceCode(limited(self._fp_src.replace("__IKE_CFG__", json.dumps(fp_cfg))))
-            s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-            s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
-            s.setRunsOnSubFrames(True)
-            scripts.insert(s)
-            if cfg["comp_consent"]:
-                off = [h for h, lv in cfg["site_levels"].items() if lv == "off"]
-                off += [h for h, o in cfg["site_opts"].items() if o.get("consent") is False]
-                off += [h for h in SENSITIVE_HOSTS if cfg.sensitive_hands_off(h)]
-                if cfg["shield_level"] == "off":
-                    continue
-                c = QWebEngineScript()
-                c.setName("ike-consent")
-                c.setSourceCode(limited(self._consent_src.replace(
-                    "__IKE_CFG__", json.dumps({"off": off}))))
-                c.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
-                c.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-                c.setRunsOnSubFrames(True)
-                scripts.insert(c)
+            self._apply_to(p)
+
+    def _apply_to(self, p):
+        """One profile's engine settings and I.K.E.'s own page scripts. The order the scripts are
+        removed and inserted in is kept as it is: pages get them in that order."""
+        self._engine_settings(p)
+        self._autoclean_script(p)
+        # site settings may have changed: scriptlets follow them again
+        self._drop_site_scripts(p)
+        self._video_scripts(p)
+        scripts = p.scripts()
+        self._drop_own_scripts(scripts)
+        self._media_controls_script(p, scripts)
+        # the fields and editors typed in, for the suspension of tabs (1.1.37, ike/tabmemory.py)
+        from . import tabmemory
+        tabmemory.install(p)
+        self._autoscroll_script(scripts)
+        self._passwords_script(scripts)
+        self._backdrop_script(scripts)
+        if self.user_scripts is not None:
+            self.user_scripts.apply(p)
+        self._fingerprint_script(p, scripts)
+        self._consent_script(scripts)
+
+    def _engine_settings(self, p):
+        """The languages asked of sites, the fonts, spell checking, WebRTC and the browser's identity."""
+        cfg = self.config
+        from .config import engine_language
+        p.setHttpAcceptLanguage(engine_language(cfg))
+        self._chrome_fonts(p)
+        from . import spelling
+        spelling.apply(p, cfg)            # spell checking while typing (spelling.py)
+        p.settings().setAttribute(
+            QWebEngineSettings.WebAttribute.WebRTCPublicInterfacesOnly,
+            bool(cfg["webrtc_hide_ip"]))
+        self._identity(p)
+
+    @staticmethod
+    def _drop_own_scripts(scripts):
+        """I.K.E.'s own scripts out, before they are put back as the settings now say."""
+        for old in (scripts.find(FP_SCRIPT) + scripts.find("ike-consent")
+                    + scripts.find("ike-pw") + scripts.find(MEDIA_SCRIPT)
+                    + scripts.find("ike-autoscroll") + scripts.find(BACKDROP_SCRIPT)):
+            scripts.remove(old)
+
+    def _media_controls_script(self, p, scripts):
+        """The desktop's media controls in pages (plasma.py), but in a private window."""
+        cfg = self.config
+        from . import ikeextensions
+        if (cfg.get("di_media", True) and ikeextensions.on(cfg, "plasma")
+                and not p.isOffTheRecord()):
+            # "next" / "previous" of the desktop's media controls (plasma.py);
+            # inserted before ike-fp: both keep replaced functions native-looking
+            m = QWebEngineScript()
+            m.setName(MEDIA_SCRIPT)
+            sites = [str(h).lower().strip(".") for h in cfg.get("media_sites") or [] if h]
+            m.setSourceCode(limited(self._media_src.replace("__IKE_MEDIA_TOKEN__", self.media_token(p))
+                                    .replace("__IKE_MEDIA_SITES__", json.dumps(sites))))
+            m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+            m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+            m.setRunsOnSubFrames(True)
+            scripts.insert(m)
+
+    def _autoscroll_script(self, scripts):
+        """Automatic scrolling, when its extension is on."""
+        cfg = self.config
+        from . import ikeextensions
+        if ikeextensions.on(cfg, "autoscroll"):
+            # automatic scrolling (1.1.20): I.K.E.'s own world, unseen by the page
+            a = QWebEngineScript()
+            a.setName("ike-autoscroll")
+            a.setSourceCode(ikeextensions.AUTOSCROLL_JS)
+            a.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+            a.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+            a.setRunsOnSubFrames(True)
+            scripts.insert(a)
+
+    def _passwords_script(self, scripts):
+        """The password manager's script, when its extension is on."""
+        cfg = self.config
+        from . import ikeextensions
+        if getattr(self, "pw_source", "") and ikeextensions.on(cfg, "passwords"):
+            pw = QWebEngineScript()
+            pw.setName("ike-pw")
+            pw.setSourceCode(self.pw_source)
+            pw.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+            pw.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+            pw.setRunsOnSubFrames(False)
+            scripts.insert(pw)
+
+    def _backdrop_script(self, scripts):
+        """The dark grey behind a page while it arrives."""
+        # the colour behind a page while it arrives is dark grey, never white (the
+        # owner, 2026-11-30); a page with no background of its own (the browser's
+        # white) says so at its first frame and gets its white back (webview.py)
+        b = QWebEngineScript()
+        b.setName(BACKDROP_SCRIPT)
+        b.setSourceCode(BACKDROP_JS.replace("__IKE_RK__", json.dumps(self.report_key)))
+        b.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        b.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+        b.setRunsOnSubFrames(False)
+        scripts.insert(b)
+
+    def _fp_sites(self):
+        """Each site's own level for the protection's script: the user's, then the sign-in sites'
+        and the sensitive services' own."""
+        cfg = self.config
+        sites = dict(cfg["site_levels"])
+        if cfg["login_compat"] and rank(cfg["shield_level"]) > 1:
+            for h in LOGIN_HOSTS:
+                if not google_site(h):            # Google's: protections on, as Firefox (1.1.27)
+                    sites.setdefault(h, "compatibility")
+        for h in SENSITIVE_HOSTS:
+            # as config.sensitive_hands_off: nothing changed in the page
+            # (1.1.14; "compatibility" from 1.1.12 still added the GPC
+            # signal and the Firefox identity of embedded sign-in frames)
+            if cfg.sensitive_hands_off(h):
+                sites.setdefault(h, "off")
+        return sites
+
+    def _fp_settings(self, p):
+        """What the protection's script is given: the level, the sites, the keys, the identity."""
+        cfg = self.config
+        sites = self._fp_sites()
+        ident = osinfo.identity()
+        fp_cfg = {"level": cfg["shield_level"], "sites": sites,
+                  "key": self.profile_keys[id(p)],
+                  "gpc": bool(cfg["send_gpc"]),
+                  "nofp": [h for h, o in cfg["site_opts"].items() if o.get("fp") is False],
+                  "rk": self.report_key,
+                  # where the site's own workers stay out (1.1.32): blocked by
+                  # the user on the site, or a page of a safety warning
+                  "wkout": self.workers_out(),
+                  "payframes": list(PAYMENT_SITES),
+                  "ffua": FIREFOX_UA if cfg["login_compat"] else "",
+                  "ffsignin": list(GOOGLE_SIGNIN_HOSTS), "ffsites": list(GOOGLE_SITES),
+                  "os": ident["os"], "platform": ident["platform"],
+                  "platformVersion": ident["platform_version"],
+                  "ffAppVersion": ident["firefox_app_version"],
+                  "ffOscpu": ident["firefox_oscpu"],
+                  # the masked names a page can find here (fontcheck.py); None: all of them
+                  "fonts": fontcheck.findable(),
+                  # the Public Suffix List's rules, for the site of the noise (L-2)
+                  "psl": psl_codes()}
+        return fp_cfg
+
+    def _fingerprint_script(self, p, scripts):
+        """The protection's own script, in the page's world from its first instant."""
+        fp_cfg = self._fp_settings(p)
+        s = QWebEngineScript()
+        s.setName(FP_SCRIPT)
+        s.setSourceCode(limited(self._fp_src.replace("__IKE_CFG__", json.dumps(fp_cfg))))
+        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+        s.setRunsOnSubFrames(True)
+        scripts.insert(s)
+
+    def _consent_script(self, scripts):
+        """The cookie notices' script, when that protection is on and the level is not Off."""
+        cfg = self.config
+        if cfg["comp_consent"]:
+            off = [h for h, lv in cfg["site_levels"].items() if lv == "off"]
+            off += [h for h, o in cfg["site_opts"].items() if o.get("consent") is False]
+            off += [h for h in SENSITIVE_HOSTS if cfg.sensitive_hands_off(h)]
+            if cfg["shield_level"] == "off":
+                return
+            c = QWebEngineScript()
+            c.setName("ike-consent")
+            c.setSourceCode(limited(self._consent_src.replace(
+                "__IKE_CFG__", json.dumps({"off": off}))))
+            c.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+            c.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+            c.setRunsOnSubFrames(True)
+            scripts.insert(c)
 
     # --- page scripts ------------------------------------------------
     # Scripts that must be in a page from its first instant are kept in the
@@ -2105,7 +2240,7 @@ class Shields(QObject):
             # I.K.E.'s own requests ask the same provider (review of 1.1.19, M3)
             own.configure(template if ok else None)
             return ok
-        except Exception:
+        except Exception:  # the engine's DNS settings, absent or refused: I.K.E.'s own requests use the system's too
             from . import doh as own
             own.configure(None)
             return False

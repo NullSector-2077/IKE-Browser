@@ -164,22 +164,9 @@ def load_fetched():
 def fetch(bundled_data=None, opener=None):
     """Fetch and check Brave's list (blocking; the background thread runs it). Returns the
     list to keep, or raises ValueError with the reason."""
-    if opener is None:
-        from . import doh
-        opener = doh.urlopen
-    import urllib.request
-
-    from . import osinfo
-    req = urllib.request.Request(SOURCE, headers={"User-Agent": osinfo.browser_user_agent()})
-    with opener(req, timeout=40) as r:
-        final = urlsplit(r.geturl())
-        if final.scheme != "https" or (final.hostname or "").lower() != HOST:
-            raise ValueError("redirected away from %s" % HOST)
-        length = r.headers.get("Content-Length")
-        if length and int(length) > MAX_BYTES:
-            raise ValueError("too large")
-        raw = r.read(MAX_BYTES + 1)
-    if len(raw) > MAX_BYTES or b"\x00" in raw:
+    from . import ownfetch
+    raw = ownfetch.fetch(SOURCE, HOST, MAX_BYTES, opener)
+    if b"\x00" in raw:
         raise ValueError("too large or not text")
     try:
         data = json.loads(raw.decode("utf-8"))
@@ -218,7 +205,7 @@ def make_thread(parent=None):
             try:
                 save(fetch(bundled_data))
                 self.done.emit(True, "")
-            except Exception as e:          # the list in use stays as it is
+            except Exception as e:          # network or disk, any failure: the list in use stays, done comes back
                 self.done.emit(False, str(e)[:300])
 
     return Fetch(parent)
@@ -452,7 +439,7 @@ def _usable(address):
     try:
         parts = urlsplit(address)
         host = (parts.hostname or "").lower()
-        parts.port                                   # a bad port raises ValueError
+        _port = parts.port                           # read for its check: a bad port raises ValueError
     except ValueError:
         return None
     if parts.scheme.lower() not in ("http", "https") or not host or parts.username is not None \

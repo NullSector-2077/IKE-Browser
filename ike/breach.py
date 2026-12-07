@@ -78,7 +78,7 @@ class _Lookup(QThread):
             with doh.urlopen(request(self.prefix), timeout=20) as r:
                 if r.geturl().startswith(URL):            # no redirect elsewhere
                     n = count_in(r.read(MAX_ANSWER).decode("ascii", "replace"), self.suffix)
-        except Exception:
+        except Exception:        # the network and HTTP fail in ways nobody listed; found must come back
             n = -1
         self.found.emit(self.suffix, n)
 

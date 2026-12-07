@@ -274,7 +274,7 @@ def capturing(view):
             kind = getattr(P.PermissionType, name, None)
             if kind is not None and page.profile().queryPermission(origin, kind).state() == P.State.Granted:
                 return True
-    except Exception:
+    except RuntimeError:            # the page went away meanwhile: kept, as for a capture
         return True
     return False
 
@@ -369,7 +369,7 @@ def discard(view):
         if froze:
             try:
                 view.page().setLifecycleState(_LS.Active)
-            except Exception:
+            except RuntimeError:    # the page went away meanwhile: nothing to set running
                 pass
 
 

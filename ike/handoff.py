@@ -250,7 +250,7 @@ def _ancestors(mime):
         t = QMimeDatabase().mimeTypeForName(mime)
         if t.isValid():
             out += [m for m in [t.name()] + list(t.allAncestors()) if m not in out]
-    except Exception:
+    except ImportError:
         pass
     return out
 
@@ -290,7 +290,7 @@ def image_type(name):
     """The image type a file name says, else image/png (the viewer of any image)."""
     try:
         t = file_type(name or "x").name()
-    except Exception:
+    except ImportError:
         t = ""
     return t if t.startswith("image/") else "image/png"
 
@@ -591,5 +591,5 @@ class Handoff:
             box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             box.open()
             self.last_message = box
-        except Exception:
+        except Exception:          # a note that cannot show must not raise into the click or bus reply that asked
             pass

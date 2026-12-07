@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "يُستخدم Widevine %s الذي نزّله إصدار سابق من I.K.E. إلى مجلده الخاص. لم يعد I.K.E. ينزّله أو يحدّثه: ثبّت حزمة النظام، التي يُبقيها مدير الحزم محدّثة.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "تأتي %s من AUR، الذي لا تتحقق منه Arch Linux: اقرأ ملف البناء الخاص بها (PKGBUILD) عندما يعرضه مساعد AUR.",
 "Press Enter to close this window.": "اضغط Enter لإغلاق هذه النافذة.",
-"old copy, no longer updated": "نسخة قديمة، لم تعد تُحدَّث"
+"old copy, no longer updated": "نسخة قديمة، لم تعد تُحدَّث",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "ألغت الجهة المُصدِرة شهادة %s (ربما سُرقت أو صدرت عن طريق الخطأ): قد لا يكون هذا الاتصال خاصًا.",
+"Synchronization": "المزامنة",
+"Choose a folder…": "اختر مجلدًا…",
+"Stop synchronizing": "إيقاف المزامنة",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "يُبقي الإشارات المرجعية وكلمات المرور والإعدادات والسجل متطابقة على حواسيبك، عبر ملف واحد مشفّر في مجلد تتشاركه (Nextcloud أو Syncthing أو ذاكرة USB…).",
+"Wrong password for this sync file.": "كلمة مرور خاطئة لملف المزامنة هذا.",
+"The folder cannot be reached: %s": "تعذّر الوصول إلى المجلد: %s",
+"The folder could not be used: %s": "تعذّر استخدام المجلد: %s",
+"%d files of other computers could not be read.": "تعذّرت قراءة %d من ملفات الحواسيب الأخرى.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "خزنة حاسوب آخر لها كلمة مرور رئيسية مختلفة: لا تتم مزامنة كلمات المرور الخاصة بها.",
+"On: %s": "مفعّلة: %s",
+"Last synchronized: %s": "آخر مزامنة: %s",
+"Passwords are synchronized while the password vault is open.": "تتم مزامنة كلمات المرور ما دامت خزنة كلمات المرور مفتوحة.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "اختر كلمة مرور لملف المزامنة. استخدم الكلمة نفسها على حواسيبك الأخرى: لا يمكن استعادتها.",
+"Password of the sync file in this folder:": "كلمة مرور ملف المزامنة في هذا المجلد:",
+"The password must have at least 8 characters.": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+"Repeat the password:": "أعد إدخال كلمة المرور:"
 }
 }

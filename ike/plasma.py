@@ -19,6 +19,7 @@ I.K.E.'s own isolated script world: nothing is added to the pages' scripts.
 
 import json
 import os
+import sqlite3
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QTimer, QUrl
@@ -260,7 +261,7 @@ class DesktopIntegration(QObject):
     def _token(self, page):
         try:
             return self.app.shields.media_token(page.profile())
-        except Exception:
+        except RuntimeError:            # the page was deleted meanwhile
             return ""
 
     def _frames(self, page):
@@ -519,7 +520,7 @@ class DesktopIntegration(QObject):
         seen = {m[5]["subtext"][1] for m in out}
         try:
             marks = self.app.storage.bookmarks()
-        except Exception:
+        except sqlite3.Error:           # closed for a backup's restore, or locked
             marks = []
         for url, title, _folder in marks:
             title = title or url
@@ -571,8 +572,8 @@ class DesktopIntegration(QObject):
                                ("unmute", T("Unmute tab"), "audio-volume-high"),
                                ("close", T("Close tab"), "tab-close")],)
         if member == "Run":
-            body = msg.body
-            QTimer.singleShot(0, lambda m=body[0], a=(body[1] if len(body) > 1 else ""): self._run_match(m, a))
+            match, action = msg.body[0], (msg.body[1] if len(msg.body) > 1 else "")
+            QTimer.singleShot(0, lambda: self._run_match(match, action))
             return "", ()
         if member == "Teardown":
             return "", ()

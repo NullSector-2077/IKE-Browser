@@ -445,7 +445,8 @@ class Worker:
             except _RequestError as exc:
                 error = str(exc)
             except Exception:
-                # Native exceptions may contain paths or text. Keep them out of the protocol.
+                # The native runtime's errors cannot be listed: any of them is one reply, never the
+                # worker's end. Native exceptions may contain paths or text. Keep them out of the protocol.
                 op = request.get("op")
                 error = {
                     "hello": "worker initialization failed",

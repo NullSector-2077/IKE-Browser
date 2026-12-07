@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Používa sa Widevine %s, ktorý staršia verzia I.K.E. stiahla do vlastného priečinka. I.K.E. ho už nesťahuje ani neaktualizuje: nainštalujte systémový balík, ktorý správca balíkov udržiava aktuálny.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s pochádza z AUR, ktorý Arch Linux nekontroluje: prečítajte si jeho zostavovací súbor (PKGBUILD), keď ho pomocník AUR zobrazí.",
 "Press Enter to close this window.": "Stlačte Enter na zatvorenie tohto okna.",
-"old copy, no longer updated": "stará kópia, už sa neaktualizuje"
+"old copy, no longer updated": "stará kópia, už sa neaktualizuje",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certifikát %s zrušila autorita, ktorá ho vydala (mohol byť ukradnutý alebo vydaný omylom): toto spojenie nemusí byť súkromné.",
+"Synchronization": "Synchronizácia",
+"Choose a folder…": "Vybrať priečinok…",
+"Stop synchronizing": "Zastaviť synchronizáciu",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Udržiava rovnaké záložky, heslá, nastavenia a históriu na vašich počítačoch pomocou jedného šifrovaného súboru v priečinku, ktorý zdieľajú (Nextcloud, Syncthing, USB kľúč…).",
+"Wrong password for this sync file.": "Nesprávne heslo pre tento synchronizačný súbor.",
+"The folder cannot be reached: %s": "Priečinok nie je dostupný: %s",
+"The folder could not be used: %s": "Priečinok sa nepodarilo použiť: %s",
+"%d files of other computers could not be read.": "Súbory iných počítačov, ktoré sa nepodarilo prečítať: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Trezor iného počítača má iné hlavné heslo: jeho heslá sa nesynchronizujú.",
+"On: %s": "Zapnutá: %s",
+"Last synchronized: %s": "Naposledy synchronizované: %s",
+"Passwords are synchronized while the password vault is open.": "Heslá sa synchronizujú, kým je trezor hesiel otvorený.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Zvoľte heslo pre synchronizačný súbor. Na ostatných počítačoch použite rovnaké: nedá sa obnoviť.",
+"Password of the sync file in this folder:": "Heslo synchronizačného súboru v tomto priečinku:",
+"The password must have at least 8 characters.": "Heslo musí mať aspoň 8 znakov.",
+"Repeat the password:": "Zopakujte heslo:"
 }
 }

@@ -549,7 +549,17 @@ class BrowserWindow(WindowFeatures, QMainWindow):
     # construction
     # ------------------------------------------------------------------
     def _build_central(self):
+        """The window under its toolbar: the tabs, across or down the side, and the page's area."""
         self.stack = QStackedWidget(self)
+        self._build_tabbar()
+        self._build_tab_row()
+        self._build_vtabs()
+        self._build_vtab_panel()
+        right = self._build_page_area()
+        self._build_side_splitter(right)
+
+    def _build_tabbar(self):
+        """The tabs across the window: closed, moved, torn off and dropped here."""
         self.tabbar = TabBar(self, self.app.config)
         self.tabbar.setTabsClosable(True)
         self.tabbar.setMovable(True)
@@ -569,6 +579,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.tabbar.take_tab = self._take_tab
         self.tabbar.setAcceptDrops(True)
 
+    def _build_tab_row(self):
+        """The row of the tabs across: the workspaces' button, the tabs and New tab."""
         self.htab_row = QWidget(self)
         row = QHBoxLayout(self.htab_row)
         row.setContentsMargins(4, 2, 4, 0)
@@ -583,6 +595,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         plus.clicked.connect(lambda: self.add_tab())
         row.addWidget(plus)
 
+    def _build_vtabs(self):
+        """The tabs down the side, with their close and mute buttons."""
         self.vtabs = VTabList(self, self.app.config)
         self.vtabs.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self.vtabs.setIconSize(QSize(16, 16))
@@ -608,6 +622,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.vtabs.picture = self._drag_picture
         self.vtabs.key = lambda r: self._tab_key(self.views[r])
 
+    def _build_vtab_panel(self):
+        """The side panel of the tabs: its head with its two buttons, New tab and the tabs."""
         self.vtab_panel = QWidget(self)
         vl = QVBoxLayout(self.vtab_panel)
         vl.setContentsMargins(0, 0, 0, 0)
@@ -640,6 +656,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         vl.addWidget(self.vtabs, 1)
         self.vtab_panel.setAutoFillBackground(True)
 
+    def _build_page_area(self):
+        """The page's area: the bars over the page, the page and its split view, the find bar, and what is drawn over the page."""
         self.findbar = FindBar(self)
         from .repair import RepairBar
         self.repair_bar = RepairBar(self)
@@ -668,7 +686,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.loading_line = LoadingLine(self.content)
         self.loading_line.config = self.app.config
         self.loading_line.quiet = self._own_page_loading
+        return right
 
+    def _build_side_splitter(self, right):
+        """The side panel of the tabs beside the page's area, at its width kept from before."""
         self.splitter = QSplitter(Qt.Orientation.Horizontal, self)
         self.splitter.addWidget(self.vtab_panel)
         self.splitter.addWidget(right)
@@ -707,7 +728,22 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self._build_toolbar_buttons()
 
     def _build_toolbar_buttons(self):
-        SP = QStyle.StandardPixmap
+        """The navigation bar with its buttons and the address bar's own, then the bookmarks bar under it."""
+        tb = self._new_nav_bar()
+        self._build_nav_buttons(tb)
+        self._build_address_bar(tb)
+        self._build_site_info()
+        self._build_engine_button()
+        self._build_shield_button()
+        self._build_store_button(tb)
+        self._build_tool_buttons(tb)
+        self._build_menu_and_more_buttons(tb)
+        self._build_nav_items()
+        self._build_bookmarks_bar()
+        self._build_customise_bar()
+
+    def _new_nav_bar(self):
+        """The navigation bar, at the top of the window."""
         tb = NavBar(T("Navigation"), self)
         tb.setObjectName("nav")
         tb.setMovable(False)
@@ -720,6 +756,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         from .sitetint import SiteTint
         self.site_tint = SiteTint(self)             # the site's colour in the bar (1.1.14)
         self._hover = polish.HoverGlides(tb, self.app.config)   # round hover of the buttons (1.1.9)
+        return tb
+
+    def _build_nav_buttons(self, tb):
+        """Back, Forward, Reload and Home, fixed at the bar's left."""
+        SP = QStyle.StandardPixmap
         self.act_back = self._action(T("Back"), lambda: self._web(QWebEnginePage.WebAction.Back),
                                      ["Alt+Left"], icon("go-previous", SP.SP_ArrowBack),
                                      T("Go back one page"))
@@ -736,6 +777,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             tb.addAction(a)
         self.home_sep_act = tb.addSeparator()      # fixed: always right after Home, never moved (1.1.9)
 
+    def _build_address_bar(self, tb):
+        """The address bar with free room on both sides, and the two buttons fixed after it."""
         def spacer():
             w = QWidget(self)
             w.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -763,7 +806,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                              T("Translate this page or the text you selected"), checkable=True)
         tb.addAction(self.act_tb_translate)
         self.translate_pulse = polish.TranslatePulse(tb, self.act_tb_translate, self.app.config)
-        # the lock opens the site information panel (siteinfo.py)
+
+    def _build_site_info(self):
+        """The lock opens the site information panel (siteinfo.py)."""
         from .siteinfo import SiteInfoPanel
         self.site_info_menu = polish.round_menu(QMenu(self))
         self.site_info = SiteInfoPanel(self)
@@ -774,8 +819,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         effects.fading(self.site_info_menu, self.app.config)
         self.urlbar.lock.triggered.connect(self.show_site_info)
 
-        # the search engine in use, right after the lock: a click lists the installed
-        # engines with their own icons, the one chosen becomes the default (1.1.10)
+    def _build_engine_button(self):
+        """The search engine in use, right after the lock: a click lists the installed
+        engines with their own icons, the one chosen becomes the default (1.1.10)."""
         self.engine_btn = QToolButton(self.urlbar)
         self.engine_btn.setAutoRaise(True)
         self.engine_btn.setIconSize(QSize(16, 16))
@@ -788,6 +834,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.urlbar.set_start_widget(self.engine_btn)
         self.sync_engine()
 
+    def _build_shield_button(self):
+        """The shield, inside the address bar at its right end, with its panel, its ring, its
+        octagon and its count."""
         # Shield: protection level selector, inside the address bar at its right end (1.1.10;
         # 1.1.9: before the bar). A click opens its panel; no arrow beside it.
         self.shield_btn = ShieldButton(self.urlbar)
@@ -831,6 +880,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # "+N" when it grows; on the window, as it rises right of the field's end
         self.shield_count = polish.ShieldCount(self.shield_btn, self.app.config, self)
 
+    def _build_store_button(self, tb):
+        """The "Install in I.K.E." button, shown on the Chrome Web Store's pages only, then the room right of
+        the address bar."""
+        SP = QStyle.StandardPixmap
         self.store_btn = QToolButton(self)
         self.store_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.store_btn.setIcon(icon("list-add", SP.SP_DialogApplyButton))
@@ -840,6 +893,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.store_act = tb.addWidget(self.store_btn)
         self.store_act.setVisible(False)
         self.space_right_act = tb.addWidget(self._nav_spacers[1])
+
+    def _build_tool_buttons(self, tb):
+        """The buttons the user can arrange, hide and add (config.TOOLBAR_ITEMS)."""
+        SP = QStyle.StandardPixmap
         A = self._action
         # ("Bookmark this page": fixed after the address bar since 1.1.25, above;
         # "Translate page" is in the address bar, 1.1.6)
@@ -876,7 +933,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                           T("Show downloaded files"))
         self._dl_icon = self.act_downloads.icon()
         # 1.1.24: buttons the user can add, hidden until chosen (config.TOOLBAR_ITEMS);
-        # the menus of Zoom, Print and Send are given in _build_menus
+        # the menus of Print, Screenshot and Send are given in _build_toolbar_button_menus
         # 1.1.25: its click opens the zoom panel under it (zoompanel.py)
         self.act_tb_zoom = A(T("Zoom"), self.show_zoom_panel, None, "zoom-in", T("Make the page larger or smaller"))
         self.act_tb_bookmarks = A(T("Manage bookmarks"), self.app.show_bookmarks, None,
@@ -901,6 +958,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             # and the toolbar a little purple as before (NavBar.tint)
             polish.private_button(tb.widgetForAction(self.act_tb_private), self.act_tb_private)
             tb.private = True
+
+    def _build_menu_and_more_buttons(self, tb):
+        """The ☰ menu's button, the button of what does not fit, and the window's own buttons."""
+        SP = QStyle.StandardPixmap
         self.menu_btn = QToolButton(self)
         self.menu_btn.setIcon(icon(("application-menu", "open-menu-symbolic"), SP.SP_TitleBarMenuButton))
         # 1.1.23 (the owner): its icon only; a click opens the menu, as the
@@ -922,6 +983,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.more_act.setVisible(False)
         self._build_window_buttons(tb)
         self._update_max_button()
+
+    def _build_nav_items(self):
+        """The arranged buttons by their names, their movements when clicked, and those whose click opens a menu."""
         right = self.win_sep_act
         self._nav_items = [("reader", self.act_tb_reader, right),
                            ("screenshot", self.act_tb_shot, right),
@@ -944,6 +1008,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # buttons whose click opens their menu, with no arrow (1.1.23 for dark mode)
         self._menu_buttons = (self.act_dark, self.act_tb_zoom, self.act_tb_print, self.act_tb_send, self.act_tb_shot)
 
+    def _build_bookmarks_bar(self):
+        """The bookmarks bar under the navigation bar, and a private window's purple."""
         self.bookbar = BookmarksBar(T("Bookmarks bar"), self)
         self.nav.iconSizeChanged.connect(self.bookbar.refresh_arrows)
         self.bookbar.refresh_arrows()
@@ -968,7 +1034,6 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             for part in (self.urlbar, self.chrome_edge, self.vtabs_edge):
                 part.private = True
             self._private_fields()
-        self._build_customise_bar()
 
     def _build_customise_bar(self):
         """The strip shown under the toolbar while its buttons are arranged."""
@@ -1022,21 +1087,32 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         with the same shortcut, wherever it is. Menus of the menu bar carry no
         icon (the menu bar would show the icon instead of the name); the ☰
         menu has its own copies of them, with icons, holding the same actions."""
-        A = self._action
-        WA = QWebEnginePage.WebAction
         self._build_feature_actions()
+        self._build_shared_actions()
+        self._build_named_actions()
+        self._build_view_actions()
+        self._build_history_and_bookmark_actions()
+        self._build_privacy_actions()
+        self._build_extension_actions()
+        self._build_tool_and_help_actions()
+        self._build_menubar_and_burger()
+        self._build_toolbar_button_menus()
+        self._build_extra_shortcuts()
 
-        def menu(title, ico=None, tip=None, parent=None):
-            m = QMenu(title, parent or self)
-            if ico is not None:
-                m.setIcon(ico if isinstance(ico, QIcon) else icon(ico))
-            if tip:
-                m.menuAction().setToolTip(tip)
-                m.menuAction().setStatusTip(tip)
-            m.setToolTipsVisible(True)
-            return m
+    def _new_menu(self, title, ico=None, tip=None, parent=None):
+        """A menu of the window's, with its icon, its tip and its entries' tips shown."""
+        m = QMenu(title, parent or self)
+        if ico is not None:
+            m.setIcon(ico if isinstance(ico, QIcon) else icon(ico))
+        if tip:
+            m.menuAction().setToolTip(tip)
+            m.menuAction().setStatusTip(tip)
+        m.setToolTipsVisible(True)
+        return m
 
-        # --- actions used in several menus
+    def _build_shared_actions(self):
+        """The actions used in several menus: tabs, windows, printing, the screenshot, quitting, settings, zoom."""
+        A = self._action
         self.act_new_tab = A(T("New tab"), lambda: self.add_tab(), "Ctrl+T", "tab-new", T("Open a new tab"))
         self.act_new_window = A(T("New window"), self.open_window, "Ctrl+N", "window-new",
                                 T("Open a new window"))
@@ -1052,7 +1128,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                           T("Save an image of the visible page"))
         # 1.1.24: its submenu, what to take; Ctrl+Shift+S is the visible part's,
         # as before (on the submenu's entry: next to an arrow it had no room)
-        self.m_shot = menu(T("Screenshot…"), ("camera-photo-symbolic", "camera-photo"), None)
+        self.m_shot = self._new_menu(T("Screenshot…"), ("camera-photo-symbolic", "camera-photo"), None)
         self.shot_actions = []
         for text, mode, ico, keys in (
                 (T("Visible part"), "visible", ("window", "document-preview", "camera-photo"), "Ctrl+Shift+S"),
@@ -1080,8 +1156,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_zoom_reset = A(T("Actual size"), lambda: self.zoom(0), "Ctrl+0", "zoom-original",
                                 T("Reset the zoom level"))
 
-        # --- the actions that had no name of their own before 1.1.30 (ike/menus.py
-        # places every entry by its name)
+    def _build_named_actions(self):
+        """The actions that had no name of their own before 1.1.30 (ike/menus.py places every entry by
+        its name): files, closing, editing, finding."""
+        A = self._action
+        WA = QWebEnginePage.WebAction
         self.act_open_file = A(T("Open file…"), self.open_file, "Ctrl+O", "document-open",
                                T("Open a file from this computer"))
         self.act_save_page = A(T("Save page as…"), lambda: self._web(WA.SavePage), "Ctrl+S",
@@ -1102,7 +1181,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_find = A(T("Find in page…"), self.findbar.open_bar, "Ctrl+F", "edit-find",
                           T("Search for text in the current page"))
 
-        # --- View
+    def _build_view_actions(self):
+        """View: the tabs' place, the bars, dark mode for pages, full screen, the source and the developer tools."""
+        A = self._action
         self.act_vertical = A(T("Vertical tabs"), self._toggle_vertical, "Ctrl+Shift+E",
                               ("view-sidetree", "sidebar-show-symbolic", "view-list-symbolic"),
                               T("Show tabs in a side panel instead of a top bar"),
@@ -1117,7 +1198,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_bookbar = A(T("Bookmarks bar"), self._toggle_bookbar, "Ctrl+Shift+B",
                              ("bookmark-toolbar", "user-bookmarks-symbolic"),
                              T("Switch between: only on a new tab, always, hidden"))
-        self.m_dark = menu(T("Dark mode for pages"), ("contrast", "weather-clear-night"),
+        self.m_dark = self._new_menu(T("Dark mode for pages"), ("contrast", "weather-clear-night"),
                            T("Dark mode: everywhere or only on this site"))
         self.act_dark_all = QAction(icon(("globe", "applications-internet", "web-browser")), T("On everywhere"),
                                     self, checkable=True)
@@ -1141,10 +1222,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                               ("tools-report-bug", "bug-symbolic", "utilities-terminal-symbolic"),
                               T("Inspect the page, network and console"))
 
-        # --- History
+    def _build_history_and_bookmark_actions(self):
+        """History and Bookmarks."""
+        A = self._action
         self.act_reopen = A(T("Reopen closed tab"), lambda: self.reopen_tab(), "Ctrl+Shift+T", "edit-undo",
                             T("Restore the tab closed most recently"))
-        self.m_closed = menu(T("Recently closed tabs"), ("edit-undo", "window-close-symbolic", "tab-close"),
+        self.m_closed = self._new_menu(T("Recently closed tabs"), ("edit-undo", "window-close-symbolic", "tab-close"),
                              T("The last tabs you closed: choose one to open it again"))
         self.m_closed.aboutToShow.connect(self._fill_closed)
         self.act_history = A(T("Show all history"), self.app.show_history, "Ctrl+H",
@@ -1165,7 +1248,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                ("bookmarks-organize", "document-edit-symbolic", "user-bookmarks-symbolic", "bookmarks"),
                                T("Edit, import and export bookmarks"))
 
-        # --- Privacy: the level for every site and the tools of protection
+    def _build_privacy_actions(self):
+        """Privacy: the level for every site and the tools of protection."""
+        A = self._action
         self.level_group = QActionGroup(self)
         for lv in LEVELS:
             a = QAction(shield_icon(lv, 16), T(LEVEL_NAMES[lv]), self, checkable=True)
@@ -1183,7 +1268,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                          None, shield_icon("balanced", 16),
                                          T("How much I.K.E. protects you: the level, the connections and the warnings."))
 
-        # --- Extensions: I.K.E.'s own, on and off (ikeextensions.py)
+    def _build_extension_actions(self):
+        """Extensions: I.K.E.'s own, on and off (ikeextensions.py)."""
+        A = self._action
         from . import ikeextensions
         self.ext_actions = {}
         for e in ikeextensions.EXTENSIONS:
@@ -1197,6 +1284,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                 "Ctrl+Shift+A", ("package", "plugins", "preferences-plugin", "application-x-addon"),
                                 T("Switch I.K.E.'s own extensions on and off and change their options"))
 
+    def _build_tool_and_help_actions(self):
+        """Tools and Help."""
+        A = self._action
         # --- Tools
         self.act_command_bar = A(T("Command bar…"), self.open_command_bar, "F2", ("system-search", "edit-find"),
                                  T("Commands, open tabs, bookmarks, history and settings in one search"))
@@ -1212,12 +1302,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_about_qt = QAction(icon(("help-about", "dialog-information")), T("About Qt"), self)
         self.act_about_qt.triggered.connect(lambda: QMessageBox.aboutQt(self))
 
-        # --- the menu bar and the ☰ menu (1.1.30, the owner's reorganisation:
-        # ike/menus.py says where each entry goes; no "More" any longer)
+    def _build_menubar_and_burger(self):
+        """The menu bar and the ☰ menu, made from the actions above (1.1.30, the owner's reorganisation:
+        ike/menus.py says where each entry goes; no "More" any longer)."""
         from . import menus
         self.menu_skip = {"m_containers"} if self.private else set()     # a private window has no containers
-        self.menubar_menus = menus.build_menubar(self, menu)
-        burger, cats = menus.build_burger(self, menu, shield_icon("balanced", 16))
+        self.menubar_menus = menus.build_menubar(self, self._new_menu)
+        burger, cats = menus.build_burger(self, self._new_menu, shield_icon("balanced", 16))
         self.burger_menus = cats
         # the names earlier versions (and their tests) knew the ☰ menu's parts by
         self.m_level = cats["privacy"]
@@ -1226,21 +1317,26 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.burger = burger
         self.menu_btn.setMenu(effects.fading(burger, self.app.config))
 
-        # the toolbar buttons with a menu (1.1.24; Dark mode's and Zoom's open their panels, 1.1.25)
-        self.m_print = menu(T("Print or save as PDF"), "document-print", None)
+    def _build_toolbar_button_menus(self):
+        """The menus of the toolbar's buttons that have one: print, screenshot, send to device (1.1.24;
+        Dark mode's and Zoom's open their panels, 1.1.25)."""
+        self.m_print = self._new_menu(T("Print or save as PDF"), "document-print", None)
         self.m_print.addAction(self.act_print)
         self.m_print.addAction(self.act_pdf)
         self.act_tb_print.setMenu(self.m_print)
         # the toolbar's Screenshot (1.1.27): the same three entries as Page → Screenshot…
-        self.m_tb_shot = menu(T("Screenshot"), self.act_tb_shot.icon(), None)
+        self.m_tb_shot = self._new_menu(T("Screenshot"), self.act_tb_shot.icon(), None)
         for a in self.shot_actions:
             self.m_tb_shot.addAction(a)
         self.act_tb_shot.setMenu(self.m_tb_shot)
-        self.m_send = menu(T("Send to device"), self.act_tb_send.icon(), None)
+        self.m_send = self._new_menu(T("Send to device"), self.act_tb_send.icon(), None)
         self.m_send.aboutToShow.connect(self._fill_send_menu)
         self.act_tb_send.setMenu(self.m_send)
 
-        # Extra shortcuts without a menu entry.
+    def _build_extra_shortcuts(self):
+        """Keyboard shortcuts with no menu entry."""
+        A = self._action
+        WA = QWebEnginePage.WebAction
         A("focus-url", self._focus_url, ["Ctrl+L", "Alt+D", "F6"])
         A("next-tab", lambda: self._cycle(1), ["Ctrl+Tab", "Ctrl+PgDown"])
         A("prev-tab", lambda: self._cycle(-1), ["Ctrl+Shift+Tab", "Ctrl+PgUp"])
@@ -1333,7 +1429,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         try:
             import adblock
             name = "I.K.E. AdBlock — " + adblock.BACKEND
-        except Exception:
+        except Exception:  # a native module: whatever its import raises, About must still open
             name = "adblock-rust"
         return name + "<br>" + T("Engine errors this session (let through unfiltered): %d") % blocker.errors
 
@@ -1563,7 +1659,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             view.sleeping = False
             try:
                 view.page().setLifecycleState(QWebEnginePage.LifecycleState.Active)
-            except Exception:
+            except Exception:  # the engine's own call: a tab that cannot wake must still be shown
                 pass
             self._tab_changed(view)
         old = self.current_view()
@@ -2453,6 +2549,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self._site_zoom(view)
         from .lookalikebar import check_view
         check_view(self.app.config, view)            # Sosia (1.1.14)
+        self.app.revocation.page(self, view)         # a revoked certificate (1.2.0): warned after, never waited for
         host = view.url().host().lower()
         if getattr(view, "lookalike", None) and host not in self.app.shields.workers_out_hosts():
             # a lookalike: the site's own workers stay out there (1.1.32);
@@ -2522,7 +2619,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         again = False
         if turning:
             self._spin_angle = (self._spin_angle + effects.SPIN_STEP) % 360
-        for i, view in enumerate(self.views):
+        for view in self.views:
             since = getattr(view, "loading_since", None)
             if since is None or not getattr(view, "loading", False):
                 continue
@@ -3428,7 +3525,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         try:
             import adblock
             rows.append(("I.K.E. AdBlock", adblock.BACKEND))
-        except Exception:
+        except Exception:  # a native module: whatever its import raises, About must still open
             rows.append(("I.K.E. AdBlock", T("not loaded")))
         # 1.1.31 (the owner): only Dark Reader's lists are in I.K.E. (since 1.1.30 its dark mode is the
         # I.K.E. Dark Engine): their date, the one the browser fetched when newer than its own copy

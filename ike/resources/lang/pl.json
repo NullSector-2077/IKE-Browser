@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Używany jest Widevine %s, pobrany przez wcześniejszą wersję I.K.E. do własnego folderu. I.K.E. już go nie pobiera ani nie aktualizuje: zainstaluj pakiet systemowy, o którego aktualizację dba menedżer pakietów.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s pochodzi z AUR, którego Arch Linux nie sprawdza: przeczytaj jego plik budowania (PKGBUILD), gdy pomocnik AUR go pokaże.",
 "Press Enter to close this window.": "Naciśnij Enter, aby zamknąć to okno.",
-"old copy, no longer updated": "stara kopia, już nieaktualizowana"
+"old copy, no longer updated": "stara kopia, już nieaktualizowana",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certyfikat %s został unieważniony przez urząd, który go wydał (mógł zostać skradziony lub wydany przez pomyłkę): to połączenie może nie być prywatne.",
+"Synchronization": "Synchronizacja",
+"Choose a folder…": "Wybierz folder…",
+"Stop synchronizing": "Zatrzymaj synchronizację",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Utrzymuje takie same zakładki, hasła, ustawienia i historię na twoich komputerach dzięki jednemu zaszyfrowanemu plikowi w folderze, który współdzielą (Nextcloud, Syncthing, pendrive USB…).",
+"Wrong password for this sync file.": "Nieprawidłowe hasło do tego pliku synchronizacji.",
+"The folder cannot be reached: %s": "Folder jest niedostępny: %s",
+"The folder could not be used: %s": "Nie udało się użyć folderu: %s",
+"%d files of other computers could not be read.": "Nie udało się odczytać plików z innych komputerów: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Sejf innego komputera ma inne hasło główne: jego hasła nie są synchronizowane.",
+"On: %s": "Włączona: %s",
+"Last synchronized: %s": "Ostatnia synchronizacja: %s",
+"Passwords are synchronized while the password vault is open.": "Hasła są synchronizowane, gdy sejf haseł jest otwarty.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Wybierz hasło do pliku synchronizacji. Użyj tego samego na pozostałych komputerach: nie da się go odzyskać.",
+"Password of the sync file in this folder:": "Hasło do pliku synchronizacji w tym folderze:",
+"The password must have at least 8 characters.": "Hasło musi mieć co najmniej 8 znaków.",
+"Repeat the password:": "Powtórz hasło:"
 }
 }

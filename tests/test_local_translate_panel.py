@@ -1,5 +1,6 @@
 """The local panel and translation settings share models and privacy rules."""
 
+from panelparts import PARTS as PANEL_PARTS
 from test_security import JS
 from test_translate_bar import site  # noqa: F401
 
@@ -192,3 +193,99 @@ def test_local_model_download_translation_and_settings(run_ike, site):  # noqa: 
     assert out["removed_rules"] == [0, [], []]
     assert out["unsupported"] == ["This processor cannot run the translation engine", False, False]
     assert out["private"] == ["fr", "it", False, False, False]
+
+
+PARTS = JS + PANEL_PARTS + r'''
+def steps(ike, qapp, out):
+    from ike import translatehw
+    translatehw.load_catalog = lambda: {"version": 1, "runtime": {}, "models": []}   # German has no model here
+    translatehw.engine_supported = lambda: (True, "")                                # whatever the processor
+    win = ike.windows[0]
+    view = win.current_view()
+    automatic = []
+    win.apply_automatic_translation = lambda v: automatic.append(v is view)
+    yield from load(view, "__SITE__/article")
+    for _attempt in range(150):
+        if getattr(view, "_ike_translation_language", "") == "de":
+            break
+        yield 20
+    win.show_translate_panel()
+    yield 300
+    _menu, panel = win.panel_of("translate")
+    out["parts"] = parts(panel.layout())
+    out["status"] = [panel._status_timer.interval(), panel._status_timer.isActive(), panel.engine.text()]
+    view._ike_translation_busy = True             # the engine at work: the panel sees it within a second
+    yield 1300
+    out["status_busy"] = panel.engine.text()
+    view._ike_translation_busy = False
+    out["tiers"] = [panel.tier.itemData(i) for i in range(panel.tier.count())]
+    panel.tier.setCurrentIndex(panel.tier.findData("quality"))
+    out["tier"] = [ike.config["translate_tier"], win.translate_tier()]
+    panel.model_result.setText("a result")
+    panel.model_result.show()
+    panel.source.setCurrentIndex(panel.source.findData("fr"))
+    out["source"] = [panel.model_result.isHidden(), panel.model_note.text()]
+    panel.source.setCurrentIndex(0)
+    panel.always_language.click()
+    out["always_language"] = [ike.config["translate_always_languages"], bool(automatic) and all(automatic)]
+    started = len(automatic)
+    panel.always.click()
+    out["always"] = [ike.config["translate_sites"], len(automatic) > started]
+    panel.never.click()
+    out["never"] = [ike.config["translate_never_sites"], panel.always.isEnabled(), panel.always_language.isEnabled()]
+    panel._close()
+    yield 300
+    out["status_closed"] = panel._status_timer.isActive()
+
+    priv = ike.new_window(private=True)
+    pview = priv.current_view()
+    yield from load(pview, "__SITE__/article")
+    priv.show_translate_panel()
+    yield 300
+    _menu, ppanel = priv.panel_of("translate")
+    out["private_parts"] = parts(ppanel.layout())[-2:]
+    ppanel._close()
+    priv.close()
+'''
+
+
+def test_the_panel_parts_and_what_each_one_does(run_ike, site):  # noqa: F811
+    """The panel's rows in their order, each control with its name for the screen reader, its
+    timer for the engine's state, the kind of models, the page's language, the three switches of
+    this site and language, and a private window's note. 1.2.0: written before the panel's
+    constructor was split."""
+    out = run_ike(PARTS.replace("__SITE__", site), settings={"translate_target": "it"}, timeout=120)
+    card = "ike_translate_card"
+    status = "Engine off · starts when needed"
+    assert out["parts"] == [
+        [["label", "", False, "picture"], ["label", "Translate", False], ["label", status, False]],
+        ["card", [["label", "This page is in Deutsch", False],
+                  [["choice", "Language of the page", ["Detect language", "Afrikaans", "Azərbaycan dili"]],
+                   ["label", "→", False],
+                   ["choice", "Translate into", ["Afrikaans", "Azərbaycan dili", "Bahasa Indonesia"]]],
+                  [["label", "Translation models", "Translation models"],
+                   ["choice", "Translation models", ["Fast", "Quality"], "ike_translate_tier"]]], card],
+        ["QPushButton", "Translate into Italiano", "", "", "default", "ike_translate_go"],
+        ["progress", False, status, "hidden"],
+        ["label", "", False, "hidden"],
+        ["card", [["label", "This language is not available yet", False],
+                  [["progress", True, "Translation download progress", "hidden"],
+                   ["QPushButton", "Download", "", "", "hidden"], ["QPushButton", "Cancel download", "", "", "hidden"]],
+                  ["label", "", False, "hidden"]], card],
+        [["label", "Always translate Deutsch", "Always translate Deutsch"], ["Switch", "", "", "Always translate Deutsch"]],
+        [["label", "Always translate this site", "Always translate this site"],
+         ["Switch", "", "", "Always translate this site"]],
+        [["label", "Never offer this site", "Never offer this site"], ["Switch", "", "", "Never offer this site"]],
+        ["QPushButton", "Languages and models…", "", ""],
+        [["label", "", False, "picture"],
+         ["label", "I.K.E. Translation Engine · powered by CTranslate2 · everything stays on this computer", False]],
+    ], out["parts"]
+    assert out["status"] == [1000, True, status]           # the engine's state, read again each second
+    assert out["status_busy"] == "Translating…"
+    assert out["tiers"] == ["fast", "quality"] and out["tier"] == ["quality", "quality"]
+    assert out["source"] == [True, "This language is not available yet"]
+    assert out["always_language"] == [["de"], True]
+    assert out["always"] == [["127.0.0.1"], True]
+    assert out["never"] == [["127.0.0.1"], False, False]
+    assert out["status_closed"] is False
+    assert out["private_parts"][-1] == ["label", "Private window: nothing is saved", False]

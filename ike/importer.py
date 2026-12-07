@@ -180,7 +180,7 @@ class ImportDialog(QDialog):
         fn = import_firefox if kind == "firefox" else import_chromium
         try:
             c = fn(path, self.app.storage, self.bm.isChecked(), self.hi.isChecked())
-        except Exception as exc:
+        except Exception as exc:    # another browser's files fail in many ways (disk, SQLite, JSON...): all are told
             QMessageBox.warning(self, "I.K.E.", T("Import failed: %s") % exc)
             return
         self.app.refresh_windows()
@@ -287,7 +287,7 @@ class PermissionsDialog(QDialog):
         for profile in self.app.all_profiles():
             try:
                 found = profile.listAllPermissions()
-            except Exception:
+            except Exception:       # a Qt call: a profile that cannot list them must not hide the others
                 found = []
             for perm in found:
                 if perm.state() == P.State.Ask:

@@ -6,6 +6,8 @@ Notion...) use Ctrl+K themselves, and a shortcut of the window would take it
 from them.
 """
 
+import sqlite3
+
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import QDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QVBoxLayout
@@ -84,7 +86,7 @@ class CommandBar(QDialog):
                 out.append((T("Open tab"), title, url, ic, lambda w=w, v=v: self._show_tab(w, v)))
         try:
             marks = list(app.storage.bookmarks())
-        except Exception:
+        except sqlite3.Error:           # closed for a backup's restore, or locked
             marks = []
         for url, title, _folder in marks:
             out.append((T("Bookmark"), title or url, url, None, lambda u=url: win.navigate(u)))
@@ -121,7 +123,7 @@ class CommandBar(QDialog):
                     if url not in seen:
                         rows.append((T("History"), title or url, url, None,
                                      lambda u=url: self.win.navigate(u)))
-            except Exception:
+            except sqlite3.Error:       # the history unreadable: the other rows still show
                 pass
         self.list.clear()
         for kind, label, detail, ic, run in rows[:MAX_ROWS]:
