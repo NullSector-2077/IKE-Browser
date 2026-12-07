@@ -726,19 +726,25 @@ def test_what_a_merge_needs_from_the_test_categories():
 
 
 def test_the_token_rights_are_the_least_needed():
-    """automerge.yml: nothing at the top; one job, from main's own copy of the rules, with the right to
-    write the contents only for the merge; the jobs that ask for the merge only start workflows."""
+    """automerge.yml: nothing at the top; the judge, from main's own copy of the rules, with the right to
+    write the contents only for the merge; the hourly pass (2026-12-07) only reads and starts the judge; the
+    jobs that ask for the merge only start workflows."""
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert "\npermissions: {}\n" in am
     jobs = re.split(r"^  ([a-z-]+):\n", am.split("\njobs:\n", 1)[1], flags=re.M)
-    assert jobs[1::2] == ["merge"]
-    rights = dict(re.findall(r"^      ([a-z-]+): (read|write)\b", jobs[2].split("permissions:\n", 1)[1]
-                             .split("    steps:", 1)[0], re.M))
-    assert rights == {"contents": "write", "pull-requests": "write", "issues": "read", "actions": "write",
-                      "checks": "read", "statuses": "read"}       # (read: the status of the two AI reviewers)
+    assert jobs[1::2] == ["unjudged", "merge"]
+
+    def rights(job):
+        return dict(re.findall(r"^      ([a-z-]+): (read|write)\b", job.split("permissions:\n", 1)[1]
+                               .split("    steps:", 1)[0], re.M))
+    assert rights(jobs[4]) == {"contents": "write", "pull-requests": "write", "issues": "read", "actions": "write",
+                               "checks": "read", "statuses": "read"}       # (read: the status of the two AI reviewers)
+    assert rights(jobs[2]) == {"contents": "read", "pull-requests": "read", "issues": "read", "checks": "read",
+                               "actions": "write"}
     assert am.count("contents: write") == 1
-    assert "ref: main" in jobs[2] and "persist-credentials: false" in jobs[2]
-    assert "python3 -I tools/automerge.py" in jobs[2] and "pull_request_target" not in am
+    for job in (jobs[2], jobs[4]):
+        assert "ref: main" in job and "persist-credentials: false" in job and "python3 -I tools/automerge.py" in job
+    assert "secrets." not in jobs[2] and "pull_request_target" not in am
     # hand-over and merge-ready of the three: one action decides which runs and branches ask (2026-12-07: three
     # copies had drifted; test_automation.py runs it), with the right to start workflows and to read that action;
     # a cancelled run is no failure (its gate runs and fails, and is not handed over)

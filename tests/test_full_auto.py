@@ -796,6 +796,39 @@ def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkey
     assert 'tools/automerge.py --repo "$GITHUB_REPOSITORY" --daily' in daily_check
 
 
+def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkeypatch):
+    """2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had started, and
+    the fix waited for the next daily check. Every hour, a pull request of the automation whose checks all ended
+    more than half an hour ago, with no verdict for its last commit, is judged; nothing else."""
+    def pr_at(n, sha, ref="automation/autofix-main"):
+        return {"number": n, "head": {"ref": ref, "sha": sha, "repo": {"full_name": "o/r"}}}
+    ended = {"1": "2026-12-07T19:28:35Z", "2": "2026-12-07T19:28:35Z", "3": "2026-12-07T20:10:00Z", "4": None,
+             "5": "2026-12-07T19:28:35Z", "6": "2026-12-07T19:28:35Z"}
+    prs = [pr_at(1, "1" * 40), pr_at(2, "2" * 40), pr_at(3, "3" * 40), pr_at(4, "4" * 40),
+           pr_at(5, "5" * 40, "fix/a-persons-branch"), pr_at(6, "6" * 40)]
+    verdict = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("2" * 40, "retrying")}
+    older = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("0" * 40, "retrying")}
+    someone = {"user": {"login": "someone"}, "body": merge.VERDICT % ("6" * 40, "merge")}
+    said = {1: [older], 2: [verdict], 3: [], 4: [], 6: [someone]}
+
+    def api(path):
+        if "/check-runs" in path:
+            when = ended[path.split("/")[4][0]]
+            return {"check_runs": [{"status": "completed", "completed_at": "2026-12-07T18:00:00Z"},
+                                   {"status": "completed" if when else "in_progress", "completed_at": when}]}
+        return prs if "/pulls?" in path else said[int(path.split("/")[4])]
+    calls = []
+    monkeypatch.setattr(merge, "api", api)
+    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(" ".join(map(str, a))) or "")
+    now = dt.datetime(2026, 12, 7, 20, 20, tzinfo=dt.timezone.utc)
+    # #1: a verdict of an older commit only; #6: a "verdict" not written by the judge. #2 judged already, #3's checks
+    # ended 10 minutes ago (its own judge comes), #4's still run, #5 is a person's branch
+    assert merge.unjudged("o/r", now=now) == [(1, "automation/autofix-main"), (6, "automation/autofix-main")]
+    assert calls == ["workflow run automerge.yml --repo o/r --ref main -f sha=" + s * 40 for s in "16"]
+    workflow = (WORKFLOWS / "automerge.yml").read_text()
+    assert "schedule:" in workflow and 'tools/automerge.py --repo "${{ github.repository }}" --unjudged' in workflow
+
+
 # --- the required check GitHub expects from the pull request itself --------------------------------------
 
 EXPECTED = 'gh api -X PUT repos/o/r/pulls/7/merge: Required status check "tests" is expected. (HTTP 405)'
