@@ -1,7 +1,7 @@
 """Small parts shared by the panels of the toolbar's buttons (1.1.25): the dark
 mode's (darkpanel.py), the zoom's (zoompanel.py) and the downloads'
 (downloadpanel.py). Each panel opens under its button, in a popup made the
-first time it opens (window.BrowserWindow._panel_popup); these are the pieces
+first time it opens (windowpanels.WindowPanels._panel_popup); these are the pieces
 they have in common, so they look and line up alike:
 
 - the title row: the button's icon, drawn from the panel's left edge, and the

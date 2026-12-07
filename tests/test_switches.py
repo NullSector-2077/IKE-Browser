@@ -413,7 +413,7 @@ def test_a_narrowed_combo_box_forgets_its_wide_minimum(run_ike):
     out = run_ike(r'''
 def steps(ike, qapp, out):
     from PyQt6.QtWidgets import QComboBox
-    from ike.dialogs import SettingsDialog
+    from ike.settingsdialog import SettingsDialog
     c = QComboBox()
     c.addItem("Dark Reader (" + "a very long explanation of this choice " * 4 + ")")
     c.addItem("short")

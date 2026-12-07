@@ -296,7 +296,7 @@ class WindowFeatures:
         return b
 
     def _build_feature_actions(self):
-        """The actions and submenus of the window's features; window.py puts
+        """The actions and submenus of the window's features; windowmenus.py puts
         them in the menu bar and in the ☰ menu (_build_menus)."""
         A = self._action
         self.m_containers = QMenu(T("New tab in container"), self)

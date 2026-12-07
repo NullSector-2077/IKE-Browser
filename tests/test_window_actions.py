@@ -307,7 +307,8 @@ def steps(ike, qapp, out):
     from ike import toolpress
     from ike.shieldpanel import ShieldPanel
     from ike.siteinfo import SiteInfoPanel
-    from ike.window import BookmarksBar, BrowserWindow
+    from ike.window import BrowserWindow
+    from ike.windowparts import BookmarksBar
     yield 600
     undo = [patch(BrowserWindow, WINDOW), patch(SiteInfoPanel, ["refresh"], "site_info."),
             patch(ShieldPanel, ["refresh"], "shield_panel."), patch(BookmarksBar, ["refresh_arrows"], "bookbar."),
@@ -433,9 +434,9 @@ def test_every_button_of_the_toolbar_and_what_it_asks_for(run_ike):
         "toolbar menu": [["_toolbar_menu", "QPoint"]],
         "icon size": [["bookbar.refresh_arrows", "QSize"]]}
     assert out["buttons"] == {
-        "engine": ["UrlBar", True, 16, "NoFocus", "InstantPopup", "ToolButtonIconOnly", "",
+        "engine": ["UrlBar", True, 18, "NoFocus", "InstantPopup", "ToolButtonIconOnly", "",
                    "Default search engine: Startpage", "", None, True],
-        "shield": ["UrlBar", True, 26, "NoFocus", "DelayedPopup", "ToolButtonTextBesideIcon", "",
+        "shield": ["UrlBar", True, 28, "NoFocus", "DelayedPopup", "ToolButtonTextBesideIcon", "",
                    "I.K.E. Shield: choose the protection level — Balanced",
                    "I.K.E. Shield: choose the protection level", None, False],
         "store": ["NavBar", True, 16, "TabFocus", "DelayedPopup", "ToolButtonTextBesideIcon", "Install in I.K.E.",

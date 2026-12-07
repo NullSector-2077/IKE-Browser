@@ -95,8 +95,30 @@ def steps(ike, qapp, out):
         b.setText(n)
         lines, _stroke = b.rails()
         rails.append([round(lines[0][2].x(), 1), round(lines[0][0].x(), 1), round(b.count_start(), 1),
-                      round(lines[0][0].y(), 1) < b.height() / 2 < round(lines[1][0].y(), 1)])
+                      lines[0][0].y() < b.height() / 2 < lines[1][0].y()
+                      and abs(lines[0][0].y() + lines[1][0].y() - b.height()) < 1e-9])     # mirrored about the middle
     out["rails"] = rails
+    # the number centred between the rails' two ends and between the rails (the owner, 1.2.x: by measure,
+    # not by eye): drawn eight times finer, the edges of its figures; the rails' cut end reaches half its
+    # stroke past its point, across the 45 degrees
+    from math import sqrt
+
+    from PyQt6.QtGui import QBitmap, QColor, QImage, QPainter, QRegion
+    centred = []
+    for n in ("7", "128", "1k"):
+        b.setText(n)
+        fine = QImage(b.width() * 8, b.height() * 8, QImage.Format.Format_ARGB32_Premultiplied)
+        fine.setDevicePixelRatio(8)
+        fine.fill(0)
+        p = QPainter(fine)
+        b._draw_count(p, b.shown_text(), b.count_pixels(), b.cell(), b.count_start(), QColor("white"), True, {}, 1.0)
+        p.end()
+        ink = QRegion(QBitmap.fromImage(fine.createAlphaMask())).boundingRect()
+        (top, bottom), weight = b.rails()
+        left, right = ink.left() / 8 - (top[-1].x() - weight / 2 / sqrt(2)), top[0].x() - (ink.right() + 1) / 8
+        above, below = ink.top() / 8 - top[0].y(), bottom[0].y() - (ink.bottom() + 1) / 8
+        centred.append([round(left - right, 2), round(above - below, 2)])
+    out["centred"] = centred
     # a long address stops before the number's rails, with room to spare (the owner)
     out["margin"] = [win.urlbar.textMargins().right() if not win.urlbar.isRightToLeft()
                      else win.urlbar.textMargins().left(), b.width(), win.urlbar.END_MARGIN, win.urlbar.END_GAP]
@@ -151,6 +173,9 @@ def test_the_octagon_stays_and_translate_is_fixed_beside_the_star(run_ike, site)
     (end7, start7, num7, around7), (end128, start128, num128, around128), (end1k, _s, num1k, _a) = out["rails"]
     assert start7 == start128 and around7 and around128, out["rails"]       # from the octagon, above and below
     assert end128 < end7 and end1k > end128 and end7 < num7 and end128 < num128 and end128 >= 0, out["rails"]
+    # left less right, above less below (the "k" of "1k" stands above the figures): an eighth of a pixel at most
+    assert all(abs(across) <= .13 for across, _up in out["centred"]), out["centred"]
+    assert all(abs(up) <= .13 for _across, up in out["centred"][:2]), out["centred"]
     margin, width, end_margin, gap = out["margin"]
     assert gap == 8 and margin >= width + end_margin + gap - 1, out["margin"]
     assert 3.5 <= out["rail_start"][0] <= 5, out["rail_start"]           # four pixels from the rim (1.1.34)
