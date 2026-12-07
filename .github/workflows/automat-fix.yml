@@ -593,7 +593,7 @@ jobs:
           # main's own tools, before the branch's commit is checked out (its tools may be older)
           t="$RUNNER_TEMP/trusted"
           mkdir -p "$t"
-          for f in automat-rules.py fix-guard.py builder-anchor.py check-autofix-patch.py prepare-maintenance.py; do
+          for f in automat-rules.py fix-guard.py builder-anchor.py prepare-maintenance.py; do
             cp "tools/$f" "$t/"
           done
           git checkout -q --detach "$CHECKOUT"

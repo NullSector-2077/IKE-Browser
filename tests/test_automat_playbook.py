@@ -87,10 +87,10 @@ def test_the_advice_reaches_the_context_and_its_files_come_first(tmp_path):
 
 
 def test_no_ai_may_change_the_playbook():
-    guard = load("check-autofix-patch")
+    forbidden = load("automerge").FORBIDDEN_FILES
     ctx = load("autofix-context")
     for path in ("tools/automat-playbook.py", "tests/test_automat_playbook.py"):
-        assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
+        assert path in forbidden and path in ctx.NOT_RECENT, path
 
 
 def test_an_engine_limit_is_no_longer_given_to_an_ai():

@@ -7,8 +7,8 @@ an isolated branch ``automation/update/security-<id>`` made from main
 (tools/autofix-plan.py). For an advisory the first step is deterministic: this
 tool runs ``cargo update`` for the crate, to the first version the advisory
 says is fixed, and checks that cargo-deny no longer reports it. An AI may then
-adapt only I.K.E.'s wrapper, under the guard's security rules
-(tools/check-autofix-patch.py --security), if the new crate breaks the build.
+adapt only I.K.E.'s wrapper, under AUTOMAT's rules (tools/automat-rules.py and the danger
+checks of tools/fix-guard.py), if the new crate breaks the build.
 An advisory with no fixed version upstream is **blocked** with its reason and
 the owner is told: it is never silenced. An exception goes only in
 ike-adblock/deny.toml, written by a person with its reason (check-ignores).
@@ -29,7 +29,7 @@ ike-adblock/deny.toml, written by a person with its reason (check-ignores).
         exit 1 when an exception of [advisories] ignore has no reason.
 
 Never changes ike-adblock/deny.toml, the sandbox or any test. The automatic fix
-may never change this file (tools/check-autofix-patch.py, FORBIDDEN_FILES).
+may never change this file (tools/automerge.py FORBIDDEN_FILES, tools/automat-rules.py OWN_NEVER).
 """
 
 import argparse
@@ -260,10 +260,10 @@ def report(findings=(), result=None, branch="", run_url="", autofix_of="", summa
               "note": "%s: %s" % (u["id"], u.get("title") or "RustSec advisory")} for u in updates]
     out = ["## Security finding", ""]
     if autofix_of:
-        out.append("- **%s** failed on this isolated branch%s. The automatic fix (an AI) worked here under the "
-                   "guard's security rules (`tools/check-autofix-patch.py --security`): it may not touch the "
-                   "sandbox and isolation switches, `ENGINE_SAFETY`, the security tests, `ike-adblock/deny.toml` "
-                   "or name a RustSec advisory. Read its change before merging." % (
+        out.append("- **%s** failed on this isolated branch%s. The automatic fix (an AI) worked here under "
+                   "AUTOMAT's rules (`tools/automat-rules.py`, the danger checks of `tools/fix-guard.py`): it may "
+                   "not touch the tests, `ike-adblock/deny.toml` or a workflow, nor add anything that reaches out. "
+                   "Read its change before merging." % (
                        autofix_of, " (%s)" % run_url if run_url else ""))
     for f in findings:
         out.append("- **%s**: %s %s: %s%s" % (f.get("id"), f.get("crate") or "?", f.get("version") or "?",

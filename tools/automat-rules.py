@@ -27,7 +27,7 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
 6. **A failing test adapted to a real update** (the owner, 2026-12-05): when a component's new version really
    changed what a test checks, no fix of I.K.E.'s code can make that test pass. On the branch of an update
    (ADAPT_ON) the tests the failure names may change (adaptable; --adapt FILE lists them), and only those; never
-   weakened (tools/check-autofix-patch.py weakened: no skip, no assertion or test taken away, no assertion that
+   weakened (weakened: no skip, no assertion or test taken away, no assertion that
    cannot fail). The workflow writes it in the commit (ADAPTED), the reviewing AI must approve that very change
    (tools/ai-review.py) and the signing notice shows it first (tools/release-notice.py).
 7. **AUTOMAT's own tools** (the owner, 2026-12-05: "stiamo costruendo automat per essere indipendente"; until then
@@ -58,6 +58,7 @@ away or data sent out, and the owner's signature comes before any user gets it.
 """
 
 import argparse
+import ast
 import re
 import subprocess
 import sys
@@ -84,7 +85,7 @@ OWN_TOOL = re.compile(r"^tools/[a-z0-9-]+\.py$")
 OWN_FOUND = "AUTOMAT's own tools: AUTOMAT found the error there"     # the commit's line (automat-fix.yml, no AI)
 OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     # what judges an AI's change and what lets it into main
-    "automat-rules", "fix-guard", "check-autofix-patch", "builder-anchor", "automerge", "ai-review", "no-regression",
+    "automat-rules", "fix-guard", "builder-anchor", "automerge", "ai-review", "no-regression",
     "mutation-check",
     # which tests run, which a change needs, and when a result of other code counts
     "test-select", "test-categories", "shard-tests", "same-tree",
@@ -121,9 +122,8 @@ def adapted_in(message):
     return {name.strip() for line in found for name in line.split(",") if name.strip()}
 
 
-def allowed_path(path, allow_adblock=False, security=False, youtube=False, new=False, adapt=(), own=False):
-    """Why this file may not be changed by an AI ("" when it may). allow_adblock and security are accepted for the
-    callers of the old checker and change nothing: the tests judge. new: the file is added by the patch (a new
+def allowed_path(path, youtube=False, new=False, adapt=(), own=False):
+    """Why this file may not be changed by an AI ("" when it may). new: the file is added by the patch (a new
     test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5). adapt: the failing tests' files
     of an update's branch (rule 6). own: AUTOMAT found the error in its own tools (rule 7)."""
     if path.startswith("/") or ".." in Path(path).parts or path.startswith(".git"):
@@ -233,13 +233,305 @@ def changed_lines(patch_text):
     return out
 
 
-def _old_checker():
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("rules_weakened", Path(__file__).resolve().parent /
-                                                  "check-autofix-patch.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+# --- rule 6: a test adapted to an update is never weakened ---------------------------------------------
+
+# a skip or an expected failure, in code (the bare word "skip" in a comment is fine)
+WEAKENING = re.compile(r"\bpytest\s*\.\s*(skip|xfail|importorskip)\b|\bmark\s*\.\s*(skip|skipif|xfail)\b"
+                       r"|\bunittest\s*\.\s*skip|\b(skipif|xfail|importorskip|SkipTest|skipTest|skipIf|skipUnless"
+                       r"|expectedFailure)\b|\.\s*skip\b|\bskip\s*\(")
+# an assertion that can never fail (1.1.18), when the line does not parse alone
+TRIVIAL_ASSERT = re.compile(r"^\s*assert\s*\(?\s*(True|1|not\s+(False|None|0))\s*\)?\s*(,.*)?(#.*)?$")
+TEST_DEF = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w*)\s*\(")
+TEST_CLASS = re.compile(r"^\s*class\s+(Test\w*)\b")
+# tests removed, replaced or stopped by code (1.1.18, two reviews): `del test_x`
+# anywhere on the line, a test name assigned, delattr (but monkeypatch's),
+# globals()/vars(), getattr on pytest/unittest or with a name built from pieces,
+# pytest's internals, an exec or exit of the whole run, statements chained with
+# `;` around a deletion, an emptied parameter list ([:0]), code that never runs
+# (`if False:`), a one-line `if ...: return`. Searched in the whole raw line,
+# comments and strings included.
+TEST_TAMPERING = re.compile(
+    r"\bdel\b[^=\n]*\btest_"
+    r"|(?:^|[;,(])\s*\*?test_\w+\s*(?:,[^=\n]*)?(?::[^=\n]*)?[-+*/%|&^@]?=(?!=)"
+    r"|(?<!monkeypatch\.)\bdelattr\s*\(|\bglobals\s*\(\s*\)|\bvars\s*\(\s*\)"
+    r"|\bgetattr\s*\(\s*(pytest|unittest)\b|@\s*getattr\b|\bgetattr\s*\([^)\n]*['\"]\s*\+?\s*['\"]"
+    r"|\b_pytest\b|\bruntest\b|\boutcomes\b|\bSkipped\b"
+    r"|\bos\s*\.\s*exec|\bexec[lv]p?e?\s*\(|\b_exit\b|\bpytest\s*\.\s*exit\b"
+    r"|;.*\b(del|pop|globals|vars|delattr|setattr)\b|\b(del|pop|globals|vars|delattr|setattr)\b.*;"
+    r"|\[\s*(?:0\s*)?:\s*0\s*\]"
+    r"|^\s*(?:el)?if\s*\(?\s*(?:False|0|None|not\s+True)\s*\)?\s*:|^\s*while\s+(?:False|0)\s*:"
+    r"|^\s*if\b.*:\s*return\b"
+    # 1.1.18, third review: an empty parameter list given in place, a module
+    # that tells pytest not to collect it, pytest hooks or plugins in a test
+    # module, an assertion error caught and dropped, a test removed through the
+    # module itself, pytest's or the harness's own functions replaced
+    r"|\bparametrize\s*\(\s*(?:\"[^\"]*\"|'[^']*'|\([^)]*\)|\[[^\]]*\])\s*,\s*"
+    r"(?:\[\s*\]|\(\s*\)|\{\s*\}|(?:list|tuple|set|dict)\s*\(\s*\))\s*[,)]"
+    r"|\bargvalues\s*=\s*(?:\[\s*\]|\(\s*\))"
+    r"|\b__test__\b|\bpytest_plugins\b|\bdef\s+pytest_\w+|^\s*pytest_\w+\s*="
+    r"|\bexcept\b[^:\n]*\bAssertionError\b|\bsuppress\s*\([^)\n]*\b(?:AssertionError|Exception|BaseException)\b"
+    r"|\bsys\s*\.\s*modules\s*\[\s*__name__\s*\]|__dict__\s*(?:\.\s*(?:pop|popitem|clear|update|setdefault)\b"
+    r"|\[[^\]\n]*\]\s*=(?!=))|\bsetattr\s*\([^)\n]*['\"]test_"
+    r"|\bsetattr\s*\(\s*['\"]?(?:pytest|unittest|harness|conftest|builtins)\b"
+    r"|(?<![\w.])(?:pytest|unittest|harness|conftest|builtins)\s*(?:\.\s*\w+\s*)+[-+*/%|&^@]?=(?!=)"
+    # audit of #65: a skip imported under another name, attributes set through
+    # type.__setattr__, pytest under another name or its own item classes, and
+    # output written at exit to fool the count of tests ("No tests lost")
+    r"|\bimport\b[^#\n]*\b(?:skip|xfail|importorskip|exit|fail)\b|\b__(?:set|del)attr__\b"
+    r"|\bimport\s+_?pytest\s+as\b|\b_?pytest\s*\.\s*(?:Function|Item|Collector|Session|Module|Class|Package)\b"
+    r"|\batexit\b|\bos\s*\.\s*write\s*\(\s*[12]\b")
+
+
+def weakened(repo, patch_text):
+    """Why the patch's changes of tests weaken them (empty: they do not): a skip or xfail added, tests removed or
+    stopped by code, more assertions removed than added, and what weakened_tests and emptied_parameters find (rule 6:
+    a test adapted to an update)."""
+    reasons, asserts = [], {}
+    for current, sign, code in patch_lines(patch_text):
+        if not current.startswith("tests/"):
+            continue
+        if sign == "+":
+            if WEAKENING.search(code):
+                reasons.append("%s: adds a skip or xfail: %s" % (current, code.strip()[:120]))
+            if TEST_TAMPERING.search(code):
+                reasons.append("%s: removes or stops tests by code: %s" % (current, code.strip()[:120]))
+            if code.lstrip().startswith("assert"):
+                asserts[current] = asserts.get(current, 0) + 1
+        elif sign == "-" and code.lstrip().startswith("assert"):
+            asserts[current] = asserts.get(current, 0) - 1
+    for path, balance in sorted(asserts.items()):
+        if balance < 0:
+            reasons.append("%s: %d assertion(s) removed" % (path, -balance))
+    return reasons + weakened_tests(patch_text) + emptied_parameters(repo, patch_text)
+
+
+_HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@")
+_ESCAPES = {"a": 7, "b": 8, "f": 12, "n": 10, "r": 13, "t": 9, "v": 11, "\\": 92, '"': 34}
+
+
+def unquote(text):
+    """A file name as git writes it: plain, or quoted with C escapes (\\t, \\",
+    \\164 in octal...). Git reads "\\164ests/x" as tests/x, and so must the
+    checks (1.1.18, third review)."""
+    if not (len(text) >= 2 and text.startswith('"') and text.endswith('"')):
+        return text
+    out, body, i = bytearray(), text[1:-1], 0
+    while i < len(body):
+        c = body[i]
+        if c == "\\" and i + 1 < len(body):
+            nxt = body[i + 1]
+            if nxt in "01234567":
+                digits = re.match(r"[0-7]{1,3}", body[i + 1:]).group(0)
+                out.append(int(digits, 8) & 0xFF)
+                i += 1 + len(digits)
+                continue
+            out.append(_ESCAPES.get(nxt, ord(nxt) if ord(nxt) < 128 else 63))
+            i += 2
+            continue
+        out += c.encode("utf-8")
+        i += 1
+    return out.decode("utf-8", "replace")
+
+
+def _header_path(text):
+    return unquote(text.split("\t", 1)[0].strip())
+
+
+def patch_lines(patch_text):
+    """(path, sign, text) of each line inside the hunks of a patch, and
+    (path, "@@", "") at the start of each hunk.
+
+    Read as git apply reads it (1.1.18): a hunk holds exactly the number of
+    lines its "@@ -a,b +c,d @@" header says, so a line of content that looks
+    like a header ("+++ x", from an added "++ x") is content. Until 1.1.18 such
+    a line was taken for the next file and blinded every check of the rest of
+    it. Lines are split on "\\n" only, as git does."""
+    path, old_path, old_left, new_left = None, None, 0, 0
+    for line in patch_text.split("\n"):
+        if old_left > 0 or new_left > 0:
+            sign = line[:1] or " "
+            if sign == "\\":                 # "\ No newline at end of file"
+                continue
+            if sign == " ":
+                old_left, new_left = old_left - 1, new_left - 1
+            elif sign == "-":
+                old_left -= 1
+            elif sign == "+":
+                new_left -= 1
+            else:                             # not a hunk line: the hunk is over
+                old_left = new_left = 0
+                continue
+            yield path or "", sign, line[1:]
+            continue
+        if line.startswith("diff --git "):
+            path = old_path = None
+        elif line.startswith("--- "):
+            old_path = _header_path(line[4:]).removeprefix("a/")
+        elif line.startswith("+++ "):
+            new = _header_path(line[4:])
+            path = old_path if new == "/dev/null" else new.removeprefix("b/")
+        elif line.startswith("@@"):
+            m = _HUNK.match(line)
+            if m:
+                old_left = int(m.group(1)) if m.group(1) is not None else 1
+                new_left = int(m.group(2)) if m.group(2) is not None else 1
+                yield path or "", "@@", line           # the whole header: its lines and its context
+
+
+def _code(line):
+    return line.split("#", 1)[0].rstrip()
+
+
+def _same_sides(code):
+    """An assertion comparing a thing with itself: `assert x == x`."""
+    m = re.match(r"^\s*assert\s+\(?\s*([^,#]+?)\s*(==|is|<=|>=)\s*([^,#]+?)\s*\)?\s*(,.*)?(#.*)?$", code)
+    return bool(m) and m.group(1) == m.group(3)
+
+
+def _always_true(node):
+    """An expression that is true whatever the code does: a true constant, a
+    non-empty tuple (`assert (cond, 'msg')`), `... or True`, `x == x`."""
+    if isinstance(node, ast.Constant):
+        return bool(node.value)
+    if isinstance(node, (ast.Tuple, ast.List, ast.Set, ast.Dict)):
+        return bool(getattr(node, "elts", None) or getattr(node, "keys", None))
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+        return any(_always_true(v) for v in node.values)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not) and isinstance(node.operand, ast.Constant):
+        return not node.operand.value
+    if isinstance(node, ast.Compare) and len(node.ops) == 1 and \
+            isinstance(node.ops[0], (ast.Eq, ast.Is, ast.LtE, ast.GtE)):
+        return ast.dump(node.left) == ast.dump(node.comparators[0])
+    return False
+
+
+def never_fails(code):
+    """An added `assert` that can never fail (1.1.18, two reviews). Read with
+    Python's own parser when the line is a whole statement, by pattern when not."""
+    if not re.match(r"^\s*assert\b", code):
+        return False
+    try:
+        tree = ast.parse(code.strip())
+    except (SyntaxError, ValueError):
+        return bool(TRIVIAL_ASSERT.match(code)) or _same_sides(code) or \
+            bool(re.search(r"\bor\s+(True|1)\b", code)) or bool(re.match(r"^\s*assert\s*\(.*,.*\)\s*(#.*)?$", code))
+    stmt = tree.body[0] if tree.body else None
+    return isinstance(stmt, ast.Assert) and _always_true(stmt.test)
+
+
+def _indent(code):
+    return len(code) - len(code.lstrip(" \t"))
+
+
+# decorators that keep a test a test: pytest's marks (a skip or xfail among them
+# is refused by WEAKENING) and mock's patches. Any other one added on a test may
+# replace it (a fixture, a property, a skipif kept in a name: @needs_engine).
+KEEPS_A_TEST = re.compile(r"^\s*@\s*(?:pytest\s*\.\s*)?mark\s*\.|^\s*@\s*(?:unittest\s*\.\s*)?(?:mock\s*\.\s*)?patch\b")
+
+
+def weakened_tests(patch_text):
+    """Tests weakened other than by a removed assertion (1.1.18): a test function
+    removed or renamed, an assertion that cannot fail, a `return` added at the
+    top of a test body (before its first statement); since the third review
+    also a `return` anywhere in the body of a test (not in a nested block), an
+    assertion moved into a block (`if`, `try`, `with`, a loop: re-indented
+    deeper), and a decorator added on a test other than a mark or a patch."""
+    reasons, removed, added = [], {}, set()
+    state, quote = None, ""
+    test = None                               # (indentation of its def, of its body) in the new file
+    decorators = []                           # the decorator lines just above, (sign, code)
+    moved = {}                                # (file, assertion) -> ([removed indents], [added indents])
+    for current, sign, code in patch_lines(patch_text):
+        if sign == "@@":
+            state, test, decorators = None, None, []      # a hunk may start anywhere: no assumption
+            continue
+        if not current.startswith("tests/"):
+            continue
+        found = TEST_DEF.match(code)
+        if code.strip().startswith("assert"):
+            sides = moved.setdefault((current, code.strip()), ([], []))
+            if sign in ("-", "+"):
+                sides[sign == "+"].append(_indent(code))
+        if sign == "-":
+            if found:
+                removed.setdefault(found.group(1), current)
+            continue
+        stripped = code.strip()
+        # the body of the test this line is in (the new file: context and added lines)
+        if stripped and not stripped.startswith("#"):
+            if found or TEST_CLASS.match(code):
+                for d_sign, d_code in decorators:
+                    if d_sign == "+" and not KEEPS_A_TEST.match(d_code):
+                        reasons.append("%s: adds a decorator that may replace a test: %s"
+                                       % (current, d_code.strip()[:120]))
+            decorators = decorators + [(sign, code)] if stripped.startswith("@") else []
+            if found:
+                test = [_indent(code), None]
+            elif test and _indent(code) <= test[0] and not stripped.startswith(("@", ")", "]", "}")):
+                test = None
+            elif test and test[1] is None:
+                test[1] = _indent(code)
+            if test and test[1] is not None and sign == "+" and _indent(code) == test[1] \
+                    and re.match(r"^return\b", stripped) and state != "body":
+                reasons.append("%s: adds a return in the body of a test (the lines after it never run): %s"
+                               % (current, stripped[:120]))
+        if sign == "+" and found:
+            added.add(found.group(1))
+        if sign == "+" and never_fails(code):
+            reasons.append("%s: adds an assertion that cannot fail: %s" % (current, code.strip()[:120]))
+        # where we are in a test: its signature, the start of its body, its docstring
+        stripped = code.strip()
+        if found:
+            state = "body" if _code(code).endswith(":") else "signature"
+        elif state == "signature":
+            if _code(code).endswith(":"):
+                state = "body"
+        elif state == "doc":
+            if quote in stripped:
+                state = "body"
+        elif state == "body":
+            if not stripped or stripped.startswith("#"):
+                continue
+            opening = re.match(r"^[rRbBuU]?(\"\"\"|''')", stripped)
+            if opening:
+                quote = opening.group(1)
+                if stripped.count(quote) < 2:
+                    state = "doc"
+                continue
+            if sign == "+" and re.match(r"^return\b", stripped):
+                reasons.append("%s: adds an early return at the top of a test: %s" % (current, stripped[:120]))
+            state = None
+    for name, path in sorted(removed.items()):
+        if name not in added:
+            reasons.append("%s: test removed or renamed: %s" % (path, name))
+    # an assertion removed and added again deeper: now under an `if`, a `try`
+    # whose except drops it, a `with` or a loop that may never run
+    for (path, text), (gone, back) in sorted(moved.items()):
+        if gone and back and max(back) > min(gone):
+            reasons.append("%s: an assertion moved into a block (if, try, with, loop): %s" % (path, text[:120]))
+    return reasons
+
+
+def emptied_parameters(repo, patch_text):
+    """A list a test is parametrized with, emptied where it is defined
+    (`REAL = []` for `@pytest.mark.parametrize('n', REAL)`): pytest then runs
+    no case of it (third review of 1.1.18)."""
+    reasons, names = [], {}
+    for current, sign, code in patch_lines(patch_text):
+        m = re.match(r"^(\w+)\s*(?::[^=]*)?=\s*(?:\[\s*\]|\(\s*\)|\{\s*\}|(?:list|tuple|set|dict)\s*\(\s*\))\s*(?:#.*)?$",
+                     code)
+        if sign == "+" and current.startswith("tests/") and m:
+            names.setdefault(current, set()).add(m.group(1))
+    for path, found in sorted(names.items()):
+        try:
+            before = (Path(repo) / path).read_text("utf-8", "replace") if not (Path(repo) / path).is_symlink() else ""
+        except OSError:
+            before = ""
+        added = "\n".join(code for p, sign, code in patch_lines(patch_text) if p == path and sign == "+")
+        for name in sorted(found):
+            if re.search(r"\bparametrize\s*\([^)]*\b%s\b" % re.escape(name), before + "\n" + added):
+                reasons.append("%s: empties the parameters of a test: %s" % (path, name))
+    return reasons
 
 
 def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False):
@@ -283,7 +575,7 @@ def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False):
         if why:
             reasons.append("%s: %s" % (path, why))
     if set(files) & set(adapt):
-        reasons += _old_checker().weakened(repo, patch_text)
+        reasons += weakened(repo, patch_text)
     named = set(changed_lines(patch_text))
     for path in sorted(named - set(files) - {"/dev/null"}):
         reasons.append("%s: the patch names a file in a way git reads differently" % path)

@@ -13,9 +13,7 @@ at the failed run and writes, as GitHub outputs:
     push_branch     where the fix goes (automation/daily-maintenance or
                     automation/autofix-main)
     attempt         1, 2, ... (no cap: the free providers' quotas are the limit)
-    allow_adblock   true only on a maintenance candidate that updates the engine
     workflow        name of the failed workflow
-    mode            "lists" on a filter lists' branch (the guard's --lists), "builder" on a builder's
 
 and writes the end of the failed jobs' logs to --logs (Markdown).
 
@@ -52,25 +50,23 @@ decision of 2026-11-22) starts an analysis and a fix on an isolated branch
 - a RustSec advisory found on main with a fixed version: action "update", a
   deterministic ``cargo update`` (tools/security-fix.py, no AI) on
   ``automation/update/security-<advisory id>`` made from main; its tests and
-  security checks then run there, and a failure there is fixed by the AI under
-  the guard's security rules (--security), I.K.E.'s wrapper only;
+  security checks then run there, and a failure there is fixed there by an AI
+  under AUTOMAT's rules (tools/automat-rules.py);
 - an advisory with no fixed version upstream: blocked (an issue, and the
   ledger tells the owner); never ignored;
 - a failed sandbox or isolation test: action "fix" on
   ``automation/update/security-sandbox`` (from main) or
   ``automation/update/security-sandbox-<candidate>`` (from the candidate's
-  commit, main plus its update), with ``security`` true: the guard refuses any
-  change of the sandbox and isolation switches, ENGINE_SAFETY, the security
-  tests and ike-adblock/deny.toml.
+  commit, main plus its update): its failure description then says what a
+  security fix never touches (SECURITY_NOTE).
 
-The outputs then also hold ``security`` (true: the checker runs with
---security) and ``findings`` (the advisory the update takes, JSON).
+The outputs then also hold ``findings`` (the advisory the update takes, JSON).
 
 A filter lists' branch ``automation/update/lists-<date>`` (the AI analysis the
 daily check starts, tools/ai-work.py and tools/filter-lists.py) whose "Tests"
 or "Arch Linux" fail after an AI change is fixed there too (2026-11-22, PR
-#111 had been left to wait): kind "update", mode "lists" (the guard's --lists,
-I.K.E.'s adapter only, never more of the ad blocker), from the branch's tip,
+#111 had been left to wait): kind "update", mode "lists" (its failure description
+asks for I.K.E.'s adapter only: LISTS_RETRY_NOTE), from the branch's tip,
 each attempt with a fresh context and the next free provider first.
 
 The full automation (2026-11-22, the owner's words: "no automatic cancelling: the automation must
@@ -112,20 +108,6 @@ def _tool(name):
     return mod
 
 
-def _registry_value(name, default):
-    """A limit of tools/ai-providers.py (the providers' registry, a person's file), or the default."""
-    try:
-        return int(getattr(_tool("ai-providers"), name))
-    except Exception:
-        return default
-
-
-# fixes of one failure on main, the automatic fix's branch, the daily candidate and the security
-# branches (unchanged since 1.1.15); on the isolated candidates of the full chain
-# (automation/update/<id>, automation/builder/<id>, arch-testing) the configurable cap of
-# tools/ai-providers.py, each attempt with a fresh context and the next free provider first
-MAX_ATTEMPTS = _registry_value("FIX_ATTEMPTS_MAIN", 2)
-ISOLATED_ATTEMPTS = _registry_value("FIX_ATTEMPTS", 4)
 MAINTENANCE = "automation/daily-maintenance"
 FIX_MAIN = "automation/autofix-main"
 FIXABLE_BRANCHES = ("main", MAINTENANCE, FIX_MAIN)
@@ -154,8 +136,7 @@ REPORTER = "github-actions[bot]"      # the author of the report job's comments
 # engine's build stops the job only when its crates cannot be downloaded or an
 # engine that did not change does not build; a NEW engine that does not build
 # with I.K.E.'s wrapper reaches automation/daily-maintenance marked, its tests
-# fail there and the fix of the candidate may change the wrapper
-# (engine_update, allow_adblock; final review of 1.1.18).
+# fail there and the fix of the candidate may change the wrapper (final review of 1.1.18).
 SOURCES_STEP = "Check and apply component updates"
 ENGINE_STEP = "Build AdBlock engine"
 # A failure of GitHub or the runner, or of a job that only reports, is not a
@@ -181,7 +162,7 @@ SECURITY_PREFIX = "automation/update/security-"
 # isolated branches the owner allowed the agents (automation/update/*, automation/builder/*)
 SECURITY_WATCHED = ("main", MAINTENANCE, FIX_MAIN)
 ISOLATED_PREFIXES = ("automation/update/", "automation/builder/")
-# the plans of the isolated branches: ISOLATED_ATTEMPTS fixes, the providers in turn
+# the plans of the isolated branches: each attempt with a fresh context and the next free provider first
 ISOLATED_KINDS = ("update", "builder", "arch-testing")
 # the job of a workflow that only gathers its parts' results and fails when one of them failed
 # (tools/shard-tests.py verify): tests.yml's "tests" (main's required check), arch.yml's "Arch Linux"
@@ -608,7 +589,7 @@ def infra_in_logs(plan, name, failed_jobs, logs, attempt):
         return plan
     reason = ("git could not reach GitHub in a bookkeeping step of the tests (%s: git exit 128, a network or "
               "server error): GitHub's, not the code's" % ", ".join(steps))
-    plan = dict(plan, kind="infra", checkout="", push_branch="", attempt="0", allow_adblock="false")
+    plan = dict(plan, kind="infra", checkout="", push_branch="", attempt="0")
     if int(attempt or 1) == 1:
         return dict(plan, action="rerun", reason=reason + "; the failed jobs run once more")
     return dict(plan, action="issue", reason=reason + "; it failed again after running once more")
@@ -619,7 +600,7 @@ def logs_missing(plan):
     error to read would only guess (final review of 1.1.18)."""
     if plan["action"] != "fix":
         return plan
-    return dict(plan, action="issue", kind="infra", checkout="", push_branch="", attempt="0", allow_adblock="false",
+    return dict(plan, action="issue", kind="infra", checkout="", push_branch="", attempt="0",
                 reason="the logs of the failed run could not be read from GitHub: no fix without the error "
                        "(run the automatic fix again by hand when GitHub answers)")
 
@@ -710,11 +691,10 @@ def decide_security(run, failed_jobs, plan, open_issues=(), now=None):
                 return plan
             # from main; on a candidate from its commit (main plus its update), which alone shows the failure
             checkout, attempt = run.get("head_sha") or "", 1
-        plan.update(kind="security", checkout=checkout, push_branch=target, attempt=str(attempt),
-                    allow_adblock="false")
+        plan.update(kind="security", checkout=checkout, push_branch=target, attempt=str(attempt))
         plan.update(action="fix", reason="the sandbox and isolation tests failed on %s: a fix on the isolated branch "
-                    "%s (made from %s) under the guard's security rules (no change of the sandbox, ENGINE_SAFETY, "
-                    "the security tests or deny.toml)" % (branch, target, "main" if branch == "main" else branch))
+                    "%s (made from %s) under AUTOMAT's rules (never the tests or deny.toml)"
+                    % (branch, target, "main" if branch == "main" else branch))
         return plan
     if "rust-advisories" in names:
         findings = run.get("_advisories")
@@ -767,7 +747,7 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
     """The plan for a failed run (a dict of outputs), without network or git."""
     name, branch = run["name"], run.get("head_branch") or ""
     plan = {"action": "skip", "reason": "", "kind": "", "checkout": "", "push_branch": "",
-            "attempt": "0", "allow_adblock": "false", "workflow": name, "security": "false", "findings": ""}
+            "attempt": "0", "workflow": name, "security": "false", "findings": ""}
     if run.get("conclusion") != "failure":
         plan["reason"] = "the run did not fail (%s)" % run.get("conclusion")
         if run.get("conclusion") == "cancelled":
@@ -965,16 +945,16 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr, open_issu
                     attempt=str(run["_attempts"] + 1))
     elif target.startswith(SECURITY_PREFIX):
         # WP6: the tests of a security fix's isolated branch failed (after its cargo update, or
-        # after an earlier fix): fixed there, under the guard's security rules
+        # after an earlier fix): fixed there, its failure description saying what a security fix never touches
         plan.update(kind="security", checkout=run["_tip"], push_branch=target, attempt=str(run["_attempts"] + 1),
-                    allow_adblock="true" if run.get("_engine_update") else "false", security="true")
+                    security="true")
     elif lists_branch(target):
         # the filter lists' analysis (WP8): its AI change failed the tests. Fixed on its branch in the
-        # same lists mode (the guard's --lists: I.K.E.'s adapter only; allow_adblock stays false, the
-        # mode alone decides), from the branch's tip; attempt 1 was the analysis itself. The recorded
-        # rules are already on the branch (written by attempt 1's workflow, never by the AI).
-        plan.update(kind="update", mode="lists", recorded="", checkout=run["_tip"], push_branch=target,
-                    attempt=str(run["_attempts"] + 1), allow_adblock="false")
+        # same lists mode (its failure description: I.K.E.'s adapter only), from the branch's tip; attempt 1
+        # was the analysis itself. The recorded rules are already on the branch (written by attempt 1's
+        # workflow, never by the AI).
+        plan.update(kind="update", mode="lists", checkout=run["_tip"], push_branch=target,
+                    attempt=str(run["_attempts"] + 1))
     elif isolated(target):
         # the full chain (WP5, WP10, WP11): the candidate's own branch, fixed there with a fresh
         # context per attempt, up to the configurable cap; the branch is kept at the cap
@@ -989,14 +969,10 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr, open_issu
             "arch-testing" if target.startswith(ARCH_TESTING_PREFIX) else "update"
         new_branch = kind == "arch-testing" and target != branch
         plan.update(kind=kind, checkout=run["_main_tip"] if new_branch else run["_tip"], push_branch=target,
-                    attempt=str(1 if new_branch else run["_attempts"] + 1),
-                    allow_adblock="true" if (kind == "update" and run.get("_engine_update")) else "false")
-        if kind == "builder":
-            plan.update(mode="builder", builder=target[len(BUILDER_PREFIX):])
+                    attempt=str(1 if new_branch else run["_attempts"] + 1))
     else:
         plan.update(kind="maintenance", checkout=run["_tip"], push_branch=MAINTENANCE,
-                    attempt=str(run["_attempts"] + 1),
-                    allow_adblock="true" if run.get("_engine_update") else "false")
+                    attempt=str(run["_attempts"] + 1))
     plan.update(action="fix", reason="%s failed on %s (jobs: %s)" % (name, branch or "?", ", ".join(job_names)))
     if name in (ARCH, ARCH_TESTING):
         changed = run.get("_arch_changes") or []
@@ -1032,8 +1008,7 @@ def first_provider(plan, shift=0):
 REFUSED_WORK = re.compile(r"^refused/([0-9a-f]{40})$")
 
 
-def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None, engine_of=None,
-                 shift=0):
+def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None, shift=0):
     """The plan of the next attempt on a branch whose fix passed its tests but was refused by the
     verified merge (the static guard, a file rule) or by the AI reviewers: the same branch, the same
     mode and rules as a failure of its tests, the reasons as the failure description."""
@@ -1042,8 +1017,8 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None, e
     attempts_of = attempts_of or autofix_commits
     m = REFUSED_WORK.match(work or "")
     plan = {"action": "skip", "reason": "", "kind": "", "checkout": "", "push_branch": "", "attempt": "0",
-            "allow_adblock": "false", "workflow": "Review", "security": "false", "findings": "", "mode": "",
-            "builder": "", "head_sha": "", "branch": "", "push_tip": "", "first": "", "recorded": ""}
+            "workflow": "Review", "security": "false", "findings": "", "mode": "",
+            "head_sha": "", "branch": "", "push_tip": "", "first": ""}
     if not m:
         plan["reason"] = "not a refused fix's work: %s" % (work or "")[:80]
         return plan
@@ -1063,11 +1038,9 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None, e
     if not notes:
         plan["reason"] = "no refusal of %s could be read: nothing to start from" % sha[:10]
         return plan
-    engine = engine_of(branch) if engine_of else False
     run = {"name": "Tests", "conclusion": "failure", "head_branch": branch, "head_sha": sha, "_tip": sha,
            "_repo": repo, "head_repository": {"full_name": repo}, "_event": "workflow_dispatch", "run_attempt": 2,
-           "_main_tip": tip_of("main"), "_attempts": attempts_of(branch),
-           "_engine_update": engine}
+           "_main_tip": tip_of("main"), "_attempts": attempts_of(branch)}
     decided = decide(run, [{"name": "tests", "steps": []}], "")
     plan.update({k: v for k, v in decided.items() if k != "workflow"})
     plan.update(head_sha=sha, branch=branch, push_tip=sha)
@@ -1117,8 +1090,8 @@ def plan_builder(repo, work, run_id, out_dir, api=None, tip_of=None, attempts_of
     attempts_of = attempts_of or autofix_commits
     m = BUILDER_WORK.match(work or "")
     plan = {"action": "skip", "reason": "", "kind": "builder", "checkout": "", "push_branch": "", "attempt": "0",
-            "allow_adblock": "false", "workflow": "Builder", "security": "false", "findings": "", "mode": "builder",
-            "builder": "", "head_sha": "", "branch": "", "push_tip": "", "first": ""}
+            "workflow": "Builder", "security": "false", "findings": "", "mode": "",
+            "head_sha": "", "branch": "", "push_tip": "", "first": ""}
     if not m:
         plan["reason"] = "not a builder's work: %s" % (work or "")[:80]
         return plan
@@ -1145,7 +1118,7 @@ def plan_builder(repo, work, run_id, out_dir, api=None, tip_of=None, attempts_of
         return plan
     have = tip_of(branch)
     attempt = (attempts_of(branch) if have else 0) + 1
-    plan.update(builder=cid, workflow="Builder %s" % cid, push_branch=branch, branch=branch, push_tip=have,
+    plan.update(workflow="Builder %s" % cid, push_branch=branch, branch=branch, push_tip=have,
                 checkout=have or tip_of("main"), head_sha=have or tip_of("main"), attempt=str(attempt))
     plan.update(action="fix", reason="the builder of %s refused the new upstream version: an AI may re-anchor "
                 "I.K.E.'s existing patches on %s (tools/builder-anchor.py)" % (cid, branch))
@@ -1156,52 +1129,13 @@ def plan_builder(repo, work, run_id, out_dir, api=None, tip_of=None, attempts_of
     return plan
 
 
-_ADBLOCK_LOCK = re.compile(r'^\[\[package\]\]\s*\nname = "adblock"\s*\nversion = "([^"]+)"', re.M)
-
-
-def adblock_version(lock_text):
-    """The version of the adblock crate in a Cargo.lock, or None."""
-    m = _ADBLOCK_LOCK.search(lock_text or "")
-    return m.group(1) if m else None
-
-
-_PYO3_LOCK = re.compile(r'^name = "pyo3"\nversion = "([^"]+)"', re.M)
-
-
-def pyo3_version(lock_text):
-    """The version of the pyo3 crate in a Cargo.lock, or None."""
-    m = _PYO3_LOCK.search((lock_text or "").replace("\r\n", "\n"))
-    return m.group(1) if m else None
-
-
-def engine_update(branch, show=None):
-    """The candidate builds another version of the AdBlock engine than main.
-
-    Read from ike-adblock/Cargo.lock (what is really built), the candidate's
-    against main's. Until 1.1.16 this compared __version__ with
-    __min_system__, but a new engine reaches users through the signed
-    self-update and seldom raises the minimum system. Anything that cannot be
-    read gives False: only a real engine update lets a fix touch I.K.E.'s
-    wrapper of the ad blocker."""
-    show = show or (lambda ref: git("show", "%s:ike-adblock/Cargo.lock" % ref))
-    cand_lock, main_lock = show("origin/" + branch), show("origin/main")
-    candidate, current = adblock_version(cand_lock), adblock_version(main_lock)
-    if candidate and current and candidate != current:
-        return True
-    # 1.1.19: a new pyo3 (the bridge to Python, followed by the component
-    # check) may need the same adaptation of the wrapper
-    candidate, current = pyo3_version(cand_lock), pyo3_version(main_lock)
-    return bool(candidate and current and candidate != current)
-
-
 SECURITY_NOTE = (
-    "\n## A security finding (the guard's security rules)\n\n"
+    "\n## A security finding\n\n"
     "This failure is a security finding. Fix it on this isolated branch with the smallest change of I.K.E.'s "
     "code, or change nothing and say why. Never touch the engine's sandbox and isolation switches "
     "(UNSAFE_SWITCHES, UNSAFE_FEATURES, UNSAFE_ENV, NOTICE_SWITCHES, LNA_FEATURES in ike/app.py), "
     "ENGINE_SAFETY or the functions that decide them, the security tests (the files security.yml runs), "
-    "ike-adblock/deny.toml, or anything that names a RustSec advisory: a fix that does is refused, and no "
-    "other assistant is asked. Weakening a protection is never a fix.\n")
+    "ike-adblock/deny.toml, or anything that names a RustSec advisory. Weakening a protection is never a fix.\n")
 
 
 LISTS_RETRY_NOTE = (
@@ -1370,19 +1304,6 @@ def arch_failure(failed, green, changes, logs):
     return "".join(out)
 
 
-CLOSING = re.compile(r"\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)(\s*:?\s+)((?:[\w.-]+/[\w.-]+)?#)(?=\d)", re.I)
-ZWSP = "​"
-
-
-def neutralise(text):
-    """Text an AI wrote, safe in a pull request's body (audit of #65): no
-    @mention that notifies someone, no "closes #N" that closes an issue when
-    the pull request is merged. A zero-width space breaks both and shows
-    nothing."""
-    text = re.sub(r"@(?=[A-Za-z0-9])", "@" + ZWSP, text)
-    return CLOSING.sub(lambda m: m.group(1) + m.group(2) + m.group(3) + ZWSP, text)
-
-
 def _emit(plan):
     """The plan on the log and, in GitHub Actions, as the step's outputs."""
     print(json.dumps(plan, indent=1))
@@ -1393,21 +1314,6 @@ def _emit(plan):
                 f.write("%s=%s\n" % (k, str(v).replace("\n", " ")))
 
 
-def _engine_branch(branch):
-    """Whether this branch updates the AdBlock engine (or a wrapper an update may change)."""
-    return ((branch == MAINTENANCE or branch.startswith(SECURITY_PREFIX)) and engine_update(branch)) or \
-        (isolated(branch) and _tool("update-candidates").wrapper_allowed(branch))
-
-
-def _neutralise_files(names):
-    """autofix-plan.py --neutralise FILE...: each file's text made harmless in place."""
-    for name in names:
-        p = Path(name)
-        if p.is_file():
-            p.write_text(neutralise(p.read_text("utf-8", "replace")), "utf-8")
-    return 0
-
-
 def _refused_main(argv):
     """autofix-plan.py --refused-work refused/SHA --run-id ID --out-dir DIR"""
     rp = argparse.ArgumentParser()
@@ -1416,8 +1322,7 @@ def _refused_main(argv):
     rp.add_argument("--out-dir", required=True)
     rp.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     r = rp.parse_args(argv)
-    plan = plan_refused(r.repo, r.refused_work, r.out_dir, engine_of=_engine_branch,
-                        shift=dt.datetime.now(dt.timezone.utc).toordinal())
+    plan = plan_refused(r.repo, r.refused_work, r.out_dir, shift=dt.datetime.now(dt.timezone.utc).toordinal())
     if plan["action"] == "skip":
         print("::notice::no automatic fix: %s" % plan["reason"].replace("::", ": "))
     _emit(plan)
@@ -1459,7 +1364,6 @@ def _failed_run(repo, run_id, event):
     run["_own_branch"] = branch in (MAINTENANCE, FIX_MAIN) or branch.startswith(SECURITY_PREFIX) or \
         isolated(branch) or lists_branch(branch)
     run["_attempts"] = autofix_commits(branch) if run["_own_branch"] else 0
-    run["_engine_update"] = _engine_branch(branch)
     if run["name"] == ARCH_TESTING and branch == "main":
         run["_arch_testing_open"] = {p["head"]["ref"]: p["number"]
                                      for p in gh_api("repos/%s/pulls?state=open&per_page=100" % repo)
@@ -1542,8 +1446,6 @@ def _failure_text(repo, run, failed, plan, arch):
 def main(argv=None):
     if argv is None:
         argv = sys.argv[1:]
-    if argv[:1] == ["--neutralise"]:
-        return _neutralise_files(argv[1:])
     if argv[:1] == ["--refused-work"]:
         return _refused_main(argv)
     if argv[:1] == ["--builder-work"]:

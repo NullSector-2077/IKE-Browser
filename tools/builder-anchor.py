@@ -7,7 +7,7 @@ When a new upstream version moves that library, tools/check-components.py
 reports "builder refused" and the component stays at the version in use. Since
 2026-11-22 an AI may, on the isolated branch ``automation/builder/<id>`` only,
 re-anchor it. This is the rule its change must follow, checked by
-tools/check-autofix-patch.py (--builder ID) and again by tools/automerge.py:
+tools/automat-rules.py and again by tools/automerge.py:
 
 - uBlock Origin: only the path of the library the builder imports may change
   (a file under the checkout, ending in .js, no ".."); every other line

@@ -48,7 +48,6 @@ plan_tool = load("autofix-plan")
 notice = load("release-notice")
 ledger = load("maintenance-ledger")
 upstream = load("upstream-diff")
-guard = load("check-autofix-patch")
 REPO = mm.REPO
 BRANCH = "automation/update/drill-qt"
 # main's copy of the scenarios (on a drill's branch this file holds only the breaks: see the test below)
@@ -479,7 +478,7 @@ def job(name, steps=("Tests",)):
 
 
 def test_the_plan_fixes_a_drill_like_a_candidate_and_tells_nobody():
-    cap = drill.attempts_for(BRANCH, plan_tool.ISOLATED_ATTEMPTS)
+    cap = drill.attempts_for(BRANCH, 4)
     if not ON_DRILL_BRANCH:                         # (a drill's branch holds the breaks only; main plans it)
         assert cap == MAIN_DATA["scenarios"]["qt"]["attempts_per_day"]
     assert drill.attempts_for("automation/update/test-qt", 4) == 4 and drill.attempts_for("main", 2) == 2

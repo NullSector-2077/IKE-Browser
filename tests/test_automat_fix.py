@@ -448,7 +448,7 @@ def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
     assert fix._rules().listed(tmp_path / ".autofix" / fix.ADAPT_LIST) == ["tests/test_a.py"]
     jobs = _jobs(WORKFLOW.read_text())
     assert '--adapt "$copy/.autofix/adapt.txt"' in jobs["ask"]            # the AIs' own checks read the same list
-    assert '--adapt "$RUNNER_TEMP/adapted"' in jobs["decide"] and "check-autofix-patch.py" in jobs["decide"]
+    assert '--adapt "$RUNNER_TEMP/adapted"' in jobs["decide"]
     # the commit says "Tests adapted" only when one was: the list of none is one empty line, not an empty file
     assert 'grep -q . "$RUNNER_TEMP/adapted" && printf \'Tests adapted to the update: ' in jobs["decide"]
     assert "'Tests adapted to the update: %s\\n'" in jobs["decide"]

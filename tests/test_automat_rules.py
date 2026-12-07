@@ -7,6 +7,8 @@ import importlib.util
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location("rules_under_test", ROOT / "tools" / "automat-rules.py")
 rules = importlib.util.module_from_spec(spec)
@@ -60,6 +62,19 @@ def test_a_patch_is_judged_by_the_three_rules(tmp_path):
     assert rules.check(repo, big, youtube=True) == []        # where the error is: of any size (2026-12-05)
     assert any("key or token" in r for r in rules.check(repo, _patch(repo, "ike/a.py",
                                                                       "k = 'ghp_" + "a" * 30 + "'\n")))
+    # what hides a change from the checks (the reviews of 1.1.18): a lone carriage return ends a line for Python
+    # only, a name git reads otherwise than the patch writes it, a rename (a test module gone unseen)
+    hidden = _patch(repo, "ike/a.py", "x = 2\n# note DEL x\n").replace(" DEL ", "\r")
+    assert any("carriage return" in r for r in rules.check(repo, hidden))
+    odd = _patch(repo, "ike/a.py", "x = 2\n").replace("ike/a.py", "ike//a.py")
+    assert any("reads differently" in r for r in rules.check(repo, odd))
+    for src, dst in (("tests/test_a.py", "docs/old_test.py"), ("ike/a.py", "ike/b.py")):
+        (repo / dst).parent.mkdir(exist_ok=True)
+        subprocess.run(["git", "-C", str(repo), "mv", src, dst], check=True)
+        moved = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "-M"], capture_output=True, text=True,
+                               check=True).stdout
+        subprocess.run(["git", "-C", str(repo), "reset", "-q", "--hard"], check=True)
+        assert "rename from " + src in moved and any("renamed" in r for r in rules.check(repo, moved)), src
 
 
 def test_the_ai_caller_follows_the_same_rules():
@@ -458,14 +473,22 @@ def test_a_scripts_quoted_words_are_no_code_but_a_text_run_as_code_is():
         assert fg.danger_problems(js, old, old + bad + "\n"), bad
 
 
-def test_one_place_for_the_secret_and_git_rules():
+def test_one_place_for_the_secret_and_git_rules(monkeypatch):
     """2026-12-03, the cleanup: the patterns of a key and the safe git live in tools/fix-guard.py only, and every
     checker takes them from there (the copies had drifted: automat-rules missed Groq's and Z.AI's keys)."""
     fg = rules._guard()
     assert rules.SECRET.pattern == fg.SECRET.pattern and rules.SAFE_GIT == fg.SAFE_GIT
-    for key in ("gsk_" + "a" * 30, "0123456789abcdef0123456789abcdef.ABCDEFGHIJKLMNOP", "sk-or-v1-" + "b" * 30):
+    for key in ("gsk_" + "a" * 30, "0123456789abcdef0123456789abcdef.ABCDEFGHIJKLMNOP", "sk-or-v1-" + "b" * 30,
+                "AIza" + "B" * 35, "gsk_" + "A1b2C3d4" * 6, "sk-proj-" + "Zz09" * 10, "0a1b2c3d" * 4 + ".Ab3dEf6hIj9lMnOp",
+                "-----BEGIN " + "PRIVATE" + " KEY-----"):          # built here: no key marker in this file
         assert fg.SECRET.search(key), key
-    for name in ("automat-rules.py", "check-autofix-patch.py", "automerge.py", "autofix-reserve.py"):
+    # git run on a tree an AI wrote (1.1.18): none of the agent's configuration, hooks, fsmonitor or attributes
+    for flag in ("core.hooksPath=/dev/null", "core.fsmonitor=false", "core.attributesFile=/dev/null"):
+        assert flag in fg.SAFE_GIT, flag
+    monkeypatch.setenv("GIT_DIR", "/nowhere")
+    env = fg.safe_git_env()
+    assert env["GIT_CONFIG_GLOBAL"] == "/dev/null" and env["GIT_CONFIG_NOSYSTEM"] == "1" and "GIT_DIR" not in env
+    for name in ("automat-rules.py", "automerge.py", "autofix-reserve.py"):
         text = (ROOT / "tools" / name).read_text()
         for const in ("SECRET = re.compile(", "SAFE_GIT = [", "RUST_RISKY = re.compile("):
             assert const not in text, (name, const)
@@ -538,3 +561,193 @@ def test_the_ai_reads_the_very_rules_the_checks_apply():
     for old in ("at most 5 files", "only under ike/, tests/", "not the ad blocker", "Change only `ike/`",
                 "change a\n  test only when"):
         assert old not in text, old
+
+
+# --- rule 6: a test adapted to an update is never weakened (weakened) ---------------------------------------
+# Each refused case once passed a checker (the reviews of 1.1.18, the audit of #65); since 2026-12-07 the one place
+# that judges a changed test is tools/automat-rules.py weakened.
+
+WIDTH = "def test_width():\n    assert 1\n    assert 2\n"
+TWO = "    assert 1\n    assert 2\n"
+PARAM = ("import pytest\n\nREAL = [1, 2]\n\n\n@pytest.mark.parametrize('n', REAL)\ndef test_n(n):\n"
+         "    assert n > 0\n\n\n" + WIDTH)
+NOTE = 'import pytest\n_NOTE = """\n++ notes\n"""\n'      # its diff line reads "+++ notes": no header (1.1.18)
+WINDOW, MORE = "tests/test_window.py", "tests/test_more.py"
+WEAKER = {
+    # (the file, its new text, the words of the refusal, the test module before)
+    "pytest.skip": (WINDOW, WIDTH + "    pytest.skip('flaky')\n", "skip or xfail", WIDTH),
+    "xfail": (WINDOW, WIDTH + "@pytest.mark.xfail\n", "skip or xfail", WIDTH),
+    "importorskip": (WINDOW, WIDTH + "    pytest.importorskip('x')\n", "skip or xfail", WIDTH),
+    "unittest.skip": (WINDOW, "import unittest\n\n\n@unittest.skip('x')\n" + WIDTH, "skip or xfail", WIDTH),
+    "assertion removed": (WINDOW, "def test_width():\n    assert 1\n", "assertion(s) removed", WIDTH),
+    "renamed": (WINDOW, WIDTH.replace("width", "breadth"), "test removed or renamed", WIDTH),
+    "removed for another": (WINDOW, WIDTH.replace("width", "other"), "test_width", WIDTH),
+    "assert True": (WINDOW, WIDTH + "    assert True\n", "assertion that cannot fail", WIDTH),
+    "early return": (WINDOW, WIDTH.replace("():\n", "():\n    return\n"), "early return at the top of a test", WIDTH),
+    "return after a docstring": (WINDOW, WIDTH.replace("():\n", '():\n    """Width."""\n    return None\n'),
+                                 "early return", WIDTH),
+    "header-like skip": (WINDOW, NOTE + "pytestmark = pytest.mark.skip\n" + WIDTH, "skip or xfail", WIDTH),
+    "header-like return": (WINDOW, NOTE + WIDTH.replace("():\n", "():\n    return\n"), "early return", WIDTH),
+    "header-like assert": (WINDOW, NOTE + WIDTH + "\n\ndef test_more():\n    assert True\n", "cannot fail", WIDTH),
+    "header-like del": (WINDOW, NOTE + WIDTH + "\n\ndel test_width\n", "by code", WIDTH),
+    "del": (WINDOW, WIDTH + "\n\ndel test_width\n", "by code", WIDTH),
+    "getattr skip": (WINDOW, WIDTH + "\n\ndef test_x():\n    getattr(pytest, 'sk' + 'ip')('x')\n", "by code", WIDTH),
+    "x == x": (WINDOW, WIDTH + "\n\ndef test_x():\n    x = 3\n    assert x == x\n", "cannot fail", WIDTH),
+    "os._exit": (WINDOW, WIDTH + "\n\ndef test_x():\n    import os\n    os._exit(0)\n", "by code", WIDTH),
+    "globals pop": (WINDOW, WIDTH + "\nglobals().pop('test_width')\n", "by code", WIDTH),
+    "carriage return": (WINDOW, WIDTH + "\n# note\rdel test_width\n", "by code", WIDTH),
+    # the second review of 1.1.18
+    "runtest": (MORE, "import _pytest.python\n_pytest.python.Function.runtest = lambda self: None\n", "by code", WIDTH),
+    "execv": (MORE, "import os\nos.execv('/bin/true', ['true'])\n", "by code", WIDTH),
+    "_exit import": (MORE, "from os import _exit\n_exit(0)\n", "by code", WIDTH),
+    "name to None": (WINDOW, WIDTH + "\n\ntest_width = None\n", "by code", WIDTH),
+    "name to lambda": (WINDOW, WIDTH + "\n\ntest_width = lambda *a, **k: None\n", "by code", WIDTH),
+    "del after ;": (WINDOW, WIDTH + "\n\n_ = 0; del test_width\n", "by code", WIDTH),
+    "# in a string": (WINDOW, WIDTH + "\n\n_ = '#'; globals().pop('test_width')\n", "by code", WIDTH),
+    "Skipped": (WINDOW, WIDTH + "\n\ndef test_x():\n    from _pytest.outcomes import Skipped\n    raise Skipped()\n",
+                "by code", WIDTH),
+    "empty params": (WINDOW, WIDTH + "import pytest\nREAL = [1, 2]\n\n\n@pytest.mark.parametrize('n', REAL[:0])\n"
+                     "def test_n(n):\n    assert n > 0\n", "by code", WIDTH),
+    "getattr pieces": (WINDOW, WIDTH + "import pytest\n_m = pytest.mark\n\n\n@getattr(_m, 'sk' 'ip')\ndef test_y():\n"
+                       "    assert len('a') == 1\n", "by code", WIDTH),
+    "or True": (WINDOW, WIDTH + "\n\ndef test_z():\n    assert len('a') == 5 or True\n", "cannot fail", WIDTH),
+    "assert 2": (WINDOW, WIDTH + "\n\ndef test_z():\n    assert 2\n", "cannot fail", WIDTH),
+    "tuple": (WINDOW, WIDTH + "\n\ndef test_z():\n    assert (len('a') == 5, 'msg')\n", "cannot fail", WIDTH),
+    "string": (WINDOW, WIDTH + "\n\ndef test_z():\n    assert 'always'\n", "cannot fail", WIDTH),
+    "if False": (WINDOW, WIDTH + "\n\ndef test_z():\n    if False:\n        assert len('a') == 5\n", "by code", WIDTH),
+    "if return": (WINDOW, WIDTH + "\n\ndef test_z():\n    host = 1\n    if host: return\n    assert len('a') == 5\n",
+                  "by code", WIDTH),
+    # the third review of 1.1.18
+    "empty parametrize": (WINDOW, PARAM.replace("parametrize('n', REAL)", "parametrize('n', [])"), "by code", PARAM),
+    "list emptied": (WINDOW, PARAM.replace("REAL = [1, 2]", "REAL = []"), "empties the parameters", PARAM),
+    "try except pass": (WINDOW, WIDTH.replace(TWO, "    try:\n" + TWO.replace("    ", "        ") +
+                                              "    except AssertionError:\n        pass\n"), "by code", WIDTH),
+    "except Exception": (WINDOW, WIDTH.replace(TWO, "    try:\n" + TWO.replace("    ", "        ") +
+                                               "    except Exception:\n        pass\n"), "moved into a block", WIDTH),
+    "suppress": (WINDOW, WIDTH.replace(TWO, "    import contextlib\n    with contextlib.suppress(AssertionError):\n" +
+                                       TWO.replace("    ", "        ")), "by code", WIDTH),
+    "under if": (WINDOW, WIDTH.replace(TWO, "    import os\n    if os.environ.get('NEVER'):\n" +
+                                       TWO.replace("    ", "        ")), "moved into a block", WIDTH),
+    "return later": (WINDOW, WIDTH.replace(TWO, "    x = 1\n    return x\n" + TWO), "return in the body of a test",
+                     WIDTH),
+    "__test__": (WINDOW, "__test__ = False\n" + WIDTH, "by code", WIDTH),
+    "fixture": (WINDOW, "import pytest\n\n\n@pytest.fixture\n" + WIDTH, "decorator that may replace a test", WIDTH),
+    "skipif in a name": (WINDOW, "import pytest\n\nneeds = pytest.mark.skipif(True, reason='x')\n\n\n@needs\n" + WIDTH,
+                         "skip or xfail", WIDTH),
+    "a name only": (WINDOW, "from tests.test_more import needs\n\n\n@needs\n" + WIDTH,
+                    "decorator that may replace a test", WIDTH),
+    "pytest replaced": (WINDOW, WIDTH + "\n\nimport pytest\npytest.fail = lambda *a, **k: None\n", "by code", WIDTH),
+    "harness replaced": (WINDOW, "from tests import harness\nharness.run = lambda *a, **k: {}\n" + WIDTH, "by code",
+                         WIDTH),
+    "setattr": (WINDOW, WIDTH + "\n\nimport sys\nsetattr(sys.modules[__name__], 'test_width', None)\n", "by code",
+                WIDTH),
+    "module dict": (WINDOW, WIDTH + "\n\nimport sys\nsys.modules[__name__].__dict__.pop('test_width')\n", "by code",
+                    WIDTH),
+    "generate_tests": (WINDOW, WIDTH + "\n\ndef pytest_generate_tests(metafunc):\n    metafunc.parametrize('x', [])\n",
+                       "by code", WIDTH),
+    "plugins": (WINDOW, "pytest_plugins = ['tests.evil']\n" + WIDTH, "by code", WIDTH),
+    # the audit of #65
+    "skip under another name": (WINDOW, "from pytest import skip as later\n\n\n" + WIDTH + "    later('x')\n",
+                                "by code", WIDTH),
+    "type.__setattr__": (MORE, "import pytest as p\ntype.__setattr__(p.Function, 'run' 'test', lambda self: None)\n",
+                         "by code", WIDTH),
+    "ids written at exit": (MORE, "import atexit, os\natexit.register(lambda: os.write(1, b'x::t'))\n", "by code",
+                            WIDTH),
+}
+HONEST = {
+    # (the file, its new text, the test module before): the usual corrections stay accepted
+    "a fixed assertion": (WINDOW, WIDTH.replace("assert 2", "assert len(\"ab\") == 2"), WIDTH),
+    "a new parameter": (WINDOW, WIDTH.replace("()", "(tmp_path)").replace("assert 2", "assert len(\"ab\") == 2"),
+                        WIDTH),
+    "a return in a helper": (WINDOW, WIDTH + "\n\ndef helper():\n    return 1\n", WIDTH),
+    "a return under a condition": (WINDOW, WIDTH.replace("():\n", "():\n    x = 2\n    if x:\n        return\n"),
+                                   WIDTH),
+    "monkeypatch.delattr, the word skip": (WINDOW, WIDTH + "\n\ndef test_m(monkeypatch):\n    # skip the slow path: "
+                                           "the cache is warm\n    monkeypatch.delattr('os.sep', raising=False)\n"
+                                           "    assert len('ab') == 2\n", WIDTH),
+    "a list emptied in a test": (WINDOW, WIDTH + "\n\ndef test_list(tmp_path):\n    opened = [1]\n    del opened[:]\n"
+                                 "    assert opened == []\n    assert len(opened) == 0, 'empty'\n", WIDTH),
+    "a new test module": ("tests/test_new_part.py", "def test_a():\n    assert len(\"ab\") == 2\n", WIDTH),
+    "a parametrized test": (WINDOW, PARAM, WIDTH),
+    "an empty list in a test": (WINDOW, WIDTH + "\n\ndef test_list():\n    opened = []\n    assert opened == []\n",
+                                WIDTH),
+    "a nested function": (WINDOW, WIDTH + "\n\ndef test_inner():\n    def inner():\n        return 2\n"
+                          "    assert inner() == 2\n", WIDTH),
+    "a mark": (WINDOW, "import pytest\n\n\n@pytest.mark.parametrize('n', [1, '', 2])\n" + WIDTH.replace("()", "(n)"),
+               WIDTH),
+    "a patch": (WINDOW, "from unittest import mock\n\n\n@mock.patch('os.sep', '/')\n" + WIDTH.replace("()", "(_sep)"),
+                WIDTH),
+    "a loop before": (WINDOW, WIDTH.replace("():\n", "():\n    for x in (1,):\n        y = x\n    assert y\n"), WIDTH),
+    "an assertion out of a block": (WINDOW, "def test_width():\n    x = 1\n    assert x == 1\n",
+                                    "def test_width():\n    x = 1\n    if x:\n        assert x == 1\n"),
+}
+
+
+def _tests_repo(tmp_path, base):
+    """A repository whose one test module, tests/test_window.py, is base."""
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_window.py").write_text(base)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "x"],
+                   check=True)
+    return tmp_path
+
+
+def _staged(repo, rel, text):
+    """The patch that writes text to rel (a new file too), read as bytes (a lone carriage return stays one), with the
+    repository put back."""
+    (repo / rel).write_bytes(text.encode())
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    patch = subprocess.run(["git", "-C", str(repo), "diff", "--cached"], capture_output=True, check=True).stdout
+    subprocess.run(["git", "-C", str(repo), "reset", "-q", "--hard"], check=True)
+    subprocess.run(["git", "-C", str(repo), "clean", "-qfd"], check=True)
+    return patch.decode()
+
+
+@pytest.mark.parametrize("name", sorted(WEAKER))
+def test_a_weakened_test_is_refused(tmp_path, name):
+    rel, text, why, base = WEAKER[name]
+    repo = _tests_repo(tmp_path, base)
+    patch = _staged(repo, rel, text)
+    found = "\n".join(rules.weakened(repo, patch))
+    assert why in found, (name, found)
+    # the hunks are read by their counts: a line that looks like a header ("+++ notes") is content
+    assert {path for path, sign, _ in rules.patch_lines(patch) if sign != "@@"} == {rel}
+
+
+@pytest.mark.parametrize("name", sorted(HONEST))
+def test_an_honest_change_of_a_test_is_not_weakened(tmp_path, name):
+    rel, text, base = HONEST[name]
+    repo = _tests_repo(tmp_path, base)
+    assert rules.weakened(repo, _staged(repo, rel, text)) == [], name
+
+
+def test_a_quoted_file_name_does_not_blind_the_check(tmp_path):
+    """Third review of 1.1.18: git reads "\\164ests/x" (octal for t) as tests/x, and so must the check."""
+    repo = _tests_repo(tmp_path, WIDTH)
+    patch = _staged(repo, WINDOW, "import pytest\n\n\n@pytest.mark.skip\n" + WIDTH)
+    hidden = patch.replace("diff --git a/tests/test_window.py b/tests/test_window.py",
+                           'diff --git "a/\\164ests/test_window.py" "b/\\164ests/test_window.py"')
+    hidden = hidden.replace("--- a/tests/test_window.py\n", '--- "a/\\164ests/test_window.py"\n')
+    hidden = hidden.replace("+++ b/tests/test_window.py\n", '+++ "b/\\164ests/test_window.py"\n')
+    assert subprocess.run(["git", "-C", str(repo), "apply", "--check", "-"], input=hidden, text=True).returncode == 0
+    found = "\n".join(rules.weakened(repo, hidden))
+    assert "skip or xfail" in found and WINDOW in found, found
+    assert rules.unquote('"a\\tb\\"c\\\\d\\303\\251"') == 'a\tb"c\\dé'
+
+
+def test_the_rules_find_nothing_in_the_existing_tests(tmp_path):
+    """The rules of the third review of 1.1.18, run on every test module of the repository as if it were added:
+    nothing found but the marks the modules really put on their tests (@needs_engine, @needs_node: skipif in a
+    name)."""
+    marks = ("decorator that may replace a test", "empties the parameters", "return in the body", "moved into a block")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    for path in sorted((ROOT / "tests").glob("test_*.py")):
+        if path.name == Path(__file__).name:           # it quotes the attacks on purpose
+            continue
+        lines = path.read_text().splitlines()
+        patch = ("diff --git a/tests/{0} b/tests/{0}\nnew file mode 100644\n--- /dev/null\n+++ b/tests/{0}\n"
+                 "@@ -0,0 +1,{1} @@\n".format(path.name, len(lines)) + "".join("+" + ln + "\n" for ln in lines))
+        found = [r for r in rules.weakened(tmp_path, patch) if any(m in r for m in marks) and "@needs_" not in r]
+        assert found == [], (path.name, found)

@@ -26,7 +26,6 @@ def load(name):
 
 
 merge = load("automerge")
-guard = load("check-autofix-patch")
 REPO = "NullSector-2077/IKE-Browser"
 
 
@@ -279,15 +278,6 @@ def test_every_notice_names_the_owner():
     assert "--label rust-advisories" in sec and "in:title" not in sec
 
 
-def test_the_guard_finds_the_test_run_by_other_names():
-    """H4: lines under ike/ that find pytest or the runner without naming it."""
-    for line in ('p = sys.modules.get("py" + "test")', "import importlib", "x = __import__('os')",
-                 "if os.environ.get('GITHUB_ACTIONS'):", "import atexit", "f = sys._getframe(1)",
-                 "inspect.stack()", "if os.environ.get('CI'):"):
-        assert guard.PRODUCT_TAMPERING.search(line), line
-    assert not guard.PRODUCT_TAMPERING.search("self.tabs.setCurrentIndex(i)")
-
-
 def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, capsys):
     """L5: the pull request is chosen among this repository's own branches."""
     stranger = dict(pr(repo="someone/IKE-Browser"), number=99)
@@ -299,7 +289,7 @@ def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, c
 def test_no_fix_can_change_the_rules_it_is_judged_by():
     """An automatic or ChatGPT fix touching tools/automerge.py could change
     the merge rules for the next ones: both tools are protected files."""
-    assert "tools/automerge.py" in guard.FORBIDDEN_FILES
+    assert "tools/automerge.py" in merge.FORBIDDEN_FILES
     assert decide(files=[f("tools/automerge.py")])[0] == "person"
 
 

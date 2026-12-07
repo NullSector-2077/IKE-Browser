@@ -39,7 +39,7 @@ A finding of the classes breaking or security that is about the syntax of
 rules or an unknown scriptlet (``ai``: true) may be given to an AI analysis on
 an isolated branch, ``automation/update/lists-<date>`` (``plan`` below,
 autofix.yml): it may change I.K.E.'s adapter only (ike/scriptlets.py,
-ike/blocker.py, ike-adblock/src/; tools/check-autofix-patch.py --lists), never
+ike/blocker.py, ike-adblock/src/; tools/automat-rules.py), never
 the lists, the bundled uBlock Origin resources, YouTube's ad blocking or the
 tests, and never weaken blocking. The recorded rules go into
 tests/data/lists-recorded/ (written by the workflow, not by the AI), and
@@ -401,19 +401,13 @@ def parse_work(work):
     return m.group(1), m.group(2)
 
 
-def recorded_path(date, key):
-    rule_detail, cls = key.split("/", 1)[1].split("@")
-    return "%s/%s-%s-%s.txt" % (RECORDED_DIR, date, cls, slug(rule_detail, 50))
-
-
 def plan(info, work, main_sha, branch_tip="", attempts=0, root=ROOT):
     """The outputs of the plan for one lists work, the failure text and the
     recorded rules (no network)."""
     date, key = parse_work(work)
     branch = BRANCH % date
     out = {"action": "skip", "reason": "", "kind": "lists", "checkout": "", "push_branch": branch,
-           "attempt": "0", "allow_adblock": "true", "workflow": WORKFLOW, "head_sha": main_sha, "branch": branch,
-           "push_tip": branch_tip, "mode": "lists", "recorded": recorded_path(date, key)}
+           "attempt": "0", "workflow": WORKFLOW, "head_sha": main_sha, "branch": branch, "push_tip": branch_tip}
     result = classify(info, root=root)
     finding = next((f for f in result["findings"] if f["key"] == key), None)
     if finding is None:

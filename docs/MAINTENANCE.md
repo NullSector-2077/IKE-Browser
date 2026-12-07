@@ -50,8 +50,8 @@ itself; the owner only signs.
    `main`'s, below), `security.yml` (the sandbox, the RustSec
    advisories) and `arch.yml` (Arch Linux's own packages) on its commit.
 5. **Fixed by an AI when they fail, on that branch only.** `autofix.yml`
-   fixes the candidate's own branch under the guard
-   (`tools/check-autofix-patch.py`), a fresh run per attempt starting with the
+   fixes the candidate's own branch under AUTOMAT's rules
+   (`tools/automat-rules.py`), a fresh run per attempt starting with the
    next free provider, up to `FIX_ATTEMPTS` (`tools/ai-providers.py`), the
    tests again after each. On a candidate of the engine (adblock, pyo3, a
    major crate) the AI may adapt I.K.E.'s wrapper; on a builder's branch it may
@@ -91,308 +91,36 @@ covers. Where an older paragraph below still says "waits for a person" or
 | A | I.K.E.'s ad-blocking adapter (`ike/blocker.py`, `ike/scriptlets.py`, `ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`), the modules that decide the user's safety (`PROTECTED_PY`: shields, passwords, webview, config, DoH, the translation bridge, and since 1.2.0 the revoked certificates, I.K.E.'s own downloads and the encrypted sync file...), I.K.E.'s own page scripts (`fingerprint.js`, `translate.js` and the others), the look-alike table, a new entry of `components.json` | may fix them; the fix merges by itself only with everything below |
 | (none) | the other interface modules under `ike/` and `docs/` | as before (the 1.1.19 rules) |
 
-**The static guard** (a program, not an AI; `tools/check-autofix-patch.py
---auto` before a patch is kept, and `tools/automerge.py` before the merge):
+**One rule set** (a program, not an AI). On 2026-12-07 the old chain's rules were removed (the owner:
+"semplificare Automat, meno regole e più efficienza"): the checker `tools/check-autofix-patch.py` with its
+modes (`--auto`, `--security`, `--lists`, `--builder`, `--allow-adblock`), and the static guard's own rules
+(`fix-guard.file_problems`: additive only, no entry leaving a table, no new way out of old code, no old name
+bound again, and the twelve rounds of rules on the page scripts' syntax trees). No workflow had run them since
+AUTOMAT's simple chain took every fix (2026-12-03). One rule set remains, the same at the fix's quick check, in
+its round and at the merge:
 
-1. *Additive only* (Python, on the syntax trees of the file before and
-   after): every old statement is still there, unchanged, in the same order
-   and nesting. No branch, condition, return or raise removed or changed; a
-   `try` keeps its handlers; functions keep their names and arguments.
-2. *No entry leaves a table*: an assignment to the same name may only grow (a
-   list, tuple, set, dict, a block of rules by its lines).
-3. *No new way out of old code*: a new `return`, `raise`, `break`, `continue`
-   or exit is allowed only under a new condition that is not a constant, or as
-   the last statement of a function; no constant given to (and no `del` of) a
-   name the old code sets.
-   *No old name is bound again* (part 2, found while building tier B: the
-   additive rule alone let it through). A new statement may not define,
-   import, assign, loop over or delete a name the old module or class
-   already binds: a second `def allowed(...)` at the end of a file would
-   silently replace the first, `TABLE = TABLE[:1]` would empty a table after
-   it was written. It may not hide an old function, class or import inside a
-   function, and may not change an old module-level object through an
-   attribute, an index or a method that removes entries (`K.method = ...`,
-   `TABLE[k] = ...`, `TABLE.clear()`). In a page script or in Rust: no old
-   declaration declared again where the old code stands, nothing the old
-   file declares assigned to.
-4. *Nothing new that reaches out*: no new import but a few harmless modules,
-   no more `eval`, `exec`, `open`, process, file-writing, loading or network
-   calls than before, no new address or host name.
-5. *Page scripts, Rust, the JSON table*: every old line of code still there,
-   in order; a new line may not leave old code, switch a value of the old file
-   to a constant, or reach out; the table may only grow. On a candidate of
-   the engine the wrapper follows the new engine (no additive rule there).
-   In I.K.E.'s own page scripts (since the fourth review of "Nothing gets
-   worse", 2026-11-24, whose copies made of added lines only weakened the
-   fingerprinting) a new line also may not leave code (`return`, `throw`,
-   `break`, `continue`) anywhere but inside a function the change itself
-   adds, may not read where or when the page is (the address, its host and
-   protocol, the origin, `top`, `parent`, `frameElement`, the referrer, the
-   date, `performance`, `Math.random`), and may not change an object the old
-   script has by a method (`splice`, `pop`, `shift`, `push`, `add`, `set`,
-   `delete`...) or `delete` from it: no early exit for some sites or frames,
-   no protection that depends on the site or the time, no name taken out of
-   the masked fonts or the hidden extensions, no site put into a list of
-   exceptions. Since round 5 (2026-11-25: one-line copies passed both this
-   guard and "Nothing gets worse") a new line also may not assign, anywhere
-   in it (inside a callback, a loop, after a `;`, `++`), to a name the change
-   does not declare itself (the level for some sites, the cores above 8, a
-   size under which the noise stops, the key changed later); may not run
-   something later (a timer, a frame or idle callback, a microtask, a
-   promise's continuation, a listener) outside a function the change adds;
-   and may not name sites in a pattern or a text (a regular expression of
-   brand names or top-level domains).
-   **Since round 6** (2026-11-25: rules on lines kept leaking. A destructuring
-   `[k] = [n]`, a loop's target, a second declarator wrote to old names;
-   `Object.defineProperty`, `Reflect.set` and `Object.assign` changed old
-   objects; `document.URL` or `window['loc' + 'ation']` read the address; and
-   two added lines re-wrapped the real processor count for every screen whose
-   `devicePixelRatio` is not 1, a condition no session of "Nothing gets worse"
-   made true. Placed before `install(window)`, as the review wrote them, they
-   leak nothing, because install's own wrap comes after and stays outer; placed
-   after it, they leak) a page script is read by its **syntax tree**. The guard has its
-   own JavaScript parser (`tools/js-parse.py`: no package, no network, checked
-   against acorn on every version of the page scripts in the history). It
-   refuses what would read differently in the browser: an escaped name, a line
-   separator outside a text, an HTML-like comment, an old octal, a name beyond
-   ASCII. A script that does not parse is refused. Every statement of the old
-   tree must still be in the new one, in order and in its place; statements
-   may only be added to a list of statements. In what is added, nothing may:
-   (a) write to what the old script has: a binding by any assignment, pattern,
-   `++`, a loop's target or a declaration, a parameter's too, or one that
-   changes what an old name refers to; an object's properties, `delete`, a
-   method that changes it, `Object.defineProperty`, `assign`,
-   `setPrototypeOf`, `freeze` and the like, `Reflect.set`, `__proto__`, a
-   page object or a global. New code changes only objects it makes itself;
-   (b) read the page's environment (where or when the page is, its screen,
-   window and device, chance, timers and events), unless "Nothing gets worse"
-   measures it in its matrix of the users' configurations (below), or the
-   new code is inside a function the change adds and reads exactly what the
-   old script reads too. An interface's prototype, such as `Date.prototype`,
-   is no read;
-   (c) reach a property by a computed name (only a literal, or a number:
-   arithmetic, a length, a counter), or use `eval`, `Function`, `with`,
-   `import()` or `.constructor`;
-   (d) leave code (`return` or `throw` outside a function the change adds,
-   `break` or `continue` out of a loop it did not add);
-   (e) branch on what no measurement covers: an `if`, `?:`, `&&`, `||`, `??`,
-   `switch`, loop test, `?.`, default value, `for-in/of`, or a `catch` that
-   does more than give a value back. Its test may read only literals, the
-   change's own names (set in their own function from such values; a
-   parameter when every call gives such values), the level (`lv`, `strict`,
-   `maximum`: every level is measured), and the configurations the matrix
-   measures: devicePixelRatio, the window and screen sizes, the orientation,
-   touch points, `matchMedia` with a literal query of the pointer, hover,
-   colour scheme, motion, contrast, resolution or size, the languages, the
-   time zone (`Intl`), the processors and the memory. These are listed once,
-   in `tools/env-axes.py`, for both the probe and the guard: an axis added
-   to the probe is allowed in the guard at once, and nothing else is. A
-   condition on a counter, the time, the referrer, cookies, the visibility,
-   a site, a text or an API the matrix does not cover stays refused;
-   (f) define or re-wrap a property through an I.K.E. helper (`wrap`,
-   `getter`, `setter`, any old function that defines properties) or
-   `Object.defineProperty` and the like. The exception is a property whose
-   name is a literal the old script never has, on a prototype: a new
-   disguise, never a second wrap of a protected one.
-   The rules on lines stay for what they add: the old lines in order, no
-   always-true condition, nothing that reaches out, no site named, no new
-   address.
-   **Round 7** (Fable's third review of the guard) added these rules:
-   - *Where new code goes.* New code comes **after the last old statement of
-     its block**, never before or between old statements and never ahead of
-     a directive (`0;` before `'use strict'` turned strict mode off).
-   - *What it may be.* There it is either a declaration that cannot throw
-     (a new function; a `var` given a literal, a function, a list or object
-     of such, or a covered read compared with a literal), or
-     `try { ... } catch (e) {}` with an empty `catch`. A throw without
-     `throw` — a property of `undefined`, a call of no function, a recursion,
-     `new Array(-1)`, `1n + 1`, a `let` read too early — otherwise stopped
-     the old code after it, so the protection never installed. A new
-     statement inside an old block, swallowed by an old `catch`, otherwise
-     skipped the rest of that block.
-   - *No wraps of the language's own objects.* No new wrap or definition on
-     `String`, `Function`, `Array`, `Math`, `Reflect`, `Date`, `Intl`, typed
-     arrays and the like, or their prototypes, which the old script relies
-     on (`String.prototype.charCodeAt` reached its hashing).
-   - *Old functions.* New code calls only the old script's pure helpers and
-     its property helpers (`PAGE_HELPERS` in `tools/fix-guard.py`: `hash`,
-     `sslice`, `rng`... and `wrap`, `getter`, `setter`, which rule (f)
-     judges). `install(window)` again, or any other old function, is a
-     person's to call.
-   - *A measured value, as the matrix measures it.* It is compared with a
-     literal the probe can set (round 8: `tools/env-axes.py read_measured`;
-     a text such as `'pt_BR.UTF-8'` or a read with no axis, such as the
-     orientation, is refused). A value kept in a name and compared later is
-     not measured, nor a truth test of a read (`!navigator.deviceMemory`,
-     `cores || 4`), nor a method of its result
-     (`resolvedOptions().locale`). The touch points are compared only with 0
-     to 5 (or tested for truth: 0 and 5 are both in the matrix). `matchMedia`
-     counts only as `matchMedia(q).matches`, with a query whose every feature
-     the matrix sets on both sides (`media_measured`: widths, heights and
-     resolutions in px or dppx, pointer, hover, colour scheme, motion, forced
-     colours; not aspect-ratio, orientation, `em` or `prefers-contrast`).
-   - *One re-wrap opening.* A property the old script protects may be wrapped
-     again only as a copy of one of its old calls with exactly the names the
-     engine renamed changed (`tools/engine-renames.json`, written by
-     AUTOMAT's recipes from the engine's interfaces, tier B; empty today):
-     never a changed body, and every other name must mean what it meant.
+1. *What may change* (`tools/automat-rules.py check()`): I.K.E.'s own code only, never tier B (the
+   workflows, the tests, the tools but as its rule 7 says, never the ones of `OWN_NEVER`, the signing and
+   update channel, what comes from others); the builder of uBlock Origin's scriptlets only re-anchored; a
+   test an update's branch adapts never weakened (rule 6, `weakened()`); a plain patch (no file renamed,
+   removed or named oddly, nothing binary, no key).
+2. *Nothing dangerous* (`tools/fix-guard.py danger_problems`): nothing new that reaches the network, the
+   system, files or other code (Python by its imports and calls, page scripts and Rust by their new lines),
+   no new address or host, no weak randomness, and the look-alike table only grows. Lines of protected code
+   may change (the owner, 2026-12-02).
+3. *At the merge* (`tools/automerge.py`): the same on the AI's whole change on the branch
+   (`simple_requirements`), and for the wrapper an AI adapts on a candidate of the engine
+   (`protected_problem`) an existing file only, never tier B, nothing dangerous. `FORBIDDEN_FILES`, the
+   files no automatic change may touch, is kept there since 2026-12-07.
 
-   **Round 8** (Fable's fourth review, by fragments on a toy script) added:
-   - *Definers only called directly.* A function that defines a property
-     (`wrap`, `getter`, `setter`, any old helper that defines one, an alias
-     such as `DEFPROP`, `Object.defineProperty` and the like) appears in new
-     code only as the direct callee of a call, where rule (f) judges what it
-     is given. `wrap.call(...)`, `wrap.apply`, `wrap.bind`,
-     `Reflect.apply(wrap, ...)`, `(0, wrap)(...)`, an alias, `new wrap(...)`
-     and a tag re-wrapped a protected property. `Object` and `Reflect` are
-     used only by their functions' names (an alias of `Object` hid
-     `defineProperty`).
-   - *No name every object has.* No new getter or definition of `then`,
-     `toString`, `valueOf`, `toJSON`, `constructor` or the well-known
-     symbols: the old code's coercions and promises look them up.
-   - *More of the language's objects.* `Temporal`, `WebAssembly`,
-     `DOMException`, `Float16Array`, `AsyncIterator` and `console` join
-     `BUILTINS`.
+No limit of size, for any correction (the owner, 2026-12-05). The parser of page scripts
+(`tools/js-parse.py`) and the users' configurations (`tools/env-axes.py`) stay for "Nothing gets worse":
+`fix-guard.axis_literals` reads the values a change's new conditions compare a configuration with, and the
+probe measures sessions at them and beside them.
 
-   **Round 9** (Fable's review of round 8, by fragments) added:
-   - *A definition's arguments by their shape.* Exactly one literal name;
-     the rest are functions, a plain descriptor (`get`, `set`, `value`,
-     `enumerable`, `configurable`, `writable` of functions and literals) or
-     a page interface's prototype named by its chain (`X.prototype` with `X`
-     a global, `w.X.prototype` with `w` a global or an old name, or a new
-     name given only such chains). The interface is one the old script
-     names, and neither one of the language's objects nor the window, its
-     events, nodes, elements and document (`GLOBAL_INTERFACES`: a getter on
-     `Window.prototype` is a new global, on `Event.prototype` a changed
-     `isTrusted`). A name or a target laundered through a new object
-     (`{prototype: 'x'}`), a key whose `toString` gives the name, or a
-     decoy literal beside it are refused. More names every object has join
-     `INHERITED_NAMES` (`next`, `catch`, `apply`, `value`, `get`...).
-   - *Containers.* Only the change's own object, named directly, may be
-     changed, one level deep: `h.k = v` on a new `h`, never `h.a.x`, and
-     `Object.defineProperty`, `.push` and the like only on the new name
-     itself (`{a: Navigator.prototype}` then `delete h.a.x` removed a
-     protection). `__defineGetter__` and its kin are never used; a method
-     that changes its object is only called directly.
-   - *A configuration read on its own object.* A covered name counts only
-     on `navigator`, `screen`, `window`, `self`, `globalThis`,
-     `visualViewport` or `Intl.DateTimeFormat().resolvedOptions()`
-     (`document.body.dataset.language` is page data).
-   - *Values the sessions really get.* `read_measured` checks that the
-     sessions derived for a comparison make it both true and false with the
-     values they really set (rounded to 3 decimals for the scale, floored at
-     1 GB and 1 processor, whole pixels), and that the literal is of the
-     axis's type: `devicePixelRatio === 1.3333333333333333`,
-     `deviceMemory < 1`, `hardwareConcurrency > -3` and the languages' list
-     against a text are refused. Between two values a change compares one
-     kind with, a session in between is added.
-   - *What the sessions cannot set together.* A change that compares both
-     the window's width (or height) and the screen's is refused (the
-     sessions put the window at the screen's size). The touch, scheme,
-     motion and colour reads join the joint sessions with both their values.
-     A change whose values make more sessions than a run measures
-     (`MAX_DERIVED`, `MAX_JOINT`) is refused by the guard too.
-
-   **Round 10** (Fable's review of round 9, by fragments) added:
-   - *Only a known new object is the change's own.* A parameter, a name taken
-     from a pattern, `new Proxy(old, {})` (its writes reach the old object)
-     and a name given an old object in a nested function counted as new;
-     `function h(o) { delete o.x; } h(Navigator.prototype)` removed a
-     protection. Now a name is the change's own only when every value it is
-     given anywhere is a literal object or list, a function, a class or a
-     plain container (`new Map()`, `Set`, `WeakMap`, `WeakSet`, `Array`).
-   - *No branch without a condition outside a new function.* There new code
-     runs once, in the protection's own flow: it reads no old state (the
-     site, I.K.E.'s settings, the old tables) and uses a configuration only
-     compared with a literal (`[0].slice(cores - 6)` or `'x'.repeat(-x)`
-     chose a way with no `if`). Inside a new function both are allowed.
-   - *Each configuration name on its own holder.* `navigator.language`, never
-     `window.language` or a bare `language` (globals a page can set).
-     `new Intl.DateTimeFormat()` counts like the call without `new`.
-   - *What the sessions set together.* The touch points are only told apart
-     from none (a touch laptop's 1, 2 or 10 points are in no session), and a
-     change reads one kind of pointer or touch at most (a fine pointer with
-     touch points is a touch laptop, in no session). The outer window counts
-     apart from the window and the screen. A media query's ratio has three
-     decimals at most and its widths are whole pixels, as the sessions set
-     them.
-
-   **Round 11** (Fable's review of round 10): a list instead of exceptions.
-   Each review had found another object of the page or another method
-   through which new code ran later, branched on data or changed the old
-   state: a function called at once, an old object's own methods
-   (`hiddenExt.disconnect()`), observers, promises, media listeners, page
-   globals (`window.name`), page changes (`document.documentElement.remove()`,
-   `window.stop()`, `new Audio(...)`). New code in a page script now uses
-   only:
-   - the language's plain objects and functions (`GLOBALS_OK`,
-     `PURE_GLOBAL_CALLS`: `Math`, `Number`, `String`, `JSON.stringify`...),
-     the window only as the holder of a measured configuration or of an
-     interface's prototype, and a page interface only as `X.prototype`;
-   - the old script's pure helpers and property helpers, its own functions
-     (also called at once), and the originals handed to it (a wrap's
-     parameter, called directly, by `.call`/`.apply` or by `Reflect.apply`
-     and its old alias `RAPPLY`);
-   - harmless methods of its own values (`SAFE_METHODS`: `slice`, `indexOf`,
-     `push`, `map`, `get`, `set`...), never of an old or a page object;
-   - `new` of a plain container (`Map`, `Set`, `Array`...) and of
-     `Intl.DateTimeFormat`;
-   - no old state at all, but the site's name (`host`) inside its own
-     functions: a getter returning `realCores` under a new name exposed the
-     real value the protection hides;
-   - the configurations as before, also inside its own functions only
-     compared with a literal; a ratio in dpi or dpcm at the sessions'
-     precision, and one value of one pointer or touch feature per change.
-
-   **Round 12** (Fable's review of round 11) narrowed that list:
-   - *Page functions are no values.* After the window only a measured
-     configuration or `window.X.prototype`; the window itself only as such a
-     holder; a member of an interface's prototype only as a direct callee.
-     Given as a callback to a method of the change's own (the window's code
-     evaluator, `window.close`, `Element.prototype.remove`), each ran
-     unjudged.
-   - *Originals on `this`.* An original is only a parameter of a function
-     literal given directly to an old definer, and it is called on `this`
-     (`orig.call(this, ...)`, `RAPPLY(orig, this, arguments)`); `this` and
-     `arguments` are used for nothing else (they are the page's objects).
-   - *Harmless methods of truly own values.* A receiver counts as the
-     change's own only when every name in it is a known new object, a
-     measured value, its own parameter, a plain global or an old pure
-     helper: a page object kept in a new name, `window.name` or
-     `window.document.childNodes` chose how often new code ran.
-
-   *What it accepts and refuses*, measured on 2026-11-25:
-   - **Weakened copies:** all 46 made in the reviews are refused. These
-     include Fable's twelve forms of round 7 and the gated re-wraps.
-   - **Fable's honest fixes:** of 15 additive forms of an AI's honest fix
-     (a new wrap, a helper, a counter, a listener, a timer...), written where
-     round 7 puts new code (at the end, what runs in `try`), 10 pass. Round
-     6 passed 11; the wrap of a `Date` method is refused now, `Date` being
-     one of the language's own objects. Written in the middle of the script,
-     as the review wrote them, none passes.
-   - **Uncovered environment reads:** of the six (`navigator.userAgent`,
-     `document.cookie`, `visibilityState`, `document.URL`, `baseURI`,
-     `window['loc' + 'ation']`), none passes (`main`'s guard and round 5's:
-     4).
-   - **History:** of the 33 commits of `main`'s history that added lines to
-     `fingerprint.js` (their added lines alone), it refuses all 33 (`main`'s
-     guard 28, round 5's 31). Those are a person's feature work: each changes
-     old objects, wraps protected properties again, branches on page data or
-     feature detection, or reads the environment. None of them was an
-     engine's rename, so the rename opening would have accepted none of them;
-     it is for the engine's next renames.
-
-   So the automatic fix can add a new disguise with conditions on the users'
-   configurations and the level, a helper, a new wrap, or follow a rename of
-   the engine's. Changing what the old script protects stays a person's.
-6. *Plain*: no file added, removed or renamed. No limit of size, for any
-   correction (the owner, 2026-12-05).
-7. *The component manifest*: only a new entry, a plain download of a file
-   that is already there with the sha256 it declares.
-
-What it does not prove: a fix can still weaken a protection by *adding* code
-(a new condition true too often, a new entry in a list of exceptions). That
-is what "Nothing gets worse", the whole suite and the reviewers are for.
+What it does not prove: a fix can still weaken a protection by changing or adding code (a condition true too
+often, a new entry in a list of exceptions). That is what "Nothing gets worse", the whole suite and the
+reviewers are for.
 
 **Two independent AI reviewers** (`tools/ai-review.py`, `ai-review.yml`).
 When every other condition holds on a commit, `tools/automerge.py` starts the
@@ -797,7 +525,7 @@ the danger checks judge every line of it as new, at the quick check and at the m
 really changed what a test checks, no fix of I.K.E.'s code can make it pass, and the update waited for a person.
 Now, under four conditions: (1) only on the branch of an update (`ADAPT_ON`: the daily candidate, one
 component's update), never on a fix of `main`; (2) only the tests that fail there (`adaptable`; the round writes
-their list, `.autofix/adapt.txt`), never weakened (`tools/check-autofix-patch.py weakened`: no skip, no
+their list, `.autofix/adapt.txt`), never weakened (`tools/automat-rules.py weakened`: no skip, no
 assertion or test taken away, no assertion that cannot fail); (3) the workflow writes "Tests adapted to the
 update: ..." in the commit, the reviewing AI is told so and must approve that very change (`tools/ai-review.py
 ADAPTED_NOTE`; only then a touched test is not a reject by itself), and the verified merge accepts the changed
@@ -811,7 +539,7 @@ AUTOMAT itself waited for a person, whatever the AIs could do. Now a program und
 AUTOMAT's watch found the error there (one of the first files involved: `tools/automat-bench.py found_in`, the
 option `--own`, as `--youtube` for YouTube's ad blocking), so the AIs repair how AUTOMAT finds, shows and tries.
 Never the programs of `OWN_NEVER`: what judges an AI's change and lets it into main (`automat-rules.py`,
-`fix-guard.py`, `check-autofix-patch.py`, `builder-anchor.py`, `automerge.py`, `ai-review.py`, `no-regression.py`,
+`fix-guard.py`, `builder-anchor.py`, `automerge.py`, `ai-review.py`, `no-regression.py`,
 `mutation-check.py`), what decides which tests run (`test-select.py`, `test-categories.py`, `shard-tests.py`,
 `same-tree.py`), the signing, the release and the package with what the owner reads before signing, what holds
 a key or a token in its own variables while it runs (`autofix-reserve.py`, `ai-quota.py`, `upstream-diff.py`:
@@ -1007,7 +735,7 @@ longer takes a callback. The breaks touch different files of I.K.E., ordinary in
 one protected (tier A) module; some are easy (a rename the release notes name, which the recipes
 `upstream-renames` and `renamed-symbol` may try before any AI), some need the AI to understand the
 change (a callback replaced by a signal; a renamed getter in the first line of a handler of the
-protected module, where the static guard's additive rule allows only adding code). Since 2026-11-29
+protected module, where the static guard's additive rule then allowed only adding code). Since 2026-11-29
 the recipe `upstream-renames` also reads the renames the notes declare where no error names them (a
 break inside `try` that fails silently), in the ordinary modules only, from both releases. The list, with what each break touches, the tests
 it breaks and **the expected solution, for judging the drill**, is in `tools/automat-drill.json`
@@ -1599,8 +1327,8 @@ gives:
 itself (`autofix.yml`, work `builder/<id>/<date>`, with the refusal above as
 the failure description): on the isolated branch `automation/builder/<id>`
 an AI may **only re-anchor I.K.E.'s existing change**, never add one, never
-change upstream code (`tools/builder-anchor.py`, enforced by the guard's
-`--builder <id>` mode and again by the verified merge). Only one builder
+change upstream code (`tools/builder-anchor.py`, enforced by AUTOMAT's rules
+and again by the verified merge). Only one builder
 has something to re-anchor:
 
 - uBlock Origin (`tools/build-ubo-scriptlets.mjs`): only the path of the
@@ -1993,21 +1721,19 @@ write`) starts `autofix.yml` with `work=lists/<date>/<finding>`. The plan
 (`tools/filter-lists.py plan`, GET calls only) reads that day's lists report,
 and writes the task and the finding's real rules (at most `RECORDED_MAX`).
 The fix job runs as for any failure (Antigravity in its closed room, then the
-reserves), told "This run: the filter lists" and with `--lists`:
+reserves), told "This run: the filter lists". Since 2026-12-03 AUTOMAT's simple chain takes it, under the
+one rule set (above; the checker's `--lists` mode, which kept it to the adapter by patterns, was removed on
+2026-12-07):
 
-- it may change **only I.K.E.'s adapter**: `ike/scriptlets.py`,
-  `ike/blocker.py`, `ike-adblock/src/*.rs` (`check-autofix-patch.py --lists`,
-  and the reserves cannot even write elsewhere);
-- never the upstream lists or `ike/config.py`, the bundled uBlock Origin
-  resources, the tests or their data, `Cargo.toml`/`Cargo.lock`, nor YouTube's
-  ad blocking: a changed line naming YouTube, its hosts or the video scripts,
-  or a hunk inside `Scriptlets.host_scripts`, is refused for safety;
-- never weaken blocking: a change that removes more lines than it adds, or
-  removes a line that keeps a protection (trust, exceptions, `ghide`,
-  `BUILTIN_RULES`, the lists' directives...), is refused for safety. These
-  are patterns, not proof: the tests decide.
+- it is asked to change **only I.K.E.'s adapter**: `ike/scriptlets.py`,
+  `ike/blocker.py`, `ike-adblock/src/*.rs` (its failure description);
+- never the upstream lists, the bundled uBlock Origin resources, the tests or
+  their data, `Cargo.toml`/`Cargo.lock`, nor YouTube's video scripts unless
+  AUTOMAT found the error there;
+- a weakening of blocking is for the tests, "Nothing gets worse" and the
+  reviewer to find.
 
-The guard job (no AI) then adds the recorded rules to
+Until 2026-12-03 the guard job (no AI) then added the recorded rules to
 `tests/data/lists-recorded/<date>-<finding>.txt` and commits on
 **`automation/update/lists-<date>`** (never `main`); publish opens the pull
 request "Filter lists: an AI change of I.K.E.'s adapter (...)" and starts the
@@ -2021,9 +1747,8 @@ The finding is "testing" while its pull request waits ("retrying" when it is
 not in `main` after `TESTING_DAYS` (7): its branch keeps being fixed and
 judged every day), "passed" once the lists check no longer reports it, and
 "retrying" when the AI could not, or a check refused its change: started
-again after `RETRY_HOURS` with another free provider first (`tools/ai-work.py`).
-After `MAX_ATTEMPTS` (2) analyses on one branch no new analysis is made
-there; the branch itself goes on being fixed (below). The run never opens the
+again after `RETRY_HOURS` with another free provider first (`tools/ai-work.py`),
+with no cap a day (the owner, 2026-12-03); the branch itself goes on being fixed (below). The run never opens the
 "ATTENZIONE..." issue: the ledger is where the owner reads it.
 
 When the analysis' change makes the branch's **Tests** (or Arch Linux) fail,
@@ -2031,7 +1756,7 @@ the automatic fix takes that failure like a full chain's candidate
 (2026-11-22; until then the plan skipped it and PR #111 waited for the
 `TESTING_DAYS`): `tools/autofix-plan.py` plans a fix of the same
 `automation/update/lists-<date>` (that exact name only) from its tip, in the
-same **lists mode** (the guard's `--lists`, the adapter only; the recorded
+same **lists mode** (its failure description: the adapter only; the recorded
 rules are already on the branch), each attempt with a fresh context, the
 earlier change and the new logs, and the next free provider first. The
 analysis itself is attempt 1 (its `autofix:` commit); after `FIX_ATTEMPTS`
@@ -2081,8 +1806,7 @@ the default models, the time limits, the free-model rule and the retry cap.
 The models can still be chosen in the repository variables (`AUTOFIX_MODEL`,
 `AUTOFIX_GROQ_MODELS`, `AUTOFIX_ZAI_MODELS`, `AUTOFIX_OPENROUTER_MODELS`,
 `AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`, `AUTOFIX_CLOUDFLARE_MODELS`).
-`MAX_ATTEMPTS` of a fix (`tools/autofix-plan.py`) and the guard's size limits
-stay where they were.
+There is no cap of attempts a day and no limit of size (the owner, 2026-12-03 and 2026-12-05).
 
 **Free only, also when it runs.** OpenRouter's models must end in `:free`:
 a model without it, also one set in the variable, is refused and never asked
@@ -2204,7 +1928,7 @@ request) to `autofix.yml`; `tools/autofix-plan.py` decides:
 | An advisory only a candidate brings | a candidate | The candidate is blocked and the owner told |
 | A failed sandbox or isolation test (job `sandbox`) | `main` | The AI on `automation/update/security-sandbox`, made from `main`, under the security rules |
 | The same | a candidate | The AI on `automation/update/security-sandbox-<candidate>`, from the candidate's commit (`main` plus its update: from `main` alone the failure does not show); the candidate stays blocked |
-| A fix that still fails after `MAX_ATTEMPTS` (2) | its branch | Blocked, the owner told |
+| A fix that still fails after `SECURITY_FIX_ATTEMPTS` (2, `tools/maintenance-ledger.py`) | its branch | Blocked, the owner told |
 
 The isolated branch is tested again by `tests.yml` (whose `hand-over` covers
 `automation/update/security-*`, and "No tests lost" runs there) and
@@ -2212,51 +1936,29 @@ The isolated branch is tested again by `tests.yml` (whose `hand-over` covers
 branches are watched by `security.yml`'s hand-over but get no fix of their
 own yet (WP5, WP11).
 
-**The 1.1.18 safety property, kept.** Until 2026-11-22 it read "a finding
-here never starts an automatic fix". It now starts one, and the property is:
-**a security finding can never make an AI change a protection**. How it is
-guaranteed:
+**The 1.1.18 safety property.** Until 2026-11-22 it read "a finding here never starts an automatic fix"; then
+the checker's `--security` mode refused any line of a security fix that named one of the engine's protections
+(the switches of `ike/app.py`, `ENGINE_SAFETY`, the security tests, a RustSec advisory). No workflow had run it
+since AUTOMAT's simple chain took every fix (2026-12-03), and it was removed with the checker on 2026-12-07. A
+security fix is judged like every AI fix:
 
-1. The plan, the instructions and the checker are read from `main`, never
+1. The plan, the instructions and the rules are read from `main`, never
    from the branch being fixed (as for every fix).
-2. Every patch of a security fix goes through `tools/check-autofix-patch.py
-   --security`, in the fix job (Antigravity's patch and each reserve's, before
-   it is kept) and in the guard job. `--security` comes from the plan's output
-   `security`, which is true for every finding of `Security` and every failure
-   on `automation/update/security-*`. It refuses, with exit status 3 (no other
-   assistant is asked, the owner looks):
-   - any added or removed line, in any file, that names one of the engine's
-     protections: every string of `UNSAFE_SWITCHES`, `UNSAFE_FEATURES`,
-     `UNSAFE_ENV`, `NOTICE_SWITCHES`, `LNA_FEATURES` and `PRIVACY_FEATURES`
-     (read with Python's parser from `ike/app.py` of the tree being checked,
-     so a switch added there later is protected with no change of the
-     checker), the names of those lists, `ENGINE_SAFETY` and the functions
-     that decide (`_engine_safety`, `unsafe_allowed`, `refuse_root`,
-     `sandbox_off`, `site_isolated`, `engine_safety_lines`),
-     `IKE_ALLOW_UNSAFE_ENGINE`, `QTWEBENGINE_DISABLE_SANDBOX`,
-     `IKE_TEST_SANDBOX`, `--site-per-process`;
-   - the security tests (`SECURITY_TESTS`: the nine files `security.yml` runs
-     with the sandbox on, plus `test_security.py`,
-     `test_home_network_engine.py` and `test_update_safety.py`);
-   - `ike-adblock/deny.toml`, and any added line that names a RustSec
-     advisory;
-   - and everything the checker refuses for every fix (workflows, tools,
-     Cargo files, weakened tests, keys...).
-3. For **every** fix, ordinary ones and ChatGPT's included, a line of
-   I.K.E.'s code (`ike/`, `ike_boot.py`, `launcher/`) that names those
-   protections, and `ike-adblock/deny.toml`, are refused the same way.
-4. The deterministic update changes only `Cargo.lock`; it never writes
+2. AUTOMAT's one rule set (above): never a test (the security tests
+   included), `ike-adblock/deny.toml`, a workflow or a tool of `OWN_NEVER`;
+   nothing new that reaches out.
+3. The deterministic update changes only `Cargo.lock`; it never writes
    `deny.toml`.
-5. An exception needs a reason: `security.yml` runs `tools/security-fix.py
+4. An exception needs a reason: `security.yml` runs `tools/security-fix.py
    check-ignores` before cargo-deny and fails when an `ignore` entry of
    `deny.toml` has none (a bare id, a placeholder, under 20 characters).
-6. The security tests still run with the sandbox on against the fix, on its
-   branch, and no test may be lost.
+5. The security tests still run with the sandbox on against the fix, on its
+   branch, no test may be lost, and "Nothing gets worse" compares the engine's
+   security settings with `main`'s, with no exception.
 
-What this does not prove: the checker refuses lines by what they name; a
-change of behaviour that names no protection is caught only by the tests on
-the branch and by the owner, who reads the diff before ordering the merge
-(the pull request says so).
+What this does not prove: a change of behaviour the tests and "Nothing gets
+worse" do not see is caught only by the reviewer and by the owner, who reads
+the signing notice before signing.
 
 **Vulnerability sources (WP7)**: `tools/vulnerabilities.py`, called by the
 inventory in the daily check's ledger job (its step has no token), only in
@@ -2406,7 +2108,7 @@ mode=combined`). It works as before 2026-11-22:
    fix of the candidate may change I.K.E.'s wrapper only (`ike-adblock/src/`,
    `vendor/adblock/__init__.py`, `ike/blocker.py`, `ike/scriptlets.py`; never
    `Cargo.toml` or `Cargo.lock`), because the candidate's `Cargo.lock` builds
-   another `adblock` than `main` (`engine_update()`, `allow_adblock`). The
+   another `adblock` than `main`. The
    step still stops the run, for a person, in two cases only: the engine's
    crates cannot be downloaded (`cargo fetch` fails: GitHub's or crates.io's
    matter), or the engine does not build although the candidate does not
@@ -2519,7 +2221,8 @@ never touched.
    deny list) was removed on 2026-12-02 by the owner's decision: it never repaired a fault by itself; the
    simple chain did on its first night. The points below (guard, publish) were the old chain's and ChatGPT's
    adoption's; both were removed on 2026-12-03 (ChatGPT's pull request is a person's).
-3. **guard** (no AI, `tools/check-autofix-patch.py` from `main`): the patch may
+3. **guard** (no AI, `tools/check-autofix-patch.py` from `main`; removed on 2026-12-03, the checker on
+   2026-12-07): the patch may
    change only `ike/`, `tests/`, `tools/` and `docs/`; never the workflows, the
    signing and update channel, the version, the package recipe, the updater, the
    test harness or the release tools; never what comes from others or is
@@ -2637,10 +2340,9 @@ never touched.
    The cap is per day: at the cap the branch stays open, the maintenance
    ledger says "retrying" and the fix goes on the next day (AUTOMAT: nothing
    is given up, nobody is asked). On `main`, `automation/autofix-main`, the
-   combined candidate and the security branches the cap of the day stays
-   `FIX_ATTEMPTS_MAIN` (two), Antigravity first each time (a security fix
-   with no safe fix is blocked and the owner told). (Until 2026-11-22
-   the plan stopped the isolated candidates at that cap of two as well.)
+   combined candidate and the security branches the cap of the day was
+   two (`FIX_ATTEMPTS_MAIN`) until 2026-12-03, when every cap a day went (a
+   security fix with no safe fix is blocked and the owner told).
 
    **A fix raises the version** (item 5 of the full chain). Every automation
    pull request that changes what ships (I.K.E.'s code, the engine's wrapper,
@@ -2652,7 +2354,7 @@ never touched.
    sign.
 
    **Workflow changes are proposals** (WP12). An AI never edits a workflow:
-   the guard refuses `.github/` to every run. When Antigravity's fix touched
+   AUTOMAT's rules refuse `.github/` to every run. When Antigravity's fix touched
    a workflow, the part of `.github/` it wanted is kept, never applied or
    pushed, and the report's issue shows it as "Proposta di modifica dei
    workflow (per una persona: mai applicata)", for a person to read and apply
@@ -2686,18 +2388,15 @@ never touched.
    every pull request for a branch that no longer comes).
 7. **Claude**, last: a conversation with the issue's link.
 
-**The ad blocker's wrapper, one rule for all.** A fix may touch I.K.E.'s own
+**The ad blocker's wrapper.** AUTOMAT's rules let an AI change I.K.E.'s own
 wrapper of the ad blocker (`ike-adblock/src/`, `vendor/adblock/__init__.py`,
-`ike/blocker.py`, `ike/scriptlets.py`) only on a maintenance candidate whose
-`ike-adblock/Cargo.lock` builds another version of the `adblock` crate than
-`main` (`engine_update()` in `tools/autofix-plan.py`; anything it cannot read
-counts as no update, and a candidate that only brings Dark Reader's lists,
-scriptlets or filter lists never gets it). The plan's `allow_adblock` reaches Antigravity (a section
-"This run" in its instructions), the reserves (their instructions, and the
-files they may edit) and the checker (`--allow-adblock`); the reserves take
-their list of forbidden files from the checker itself, so the two cannot drift.
-ChatGPT is never allowed the ad blocker: its guard has no `--allow-adblock`.
-`Cargo.toml`, `Cargo.lock` and the adblock-rust engine are never changed by a fix.
+`ike/blocker.py`, `ike/scriptlets.py`) like the rest of I.K.E.'s code, with the
+danger checks; `Cargo.toml`, `Cargo.lock` and the adblock-rust engine never. The
+plan's `allow_adblock` (`engine_update()`), which only the old chain's fix and
+checker read, was removed on 2026-12-07. On a candidate whose update changed the
+wrapper's own files too (a new engine, pyo3, a major crate:
+`tools/update-candidates.py wrapper_allowed`), the verified merge accepts an AI's
+change of the same file (`tools/automerge.py protected_problem`).
 
 ### The audit of #65 (final review of 1.1.18)
 

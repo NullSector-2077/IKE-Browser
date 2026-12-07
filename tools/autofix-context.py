@@ -12,8 +12,7 @@ list of the files involved to .autofix/related.txt:
   requests looking for it (tools/autofix-agent.py);
 - the reserve assistants, which cannot open files at all, work from it
   (tools/autofix-reserve.py);
-- the checks accept a fix only if it touches one of the related files
-  (tools/check-autofix-patch.py --related).
+- AUTOMAT's rules then judge the fix (tools/automat-rules.py).
 
 A test file that failed also brings in the I.K.E. modules it names ("from ike
 import lookalike", "ike.shields") and, since 1.1.19, the page scripts it names
@@ -42,21 +41,21 @@ MAX_LINES = 700             # all excerpts together
 MAX_RELATED = 12
 RECENT_COMMITS = 4          # the latest commits looked at (first parent)
 MAX_RECENT = 6
-# files a fix may never change (tools/check-autofix-patch.py's FORBIDDEN_FILES;
+# files a fix may never change (tools/automerge.py's FORBIDDEN_FILES;
 # a test keeps the two lists together) and the ad blocker's wrapper: never
 # brought in by the latest commits, so no assistant is led to change one (a
 # refusal for safety stops every reserve)
 NOT_RECENT = {
     "tools/fix-guard.py", "tools/ai-review.py", "tools/component-manifest.py", "tools/release-notice.py",
     "tools/no-regression.py", "tests/test_full_auto.py", "tests/test_inventory_guard.py", "tools/js-parse.py",
-    "tools/env-axes.py", "tools/engine-renames.json",
+    "tools/env-axes.py",
     "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
     "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
     "tools/upstream-diff.py", "tests/test_automat_part2.py",
     "tests/test_automat_priority.py", "tools/branch-sweep.py", "tests/test_branch_sweep.py",
     "tests/test_automat_deadlock.py",
     "ike/__init__.py", "ike/updater.py", "tests/conftest.py", "tests/harness.py", "tests/settings-keys.json",
-    "tools/make-release.py", "tools/publish.py", "tools/prepare-maintenance.py", "tools/check-autofix-patch.py",
+    "tools/make-release.py", "tools/publish.py", "tools/prepare-maintenance.py",
     "tools/autofix-plan.py", "tools/autofix-agent.py", "tools/autofix-context.py", "tools/autofix-reserve.py",
     "tools/autofix-selftest.py", "ike/resources/videoads.js", "ike/resources/videorelay.js",
     "ike/resources/mediahook.js", "tools/test-requirements.txt", "tools/automation-health.py",
