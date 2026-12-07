@@ -83,6 +83,40 @@ def test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first(tmp
     assert fix.choose(tmp_path, ["Cloudflare"]) == ""                                         # nothing that runs
 
 
+def test_the_same_answer_is_judged_once_and_its_verdict_is_given_to_each(tmp_path):
+    """2026-12-07, the drill "sistema": Groq and Cloudflare wrote the same 219 lines, and two machines judged them.
+    Byte for byte the same patch on the same copy is judged by the first one asked; decide gives its verdict to the
+    others, as their own (their agreement still counts). Anything else, a byte or nothing, is judged by itself."""
+    answers, verdicts = tmp_path / "answers", tmp_path / "verdicts"
+    patch = "diff --git a/ike/a.py b/ike/a.py\n-x = 1\n+x = 2\n"
+    for name, text in (("Cloudflare", patch), ("Groq", patch + " "), ("Kilo", patch), ("OpenCode", ""),
+                       ("Z.AI", patch)):
+        (answers / ("bench-" + name)).mkdir(parents=True)
+        (answers / ("bench-" + name) / "fix.patch").write_text(text)
+    names = ["Cloudflare", "Groq", "Kilo", "OpenCode", "Z.AI"]
+    assert [fix.same_answer(answers, names, n) for n in names] == ["", "", "Cloudflare", "", "Cloudflare"]
+    assert fix.same_answer(answers, ["Kilo", "Cloudflare"], "Kilo") == ""        # the first one asked is judged
+    verdicts.mkdir()
+    _verdicts(verdicts, Cloudflare={"verdict": "untested", "effect": "e", "size": 2},
+              Groq={"verdict": "untested", "effect": "f", "size": 1})
+    (verdicts / "verdict-Cloudflare" / "fix.patch").write_text(patch)          # the patch judged goes with it
+    _verdicts(verdicts, **{"Z.AI": {"verdict": "build"}})                       # its own check did judge it
+    fix.fill(answers, verdicts, names)
+    kilo = verdicts / "verdict-Kilo"
+    assert json.loads((kilo / "verdict.json").read_text())["verdict"] == "untested"
+    assert (kilo / "fix.patch").read_text() == patch
+    assert json.loads((verdicts / "verdict-Z.AI" / "verdict.json").read_text())["verdict"] == "build"
+    assert not (verdicts / "verdict-OpenCode").exists()
+    assert fix.choose(verdicts, names) == "Cloudflare"                          # two agree: before the smaller
+    for name in ("Cloudflare", "Kilo"):
+        (verdicts / ("verdict-" + name) / "verdict.json").unlink()
+    fix.fill(answers, verdicts, names)                                          # its check did not finish: none
+    assert not (kilo / "verdict.json").exists()
+    jobs = _jobs(WORKFLOW.read_text())
+    assert "automat-fix.py same" in jobs["check"] and "steps.answer.outputs.same != 'yes'" in jobs["check"]
+    assert jobs["decide"].index("automat-fix.py fill") < jobs["decide"].index("automat-fix.py\" record")
+
+
 def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
     """PR #540: Groq's answer changed one comment of the failing build script. What runs is compared with the branch's
     own: a Python module's syntax tree without docstrings, other files without their whole-line comments."""
@@ -156,13 +190,29 @@ def _jobs(text):
     return {parts[k]: parts[k + 1] for k in range(1, len(parts) - 1, 2)}
 
 
+def _after_base(job):
+    """A job of the round that runs only on what the job base prepared (and so never on a branch behind main or
+    moved since the failure: base is not run then)."""
+    return "needs.base.outputs.ready == 'yes'" in re.search(r"^    if: (.+)$", job, re.M).group(1)
+
+
 def test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed():
     text = WORKFLOW.read_text()
     jobs = _jobs(text)
-    assert set(jobs) == {"resume", "prep", "ask", "check", "decide"}
+    assert set(jobs) == {"resume", "prep", "base", "ask", "check", "decide"}
     assert "matrix.provider" in jobs["ask"] and "matrix.provider" in jobs["check"]   # every AI at once
-    for name in ("check", "decide", "resume"):
+    for name in ("base", "check", "decide", "resume"):
         assert not re.search(r"secrets\.(GEMINI|GROQ|ZAI|OPENROUTER|KILO)", jobs[name])
+    # 2026-12-07: nothing of the branch runs where the keys are. The job base runs its tests once, keyless; the
+    # asks take what it prepared and set up no tests' environment
+    assert "ike-test-env" in jobs["base"] and "--keep" in jobs["base"] and "contents: read" in jobs["base"]
+    assert "matrix" not in jobs["base"]                                                  # once a round
+    assert "ike-test-env" not in jobs["ask"] and "pytest" not in jobs["ask"] and "--shown" in jobs["ask"]
+    assert '--reuse "$RUNNER_TEMP/base"' in jobs["check"] and "--shown" not in jobs["check"]
+    assert '"$RUNNER_TEMP/base/prepare.json"' in jobs["decide"]           # a flaky failure, found once by base
+    # one set of tools a round: the run's own commit (checkout's default, which also keeps origin/main, read by
+    # tools/autofix-context.py kept_fixes; a commit given as ref would leave it out)
+    assert all("\n          ref: " not in jobs[name] for name in ("base", "ask", "check"))
     assert "automat-fix.py judge" in jobs["check"] and "contents: read" in jobs["check"]
     assert "refs/heads/main" not in jobs["decide"].replace("github.ref == 'refs/heads/main'", "")
     assert "Chain: AUTOMAT" in jobs["decide"] and "automerge.yml" in jobs["decide"]
@@ -950,6 +1000,60 @@ def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
     assert fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})["flaky"]
 
 
+def test_a_round_prepares_once_and_its_result_is_taken_only_where_made_the_same_way(tmp_path, monkeypatch):
+    """2026-12-07: every provider's job set up the tests' environment and ran the failing tests again, the same work
+    once per provider, and in the job holding the keys, then every check job did it once more. The job base prepares
+    once and keeps the result with its basis; an ask takes it for the same code and inputs (it runs nothing of the
+    branch); a check takes it only on the same machine too. Any difference: never taken, prepared again."""
+    import subprocess
+    copy = tmp_path / "copy"
+    git = ["git", "-C", str(copy), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(["git", "init", "-q", str(copy)], check=True)
+    (copy / "a.txt").write_text("a\n")
+    subprocess.run(git + ["add", "-A"], check=True)
+    subprocess.run(git + ["commit", "-qm", "x"], check=True)
+    (tmp_path / "failure.md").write_text("The build failed\n\nCMake Error: Compatibility with CMake < 3.5 removed\n")
+    (tmp_path / "memory.json").write_text('{"attempts": {}, "solved": {}}')
+    store, made = tmp_path / "base", []
+    real = fix.prepare
+    monkeypatch.setattr(fix, "prepare", lambda *a, **k: made.append(1) or real(*a, **k))
+
+    def run(*extra, out="prepare.json"):
+        args = ["prepare", "--workdir", str(copy), "--failure", str(tmp_path / "failure.md"), "--component",
+                "automation/autofix-main", "--memory", str(tmp_path / "memory.json"), "--out", str(tmp_path / out)]
+        return fix.main(args + list(extra)), json.loads((tmp_path / out).read_text())
+
+    (copy / ".autofix").mkdir()
+    (copy / ".autofix" / "outside").symlink_to(tmp_path / "memory.json")    # a link the branch's code could leave
+    assert run("--keep", str(store))[0] == 0 and made == [1]                 # base: prepared once, kept
+    assert not (store / "prepared" / "outside").exists()                     # never kept, never given on
+    shown = (copy / ".autofix" / "failure-core.md").read_text()
+    subprocess.run(["rm", "-rf", str(copy / ".autofix")], check=True)
+    code, info = run("--reuse", str(store), "--shown")                        # an ask: taken, nothing run
+    assert code == 0 and info["untested"] and made == [1]
+    assert (copy / ".autofix" / "failure-core.md").read_text() == shown and not (copy / ".autofix" / "outside").exists()
+    assert run("--reuse", str(store))[0] == 0 and made == [1]                 # a check on the same machine
+    basis = json.loads((store / "basis.json").read_text())
+    assert basis["code"]["copy"] and basis["code"]["root"] and basis["code"]["inputs"]["memory"]
+    assert set(basis["machine"]) == {"python", "packages", "system", "image", "engine"}
+    other = json.loads(json.dumps(basis))
+    other["machine"]["packages"] = "another"                                  # another machine: a check prepares
+    (store / "basis.json").write_text(json.dumps(other))
+    assert run("--reuse", str(store))[0] == 0 and made == [1, 1]
+    assert run("--reuse", str(store), "--shown")[0] == 0 and made == [1, 1]   # what the AI is shown is the same
+    (store / "basis.json").write_text(json.dumps(basis))
+    (tmp_path / "memory.json").write_text('{"attempts": {"x": []}, "solved": {}}')       # other inputs
+    assert run("--reuse", str(store))[0] == 0 and made == [1, 1, 1]
+    (tmp_path / "memory.json").write_text('{"attempts": {}, "solved": {}}')
+    (copy / "a.txt").write_text("b\n")
+    subprocess.run(git + ["commit", "-qam", "another fix"], check=True)       # another code: never taken
+    code, info = run("--reuse", str(store), "--shown")
+    assert code == 1 and not info["ok"] and "not of this copy" in info["why"] and made == [1, 1, 1]
+    assert run("--reuse", str(store))[0] == 0 and made == [1, 1, 1, 1]
+    subprocess.run(["rm", "-rf", str(store)], check=True)                    # nothing kept (base failed): prepared
+    assert run("--reuse", str(store))[0] == 0 and made == [1, 1, 1, 1, 1]
+
+
 def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):
     """2026-12-04 (the owner: AUTOMAT must see main's own errors as well as a drill's): what is normal was learnt
     from the failing tests run on main's code, where they pass; when the fault is main's own they fail there too
@@ -1012,9 +1116,9 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     again = "refresh: main %s into automation/update/x (tools/automerge.py, no AI)" % base
     assert not fix.behind_main(commit(branch, {"c.txt": "main, merged in\n"}, again), tmp_path)
     jobs = _jobs(WORKFLOW.read_text())
-    assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
+    assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["base"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
-    assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]
+    assert "refresh_branch" in jobs["decide"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
 
 
 def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
@@ -1073,7 +1177,7 @@ def test_a_round_on_a_branch_that_moved_asks_no_ai():
     assert '[ "$tip" != "$CHECKOUT" ] && [ "$tip" != "$PUSH_TIP" ]' in prep
     # a tip that cannot be read (no branch yet, an error) never stops a round
     assert "grep -Eq '^[0-9a-f]{40}$'" in prep
-    assert "moved != 'yes'" in jobs["ask"] and "moved != 'yes'" in jobs["check"]
+    assert "moved != 'yes'" in jobs["base"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
     decide = jobs["decide"]
     assert decide.index('if [ "$MOVED" = "yes" ]') < decide.index("round $((ROUND + 1))")
     # and again just before the next round starts: the branch may move while a round runs, and only one round of

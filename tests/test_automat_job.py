@@ -182,7 +182,7 @@ def test_only_the_first_round_of_a_failure_gets_the_job(tmp_path, monkeypatch):
         assert ("--no-job" in ran[-1]) is wide and info["files"][0] == "ike/view.py"
     step = (ROOT / ".github/workflows/automat-fix.yml").read_text().split("The error, run again, and the code", 1)[1]
     assert '--round "$ROUND"' in step.split("- name:", 1)[0]
-    assert 'wide=a.round > 1' in (ROOT / "tools/automat-fix.py").read_text()
+    assert 'wide = a.round > 1' in (ROOT / "tools/automat-fix.py").read_text()
 
 
 def test_the_whole_reserve_asks_with_the_job_and_applies_the_answer(tmp_path):
