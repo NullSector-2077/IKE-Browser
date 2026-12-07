@@ -75,7 +75,6 @@ AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
 AUTHOR = re.compile(r"^Author: (Antigravity|Groq|Z\.AI|OpenRouter|Kilo|OpenCode|Cloudflare)(?: / ([^\n]{1,120}))?$", re.M)
 RUN = re.compile(r"^Run: https://github\.com/[\w.-]+/[\w.-]+/actions/runs/(\d{1,20})$", re.M)
 NOT_REVIEWED = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")     # the automation's own version raise
-RECORDED = "tests/data/lists-recorded/"                                         # written by the workflow
 MAX_DIFF = 110_000              # characters a free model reads whole: a larger change is reviewed in parts
 FAILURE_SHOWN = 4_000
 ANSWER_TOKENS = 1_200
@@ -594,7 +593,7 @@ def ai_files(commits):
     for c in commits:
         if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or ""):
             names.update(c.get("files") or ())
-    return sorted(n for n in names if n not in NOT_REVIEWED and not n.startswith(RECORDED))
+    return sorted(n for n in names if n not in NOT_REVIEWED)
 
 
 def ai_diff(sha, files, cwd=ROOT):

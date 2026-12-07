@@ -227,7 +227,7 @@ def test_the_ledger_takes_each_finding_once_and_starts_no_ai():
     """The owner, 2026-12-01: I.K.E. downloads the filter lists by itself every day; an AI analysis of them was of
     no use, and its path was removed on 2026-12-07. Each finding is reported in the ledger as it is, once."""
     info = _lists_info()
-    work = {"run_id": "777", "run_url": "u", "lists": info, "outcomes": []}
+    work = {"lists": info, "outcomes": []}
     led = ledger_tool.update(None, {"components": [], "findings": []}, now=NOW, work=work)
     entries = led["entries"]
     unknown = entries["lists/unknown-scriptlet/no-such-scriptlet@breaking"]
@@ -533,7 +533,7 @@ def test_the_report_asks_nobody_when_the_work_waits(tmp_path, env, tell, outcome
 def test_the_daily_check_runs_the_queue():
     text = (WORKFLOWS / "daily-check.yml").read_text()
     assert "tools/filter-lists.py classify --lists lists.json --json classes.json --markdown classes.md" in text
-    assert 'tools/ai-work.py gather --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"' in text
+    assert 'tools/ai-work.py gather --repo "$GITHUB_REPOSITORY"' in text
     assert "--out ledger.md --json ledger.json --work work.json" in text
     assert "tools/ai-work.py notify --ledger ledger.json" in text
     job = text.split("\n  ai-work:\n", 1)[1].split("\n  start-arch:\n", 1)[0]
