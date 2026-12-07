@@ -161,7 +161,8 @@ What it does not prove: a fix can still weaken a protection by changing or addin
 often, a new entry in a list of exceptions). That is what "Nothing gets worse", the whole suite and the
 reviewers are for.
 
-**Two independent AI reviewers** (`tools/ai-review.py`, `ai-review.yml`).
+**One independent AI reviewer** (`tools/ai-review.py`, `ai-review.yml`; two until the old chain's mode, with
+ChatGPT's and the recipes' commits, was removed on 2026-12-07: what follows of two reviewers is its history).
 When every other condition holds on a commit, `tools/automerge.py` starts the
 review. Two free providers other than the one that wrote the fix (the
 `Author:` line the guard job writes into the `autofix:` commit), different
@@ -180,7 +181,9 @@ starts with the reasons (`work=refused/<sha>`). Fewer than two answers: nobody
 is asked; the review is started again later. The job with the providers' keys
 has no GitHub token and runs nothing a model wrote. Since 2026-12-03 a commit
 of AUTOMAT's simple chain needs **one** approving reviewer, of another free
-provider than the author's (`SIMPLE_REVIEWS` in `tools/automerge.py`).
+provider than the author's (`SIMPLE_REVIEWS` in `tools/automerge.py`, `LIGHT` in `tools/ai-review.py`): the
+first provider that answers decides. The one new test `tests/test_ai_<name>.py` the rules let an AI add is
+the reviewer's to judge, as an adapted test is, never a rejection by itself (2026-12-07).
 Its review is light for real since 2026-12-05 (the owner, 2026-12-01: "a review,
 but not too strict: if the tests pass it should work"): only a network call, a
 touched test or tool and a text that addresses the reviewer reject by
@@ -239,6 +242,7 @@ looks"; what the update itself may have broken goes to an AI fix, retried every 
 | The failed run's logs cannot be read | read again tomorrow (`retry`: the ledger starts the plan again), never a fix that guesses |
 | A job of "Security" no rule names | the simple chain's AI fix on that branch (on `main` on `automation/update/security-<job>`); only an advisory with no fixed version anywhere stays blocked |
 | A test that fails on Arch Linux and passes when run again on the simple chain's machine | not flaky: an incompatibility with Arch, given to the AIs as Arch's log says it (`tools/automat-fix.py`) |
+| A test that fails again in the full run after the plan's own run again (`- Run attempt: 2` or more in the failure) and passes alone on the simple chain's machine | not flaky: a failure only the full run shows, given to the AIs with the full run's log (`tools/automat-fix.py`, 2026-12-07) |
 | A round of the simple chain stopped short of a fix: the branch not brought up to date with `main`, the failed run not started again, the answer refused by the last check of AUTOMAT's rules | the next round waits (`automat-waiting`) and starts again within the hour, in any round |
 
 The maintenance ledger shows these as **retrying** (with the number of tries
@@ -556,8 +560,7 @@ judge; a review, not too strict."
    than a free model reads whole in parts, every part approved). Then the owner's
    signature, with every AI change listed.
 
-   The filter lists' branch (`automation/update/lists-<date>`) goes to the simple chain like every other
-   branch of the automation (2026-12-03: it had been left out of it).
+   (The filter lists' AI analysis and its branch `automation/update/lists-<date>` were removed on 2026-12-07.)
 
 **AUTOMAT's simple rules** (`tools/automat-rules.py`): an AI may change I.K.E.'s own code (`ike/`, I.K.E.'s
 wrapper of the ad-blocking engine, `ike_boot.py`, `launcher/`), the sandbox included: the security tests judge
@@ -573,7 +576,8 @@ patch: it applies, no file removed or renamed, nothing binary, no key; of any si
 66 lines over eleven rounds and green on every check, had been refused as too large). One
 new test, never a changed one (the owner, 2026-12-01): an answer may add one new file `tests/test_ai_<name>.py`;
 the quick check takes the rest of the fix away and the new test must fail, then puts it back and
-the new test must pass, with the failing tests (`tools/automat-fix.py judge`, the verdict "test-useless" otherwise).
+the new test must pass, with the failing tests (`tools/automat-fix.py judge`); a test that proves nothing is
+dropped from the answer and the rest is judged (2026-12-07; until then the verdict "test-useless" refused it all).
 The AIs read these rules once, written from `tools/automat-rules.py`'s own lists and limits
 (`tools/autofix-reserve.py simple_rules`), after `.github/autofix/prompt.md`, which says how to fix and never which
 files (2026-12-03: the old prompt still said "at most 5 files, never the ad blocker, a test may change").
@@ -740,8 +744,8 @@ A new release goes first too (the owner, 2026-12-01): while a pull request into 
 the bench asks nobody (`tools/ai-quota.py release`, GET calls only; unread: it waits). Once the release is
 published it starts again by itself.
 Since the same day no AI analysis of the filter lists is started at all (the owner: I.K.E. downloads
-the lists by itself, the analysis is of no use; `MAX_LIST_WORK = 0` in `tools/ai-work.py`): their
-findings stay in the ledger as found, and nothing else happens.
+the lists by itself, the analysis is of no use); its path was removed on 2026-12-07: their findings stay in
+the ledger as they are ("retrying", or "passed" once no longer reported), and nothing else happens.
 
 ### The AUTOMAT drill (2026-11-23)
 
@@ -1655,7 +1659,7 @@ history. The states:
 | fixing | they failed: the automatic fix works on it, on the candidate's own branch |
 | passed | every required check passed (the verified merge takes it), or it is in `main` |
 | blocked | only a security advisory with no fixed version upstream: there is nothing to install; the owner is told and it is looked at again every day |
-| retrying | it could not be finished today and is tried again every day, with no cap, its tries or days shown: its tests fail and the AIs have not fixed them yet, a check or the reviewers refused a change, a builder refused, a dependency is not declared yet, checks passed but a category is not verified, a security fix does not pass yet (the owner is told), a filter-list finding outside the lists' AI analysis (YouTube, uBlock Origin's own resources). One informational note after `RETRY_NOTE_DAYS` |
+| retrying | it could not be finished today and is tried again every day, with no cap, its tries or days shown: its tests fail and the AIs have not fixed them yet, a check or the reviewers refused a change, a builder refused, a dependency is not declared yet, checks passed but a category is not verified, a security fix does not pass yet (the owner is told), a filter-list finding the engine does not read (reported as it is, never holding an update). One informational note after `RETRY_NOTE_DAYS` |
 | retry-later | a source unreachable today (tried again the next day), or a new major version `cargo update` cannot take (looked at again every day) |
 
 Since the full chain each entry follows its own candidate: the ledger reads
@@ -1726,10 +1730,10 @@ trusted). Each rule the engine does not read, each unknown scriptlet and each
 list-level problem gets one class, by the first matching rule of this table
 (`RULES` in the tool, which a test keeps equal to this table):
 
-| Rule | Class | AI analysis | When |
+| Rule | Class | I.K.E.'s adapter could fix it | When |
 |---|---|---|---|
-| `youtube` | needs a person | no | the rule names YouTube's hosts (youtube.com, youtu.be, ytimg.com, googlevideo.com, youtube-nocookie.com, youtubekids.com, not in a `denyallow=` list) or its player data (`ytInitial...`, `adPlacements`, `playerResponse`...): CLAUDE.md, YouTube's ad blocking is not changed without the owner |
-| `known-resource` | needs a person | no | one of uBlock Origin's own resources used as a scriptlet (`KNOWN_UNRUN_SCRIPTLETS`: `noeval`, `nofab`, `popads-dummy`, `popads.net`, `fingerprint2`): bundling them is the owner's decision; still listed as a note by the check |
+| `youtube` | owner informed | no | the rule names YouTube's hosts (youtube.com, youtu.be, ytimg.com, googlevideo.com, youtube-nocookie.com, youtubekids.com, not in a `denyallow=` list) or its player data (`ytInitial...`, `adPlacements`, `playerResponse`...): CLAUDE.md, YouTube's ad blocking is not changed without the owner |
+| `known-resource` | owner informed | no | one of uBlock Origin's own resources used as a scriptlet (`KNOWN_UNRUN_SCRIPTLETS`: `noeval`, `nofab`, `popads-dummy`, `popads.net`, `fingerprint2`): bundling them is the owner's decision; still listed as a note by the check |
 | `run-by-ike` | supported | no | a `+js()` rule the engine's parser refuses, but I.K.E.'s own `ike/scriptlets.py` runs it |
 | `other-platform` | unsupported but harmless | no | HTML filtering (`##^`) or `replace=`: uBlock Origin has them only on Firefox, and the lists carry the Chromium alternative (scriptlets) |
 | `untrusted-scriptlet` | unsupported but harmless | no | a trusted-only scriptlet in a list that is not uBlock Origin's own: uBlock Origin would not run it either |
@@ -1741,9 +1745,9 @@ list-level problem gets one class, by the first matching rule of this table
 | `page-blocking` | possible security regression | yes | a dropped rule that blocks whole pages (`$doc`, `$document`, `$all`) |
 | `unknown-scriptlet` | breaking | yes | a scriptlet the bundled library does not know (list/library drift) |
 | `rule-dropped` | breaking | yes | any other rule of an ads list the engine does not read |
-| `list-unusable` | needs a person | no | a list that is not a list (empty, binary, too big) |
+| `list-unusable` | owner informed | no | a list that is not a list (empty, binary, too big) |
 | `list-refused` | breaking | no | the engine refuses the list or fails while reading it |
-| `engine` | breaking | no | the engine does not load or build from the lists (adblock-rust is a crate: a person) |
+| `engine` | breaking | no | the engine does not load or build from the lists (adblock-rust is a crate: its own candidate, fixed by the AIs when its tests fail) |
 | `unread-share` | breaking | no | the engine cannot read more than `LIST_UNREAD_SHARE` (a quarter) of the list |
 | `share-rise` | breaking | no | the unread share of a list rose by more than `SHARE_RISE` (5 points) since the day before (the ledger keeps yesterday's shares) |
 
@@ -1754,9 +1758,12 @@ below the lists' table, and each **group** becomes **one** ledger entry (the
 ledger remembers it while it is reported, also after its entry left), with
 the number of rules, the lists concerned and at most three sample rules
 (80 characters each; a finished entry keeps only its count): supported and
-harmless ones "passed", the ones for the lists' AI analysis queued
-("detected"), every other one "retrying" (2026-12-07: nothing waits for a
-person; the lists check looks again every day). Every
+harmless ones "passed", every other one "retrying" (2026-12-07: nothing waits
+for a person and no AI is started; the lists check looks again every day; an
+entry an older ledger had queued, "detected", is said the same way). The class
+"owner informed" (YouTube, uBlock Origin's own resources, a list that is not a
+list) is reported to the owner and holds nothing. No class holds an update: a
+candidate's engine is judged by `tools/filter-lists.py compare` alone (below). Every
 rule of every finding stays in the daily check's artifact `filter-lists`
 (`lists.json`, `classes.json`), never in the issue.
 
@@ -1771,71 +1778,30 @@ procedural cosmetic rules); 828 possible security regressions (`$denyallow`
 `$strict3p` 25, `$header` 20, `$uritransform` 20, `$removeparam` as a regular
 expression or empty 19, `$permissions` 10, `$csp` with a content type 8,
 `$method` 5, and 15 other unread rules of the Privacy and Badware lists); 72
-for a person (69 rules of uBlock Origin's own resources, 3 YouTube rules). These are the
+for the owner's information (69 rules of uBlock Origin's own resources, 3 YouTube rules). These are the
 engine's gaps of today, not new regressions: they are written in the ledger
-once, and analysed one at a time.
+once.
 
 **Engine limits are not given to an AI** (2026-11-27, PR #111). `ENGINE_LIMITS` in `tools/filter-lists.py`
-names the engine's reasons that no change of I.K.E.'s adapter can fix; such a finding keeps its class but gets
-no AI analysis. The first: "csp with content type" (adblock-rust refuses `csp=` with `$doc`; the adapter may
+names the engine's reasons that no change of I.K.E.'s adapter can fix; such a finding keeps its class but is not
+marked as one the adapter could fix. The first: "csp with content type" (adblock-rust refuses `csp=` with `$doc`; the adapter may
 not drop an option, and I.K.E. applies no `$csp` rule at all, since Qt WebEngine cannot add a response header).
 PR #111 was an AI's guess at it: a helper nothing called and a function put inside a class; the static guard
 refused it. Such gaps are Claude's work (an engine update, or a browser feature with the owner).
 
-**The AI analysis** (one group, that is one option or one scriptlet, per
-attempt; one at a time, the most severe first, at most one started a day,
-never for a YouTube rule or a finding of a person; a finding that waits for a
-free provider holds the queue). The daily check's job `ai-work` (only `actions:
-write`) starts `autofix.yml` with `work=lists/<date>/<finding>`. The plan
-(`tools/filter-lists.py plan`, GET calls only) reads that day's lists report,
-and writes the task and the finding's real rules (at most `RECORDED_MAX`).
-The fix job runs as for any failure (Antigravity in its closed room, then the
-reserves), told "This run: the filter lists". Since 2026-12-03 AUTOMAT's simple chain takes it, under the
-one rule set (above; the checker's `--lists` mode, which kept it to the adapter by patterns, was removed on
-2026-12-07):
+**The AI analysis of the filter lists is gone** (turned off on 2026-12-01, its path removed on 2026-12-07:
+the daily check's `lists/<date>/<finding>` work, `tools/filter-lists.py plan`, the plan's "lists mode" and
+the branch `automation/update/lists-<date>`). A finding is reported in the ledger and the lists are checked
+again every day; a gap of the engine comes with a new engine, as its own candidate, whose failing tests the
+AIs fix like any other. `tests/test_lists_recorded.py` and the rules recorded until then in
+`tests/data/lists-recorded/` stay as tests of I.K.E.'s adapter.
 
-- it is asked to change **only I.K.E.'s adapter**: `ike/scriptlets.py`,
-  `ike/blocker.py`, `ike-adblock/src/*.rs` (its failure description);
-- never the upstream lists, the bundled uBlock Origin resources, the tests or
-  their data, `Cargo.toml`/`Cargo.lock`, nor YouTube's video scripts unless
-  AUTOMAT found the error there;
-- a weakening of blocking is for the tests, "Nothing gets worse" and the
-  reviewer to find.
+**A list its host no longer publishes** (2026-12-07). `tools/filter-lists.py compare` says a list that could
+not be downloaded "not verified today", tried again with the next run; a list whose host answered "not found"
+or "gone" (HTTP 404 or 410) in both runs is said and compared no more, so it never holds an engine update.
+A timeout, a refused connection or the host's own error is not this: the list may come back.
 
-Until 2026-12-03 the guard job (no AI) then added the recorded rules to
-`tests/data/lists-recorded/<date>-<finding>.txt` and commits on
-**`automation/update/lists-<date>`** (never `main`); publish opens the pull
-request "Filter lists: an AI change of I.K.E.'s adapter (...)" and starts the
-tests and the security tests. `tests/test_lists_recorded.py` (protected) proves
-that I.K.E. reads every recorded rule **with its meaning**: a scriptlet rule
-runs on its domain with the same scriptlet and arguments; any other rule,
-after I.K.E.'s rewriting (`sanitize`), is read by the engine as one rule with
-every option it had (dropping an option to make a rule parse is refused). The
-test first proves itself on recorded rules I.K.E. reads and does not read.
-The finding is "testing" while its pull request waits ("retrying" when it is
-not in `main` after `TESTING_DAYS` (7): its branch keeps being fixed and
-judged every day), "passed" once the lists check no longer reports it, and
-"retrying" when the AI could not, or a check refused its change: started
-again after `RETRY_HOURS` with another free provider first (`tools/ai-work.py`),
-with no cap a day (the owner, 2026-12-03); the branch itself goes on being fixed (below). The run never opens the
-"ATTENZIONE..." issue: the ledger is where the owner reads it.
-
-When the analysis' change makes the branch's **Tests** (or Arch Linux) fail,
-the automatic fix takes that failure like a full chain's candidate
-(2026-11-22; until then the plan skipped it and PR #111 waited for the
-`TESTING_DAYS`): `tools/autofix-plan.py` plans a fix of the same
-`automation/update/lists-<date>` (that exact name only) from its tip, in the
-same **lists mode** (its failure description: the adapter only; the recorded
-rules are already on the branch), each attempt with a fresh context, the
-earlier change and the new logs, and the next free provider first. The
-analysis itself is attempt 1 (its `autofix:` commit); the attempts have no
-cap (no issue: only what no AI may fix opens one).
-Those runs report to the finding's entry by its branch
-(`tools/ai-work.py`): a new change keeps it "testing" and the
-`TESTING_DAYS` count again from it; when the AI or the checks could not, it
-is "retrying".
-
-### Free AI providers, checked every week (WP9)
+### Free AI providers, checked every day (WP9)
 
 **The Chromium features I.K.E. sets still exist** (AUTOMAT block 2, 2026-11-27). Chromium ignores a feature
 name it does not know, silently, so a renamed feature would turn a protection off with no error and no
@@ -1971,10 +1937,9 @@ so (`deferred`), the report opens no issue and leaves the outcome as an
 artifact (`ai-work-outcome-*`). The next daily check (`tools/ai-work.py
 gather`, GET only) writes it in the ledger as **retrying**, with its
 branch and its attempts kept (`automation/autofix-main`,
-`automation/daily-maintenance` or `automation/update/lists-<date>`), and
+`automation/daily-maintenance`), and
 after `RETRY_HOURS` (24) the job `ai-work` starts it again
-(`autofix.yml -f run_id=<the failed run> -f work=run/<id>`, or the same lists
-work). A started work that never reports back is counted as a try after
+(`autofix.yml -f run_id=<the failed run> -f work=run/<id>`). A started work that never reports back is counted as a try after
 `STUCK_HOURS`. It stays "retrying" and is started again as many times as it
 takes (nothing is given up); after `RETRY_NOTE_TRIES` (5) tries the owner gets
 **one** informational note (a comment naming the owner on the ledger issue)
@@ -2392,16 +2357,13 @@ never touched.
 
    **More attempts, other free providers** (the full chain, 2026-11-22). On
    the isolated candidates (`automation/update/<id>`, `automation/builder/<id>`,
-   `automation/update/arch-testing-<date>`, and since 2026-11-22 the filter
-   lists' `automation/update/lists-<date>`, in lists mode) a failure is fixed up to
+   `automation/update/arch-testing-<date>`, the workflows' pins `automation/update/ci-<name>` too since
+   2026-12-07) a failure is fixed up to
    `FIX_ATTEMPTS` times (`tools/ai-providers.py`, a person's file, today 32: the owner, 2026-11-30).
    Each attempt is a new run of the automatic fix with a **fresh context**:
    the agent gets only the earlier fix, the new test logs and its summary, as
-   data; the tests run again after each. Attempt *n* starts with the *n*-th
-   free provider of `all_names()` (Antigravity, Groq, Z.AI, OpenRouter, round
-   robin), so after a fix that did not pass another provider and model family
-   tries first (a provider without its key is skipped: Antigravity then goes
-   first as usual; the reserves follow in their order from the one named).
+   data; the tests run again after each. (Until 2026-12-07 attempt *n* named the *n*-th free provider to
+   start with, `plan["first"]`; the simple chain asks every free provider at once and never read it.)
    The cap is per day: at the cap the branch stays open in the maintenance
    ledger and the fix goes on the next day, every day (AUTOMAT: nothing
    is given up, nobody is asked). On `main`, `automation/autofix-main`, the
@@ -2551,7 +2513,9 @@ current, one candidate per pin on `automation/update/ci-<name>`:
 
 Its commit is `ci: <name> <old> -> <new> (tools/ci-pins.py, no AI)` and
 changes one line per pin (and that `package-lock.json`). The tests run on that branch with the new pin (a
-dispatched run uses the branch's own workflows). The verified merge accepts
+dispatched run uses the branch's own workflows). When they fail, the plan gives the branch to the simple chain
+like any other candidate's (2026-12-07; until then it was only retried): the AIs fix I.K.E.'s code or adapt a
+test (rule 6), never the workflow line. The verified merge accepts
 exactly these edits (`verify_change`): every changed line of a workflow is a
 pin of that name on both sides, at the same place, the same action, a commit
 that `git ls-remote` shows is the release tag written beside it, and every
@@ -3301,7 +3265,7 @@ pull requests open for more than 7 days. Since 1.1.19 it also watches
 reserve that has a key one tiny question (`tools/autofix-reserve.py ping`):
 a refused key or an unknown model is reported, a quota or a passing error is
 not. Since 2026-11-22 (WP9) it also asks Gemini, and reports a provider that
-is not free (see "Free AI providers, checked every week").
+is not free (see "Free AI providers, checked every day").
 
 If the key leaks (it would show only through the agent), delete it in Google AI
 Studio and create a new one: it can spend nothing and opens nothing else.

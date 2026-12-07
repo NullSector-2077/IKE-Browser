@@ -439,12 +439,11 @@ def test_the_reviewers_respect_the_budget_too():
                   {"total_tokens": 900}, "")
         return fa.OK
     fake.ask = ask
+    spend.mark_spent("Groq", "429: the quota of the day")
     result = rv.review("d", "f", "Antigravity", [], fa.ENV, None, fake, spend=spend)
-    assert result["verdict"] == "approve" and [p for p, _m in fake.asked] == ["Groq", "OpenRouter"]
-    assert "spent today" in spend.skipped["Z.AI"]
-    assert [(c["provider"], c["purpose"], c["tokens"]) for c in spend.calls] == [("Groq", "review", 900),
-                                                                              ("OpenRouter", "review", 900)]
-    assert spend._p("Groq")["observed"]["requests"]["remaining"] == 77
+    assert result["verdict"] == "approve" and [p for p, _m in fake.asked] == ["OpenRouter"]
+    assert "spent today" in spend.skipped["Z.AI"] and "spent today" in spend.skipped["Groq"]
+    assert [(c["provider"], c["purpose"], c["tokens"]) for c in spend.calls] == [("OpenRouter", "review", 900)]
 
 
 # =====================================================================================================
@@ -685,13 +684,6 @@ def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix():
     memory.note(m2, "c", sig, "no-fix", "Groq", "g", [], "y", now=NOW)
     assert "patch" not in m2["attempts"]["c@" + sig][0] and m2["attempts"]["c@" + sig][0]["ph"] == memory.patch_hash(patch)
     assert memory.tried_hashes(m2, "c", sig) == [memory.patch_hash(patch)]
-
-
-def test_the_author_recipe_is_still_read_by_the_guard_and_the_reviewers():
-    """A commit named "Author: Recipe" is no provider: any of the free providers reviews it."""
-    assert rv.author_of((fa.AUTOFIX % (1, "Recipe")).replace("Recipe / m", "Recipe / renamed-symbol")) == "Recipe"
-    assert rv.reviewers_for("Recipe") == list(load("ai-providers").all_names())
-    assert rv.reviewers_for("Somebody") == [] and "Recipe" not in quota.NAMES
 
 
 # =====================================================================================================

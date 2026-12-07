@@ -64,7 +64,7 @@ OUTPUT_TAIL = 6000
 TEST_TIMEOUT = 600
 ENGINE_SOURCE = "ike-adblock"
 ENGINE_BUILT = "vendor/adblock/ike_adblock.abi3.so"     # where the test environment puts the built engine
-VERDICTS = ("solved", "progress", "untested", "build", "test-useless", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
+VERDICTS = ("solved", "progress", "untested", "build", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
             "no-patch", "not-asked")
 
 
@@ -463,13 +463,12 @@ def _failed(out, limit=300):
 
 # the memory's outcome of each verdict (tools/automat-memory.py OUTCOMES)
 OUTCOME = {"solved": "published", "progress": "published", "untested": "published", "build": "tests-failed",
-           "test-useless": "guard-refused",
            "patch-refused": "guard-refused", "guard-refused": "guard-refused",
            "lint": "tests-failed", "tests-new": "tests-failed", "tests-today": "tests-failed",
            "start": "tests-failed", "no-patch": "no-fix", "not-asked": ""}
 SAY = {"solved": "**risolto**", "progress": "un errore risolto, ne restano altri",
        "untested": "passa i controlli rapidi, decidono le prove complete", "build": "non si compila",
-       "test-useless": "il test aggiunto non dimostra niente", "patch-refused": "patch rifiutata dalle regole", "guard-refused":
+       "patch-refused": "patch rifiutata dalle regole", "guard-refused":
        "codice protetto cambiato (rifiutato)", "lint": "errore di stile", "tests-new": "la prova fallisce ancora",
        "tests-today": "rompe la versione di oggi", "start": "I.K.E. non parte", "no-patch": "nessuna risposta",
        "no-fix": "nessuna correzione", "tests-failed": "prove fallite", "published": "risolto (da confermare)",

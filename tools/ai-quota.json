@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "about": "The free AI providers of AUTOMAT, as data (docs/MAINTENANCE.md, \"The free quotas\"). tools/ai-quota.py reads it; change a value here, never in code. Since 2026-12-02 (the owner's decision: ask, and believe the provider's answer) no daily limit is predicted: a provider is asked until it answers that its quota is over (the words below, its headers, a 402), and is then left alone until its own reset (\"reset\"). What stays here: the limits per minute (a request is fitted to them, and waited out), the words and headers that say what a 429 means, the reset of each provider's day, the classes of the work (\"priority\") and the starting order of the providers (\"routing\", tools/automat-route.py). \"verified\": false means a value could not be checked against the provider's documentation on the day it was written; the live rate-limit headers and 429 answers correct the limits per minute at run time. \"source_verified_on\" (2026-11-25) is the day a value was read on the provider's own page named in \"source_urls\": it is not a person's check.",
+ "about": "The free AI providers of AUTOMAT, as data (docs/MAINTENANCE.md, \"The free quotas\"). tools/ai-quota.py reads it; change a value here, never in code. Since 2026-12-02 (the owner's decision: ask, and believe the provider's answer) no daily limit is predicted: a provider is asked until it answers that its quota is over (the words below, its headers, a 402), and is then left alone until its own reset (\"reset\"). What stays here: the limits per minute (a request is fitted to them, and waited out), the words and headers that say what a 429 means, the reset of each provider's day and the classes of the work (\"priority\"). \"verified\": false means a value could not be checked against the provider's documentation on the day it was written; the live rate-limit headers and 429 answers correct the limits per minute at run time. \"source_verified_on\" (2026-11-25) is the day a value was read on the provider's own page named in \"source_urls\": it is not a person's check.",
  "checked": "2026-11-25",
  "chars_per_token": 3,
  "priority": {
@@ -18,27 +18,6 @@
   ],
   "pending_days": 2,
   "source": "the owner's words of 2026-11-24 and 2026-12-02; 2 days is this repository's starting value"
- },
- "routing": {
-  "strong": [
-   "Antigravity",
-   "OpenRouter",
-   "Z.AI",
-   "Groq"
-  ],
-  "fast": [
-   "Antigravity",
-   "Groq",
-   "Z.AI",
-   "OpenRouter"
-  ],
-  "min_samples": 3,
-  "temperature": 0.1,
-  "answer_tokens": {
-   "simple": 2000,
-   "hard": 6000
-  },
-  "source": "a starting order only (strong: the agent that reads files and the largest context first; fast: the agent first too since 2026-11-28, then the quickest answers: from 2026-11-26 to 2026-11-28 the simple tasks started with Groq, the rotation then skipped Antigravity and Gemini was never asked, while the reserves, which see only a snapshot of the files, fixed nothing), unverified; tools/automat-route.py replaces it with the success rate AUTOMAT's memory records per provider and kind of task once a pair has min_samples attempts"
  },
  "providers": {
   "Antigravity": {

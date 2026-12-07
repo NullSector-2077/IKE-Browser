@@ -109,8 +109,7 @@ def load_limits(path=None):
         assert isinstance(data, dict) and isinstance(data.get("providers"), dict)
     except (OSError, ValueError, AssertionError):
         data = {"providers": {}}
-    out = {"chars_per_token": 3, "providers": {},
-           "routing": data.get("routing") if isinstance(data.get("routing"), dict) else {}}
+    out = {"chars_per_token": 3, "providers": {}}
     cpt = data.get("chars_per_token")
     if isinstance(cpt, (int, float)) and not isinstance(cpt, bool) and 1 <= cpt <= 8:
         out["chars_per_token"] = cpt

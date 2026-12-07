@@ -86,11 +86,6 @@ def test_plan_tests_failing_on_main_get_a_fix_branch():
     assert p["push_branch"] == "automation/autofix-main" and p["checkout"] == "main1" and p["attempt"] == "1"
 
 
-def test_plan_maintenance_candidate_is_fixed_on_its_branch():
-    p = plan_tool.decide(failed_run(branch="automation/daily-maintenance", _attempts=1), [job("tests")], "")
-    assert p["action"] == "fix" and p["kind"] == "maintenance" and p["attempt"] == "2"
-    assert p["push_branch"] == "automation/daily-maintenance" and p["checkout"] == "abc"
-
 
 def test_plan_stops_after_two_attempts():
     # no cap a day since 2026-12-03 (the owner): the free providers' quotas are the only limit
@@ -112,42 +107,18 @@ def test_plan_leaves_other_runs_alone(run, why):
     assert p["action"] == "skip" and why in p["reason"]
 
 
-LISTS = "automation/update/lists-2026-11-22"
+UPDATE = "automation/update/darkreader"
 
 
 def failed_tests_jobs(step="Tests"):
     return [{"name": "tests", "conclusion": "failure", "steps": [{"name": step, "conclusion": "failure"}]}]
 
 
-def test_a_lists_branch_whose_tests_fail_is_fixed_there_in_lists_mode():
-    """PR #111 (2026-11-22): the AI analysis of the filter lists made its tests fail and the plan
-    skipped it ("not one the automation fixes"); now that branch is fixed again, in lists mode."""
-    # attempt 1 was the analysis itself (its "autofix: attempt 1" commit): the next one is 2
-    run = failed_run(branch=LISTS, _attempts=1, _tip="abc", run_attempt=2)
-    p = plan_tool.decide(run, failed_tests_jobs(), "")
-    assert (p["action"], p["kind"], p["mode"], p["push_branch"], p["checkout"], p["attempt"]) == (
-        "fix", "update", "lists", LISTS, "abc", "2")
-    assert p["security"] == "false"
-    # a fresh context per attempt, the next free provider first, as on the other isolated branches
-    providers = load("ai-providers")
-    assert plan_tool.first_provider(p) == providers.first_provider(2) != providers.first_provider(1)
-    # Arch Linux on the same branch too (when Tests passed on the commit)
-    p = plan_tool.decide(failed_run(name="Arch Linux", branch=LISTS, _attempts=1, _tests="success", run_attempt=2),
-                         [{"name": "Arch Linux", "conclusion": "failure",
-                           "steps": [{"name": "Lint", "conclusion": "failure"}]}], "")
-    assert (p["action"], p["mode"], p["attempt"]) == ("fix", "lists", "2")
-    # a test that failed once runs again first, as everywhere
-    assert plan_tool.decide(failed_run(branch=LISTS, _attempts=1), failed_tests_jobs(), "")["action"] == "rerun"
-    # an older failure of the branch: nothing
-    assert "older failure" in plan_tool.decide(failed_run(branch=LISTS, _tip="newer", _attempts=1),
-                                               failed_tests_jobs(), "")["reason"]
-
-
-@pytest.mark.parametrize("branch", ["automation/update/lists-foo", "automation/update/lists-2026-11-2",
-                                    "automation/update/lists-2026-11-22-x", "automation/update/lists-2026-11-22/x",
-                                    "x/automation/update/lists-2026-11-22", "lists-2026-11-22"])
-def test_only_a_real_lists_branch_is_fixed(branch):
-    assert not plan_tool.lists_branch(branch)
+# the filter lists' AI analysis and its branch automation/update/lists-<date> are gone (2026-12-07)
+@pytest.mark.parametrize("branch", ["automation/update/lists-2026-11-22", "automation/update/lists-foo",
+                                    "automation/update/lists-2026-11-22/x", "x/automation/update/lists-2026-11-22",
+                                    "lists-2026-11-22"])
+def test_an_unknown_update_branch_is_not_fixed(branch):
     p = plan_tool.decide(failed_run(branch=branch, run_attempt=2), failed_tests_jobs(), "")
     assert p["action"] == "skip" and "not one the automation fixes" in p["reason"]
 
@@ -163,27 +134,26 @@ NOTHING_WORSE = _failed_steps(("tests checks", "Nothing gets worse"), ("tests", 
 
 @pytest.mark.parametrize("name, branch, jobs_, kind", [
     ("Tests", "automation/update/darkreader", NOTHING_WORSE, "update"),
-    ("Tests", "automation/daily-maintenance", NOTHING_WORSE, "maintenance"),
+
     ("Tests", "automation/autofix-main", NOTHING_WORSE, "main"),
     ("Tests", SECURITY_BRANCH, NOTHING_WORSE, "security"),
-    ("Tests", LISTS, _failed_steps(("tests", "Lint")), "update"),
+    ("Tests", UPDATE, _failed_steps(("tests", "Lint")), "update"),
     ("Arch Linux", SECURITY_BRANCH, _failed_steps(("Arch Linux", "Lint")), "security"),
-    ("Arch Linux (testing)", LISTS, _failed_steps(("Arch Linux", "Lint")), "update"),
+    ("Arch Linux (testing)", UPDATE, _failed_steps(("Arch Linux", "Lint")), "update"),
 ])
 def test_every_failure_of_the_tests_on_an_automation_branch_is_fixed_there_with_no_cap(name, branch, jobs_, kind):
     """The owner, 2026-12-07: every update is integrated; when its tests fail the AIs fix it, retried with no
     cap. "Nothing gets worse" (no-regression) failing is a failing test like any other: an AI fix on the
-    branch at once, never a re-run of the same checks; Arch on a security branch and Arch's testing packages
-    on a filter lists' branch are fixed too (until then left to a person)."""
+    branch at once, never a re-run of the same checks; Arch on a security branch is fixed too (until then left
+    to a person)."""
     run = failed_run(name=name, branch=branch, run_attempt=1, _tests="success", _attempts=40)
     p = plan_tool.decide(run, jobs_, "")
     assert (p["action"], p["kind"], p["push_branch"], p["attempt"]) == ("fix", kind, branch, "41"), p
 
 
-def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path, capsys):
-    """The whole plan on a real git history: the analysis' own commit ("autofix: attempt 1 after a
-    failure of "Filter lists"") counts, main's later commits do not; the failure description says
-    what this run is and starts from the earlier change."""
+def test_a_retry_on_a_candidate_counts_its_earlier_fix(monkeypatch, tmp_path, capsys):
+    """The whole plan on a real git history: the branch's own fix ("autofix: attempt 1 after a failure of
+    "Tests"") counts, main's later commits do not; the failure description starts from the earlier change."""
     if not shutil.which("git"):
         pytest.skip("git is not installed")
     work = tmp_path / "repo"
@@ -197,19 +167,19 @@ def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path,
     (work / "ike" / "blocker.py").write_text("x = 1\n")
     g("add", "-A")
     g("commit", "-q", "-m", "base")
-    g("checkout", "-q", "-b", "lists")
+    g("checkout", "-q", "-b", "candidate")
     (work / "ike" / "blocker.py").write_text("x = 2\n")
-    g("commit", "-q", "-am", 'autofix: attempt 1 after a failure of "Filter lists"')
+    g("commit", "-q", "-am", 'autofix: attempt 1 after a failure of "Tests"')
     tip = g("rev-parse", "HEAD")
     g("checkout", "-q", "main")
     (work / "README.md").write_text("later\n")
     g("add", "-A")
     g("commit", "-q", "-m", "autofix: attempt 1 after a failure of \"Tests\" (main's own, merged)")
     g("update-ref", "refs/remotes/origin/main", "main")
-    g("update-ref", "refs/remotes/origin/" + LISTS, tip)
+    g("update-ref", "refs/remotes/origin/" + UPDATE, tip)
     monkeypatch.chdir(work)
-    assert plan_tool.autofix_commits(LISTS) == 1
-    run = {"name": "Tests", "head_branch": LISTS, "conclusion": "failure", "status": "completed", "head_sha": tip,
+    assert plan_tool.autofix_commits(UPDATE) == 1
+    run = {"name": "Tests", "head_branch": UPDATE, "conclusion": "failure", "status": "completed", "head_sha": tip,
            "head_repository": {"full_name": "o/r"}, "html_url": "u", "run_attempt": 2}
 
     def api(path, raw=False, **kw):
@@ -226,16 +196,10 @@ def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path,
     logs = tmp_path / "failure.md"
     plan_tool.main(["--run-id", "1", "--logs", str(logs), "--repo", "o/r", "--event", "workflow_run"])
     plan = json.loads(capsys.readouterr().out)
-    assert (plan["action"], plan["kind"], plan["mode"], plan["attempt"], plan["checkout"], plan["push_tip"]) == (
-        "fix", "update", "lists", "2", tip, tip)
+    assert (plan["action"], plan["kind"], plan["attempt"], plan["checkout"], plan["push_tip"]) == (
+        "fix", "update", "2", tip, tip)
     text = logs.read_text()
-    assert "The filter lists' analysis, again" in text and "no attribute 'entry'" in text
-    assert "Previous automatic fix" in text and "+x = 2" in text
-
-
-def test_a_lists_retry_says_what_it_is():
-    """The failure description of a retry of the filter lists says what this run is."""
-    assert "tests/test_lists_recorded.py" in plan_tool.LISTS_RETRY_NOTE
+    assert "no attribute 'entry'" in text and "Previous automatic fix" in text and "+x = 2" in text
 
 
 def report(name, sha=""):
@@ -249,7 +213,7 @@ def report(name, sha=""):
     ("Tests", [job("tests")], "", [report("Tests", sha="abc1234def")]),     # the same commit already reported
     ("Tests", [job("tests")], "", [report("Tests")]),                       # a report of the last hours
     ("Daily component check", [job("check")], "", [report("Daily component check")]),
-    ("Daily maintenance candidate", [job("prepare")], "64", [report("Daily maintenance candidate", sha="abc1234")]),
+
     ("Arch Linux", [job("Arch Linux")], "87", [report("Arch Linux", sha="abc1234def")]),
 ])
 def test_a_fix_of_main_starts_at_once(name, jobs_, open_pr, issues):
@@ -325,29 +289,25 @@ def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
     help. Since 2026-12-07 (the owner: "deve riprovare tutti i giorni finché non lo trova") nothing of a daily
     workflow waits for a person: its next daily run makes it again, a newer run counts instead of it, and the
     same jobs failing in its run before too is an AI fix of main where the log shows code to fix (AUTOMAT's own
-    tool, rule 7, or the engine's wrapper). A test failure of the candidate is still fixed on its branch."""
-    def prepare_failed(step):
-        return {"name": "prepare", "conclusion": "failure",
-                "steps": [{"name": "Rust", "conclusion": "success"}, {"name": step, "conclusion": "failure"}]}
+    tool, rule 7, or the engine's wrapper). Since the combined candidate went (2026-12-07) no job of the daily
+    maintenance is main's code failing a test."""
+    sources = {"name": "plan-candidates", "conclusion": "failure",
+               "steps": [{"name": "Rust", "conclusion": "success"},
+                         {"name": "Check and apply component updates (one candidate per component)",
+                          "conclusion": "failure"}]}
     name = "Daily maintenance candidate"
-    sources, engine = prepare_failed("Check and apply component updates (fail closed)"), \
-        prepare_failed("Build AdBlock engine before creating candidate")
-    for jobs_, kind, said in (([sources], "infra", "could not be checked"), ([engine], "", "engine"),
-                              ([_with_steps("candidate (dark-reader)", "Make the candidate")], "", "per component"),
-                              ([job("retire-combined")], "", "per component")):
+    made = _with_steps("candidate (dark-reader)", "Make the candidate (no credentials)")
+    for jobs_, kind, said in (([sources], "infra", "could not be checked"), ([made], "", "per component"),
+                              ([_with_steps("publish (dark-reader)", "Push the candidate")], "", "per component")):
         p = plan_tool.decide(failed_run(name=name), jobs_, "")
         assert (p["action"], p["kind"]) == ("retry", kind) and said in p["reason"], p
         assert "the next daily run makes it again" in p["reason"] and "person" not in p["reason"], p
         p = plan_tool.decide(failed_run(name=name, _again=True), jobs_, "")
         assert p["action"] == "retry" and "the same jobs failed in its run before" in p["reason"], p
         assert plan_tool.decide(failed_run(name=name, _newer=True), jobs_, "")["action"] == "skip"
-    p = plan_tool.decide(failed_run(name=name), [prepare_failed("Prepare the IKE patch release candidate")], "")
-    assert p["action"] == "fix" and p["kind"] == "main"
-    p = plan_tool.decide(failed_run(branch="automation/daily-maintenance"), [job("tests")], "")
-    assert p["action"] == "fix" and p["kind"] == "maintenance"
     assert "- name: " + plan_tool.SOURCES_STEP in (WORKFLOWS / "daily-maintenance.yml").read_text()
     # the same failure again: an AI fix of main only where the log shows code an AI may repair
-    retry = plan_tool.decide(failed_run(name=name, _again=True), [engine], "")
+    retry = plan_tool.decide(failed_run(name=name, _again=True), [made], "")
     for log, run, fixed in ((TOOL_TRACEBACK % "check-components", {}, True),
                             ("error[E0599]: no method\n  --> src/lib.rs:3:1\n", {}, True),
                             (TOOL_TRACEBACK % "automerge", {}, False),            # what judges the AIs: never
@@ -381,8 +341,6 @@ def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
 
 
 def test_plan_settings_and_workflow_problems_become_an_issue():
-    p = plan_tool.decide(failed_run(name="Daily maintenance candidate"), [job("publish-candidate")], "")
-    assert p["action"] == "issue" and "setting" in p["reason"]
     p = plan_tool.decide(failed_run(name="Daily component check"), [job("update-issue")], "")
     assert p["action"] == "issue"
     p = plan_tool.decide(failed_run(name="Daily component check"), [job("check")], "")
@@ -513,8 +471,7 @@ def test_autofix_workflow_permissions():
     update = jobs["security-update"]
     assert "secrets." not in update and "persist-credentials: false" in update
     assert "needs.plan.outputs.action == 'update'" in update
-    assert 'automation/update/*|automation/daily-maintenance) ;; *) echo "::error::not a branch of the automation' \
-        in update
+    assert 'automation/update/*) ;; *) echo "::error::not a branch of the automation' in update
     assert "--force-with-lease" in update and "main:refs/heads/main" not in update
     for name in ("plan", "report"):
         assert "secrets." not in jobs[name], name
@@ -1559,20 +1516,18 @@ def _with_steps(name, *steps):
     ("Tests", "main", [_with_steps("tests", "Run actions/upload-artifact@cf43")], "issue", "infra"),
     ("Tests", "main", [_with_steps("tests", "Set up job")], "issue", "infra"),
     ("Tests", "main", [_with_steps("tests", "Run actions/checkout@3d3c")], "issue", "infra"),
-    ("Daily maintenance candidate", "main", [_with_steps("prepare", "Upload maintenance candidate")], "issue", "infra"),
-    ("Daily maintenance candidate", "main", [_with_steps("prepare", "Rust")], "issue", "infra"),
-    ("Daily maintenance candidate", "main",
-     [_with_steps("publish-candidate", "Download prepared candidate")], "issue", "infra"),
+    ("Daily maintenance candidate", "main", [_with_steps("candidate (x)", "Upload the candidate")], "issue", "infra"),
+    ("Daily maintenance candidate", "main", [_with_steps("candidate (x)", "Rust")], "issue", "infra"),
+    ("Daily maintenance candidate", "main", [_with_steps("publish (x)", "Download the candidate")], "issue", "infra"),
     ("Daily component check", "main", [_with_steps("update-issue", 'Update the "components" issue')], "issue", "infra"),
     # an unreachable source: its next daily run tries again, no issue (2026-12-07)
     ("Daily maintenance candidate", "main",
-     [_with_steps("prepare", "Check and apply component updates (fail closed)")], "retry", "infra"),
+     [_with_steps("plan-candidates", "Check and apply component updates (one candidate per component)")], "retry",
+     "infra"),
     # real failures: fixed as before
     ("Tests", "main", [_with_steps("tests", "Tests")], "fix", "main"),
     ("Tests", "main", [_with_steps("tests", "Lint"), _with_steps("hand-over", "Hand the failure")], "fix", "main"),
     ("Tests", "main", [{"name": "tests", "conclusion": "failure", "steps": []}], "fix", "main"),   # a time limit
-    ("Daily maintenance candidate", "main",
-     [_with_steps("prepare", "Prepare the IKE patch release candidate")], "fix", "main"),
     ("Daily component check", "main", [_with_steps("check", "Check components")], "fix", "main"),
 ])
 def test_a_failure_of_github_or_a_report_is_never_maintenance_failed(workflow, branch, jobs_, action, kind):
@@ -1705,8 +1660,7 @@ def test_two_failures_close_together_never_write_the_same_branch_twice():
     text = (WORKFLOWS / "autofix.yml").read_text()
     assert "\nconcurrency:" not in text.split("\njobs:\n")[0]          # no group for the whole workflow
     a = plan_tool.decide(failed_run(run_attempt=2), [_with_steps("tests", "Tests")], "")
-    b = plan_tool.decide(failed_run(name="Daily maintenance candidate"),
-                         [_with_steps("prepare", "Prepare the IKE patch release candidate")], "")
+    b = plan_tool.decide(failed_run(name="Daily component check"), [_with_steps("check", "Check components")], "")
     assert a["push_branch"] == b["push_branch"] == "automation/autofix-main"
 
 
@@ -2236,6 +2190,7 @@ def test_the_failure_of_arch_names_what_changed(monkeypatch, tmp_path, capsys):
     assert plan["action"] == "fix" and plan["kind"] == "main" and plan["workflow"] == "Arch Linux"
     assert "qt6-webengine 6.140.0-1 -> 6.141.0-1" in plan["reason"]
     assert text.startswith("# Failure to fix\n") and "- Workflow: Arch Linux\n" in text
+    assert re.search(r"^- Run attempt: \d+$", text, re.M)            # read by tools/automat-fix.py RUN_AGAIN
     section = text.split("## Arch Linux: an incompatibility with Arch's own packages", 1)[1].split("## Job ", 1)[0]
     for line in ("- qt6-webengine 6.140.0-1 -> 6.141.0-1\n", "- python 3.14.10-1 -> 3.15.0-1\n",
                  "- Python 3.14.10 -> 3.15.0\n", "- Chromium 140.0.7339.264 -> 141.0.7390.55\n"):
@@ -2297,7 +2252,8 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
                      "AdBlock engine's crates"]
     assert not [n for n in gate if plan_tool.ARCH_INFRA_STEP.match(n)]
     assert "cargo fetch --locked" in arch and "cargo build --release --frozen" in arch
-    assert set(plan_tool.REPORTING_JOBS["Arch Linux"]) == {"hand-over", "merge-ready"}
+    assert set(plan_tool.REPORTING_JOBS["Arch Linux"]) == set(plan_tool.REPORTING_JOBS["Tests"]) == {
+        "hand-over", "merge-ready"}
     # hand-over and merge-ready ask through .github/actions/automat-dispatch (test_merge_and_mail.py); no job here
     # writes the contents
     assert "contents: write" not in arch
@@ -2331,15 +2287,15 @@ def test_a_fix_of_an_arch_failure_is_tested_on_arch():
 def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_made_again():
     """1.1.20: a failure of the maintenance's check step is infrastructure (since
     2026-12-07 an unreachable source no longer stops it: only its component
-    waits); a builder that refuses a new upstream version does not stop it (the
-    components issue tells it). The daily check's filter lists job never fails for a
+    waits); a builder that refuses a new upstream version does not stop it (it takes
+    the builders' path). The daily check's filter lists job never fails for a
     finding: when it fails (main's engine did not build), its next daily run makes it
     again (2026-12-07: until then a person looked); its Rust set-up failing is GitHub's."""
     name = "Daily maintenance candidate"
     step = MAINTENANCE_STEP
     p = plan_tool.decide(failed_run(name=name), [_with_steps("plan-candidates", step)], "")
     assert (p["action"], p["kind"]) == ("retry", "infra"), p
-    assert "could not be checked" in p["reason"] and "components issue" in p["reason"]
+    assert "could not be checked" in p["reason"] and "builders' path" in p["reason"]
     workflow = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert "- name: " + step + "\n" in workflow
     p = plan_tool.decide(failed_run(name="Daily component check"), [_with_steps("lists", "AdBlock engine")], "")
@@ -2363,10 +2319,7 @@ MAINTENANCE_STEP = "Check and apply component updates (one candidate per compone
     # a crash of the check or of the candidate's preparation: fixed on main only when main failed
     ("Daily component check", "main", [_with_steps("check", "Check components")], "fix", "main"),
     ("Daily component check", "trial/components-c", [_with_steps("check", "Check components")], "skip", ""),
-    ("Daily maintenance candidate", "main", [_with_steps("prepare", "Prepare the IKE patch release candidate")],
-     "fix", "main"),
-    ("Daily maintenance candidate", "automation/component-tests",
-     [_with_steps("prepare", "Prepare the IKE patch release candidate")], "skip", ""),
+
     # an unreachable source waits for the next daily run, GitHub's own failure runs once more, wherever it happened
     ("Daily maintenance candidate", "trial/components-c", [_with_steps("plan-candidates", MAINTENANCE_STEP)], "retry",
      "infra"),
