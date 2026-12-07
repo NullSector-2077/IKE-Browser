@@ -286,6 +286,15 @@ to show that the comparison sees it. The comparisons run outside the repository.
    texts, the filter lists, a city, a photo) were applied by the old code and by the new, 300 times: the
    same settings, the same calls in the same order and the same state of the dialog afterwards; a fault
    put in on purpose (a change of the weather's unit no longer noticed) was seen at once.
+6. **`IkeStyle._own_menu_item`** (117 lines), one row of a menu where I.K.E. draws the menus. Its
+   tests are the pictures of the open menus (`tests/test_menus_125.py`: every icon and capital in the
+   middle of its row, the texts and the shortcuts each on one edge). The row is now one small class,
+   `_MenuRow`, and its parts each a method in the old order: a separator or a section's name, the
+   highlight, the switch or round mark, the icon, the text with its shortcut, a submenu's arrow. The old
+   and the new drew 4,000 random rows (each kind, checked or not, on or off, under the pointer or not,
+   left to right and right to left, with or without icon and shortcut, too long, three palettes, two
+   fonts in three sizes) into pictures that are the same to the last pixel, with the painter left as it
+   was; a fault put in on purpose (the highlight 1 % more opaque) was seen at once.
 
 ## Left for the owner
 
