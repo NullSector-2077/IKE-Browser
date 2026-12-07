@@ -460,7 +460,7 @@ jobs:
           fi
           # 1.1.19, the owner's words: GitHub mails the owner every new issue and
           # comment (the owner is assigned and named too), its title as subject
-          title="ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!! ($WORKFLOW)"
+          title="ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! ($WORKFLOW)"
           if [ "$KIND" = "infra" ]; then title="GitHub or the runner failed: $WORKFLOW"; fi
           # a security finding with no safe fix (the owner's security plan, point 1, 2026-11-30): the red of the
           # signing notice's traffic light, a red dot and capitals in the subject, GitHub's red Caution box first

@@ -86,8 +86,6 @@ def test_the_reserve_sends_the_job_alone(tmp_path, monkeypatch):
     assert user.startswith(RESERVE.JOB_SAYS) and "# A fix already refused" in user and "it added import os" in user
     assert "<<<DATA " in user and "# Files involved" not in user and "# The failure" not in user
     assert len(user) < 5000
-    # the files of the job may change, from their excerpts
-    assert sorted(RESERVE.editable_files({}, job, files)) == ["ike/other.py", "ike/view.py"]
     # a provider with a small limit gets the same job, cut around its lines: the lines and the update's words stay
     small = RESERVE.job_message(job, 2600)
     assert len(small) <= 2600 and "line 41: AttributeError" in small and "renamed OldPoint to NewPoint" in small
@@ -96,14 +94,13 @@ def test_the_reserve_sends_the_job_alone(tmp_path, monkeypatch):
 
 def test_an_edit_says_its_line_when_the_same_text_comes_back(tmp_path):
     repo = repo_with(tmp_path)
-    shown = {"ike/view.py": ""}
     edit = {"file": "ike/view.py", "find": "Lib.OldPoint", "replace": "Lib.NewPoint"}
     try:
-        RESERVE.apply_edits(repo, [edit], shown)
+        RESERVE.apply_edits(repo, [edit])
         raise AssertionError("text found twice with no line was applied")
     except ValueError as e:
         assert "appears 2 times" in str(e) and '"line"' in str(e)
-    assert RESERVE.apply_edits(repo, [dict(edit, line=82), dict(edit, line=41)], shown) == ["ike/view.py"]
+    assert RESERVE.apply_edits(repo, [dict(edit, line=82), dict(edit, line=41)]) == ["ike/view.py"]
     after = (repo / "ike" / "view.py").read_text().splitlines()
     assert after[40] == "point = Lib.NewPoint" and after[81] == "again = Lib.NewPoint"
     # and when the lines match only without the spaces at their ends (the excerpt's numbers copied along)
@@ -111,7 +108,7 @@ def test_an_edit_says_its_line_when_the_same_text_comes_back(tmp_path):
     (repo / "ike" / "other.py").write_text(pair + FILLER + pair)
     numbered = {"file": "ike/other.py", "find": "   43  a = 1\n   44  v = Lib.OldPoint",
                 "replace": "a = 1\nv = Lib.NewPoint", "line": 43}
-    RESERVE.apply_edits(repo, [numbered], {"ike/other.py": ""})
+    RESERVE.apply_edits(repo, [numbered])
     after = (repo / "ike" / "other.py").read_text().splitlines()
     assert after[1] == "v = Lib.OldPoint" and after[43] == "v = Lib.NewPoint"
 

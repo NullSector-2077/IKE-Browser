@@ -246,8 +246,9 @@ next to the code it guards.
 - **Sign**: "answer not usable: ike/window.py is not one of the files shown", attempt after attempt.
 - **Cause**: the reserves get whole files up to 60 000 characters; `ike/window.py` (175 KB) never fits, and
   an edit was accepted only in a file shown whole, although the code at the failure was in the excerpt.
-- **Done**: a file whose excerpt at the failure is shown may be edited too (`editable_files`); the text to
-  replace must still appear exactly once, the checks after it are the same.
+- **Done**: a file whose excerpt at the failure is shown may be edited too; since 2026-12-07 no answer is
+  refused for the file it names (49 answers in three days still were): AUTOMAT's rules say which files may
+  change, the text to replace must be found in the file, the checks after it are the same.
 - **Guard**: `tests/test_reserve_excerpt_edits.py`.
 
 ### 19. A limit of one model's answers stopped a whole provider (Groq, 2026-11-28, #234)
