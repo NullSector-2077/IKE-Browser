@@ -21,8 +21,9 @@ Only the automation's own pull requests, and only when FULLY VERIFIED:
   verified", the licences included (the "Licences" step: cargo-deny and the
   licence files), and no skipped test that no other check of the commit runs
   (unexpected_skips);
-- no test file changed or removed (but the simple chain's one new test and a test it adapted to an update:
-  ai_test) and no workflow; the update's commits change only what an
+- no test file changed or removed (but the simple chain's one new test and a test it adapted to an update, or to
+  GitHub's machines where they are proven to have broken it, read again here: ai_test, environment_tests) and no
+  workflow; the update's commits change only what an
   update may change (UPDATE_COMMITS; tools/update-candidates.py commit_problem), the
   version files only by the version; the AI's files follow AUTOMAT's simple
   rules (tools/automat-rules.py, the one list of what an AI may change);
@@ -924,13 +925,13 @@ NO_ANSWER = "the AI reviewers have not answered yet"
 REVIEW_AGAIN_HOURS = 6
 
 
-def _hours_since(stamp):
+def _hours_since(stamp, now=None):
     import datetime
     try:
         then = datetime.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
     except ValueError:
         return 10 ** 6
-    return (datetime.datetime.now(datetime.timezone.utc) - then).total_seconds() / 3600
+    return ((now or datetime.datetime.now(datetime.timezone.utc)) - then).total_seconds() / 3600
 
 
 def step_result(evidence, where):
@@ -1020,19 +1021,110 @@ def ai_added_test(f, commits):
 
 
 def ai_adapted_test(f, commits, ref):
-    """A test an AI adapted to a real update in AUTOMAT's simple chain (tools/automat-rules.py rule 6): changed,
-    never renamed, on the branch of an update, and every commit of the branch that touches it is the simple
-    chain's and names it (ADAPTED, written by the workflow). The review of that commit and the signing notice
-    then judge the change itself."""
+    """A test an AI adapted in AUTOMAT's simple chain (tools/automat-rules.py rules 6 and 9): changed, never
+    renamed, on the branch of an update, or on a fix branch with its tests GitHub's machines broke ("environment":
+    environment_tests, read by _pr_contents), and every commit of the branch that touches it is the simple chain's
+    and names it (ADAPTED or ADAPTED_ENV, written by the workflow). The review of that commit and the signing
+    notice then judge the change itself."""
     rules, name = _tool("automat-rules"), f.get("filename", "")
-    if f.get("status") != "modified" or f.get("previous_filename") or not rules.adaptable(ref, [name]):
+    proven = list(f.get("environment") or ())
+    if f.get("status") != "modified" or f.get("previous_filename") or \
+            name not in rules.adaptable(ref, [name] + proven, proven):
         return False
     touching = [(c.get("commit") or {}).get("message") or "" for c in commits if name in (c.get("files") or ())]
     return bool(touching) and all(SIMPLE_CHAIN in m and name in rules.adapted_in(m) for m in touching)
 
 
+# a test pytest's summary names as failed in a job's log (GitHub writes a time before each line)
+FAILED_IN_LOG = re.compile(r"^(?:\S+Z )?(?:\x1b\[[0-9;]*m)*(?:FAILED|ERROR) (tests/[\w./-]+\.py::[^\s\x1b]+)", re.M)
+ENV_RUNS = 30                  # the newest runs of Tests on main read for main's last green commit
+
+
+def broken_on_green(runs, results):
+    """The newest run of Tests on main's last green commit when it fails now where a run (or an attempt) of
+    that same commit, so of the same code, passed before; None otherwise. runs: newest first; results(run): its
+    conclusions, its newest attempt first."""
+    on = {}
+    for run in runs:
+        on.setdefault(run.get("head_sha"), []).append(run)
+        said = results(run)
+        if "success" not in said:
+            continue
+        newest = on[run.get("head_sha")][0]
+        now = said if newest is run else results(newest)
+        return newest if now[0] == "failure" and (newest is not run or "success" in said[1:]) else None
+    return None
+
+
+def _attempts(repo, run):
+    """The conclusions of a run, its newest attempt first."""
+    return [run.get("conclusion")] + [
+        api("repos/%s/actions/runs/%s/attempts/%d" % (repo, run["id"], n)).get("conclusion")
+        for n in range(int(run.get("run_attempt") or 1) - 1, 0, -1)]
+
+
+def environment_tests(repo):
+    """The tests GitHub's machines broke, not the code (tools/automat-rules.py rule 9, the owner, 2026-12-07):
+    those that fail in the newest run of Tests on main's last green commit, where they passed before
+    (broken_on_green). Empty when there is no such run or it cannot be read: then no test is adaptable."""
+    runs = main_runs(repo)
+    try:
+        run = broken_on_green(runs or [], lambda r: _attempts(repo, r))
+        if run is None:
+            return set()
+        jobs = api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run["id"])).get("jobs") or []
+        logs = [gh("api", "--allow-escape-sequences", "repos/%s/actions/jobs/%s/logs" % (repo, j["id"]))
+                for j in jobs if j.get("conclusion") == "failure"]
+    except (RuntimeError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print("::warning::the tests GitHub's machines broke could not be read: %s" % str(e)[:200])
+        return set()
+    return {t for log in logs for t in FAILED_IN_LOG.findall(log)}
+
+
+def main_runs(repo):
+    """The newest runs of Tests on main, newest first (a run started again and still running included), or None
+    when they cannot be read."""
+    try:
+        return api("repos/%s/actions/workflows/tests.yml/runs?branch=main&per_page=%d"
+                   % (repo, ENV_RUNS)).get("workflow_runs") or []
+    except (RuntimeError, ValueError, AttributeError) as e:
+        print("::warning::the runs of Tests on main could not be read: %s" % str(e)[:200])
+        return None
+
+
+PROOF_AGAIN_HOURS = 24
+
+
+def ask_proof(repo, runs, now):
+    """Main's last green run of Tests started once more (rule 9: the same commit, so the same code), so that a later
+    round reads whether GitHub's machines broke a test there (environment_tests). Not when a run of main was started
+    again in the last PROOF_AGAIN_HOURS, nor when a newer run of that commit is there already. The id of the run
+    started again, or None (nothing to start, or GitHub could not be read or refused)."""
+    if runs is None or any(int(r.get("run_attempt") or 1) > 1 and
+                           _hours_since(r.get("run_started_at"), now) < PROOF_AGAIN_HOURS for r in runs):
+        return None
+    green = next((r for r in runs if r.get("conclusion") == "success"), None)
+    if green is None or any(r.get("head_sha") == green.get("head_sha") for r in runs[:runs.index(green)]):
+        return None
+    try:
+        gh("api", "-X", "POST", "repos/%s/actions/runs/%s/rerun" % (repo, green["id"]))
+    except RuntimeError as e:
+        print("::warning::main's last green run of Tests could not be started again: %s" % str(e)[:200])
+        return None
+    return green["id"]
+
+
+def _with_environment(repo, files):
+    """Each test file the pull request changes, with the tests of it GitHub's machines broke (environment_tests),
+    read only when there is one."""
+    tests = [f for f in files if f.get("status") == "modified" and TEST_FILE.search(f.get("filename", ""))]
+    proven = environment_tests(repo) if tests else set()
+    for f in tests:
+        f["environment"] = sorted(t for t in proven if t.split("::", 1)[0] == f.get("filename"))
+
+
 def ai_test(f, commits, ref):
-    """A test file the simple chain's AI may have touched: its one new test, or a test adapted to an update."""
+    """A test file the simple chain's AI may have touched: its one new test, or a test it adapted (rules 6, 9)."""
     return ai_added_test(f, commits) or ai_adapted_test(f, commits, ref)
 
 
@@ -1729,12 +1821,11 @@ def main(argv=None):
 
 
 def _pr_contents(repo, pr, sha):
-    """The pull request's commits (with their files, but for the automatic fix of main's) and files, with the
-    whole files the danger checks read, before and after (N1)."""
-    n, ref = pr["number"], pr["head"]["ref"]
-    commits = pages("repos/%s/pulls/%d/commits" % (repo, n))
-    if ref != FIX_MAIN:
-        commit_files(repo, commits)
+    """The pull request's commits with their files (the automatic fix of main's too: 2026-12-07, without them a
+    tool repaired, YouTube's blocking where AUTOMAT found the error, a new file or a test adapted never passed the
+    merge there) and its files, with the whole files the danger checks read, before and after (N1)."""
+    n = pr["number"]
+    commits = commit_files(repo, pages("repos/%s/pulls/%d/commits" % (repo, n)))
     files = pages("repos/%s/pulls/%d/files" % (repo, n))
     base = (pr.get("base") or {}).get("sha", "")
     fg = _fix_guard()
@@ -1750,6 +1841,7 @@ def _pr_contents(repo, pr, sha):
                 f["new_source"] = file_at(repo, name, sha)
             except (RuntimeError, ValueError, KeyError):
                 pass
+    _with_environment(repo, files)
     return commits, files
 
 

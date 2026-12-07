@@ -320,6 +320,8 @@ def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path)
     assert rules.main(args + ["--adapt", str(tmp_path / "none.txt")]) == 1           # no list: no test may change
     message = "autofix: attempt 1\n\n%stests/test_a.py,tests/test_b.py\nAuthor: Groq\n" % rules.ADAPTED
     assert rules.adapted_in(message) == {"tests/test_a.py", "tests/test_b.py"} and rules.adapted_in("x") == set()
+    machines = "autofix: attempt 1\n\n%stests/test_c.py\n" % rules.ADAPTED_ENV          # rule 9: the same reading
+    assert rules.adapted_in(machines) == {"tests/test_c.py"}
     spec2 = importlib.util.spec_from_file_location("reserve_adapt", ROOT / "tools" / "autofix-reserve.py")
     reserve = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(reserve)
@@ -497,6 +499,40 @@ def test_one_place_for_the_secret_and_git_rules(monkeypatch):
         text = (ROOT / "tools" / name).read_text()
         for const in ("SECRET = re.compile(", "SAFE_GIT = [", "RUST_RISKY = re.compile("):
             assert const not in text, (name, const)
+
+
+PROVEN = "tests/test_a.py::test_a"           # a failing test GitHub's machines broke (tools/automerge.py environment_tests)
+
+
+@pytest.mark.parametrize("branch, failing, proven, may", [
+    ("automation/autofix-main", [PROVEN, "tests/test_b.py::test_b"], [PROVEN], ["tests/test_a.py"]),
+    ("automation/builder/ubo-scriptlets", [PROVEN], [PROVEN], ["tests/test_a.py"]),
+    ("automation/update/security-sandbox", [PROVEN], [PROVEN], ["tests/test_a.py"]),
+    ("automation/autofix-main", [PROVEN], [], []),                                   # no proof read: none (closed)
+    ("automation/autofix-main", [PROVEN], ["tests/test_a.py::test_other"], []),     # another test of the file
+    ("automation/autofix-main", ["tests/test_b.py::test_b"], [PROVEN], []),         # proven, but not failing here
+    ("main", [PROVEN], [PROVEN], []),
+    ("automation/daily-maintenance", [PROVEN], [PROVEN], []),
+    ("chatgpt/x", [PROVEN], [PROVEN], []),
+])
+def test_a_failing_test_broken_by_githubs_machines_may_be_adapted_only_with_the_proof(branch, failing, proven, may):
+    """The owner, 2026-12-07 (rule 9): on any of AUTOMAT's fix branches a failing test may be adapted as in rule 6
+    only when the same test fails now on main's last green commit, where it passed before."""
+    assert rules.adaptable(branch, failing, proven) == may
+
+
+@pytest.mark.parametrize("protection", [
+    "tests/test_videoads.py", "tests/test_adblock.py", "tests/test_sandbox.py", "tests/test_fingerprint.py",
+    "tests/test_no_regression.py", "tests/test_no_regression_real.py", "tests/test_updater.py",
+    "tests/test_update_safety.py", "tests/test_sign_light.py", "tests/test_publish.py", "tests/test_automat_rules.py",
+    "tests/test_automerge_trigger.py", *sorted(rules.JUDGE_TESTS)])
+def test_a_protections_test_is_never_adapted_to_githubs_machines(protection):
+    """Rule 8: YouTube's ad blocking, the fingerprinting proof, the sandbox, the signature and the updates, what
+    judges the AIs and the tests of the tools no AI changes (OWN_NEVER) keep their test whatever a machine does."""
+    assert (ROOT / protection).is_file()
+    assert rules.protection_test(protection)
+    assert rules.adaptable("automation/autofix-main", [protection + "::t"], [protection + "::t"]) == []
+    assert not rules.protection_test("tests/test_toolbar.py")
 
 
 def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_judges(tmp_path):

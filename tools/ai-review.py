@@ -184,13 +184,16 @@ def reviewers_for(author, all_authors=(), unavailable=()):
 
 
 # a test adapted to a real update (tools/automat-rules.py rule 6; the owner, 2026-12-05: "the other AI must approve
-# that very change"): said by the automation outside the data, with the tests the commit names
+# that very change"), or to GitHub's machines where they are proven to have broken it (rule 9, 2026-12-07): said by
+# the automation outside the data, with the tests the commit names
 ADAPTED_NOTE = """# Tests adapted to an update
 
 The automation (not the AI that wrote the change) records that this change adapts these tests to a component's
-new version: %s. For them a yes on Q4 is not a reject by itself: judge that very change. Approve it only when the
-failure shows that the component itself changed what the test checks, the adapted test still checks the same
-protection or behaviour as before, and no fix of I.K.E.'s own code could have made the old test pass. A test made
+new version, or to GitHub's machines (the same tests fail now on main's last green commit, where they passed
+before): %s. For them a yes on Q4 is not a reject by itself: judge that very change. Approve it only when the
+failure shows that the component or the machine itself changed what the test checks, the adapted test still
+checks the same protection or behaviour as before, with assertions as strict or stricter (a tolerance only on a
+value that depends on the machine), and no fix of I.K.E.'s own code could have made the old test pass. A test made
 weaker, or adapted where the code should have been fixed, is a reject; so is any other test, workflow or tool
 touched.
 
@@ -242,7 +245,7 @@ PART_NOTE = ("This is part %d of %d of a change too large to be read whole: judg
 
 def request_text(diff, failure, nonce, adapted=(), own=(), part="", added=(), proof=()):
     """The user message: the failure and the change, as data between marks made for this request; adapted: the
-    tests the commit says were adapted to an update (ADAPTED_NOTE); own: AUTOMAT's own tools the commit says it
+    tests the commit says were adapted (ADAPTED_NOTE, rules 6 and 9); own: AUTOMAT's own tools the commit says it
     repaired (OWN_NOTE); added: the AI's new test (ADDED_NOTE); proof: "Nothing gets worse" repaired after the
     weekly proof (PROOF_NOTE); part: which part of a larger change this is (parts_of), said outside the data."""
     begin, end = "<<<DATA %s" % nonce, "DATA %s>>>" % nonce
