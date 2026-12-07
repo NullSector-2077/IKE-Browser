@@ -177,13 +177,20 @@ weaken blocking, privacy, fingerprinting, the sandbox or the updates, and
 answers one JSON object, `{"verdict": "approve" | "reject", "reasons":
 [...]}`; anything else is no answer. Both approve: the commit gets the status
 `ai-review` and a comment with the verdicts, and the merge is judged again.
-One reject: the fix is refused and the next attempt of the automatic fix
-starts with the reasons (`work=refused/<sha>`). Fewer than two answers: nobody
+A reject is never one reviewer's alone (since 2026-12-07, `review` in `tools/ai-review.py`, docs/automat/JUDGE.md):
+a reject that names nothing of the change (no changed file, no quoted changed line) is set aside and the next
+reviewer asked; a grounded reject is an objection that the next reviewer of another provider reads as data.
+A second grounded reject upholds it: the fix is refused and the next attempt starts with the reasons
+(`work=refused/<sha>`). Approves that answer it point by point (`Objection:`) overrule it: one, or two of
+two other providers when the objection is about safety (checklist Q2, Q3, Q4, Q6, Q7) or the change is a
+workflow's or a reserved part's. An approve that ignores the objection does not count, and an objection
+nobody answered leaves the review unanswered (asked again later), never approved. No vote replaces the
+deterministic checks: a reviewer only adds a condition. The reviewers' order turns with the commit. Fewer than two answers: nobody
 is asked; the review is started again later. The job with the providers' keys
 has no GitHub token and runs nothing a model wrote. Since 2026-12-03 a commit
 of AUTOMAT's simple chain needs **one** approving reviewer, of another free
 provider than the author's (`SIMPLE_REVIEWS` in `tools/automerge.py`, `LIGHT` in `tools/ai-review.py`): the
-first provider that answers decides. The one new test `tests/test_ai_<name>.py` the rules let an AI add is
+first approve with no objection open is enough; a reject is weighed as below. The one new test `tests/test_ai_<name>.py` the rules let an AI add is
 the reviewer's to judge, as an adapted test is, never a rejection by itself (2026-12-07).
 Its review is light for real since 2026-12-05 (the owner, 2026-12-01: "a review,
 but not too strict: if the tests pass it should work"): only a network call, a
@@ -279,7 +286,12 @@ tests, and the next model is asked (never the attempt stopped, 2026-12-07);
 lines that look like instructions are left out. The reviewers get it with the
 failure. Since part 2 each record also keeps the fingerprint of its patch,
 and the memory keeps the row of failures per branch and error (for the
-priority of the free quotas). (The kind of task, the success rates, the
+priority of the free quotas). Since 2026-12-07 (docs/automat/JUDGE.md) a round's answers are noted with the
+chosen one last (before, each note closed the one before it as failed, the fix pushed included), each record
+keeps what the judge proved of it (`proof`), the answers that passed and were not chosen are `candidate`, one
+that changes nothing that runs is `ineffective`, and a provider that could not answer leaves no record. A merged
+fix is `verified` proven, pending (its failed job's next run on `main` proves it: `settle`, run by
+`automerge.yml`) or failed (the same error came back: its patch is never offered again). (The kind of task, the success rates, the
 provider order from the memory, "one problem per attempt" and the merged
 fix's patch for the recipes were no longer used and were removed on 2026-12-07.)
 

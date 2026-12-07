@@ -57,12 +57,55 @@ def test_an_answer_to_a_failure_with_no_test_is_published_only_when_nothing_bett
     assert bench.OUTCOME["untested"] == "published" and bench.OUTCOME["build"] == "tests-failed"
 
 
-def test_the_first_answer_that_passed_wins(tmp_path):
-    for name, verdict in (("Antigravity", "tests-new"), ("Groq", "solved"), ("Z.AI", "solved")):
-        (tmp_path / ("verdict-" + name)).mkdir()
-        (tmp_path / ("verdict-" + name) / "verdict.json").write_text(json.dumps({"verdict": verdict}))
-    assert fix.choose(tmp_path, ["Antigravity", "Groq", "Z.AI", "OpenRouter"]) == "Groq"
+def _verdicts(where, **given):
+    for name, verdict in given.items():
+        (where / ("verdict-" + name)).mkdir(exist_ok=True)
+        (where / ("verdict-" + name) / "verdict.json").write_text(json.dumps(verdict))
+
+
+def test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first(tmp_path):
+    """2026-12-07, PR #540: five answers to the translation runtime's build, a comment and half fixes among them, were
+    all "untested", and the first provider asked won. The proofs decide: a whole fix, the progress that took most
+    away, the answer more AIs agreed on, the smaller change; the order asked only among equals."""
+    _verdicts(tmp_path, Antigravity={"verdict": "tests-new"}, Groq={"verdict": "solved", "size": 9},
+              Kilo={"verdict": "solved", "size": 3})
+    assert fix.choose(tmp_path, ["Antigravity", "Groq", "Kilo", "OpenRouter"]) == "Kilo"      # the smaller whole fix
     assert fix.choose(tmp_path, ["Antigravity"]) == ""
+    _verdicts(tmp_path, Groq={"verdict": "progress", "detail": fix._gone("fixed", {"a"}, "still", {"b", "c"})},
+              Kilo={"verdict": "progress", "detail": fix._gone("now passing", {"t1", "t2"}, "still failing", {"t3"})})
+    assert fix.gain(fix._gone("fixed", {"a", "b"}, "still", set())) == 2 and fix.gain("fixed: a") == 0
+    assert fix.choose(tmp_path, ["Groq", "Kilo"]) == "Kilo"                                    # took more away
+    _verdicts(tmp_path, Groq={"verdict": "untested", "effect": "one", "size": 1},
+              Kilo={"verdict": "untested", "effect": "two", "size": 4},
+              OpenCode={"verdict": "untested", "effect": "two", "size": 2},
+              Cloudflare={"verdict": "no-effect", "size": 1})
+    assert fix.choose(tmp_path, ["Cloudflare", "Groq", "Kilo", "OpenCode"]) == "OpenCode"     # agreed, smaller
+    assert fix.choose(tmp_path, ["Cloudflare"]) == ""                                         # nothing that runs
+
+
+def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
+    """PR #540: Groq's answer changed one comment of the failing build script. What runs is compared with the branch's
+    own: a Python module's syntax tree without docstrings, other files without their whole-line comments."""
+    import subprocess
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(git[:3] + ["init", "-q"], check=True)
+    (tmp_path / "tools").mkdir()
+    sh, py = tmp_path / "tools" / "build.sh", tmp_path / "tools" / "m.py"
+    sh.write_text("#!/bin/sh\n# Needs: cmake\ncmake -S a -B b \\\n  -G Ninja\n")
+    py.write_text('"""A module."""\n\ndef f():\n    return 1  # one\n')
+    subprocess.run(git + ["add", "-A"], check=True)
+    subprocess.run(git + ["commit", "-qm", "x"], check=True)
+    sh.write_text("#!/bin/sh\n# Needs: cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5\n\ncmake -S a -B b \\\n  -G Ninja\n")
+    py.write_text('"""Another word."""\n\n\ndef f():\n    return 1  # two\n')
+    assert fix.no_effect(tmp_path, ["tools/build.sh", "tools/m.py"])
+    sh.write_text("#!/bin/sh\ncmake -S a -B b -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n  -G Ninja\n")
+    assert not fix.no_effect(tmp_path, ["tools/build.sh", "tools/m.py"])
+    assert not fix.no_effect(tmp_path, ["tools/new.py"]) and not fix.no_effect(tmp_path, [])
+    # the same change written two ways has one effect; another value another
+    one = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1 @@\n-cmake -S a \\\n+cmake -S a -DX=3.5 \\\n"
+    two = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1,2 @@\n cmake -S a \\\n+  -DX=3.5 \\\n"
+    assert fix.effect(one) == fix.effect(two) != fix.effect(one.replace("3.5", "3.10"))
+    assert fix.effect("diff --git a/s.sh b/s.sh\n+# a comment\n") == ""
 
 
 def _commit(message, files):
@@ -628,6 +671,44 @@ def test_the_merge_takes_a_repaired_workflow_only_with_its_line_two_reviewers_an
     for evidence in ({"runs": {"tests.yml": {"jobs": {job: {"conclusion": "failure"}}}}}, {"runs": {}}, None):
         assert "whose step an AI repaired" in merge.failed_job_unproven(commits, evidence)[0], evidence
     assert merge.failed_job_unproven([_commit("a person's commit\n" + rules.workflow_line(path, job), [])], None) == []
+
+
+def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit():
+    """2026-12-07, PR #540: a fix of the translation runtime's build (no test named the error) would have merged on
+    Tests alone, the build never made again. The decide step writes the failed jobs in the commit (a workflow whose
+    run on a branch is a rehearsal), the merge starts that workflow on the branch and waits for that job's success;
+    passing the other checks is no proof that the failure is gone. A job the rehearsal no longer plans waits for
+    main (tools/automat-memory.py settle) instead of a block for ever."""
+    rules = load("automat-rules")
+    failure = ("# Failure to fix\n- Workflow: Daily maintenance candidate\n- Branch: main\n\n"
+               "## Job `candidate (translate-runtime)` (failed step: Make the candidate)\n\nlog\n"
+               "\n## What changed upstream\n\n## Job `from the notes`\n")
+    lines = rules.proof_lines(failure, ROOT / ".github" / "workflows")
+    assert lines == [rules.PROOF_NEEDED + ": .github/workflows/daily-maintenance.yml, job candidate (translate-runtime)"]
+    # a workflow whose run on a branch is no rehearsal (it writes issues, publishes): no proof there, main's next run
+    assert rules.proof_lines(failure.replace("Daily maintenance candidate", "Daily component check"),
+                             ROOT / ".github" / "workflows") == []
+    commits = [_commit(SIMPLE + lines[0] + "\n", ["tools/build-translate-runtime.sh"])]
+    assert merge.runs_of("automation/autofix-main", commits) == merge.RUNS + ("daily-maintenance.yml",)
+    job = "candidate (translate-runtime)"
+    green = {"runs": {"daily-maintenance.yml": {"status": "completed", "jobs": {job: {"conclusion": "success"}}}}}
+    assert merge.failed_job_unproven(commits, green) == [] and not merge.replaying(commits, green)
+    for run in ({"status": "completed", "jobs": {job: {"conclusion": "failure"}}}, {"status": "completed", "jobs": {}},
+                None):
+        said = merge.failed_job_unproven(commits, {"runs": {"daily-maintenance.yml": run}})
+        assert said and "no test named the error" in said[0], run
+    # the rehearsal no longer does that work: no block for ever when the job passes on main, or is no longer there;
+    # while it still fails on main, a fix that only left it out proves nothing
+    absent = {"daily-maintenance.yml": {"status": "completed", "jobs": {}}}
+    for main, blocked in ((None, True), ({"jobs": {job: {"conclusion": "failure"}}}, True),
+                          ({"jobs": {job: {"conclusion": "success"}}}, False), ({"jobs": {}}, False)):
+        evidence = {"runs": absent, "main": {"daily-maintenance.yml": main}}
+        assert bool(merge.failed_job_unproven(commits, evidence)) is blocked, main
+    running = {"runs": {"daily-maintenance.yml": {"status": "in_progress", "jobs": {job: {"conclusion": None}}}}}
+    assert merge.replaying(commits, running)                    # the verdict waits: never an AI fix for it
+    assert merge.failed_job_unproven([_commit("a person's commit\n" + lines[0], [])], None) == []
+    step = WORKFLOW.read_text()
+    assert "m.proof_lines(" in step and '"$proven" = untested' in step
 
 
 RESERVED_FLOW = ".github/workflows/daily-check.yml"
