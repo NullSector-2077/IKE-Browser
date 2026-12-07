@@ -75,25 +75,24 @@ def test_the_merge_judges_a_simple_chain_fix_by_the_simple_rules_and_one_review(
     files = [{"filename": "ike/app.py", "status": "modified", "changes": 12, "old_source": "x = 1\n",
               "new_source": "x = 2\n"}]
     commits = [_commit(SIMPLE, ["ike/app.py"])]
-    evidence = {"checks": {}}
-    got = merge.ai_requirements(pr, commits, files, evidence, None)
+    got = merge.ai_requirements(pr, commits, files, None)
     assert got[0] in ("wait", "person") and "simple rules" not in got[1]         # ike/app.py: allowed
     danger = [dict(files[0], new_source="import socket\nx = 2\n")]
-    got = merge.ai_requirements(pr, commits, danger, evidence, None)
+    got = merge.ai_requirements(pr, commits, danger, None)
     assert got[0] == "person" and "import socket" in got[1]                      # the danger, as the quick check
     unread = [{"filename": "ike/app.py", "status": "modified", "changes": 12}]
-    assert "could not be read" in merge.ai_requirements(pr, commits, unread, evidence, None)[1]
+    assert "could not be read" in merge.ai_requirements(pr, commits, unread, None)[1]
     bad = [{"filename": "tests/test_a.py", "status": "modified", "changes": 2}]
-    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], bad, evidence, None)
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], bad, None)
     assert got[0] == "person" and "simple rules" in got[1]
     new = [{"filename": "ike/titles.py", "status": "added", "changes": 3, "new_source": "X = 1\n"}]    # rule 5
-    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])], new, evidence, None)
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])], new, None)
     assert "simple rules" not in got[1]
     got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])],
-                                [dict(new[0], new_source="import socket\n")], evidence, None)
+                                [dict(new[0], new_source="import socket\n")], None)
     assert got[0] == "person" and "import socket" in got[1]                      # the whole new file is judged
     got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/new/a.py"])],
-                                [dict(new[0], filename="ike/new/a.py")], evidence, None)
+                                [dict(new[0], filename="ike/new/a.py")], None)
     assert got[0] == "person" and "a new file may only be" in got[1]
     assert merge.SIMPLE_CHAIN in SIMPLE and review.SIMPLE_CHAIN == merge.SIMPLE_CHAIN
 
@@ -433,9 +432,9 @@ def test_the_merge_takes_a_test_adapted_to_an_update_only_from_the_simple_chain_
     assert not merge.ai_adapted_test(dict(f, filename="tests/conftest.py"),
                                      [_commit(said.replace("test_a.py", "conftest.py"), ["tests/conftest.py"])], update)
     pr = {"head": {"ref": update, "sha": "a" * 40}}
-    got = merge.ai_requirements(pr, [_commit(said, ["tests/test_a.py"])], [f], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(said, ["tests/test_a.py"])], [f], None)
     assert "simple rules" not in got[1]                                   # the review and the tests decide
-    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], [f], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], [f], None)
     assert got[0] == "person" and "simple rules" in got[1]
 
 
@@ -448,15 +447,15 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
             "new_source": "x = 2\n"}
     said = SIMPLE + rules.OWN_FOUND + "\n"
     pr = {"head": {"ref": "automation/autofix-main", "sha": "a" * 40}}
-    got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])], [tool], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])], [tool], None)
     assert "simple rules" not in got[1]                                   # the review and the tests decide
-    got = merge.ai_requirements(pr, [_commit(SIMPLE, [tool["filename"]])], [tool], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, [tool["filename"]])], [tool], None)
     assert got[0] == "person" and "only when AUTOMAT found the error there" in got[1]
     got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])],
-                                [dict(tool, new_source="import socket\nx = 2\n")], {"checks": {}}, None)
+                                [dict(tool, new_source="import socket\nx = 2\n")], None)
     assert got[0] == "person" and "import socket" in got[1]               # the danger checks, as for the browser
     judge = dict(tool, filename="tools/automerge.py")
-    got = merge.ai_requirements(pr, [_commit(said, [judge["filename"]])], [judge], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(said, [judge["filename"]])], [judge], None)
     assert got[0] == "person" and "never changed by an AI" in got[1]
     assert merge.found_mark(tool["filename"]) == rules.OWN_FOUND and merge.found_mark("tools/automerge.py") == ""
     assert merge.found_mark("ike/resources/videoads.js") == merge.SIMPLE_YOUTUBE and merge.found_mark("ike/a.py") == ""

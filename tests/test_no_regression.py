@@ -1323,8 +1323,7 @@ def test_the_page_script_parser_reads_as_the_browser_or_refuses():
     assert jsp.parse("var s = 'p q é';")["body"][0]["declarations"][0]["init"]["value"] == "p q é"
     # the parser is a rule of the guard: tier B, never changed by an AI's fix, never shown to one as recent
     assert guard.tier("tools/js-parse.py") == "B"
-    assert "tools/js-parse.py" in load("automerge").FORBIDDEN_FILES
-    assert "tools/js-parse.py" in load("autofix-context").NOT_RECENT
+    assert load("autofix-context").never_changed("tools/js-parse.py")
 
 
 def test_round_seven_the_matrix_measures_a_changes_own_values_and_values_off_the_grid():
@@ -1643,8 +1642,7 @@ def test_round_six_the_matrix_of_the_users_configurations():
     # the tool's own files: tier B, never an AI's
     guard = load("fix-guard")
     assert guard.tier("tools/env-axes.py") == "B"
-    assert "tools/env-axes.py" in load("automerge").FORBIDDEN_FILES
-    assert "tools/env-axes.py" in load("autofix-context").NOT_RECENT
+    assert load("autofix-context").never_changed("tools/env-axes.py")
 
 
 def _hook_ns():

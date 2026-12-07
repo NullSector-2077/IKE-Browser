@@ -213,7 +213,10 @@ The steps, the least risky first. A guard that judges the AIs comes last, after 
    old statement changed, 33 that do not parse), and so did each of the four commits before the last. A
    first version of the last commit made `covered` call itself; the comparison caught it. (On 2026-12-07
    `page_tree_problems`, `_PageJudge` and the rest of the old chain's rules were removed: one rule set
-   remains, `tools/automat-rules.py` with `fix-guard.danger_problems`.)
+   remains, `tools/automat-rules.py` with `fix-guard.danger_problems`. The same day the copies of that
+   list went too: the merge's `FORBIDDEN_FILES`, its own Rust and wrapper checks and the second
+   no-regression check, fix-guard's map of tier B and the context's list of hidden files; each now reads
+   `automat-rules.allowed_path` or `danger_problems`.)
 8. **The five copied pairs** (`gh_api` three times, a JSON reader, a junit file name): one copy each,
    taken in the step that next touches them.
 

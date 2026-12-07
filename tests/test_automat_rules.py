@@ -298,6 +298,9 @@ def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path)
     assert rules.adaptable("automation/daily-maintenance", failing) == ["tests/test_a.py", "tests/test_b.py"]
     for never in ("automation/autofix-main", "main", "automation/bench/real-x", "chatgpt/x"):
         assert rules.adaptable(never, failing) == [], never             # no component changes there
+    for judge in sorted(rules.JUDGE_TESTS):                              # the proofs of what judges the AIs: never
+        assert rules.adaptable("automation/update/qt", [judge + "::t"]) == [], judge
+        assert (ROOT / judge).is_file(), judge
     assert rules.allowed_path("tests/test_a.py", adapt=["tests/test_a.py"]) == ""
     assert rules.allowed_path("tests/test_b.py", adapt=["tests/test_a.py"])           # only the one that fails
     assert rules.allowed_path("tests/test_a.py", adapt=["tests/test_a.py"], new=True)
@@ -511,7 +514,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
         assert (ROOT / path).is_file(), path
     for judge in ("automat-rules", "fix-guard", "automerge", "ai-review", "publish", "ai-providers", "test-select",
                   "autofix-reserve", "check-identities", "filter-lists", "branch-sweep", "automat-drill-shim",
-                  "automat-bench"):
+                  "automat-bench", "js-parse", "env-axes", "update-candidates", "component-manifest"):
         assert "tools/%s.py" % judge in rules.OWN_NEVER, judge
     repo = _repo(tmp_path)
     (repo / "tools").mkdir()

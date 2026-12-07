@@ -114,13 +114,15 @@ AUTOMAT's simple chain and is tried again every day:
   `IKE_WORKFLOW_TOKEN` included) fails its job, which the next daily run
   repeats and the automation's health sees, never a silent drop.
 
-**Two tiers** (`tools/fix-guard.py`, `tier()`):
+**Two tiers** (`tools/fix-guard.py`, `tier()`; since 2026-12-07 tier B is what `tools/automat-rules.py
+allowed_path` refuses, one list, so the engine's sandbox and start, repaired by the AIs since 2026-12-03,
+are no longer in it):
 
 | Tier | Files | An AI |
 |---|---|---|
-| B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the engine's sandbox and start (`ike/app.py`, `ike_boot.py`, `launcher/`), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the translation engine's sandbox and the checks of what it downloads (`ike/translateworker.py`, `ike/translatemodels.py`, `ike/translatehw.py`, `ike/resources/translate-catalog.json`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' path) keep their own paths. |
+| B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the translation engine's sandbox and the checks of what it downloads (`ike/translateworker.py`, `ike/translatemodels.py`, `ike/translatehw.py`, `ike/resources/translate-catalog.json`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' re-anchoring rule) keep their own paths. |
 | A | I.K.E.'s ad-blocking adapter (`ike/blocker.py`, `ike/scriptlets.py`, `ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`), the modules that decide the user's safety (`PROTECTED_PY`: shields, passwords, webview, config, DoH, the translation bridge, and since 1.2.0 the revoked certificates, I.K.E.'s own downloads and the encrypted sync file...), I.K.E.'s own page scripts (`fingerprint.js`, `translate.js` and the others), the look-alike table, a new entry of `components.json` | may fix them; the fix merges by itself only with everything below |
-| (none) | the other interface modules under `ike/` and `docs/` | as before (the 1.1.19 rules) |
+| (none) | the other modules under `ike/` (the sandbox and start included), `ike_boot.py`, `launcher/` and `docs/` | AUTOMAT's simple rules |
 
 **One rule set** (a program, not an AI). On 2026-12-07 the old chain's rules were removed (the owner:
 "semplificare Automat, meno regole e più efficienza"): the checker `tools/check-autofix-patch.py` with its
@@ -140,9 +142,15 @@ its round and at the merge:
    no new address or host, no weak randomness, and the look-alike table only grows. Lines of protected code
    may change (the owner, 2026-12-02).
 3. *At the merge* (`tools/automerge.py`): the same on the AI's whole change on the branch
-   (`simple_requirements`), and for the wrapper an AI adapts on a candidate of the engine
-   (`protected_problem`) an existing file only, never tier B, nothing dangerous. `FORBIDDEN_FILES`, the
-   files no automatic change may touch, is kept there since 2026-12-07.
+   (`simple_requirements`), and for the wrapper's Rust an AI adapts where an update changed it too
+   (`wrapper_problem`) an existing file only, nothing dangerous. Since 2026-12-07 `tools/automat-rules.py` is
+   the one list of what an AI may change: the merge's own list (`FORBIDDEN_FILES`, which also refused a test
+   adapted to an update), the static guard's second map of tier B and the context's list of hidden files were
+   removed; tier B (the reserved files the signing notice lists first) and the files never shown to an AI
+   (`tools/autofix-context.py never_changed`) are read from `allowed_path`. The proofs of what judges the AIs
+   are never adapted (`JUDGE_TESTS`). A Rust `panic!`, `println!`, `todo!` or `#[cfg]` is no danger any more:
+   it reaches nothing, and a panic is a crash the tests catch (the shipped engine and the one the tests load
+   are the same `cargo build --release`).
 
 No limit of size, for any correction (the owner, 2026-12-05). The parser of page scripts
 (`tools/js-parse.py`) and the users' configurations (`tools/env-axes.py`) stay for "Nothing gets worse":
@@ -207,7 +215,8 @@ and what happens now:
 | A fix refused by the merge's rules or by the reviewers | the automatic fix again with the reasons (`refused/<sha>`) |
 | A refresh conflict beyond CHANGELOG and version | a candidate per component is rebuilt from `main` by the daily maintenance; on any other branch `main` is merged in with the files in conflict taken from `main` ("conflicts as main's"), its tests run again and the automatic fix goes on |
 | A second version raise, a CHANGELOG heading of another version | `main` merged in with "version as main's": the version files are `main`'s, the candidate's lines move under `main`'s unpublished version |
-| Checks passed but a category not verified, or a check that did not pass | the daily check starts its Tests, Security and Arch Linux again, once; the same verdict after that rerun, or a required test skipped (which a rerun does not change), goes to the automatic fix (`refused/<sha>`), retried every day until it passes (2026-12-07, the owner: an update AUTOMAT finds is integrated, and the AIs step in when its tests show errors) |
+| `main`'s version published and the branch does not raise it | a candidate the daily maintenance makes is made again (it raises the version); any other branch (the fix of `main`, a security update, a builder, Arch's testing) gets `main` merged in with "version raised": the version past `main`'s, as `tools/prepare-maintenance.py` raises it, the branch's lines under it, no AI (2026-12-07: the refusal went to the AIs, which may never change the version, round after round) |
+| Checks passed but a category not verified, or a check that did not pass | the daily check starts its Tests, Security and Arch Linux again, once (not while its AUTOMAT fix ran in the last 24 hours: that round runs them); the same verdict after that rerun, or a required test skipped (which a rerun does not change), goes to the automatic fix (`refused/<sha>`), retried every day until it passes (2026-12-07, the owner: an update AUTOMAT finds is integrated, and the AIs step in when its tests show errors) |
 | An update that renames or removes a file | merged as any change when the file, before and after, is one of the component's own files (its candidate's `files`, `tools/update-candidates.py` and `components.json`) or of an update's (`UPDATE_FILES`); anywhere else the candidate is made again from `main` (2026-12-07) |
 | A file rule refusing an update's own commit on a branch nothing rebuilds (a security update) | the automatic fix tries from the reason, every day (2026-12-07) |
 | A builder that refused, a pin of the workflows that fails its tests, a dependency used but not declared | "retrying": the builder's repair every day, the next release of the pin, the PKGBUILD's candidate; no AI touches a workflow |
@@ -1141,7 +1150,7 @@ mirror is never news.
 | Every day, 04:23 UTC, and on every PR and push to `main` | The security tests with the engine's sandbox really on (as a normal user), and the RustSec advisories of every crate of the AdBlock engine | `security.yml` | Checks on the PR; on `main` the issue "Rust advisories" when one is found; since 2026-11-22 a finding goes to an analysis and a fix on an isolated branch `automation/update/security-<id>`, never on `main`, or is blocked and the owner told (see "Security findings and vulnerability sources") |
 | Mondays, 07:41 UTC (the providers' check every day since 2026-12-07) | The automation itself: every scheduled check (also the Arch and security ones, 1.1.19), one tiny question to each reserve of the automatic fix, and (WP9) whether every AI provider, Gemini included, answers and is free | `health.yml` | Issue "Automation health" when something stopped, failed, waits too long, a reserve's key or model no longer works, or a provider is not free (marked unavailable: the automatic fix skips it); artifact `ai-providers` |
 | Once a month | New versions of the GitHub actions used (a double check: `tools/ci-pins.py` moves them the day a release is out) | Dependabot | One PR labelled `maintenance`, for a person |
-| When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's repair (`automation/builder/<id>`), the single combined candidate (`automation/daily-maintenance`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow the 1.1.19 rules, or on a candidate of the engine the wrapper's rules, or on a builder's branch the builder's rule. Arch Linux is started on the commit when it has not run there. A fix of ChatGPT (`chatgpt/...`) that passes the 1.1.19 rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
+| When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's repair (`automation/builder/<id>`), the single combined candidate (`automation/daily-maintenance`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow AUTOMAT's simple rules (`tools/automat-rules.py`), or on a candidate of the engine the wrapper's danger checks, or on a builder's branch the repair rule. Tests, Security and Arch Linux are each started on the commit when they have not run there (`ensure_runs`; the daily check's judging reaches it too, so a branch left with no run is not stuck). A fix of ChatGPT (`chatgpt/...`) that passes the simple rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
 | When the tests of `main` pass (after a merge by itself: when its Tests and Security pass), and every day at 08:13 UTC | A version in `main` that is not published yet, with `tests` and `sandbox` green on its last commit | `release-ready.yml` | An issue "LA RELEASE E' PRONTA DA FIRMARE: I.K.E. <version>" (until 2026-11-22: "C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"), its first line the same words and right under it the one command, in `bash -c '...'` so it is the same in fish, with the exact command, assigned to the owner and naming the owner (GitHub mails it), listing what was merged by itself since the last release (fully verified, so the owner knows what the signature covers); a reminder comment each week; closed by itself once the version is published; never opened again for a version whose notice the owner closed |
 
 ### The tests in parallel jobs (2026-11-24)
@@ -1687,9 +1696,10 @@ request. Every change needs every category (one rule since 2026-12-07, the
 owner: fewer rules; the table per kind of component was removed). A category
 not run on the candidate's commit is "not verified" with the reason.
 
-The inventory, the ledger, the test categories, the candidate's report and
-`tools/check-components.py` itself are in the guard's protected files
-(`FORBIDDEN_FILES`): no agent changes what judges it.
+The test categories are among what no AI changes (`tools/automat-rules.py
+OWN_NEVER`); the inventory, the ledger, the candidate's report and
+`tools/check-components.py` are AUTOMAT's own tools, repaired by an AI only where
+AUTOMAT found the error (rule 7).
 
 Since 2026-11-22 every work package of the plan is in: one candidate per
 component (WP5, "One candidate per component"), the security findings (WP6,
@@ -2479,7 +2489,7 @@ plan's `allow_adblock` (`engine_update()`), which only the old chain's fix and
 checker read, was removed on 2026-12-07. On a candidate whose update changed the
 wrapper's own files too (a new engine, pyo3, a major crate:
 `tools/update-candidates.py wrapper_allowed`), the verified merge accepts an AI's
-change of the same file (`tools/automerge.py protected_problem`).
+change of the same file (`tools/automerge.py wrapper_problem`).
 
 ### The audit of #65 (final review of 1.1.18)
 
@@ -2643,17 +2653,12 @@ only when ALL of this holds:
 - no test file changed or removed (a new file of the filter lists' recorded
   evidence, `tests/data/lists-recorded/<name>.txt`, which the workflow writes
   and the AI may not, is not a test change; a change, removal or rename of
-  one is), no protected file of the guard
-  (`FORBIDDEN_FILES`; a candidate's own files, as `tools/test-requirements.txt`
-  for the test packages, are its update's) and no workflow (but the CI pins'
-  verified edit); the automatic fix's files follow the 1.1.19 rules (only
-  existing interface modules under `ike/` and `docs/`, no line that reaches
-  the environment, the network, the system or the test run, no module that
-  decides the user's safety); on a candidate of the engine (adblock, pyo3, a
-  major crate) the automatic fix may also adapt I.K.E.'s wrapper
-  (`ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`, `ike/blocker.py`)
-  with no added `unsafe` code, process, file, network or environment access
-  or foreign code in Rust, and nothing risky the old Python file did not have;
+  one is) and no workflow (but the CI pins' verified edit); the AI's files
+  follow AUTOMAT's simple rules (`tools/automat-rules.py`, the one list since
+  2026-12-07); on a candidate of the engine (adblock, pyo3, a major crate)
+  the automatic fix may also adapt the wrapper's Rust the update changed
+  (`ike-adblock/src/*.rs`) with nothing dangerous added (fix-guard's danger
+  checks);
 - the licences are up to date (the "Licences" step: cargo-deny and the
   licence files);
 - security is judged on the pull request's own commit only (2026-12-07, the

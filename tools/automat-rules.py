@@ -26,8 +26,8 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    new lines by the danger checks below.
 6. **A failing test adapted to a real update** (the owner, 2026-12-05): when a component's new version really
    changed what a test checks, no fix of I.K.E.'s code can make that test pass. On the branch of an update
-   (ADAPT_ON) the tests the failure names may change (adaptable; --adapt FILE lists them), and only those; never
-   weakened (weakened: no skip, no assertion or test taken away, no assertion that
+   (ADAPT_ON) the tests the failure names may change (adaptable; --adapt FILE lists them), and only those, never
+   the proofs of what judges the AIs (JUDGE_TESTS); never weakened (weakened: no skip, no assertion or test taken away, no assertion that
    cannot fail). The workflow writes it in the commit (ADAPTED), the reviewing AI must approve that very change
    (tools/ai-review.py) and the signing notice shows it first (tools/release-notice.py).
 7. **AUTOMAT's own tools** (the owner, 2026-12-05: "stiamo costruendo automat per essere indipendente"; until then
@@ -66,7 +66,7 @@ from pathlib import Path
 
 EDITABLE = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_boot.py", "launcher/")
 NEVER = ("ike/__init__.py", "ike/updater.py", "ike/extensions.py")
-# the translation engine's sandbox and the checks of what it downloads (1.1.41; tools/fix-guard.py TIER_B_FILES)
+# the translation engine's sandbox and the checks of what it downloads (1.1.41)
 TRANSLATION = ("ike/translateworker.py", "ike/translatemodels.py", "ike/translatehw.py")
 FROM_OTHERS = ("ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", "ike/resources/icons/",
                "ike/resources/translate-catalog.json")
@@ -78,6 +78,10 @@ ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
 # line of the commit that names the tests adapted there (written by automat-fix.yml, never by an AI)
 ADAPT_ON = ("automation/daily-maintenance", "automation/update/")
 ADAPTED = "Tests adapted to the update: "
+# the proofs of what judges the AIs and of the full chain: never adapted (the verified merge's own list until 2026-12-07)
+JUDGE_TESTS = frozenset("tests/%s.py" % name for name in (
+    "test_full_chain", "test_full_auto", "test_inventory_guard", "test_automat_part2", "test_automat_priority",
+    "test_automat_deadlock", "test_automat_playbook", "test_branch_sweep", "test_lists_recorded"))
 NEW_IN = ("ike", "ike/resources", "ike-adblock/src")      # the folders a new file of I.K.E.'s own code may sit in
 NEW_CODE = (".py", ".js", ".rs")                          # what tools/fix-guard.py danger_problems reads
 # rule 7: AUTOMAT's own programs, and the ones no AI changes even then, each group with its reason
@@ -87,6 +91,9 @@ OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     # what judges an AI's change and what lets it into main
     "automat-rules", "fix-guard", "builder-anchor", "automerge", "ai-review", "no-regression",
     "mutation-check",
+    # what the danger checks and "Nothing gets worse" read (the page scripts' parser, the users' configurations),
+    # and the merge's rules for an update's own commits (its files, the component manifest's entries)
+    "js-parse", "env-axes", "update-candidates", "component-manifest",
     # which tests run, which a change needs, and when a result of other code counts
     "test-select", "test-categories", "shard-tests", "same-tree",
     # the signing, the release and the package, and what the owner reads before signing
@@ -110,10 +117,11 @@ def own_tool(path):
 
 def adaptable(branch, failing):
     """The test files a fix of this branch may adapt (rule 6): the files of its failing tests when a component
-    really changes there, else none."""
+    really changes there, but the proofs of what judges the AIs (JUDGE_TESTS), else none."""
     if not str(branch).startswith(ADAPT_ON):
         return []
-    return sorted({t.split("::", 1)[0] for t in failing if re.fullmatch(r"tests/test_\w+\.py", t.split("::", 1)[0])})
+    files = {t.split("::", 1)[0] for t in failing}
+    return sorted(f for f in files if re.fullmatch(r"tests/test_\w+\.py", f) and f not in JUDGE_TESTS)
 
 
 def adapted_in(message):

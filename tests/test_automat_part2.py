@@ -699,7 +699,7 @@ def test_the_author_recipe_is_still_read_by_the_guard_and_the_reviewers():
 def test_the_merge_reads_nothing_gets_worse_by_the_name_tests_yml_uses():
     tc = load("test-categories")
     workflow, job, step = tc.CATEGORIES["no-regression"][1]
-    assert (workflow, job, step) == merge.NO_REGRESSION_AT == ("tests.yml", "tests", "Nothing gets worse")
+    assert (workflow, job, step) == ("tests.yml", "tests", "Nothing gets worse")
     assert merge.NO_REGRESSION == "no-regression"
     tests = (WORKFLOWS / "tests.yml").read_text("utf-8")
     assert "      - name: %s\n" % step in tests.split("\n  tests:\n", 1)[1].split("\n  merge-ready:")[0]
@@ -707,7 +707,7 @@ def test_the_merge_reads_nothing_gets_worse_by_the_name_tests_yml_uses():
     assert merge.no_regression(fa.EVIDENCE) == ("passed", "the step passed")
     assert merge.no_regression(mm.with_no_regression(mm.VERIFIED, "failure"))[0] == "failed"
     assert merge.no_regression({"runs": {}})[0] == "not verified"
-    assert "tools/no-regression.py" in merge.FORBIDDEN_FILES
+    assert "tools/no-regression.py" in load("automat-rules").OWN_NEVER
 
 
 def test_the_documents_say_what_was_built():

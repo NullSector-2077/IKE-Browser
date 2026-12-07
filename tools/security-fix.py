@@ -36,7 +36,7 @@ ike-adblock/deny.toml, written by a person with its reason (check-ignores).
         exit 1 when an exception of [advisories] ignore has no reason.
 
 Never changes ike-adblock/deny.toml, the sandbox or any test. The automatic fix
-may never change this file (tools/automerge.py FORBIDDEN_FILES, tools/automat-rules.py OWN_NEVER).
+may never change this file (tools/automat-rules.py OWN_NEVER).
 """
 
 import argparse
