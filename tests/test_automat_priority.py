@@ -94,12 +94,14 @@ def test_the_classes_are_data_and_a_real_update_can_never_be_made_background():
                                               "automation/update/security-", "automation/daily-maintenance",
                                               "automation/update/d", "automation/update/x-", "automation/bench",
                                               "automation/update/a/../b-", "automation/x/", "automation/update/s"],
-                               "ci": ["automation/update/", "automation/update/c"], "pending_days": 0})
+                               "ci": ["automation/update/", "automation/update/c"], "pending_days": 0,
+                               "many_failures": True})
     # each refused but two: a prefix ends in "-" or "/", is one segment longer than automation/<word>/ when under
     # automation/update/ or automation/builder/, and never covers a real update's own branches
     assert bad["background"] == ("automation/update/x-", "automation/x/")
     assert bad["ci"] == quota.PRIORITY["ci"]
     assert bad["pending_days"] == quota.PRIORITY["pending_days"]
+    assert bad["many_failures"] == quota.PRIORITY["many_failures"] and data["many_failures"] >= 2   # data, checked
     assert quota.load_priority(None) == quota.PRIORITY
     assert quota.priority_of("automation/update/pyqt6", {"priority": bad}) == 2
 
@@ -362,6 +364,45 @@ def test_background_and_ci_pause_at_once_while_real_work_is_pending_and_real_wor
     assert budget(DRILL, pending=[DRILL, "automation/update/ci-pins"]).allows("Groq", 2000) == (True, "")
 
 
+BIG = "automation/update/qtwebengine"
+
+
+@pytest.mark.parametrize("candidate, pending, waits", [
+    (BIG, [BIG], False),                                        # alone: it never waits for itself
+    (BIG, [BIG, REAL], True),                                   # another update pending: it asks after it
+    (BIG, [BIG, "automation/update/security-x"], True),         # a security fix too
+    (BIG, [BIG, quota.UNKNOWN], False),                         # a list that could not be read never starves it
+    (BIG, [BIG, "automation/update/other-big"], False),         # two with many failed rounds: neither waits
+    (BIG, [BIG, DRILL, "automation/update/ci-pins"], False),    # the background and the CI never hold it
+    (REAL, [BIG, REAL], False),                                 # an update with few failed rounds never waits
+    ("automation/update/security-x", [BIG, REAL], False),
+])
+def test_an_update_with_many_failed_rounds_asks_after_the_other_real_work(candidate, pending, waits):
+    behind = [BIG, "automation/update/other-big"]
+    ok, why = budget(candidate, pending=pending, behind=behind).allows("Groq", 2000)
+    assert ok is not waits
+    assert not waits or "many attempts without a fix" in why and pending[1] in why
+
+
+def test_the_failed_rounds_are_counted_across_errors_and_end_with_the_merge():
+    memory = load("automat-memory")
+    m = memory.empty()
+    many = quota.load_limits()["priority"]["many_failures"]
+    for n in range(many):                                       # a very large update: one error after another
+        memory.note(m, BIG, "sig%d" % (n // 3), "tests-failed", provider="Groq", now=NOW)
+    memory.note(m, REAL, "s", "no-fix", provider="Groq", now=NOW)
+    assert m["streak"][BIG]["n"] == many and m["streak"][REAL]["n"] == 1
+    memory.note(m, BIG, "sig-new", "published", provider="Groq", now=NOW)          # published: kept, not counted
+    assert m["streak"][BIG]["n"] == many
+    assert quota.long_retried(m, None, NOW) == [BIG]
+    # never for a security fix, the CI or the background; a closed row and a merged one leave
+    for other in ("automation/update/security-x", "automation/update/ci-pins", DRILL):
+        m["streak"][other] = dict(m["streak"][BIG])
+    assert quota.long_retried(m, None, NOW) == [BIG]
+    memory.merged(m, BIG, now=NOW)
+    assert quota.long_retried(m, None, NOW) == [] and quota.long_retried(None) == []
+
+
 # =====================================================================================================
 # 4. The end of a provider's day: nothing wasted, nothing real starved
 # =====================================================================================================
@@ -563,6 +604,7 @@ def test_the_runs_that_hold_the_key_read_the_account_and_pass_the_pending_work()
     for text in (reserve, review):
         assert 'account(' in text and "read_account" in text and "OPENROUTER_KEY_INFO" in text
     assert "--quota-memory" in reserve and "--quota-pending" in reserve and "pending=quota.pending_for_run(" in reserve
+    assert "behind=quota.long_retried(quota.read_json(a.quota_memory), limits)" in reserve
     # the simple chain reads the pending work and passes it to the reserves (the old fix job did, until 2026-12-02)
     wf = (ROOT / ".github/workflows/automat-fix.yml").read_text("utf-8")
     assert 'tools/ai-quota.py pending --repo "$GITHUB_REPOSITORY" --memory "$c/memory.json"' in wf

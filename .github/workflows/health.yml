@@ -3,7 +3,9 @@
 # "Automation health" when something stopped working (tools/automation-health.py).
 # Every day (2026-12-07): whether each AI provider answers and is free, so that a
 # provider marked unavailable is asked again the next day, never a week later
-# (and never a week with no provider at all, when every one was marked).
+# (and never a week with no provider at all, when every one was marked), and
+# whether GitHub refuses the owner's IKE_WORKFLOW_TOKEN (the daily maintenance
+# ledger says which key stops AUTOMAT).
 name: Automation health
 
 on:
@@ -101,17 +103,12 @@ jobs:
             echo "::warning::the check of the AI providers stopped"
             rm -f "$RUNNER_TEMP/providers/ai-providers.json"
           fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ai-providers
-          path: ${{ runner.temp }}/providers/ai-providers.json
-          if-no-files-found: ignore
-          retention-days: 90
       # AUTOMAT block 2: when the owner's IKE_WORKFLOW_TOKEN expires (GitHub's header
       # GitHub-Authentication-Token-Expiration), or whether GitHub refuses it. The token is in this step
-      # only; the file holds the HTTP code and the expiry date, never the token
+      # only; the file holds the HTTP code and the expiry date, never the token. Every day (2026-12-07): the
+      # artifact keeps the HTTP code alone, and the daily maintenance ledger says plainly when a refused key
+      # stops AUTOMAT (tools/maintenance-ledger.py)
       - name: When the owner's workflow token expires
-        if: env.WEEKLY == 'true'
         env:
           WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}
         run: |
@@ -127,6 +124,17 @@ jobs:
           code = os.environ["CODE"] if re.fullmatch(r"\d{3}", os.environ["CODE"]) else ""
           expires = re.sub(r"[^0-9A-Za-z :+-]", "", os.environ["EXPIRES"])[:40]
           print(json.dumps({"status": code, "expires": expires}))' > "$out"
+          python3 -I -c 'import json, sys; print(json.dumps({"status": json.load(open(sys.argv[1]))["status"]}))' \
+            "$out" > "$RUNNER_TEMP/providers/workflow-token.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: ai-providers
+          path: |
+            ${{ runner.temp }}/providers/ai-providers.json
+            ${{ runner.temp }}/providers/workflow-token.json
+          if-no-files-found: ignore
+          retention-days: 90
       # AUTOMAT's weekly scoreboard (2026-11-27): a few numbers, in Italian, in one issue edited every week
       - name: AUTOMAT's weekly scoreboard
         if: env.WEEKLY == 'true'

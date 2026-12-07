@@ -13,13 +13,16 @@ GitHub's tags): no network.
     detected, recorded once, and follows the candidate flow.
 """
 
+import base64
 import datetime as dt
 import importlib.util
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -552,6 +555,32 @@ def test_the_ledger_issue_body_round_trips_and_is_checked(fixture_repo):
     assert len(big) <= ledger_tool.MAX_BODY + 20000 and ledger_tool.parse_body(big) is not None
 
 
+@pytest.mark.parametrize("health, said", [
+    (None, []),                                                 # not read: nothing said
+    ({"providers": [{"provider": p, "state": "available"} for p in ("Groq", "Z.AI", "Kilo")]}, []),
+    ({"providers": [{"provider": "Groq", "state": "failing", "reason": "the key was refused (HTTP 401)",
+                     "secret": "GROQ_API_KEY"}, {"provider": "Kilo", "state": "available"}],
+      "token": {"status": "403"}},
+     ["AUTOMAT does not ask Groq", "`GROQ_API_KEY`", "`IKE_WORKFLOW_TOKEN`", "Only 1 free AI provider(s)"]),
+])
+def test_what_stops_automat_is_in_the_body_and_a_long_retried_update_is_told_once(fixture_repo, health, said):
+    inv = take(fixture_repo)
+    told = []
+    status = {"health": health, "long_retried": ["automation/update/big"]}
+    ledger = ledger_tool.update(None, inv, status, now=DAY1, notices=told)
+    body = ledger_tool.render(ledger, inv)
+    assert ("## What stops AUTOMAT" in body) is bool(said) and all(x in body for x in said)
+    assert ledger_tool.parse_body(body) == ledger
+    assert told == [ledger_tool.LONG_RETRIED % "automation/update/big"]
+    assert "many attempts without a fix" in told[0] and "still retried every day" in told[0]
+    # once: not again the next day, nor when the memory could not be read; told again after its row ended
+    for long_retried, again in ((["automation/update/big"], []), (None, []), ([], []),
+                                (["automation/update/big"], [told[0]])):
+        later = []
+        ledger = ledger_tool.update(ledger, inv, dict(status, long_retried=long_retried), now=DAY2, notices=later)
+        assert later == again
+
+
 # --- closing the automatic fix's reports whose failure is gone (issue #97) ------------------------
 
 REPORT_97 = """**Tests** failed and could not be fixed automatically: ...
@@ -624,9 +653,21 @@ def test_only_the_report_jobs_own_comments_count(monkeypatch):
 
 def test_gather_reads_github_with_get_only():
     calls = []
+    today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+    memory = {"streak": {"automation/update/big": {"sig": "s", "n": 99, "since": today, "date": today}}}
+    health = io.BytesIO()
+    with zipfile.ZipFile(health, "w") as z:       # the daily check of the providers, with the token's HTTP code
+        z.writestr("ai-providers.json", json.dumps({"providers": [{"provider": "Groq", "state": "available"}]}))
+        z.writestr("workflow-token.json", json.dumps({"status": "401"}))
 
     def api(path, method="GET", data=None, raw=False):
         calls.append((method, path))
+        if path == "repos/o/r/contents/memory.json?ref=automat/memory":
+            return {"content": base64.b64encode(json.dumps(memory).encode()).decode()}
+        if path == "repos/o/r/actions/runs/1/artifacts?name=ai-providers":
+            return {"artifacts": [{"id": 7}]}
+        if path == "repos/o/r/actions/artifacts/7/zip":
+            return health.getvalue()
         if path.endswith("/commits/main"):
             return {"sha": "main1"}
         if "/pulls?" in path:
@@ -656,6 +697,7 @@ def test_gather_reads_github_with_get_only():
     assert cand["autofix_issue"] == "#97"                     # retried every day (_candidate_verdict)
     assert cand["runs"]["tests.yml"]["jobs"]["tests"]["steps"]["Licences"] == "success"
     assert status["candidate"]["runs"] == cand["runs"]       # a candidate being published: the runs of its commit
+    assert status["long_retried"] == ["automation/update/big"] and status["health"]["token"] == {"status": "401"}
     assert ledger_tool.advisories_of({"security_main": {"url": "u", "jobs": {"rust-advisories": {
         "conclusion": "failure"}}}})["state"] == "found"
     assert ledger_tool.advisories_of({})["state"] == "unknown"

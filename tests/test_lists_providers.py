@@ -392,6 +392,8 @@ def test_the_provider_check_refuses_paid_openrouter_models_and_billing(tmp_path)
                       opener=provider_opener([], groq=(402, {"error": {"message": "payment required"}}))) == 0
     text = out.read_text() + (tmp_path / "p.md").read_text()
     assert "TESTONLY" not in text and json.loads(out.read_text())["unavailable"] == ["Groq"]
+    # the name of each key's secret, never its value: the daily ledger says which key stops AUTOMAT
+    assert {r["provider"]: r["secret"] for r in json.loads(out.read_text())["providers"]}["Groq"] == "GROQ_API_KEY"
     health = load("automation-health")
     found = "\n".join(health.problems(NOW, {}, [], True, main_protected=True,
                                       providers=json.loads(out.read_text())["providers"]))

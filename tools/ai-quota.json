@@ -4,7 +4,7 @@
  "checked": "2026-11-25",
  "chars_per_token": 3,
  "priority": {
-  "about": "The owner's decision of 2026-11-24 (real work first), simplified on 2026-12-02 (ask, and believe the provider's answer). tools/ai-quota.py priority_of() puts every piece of AI work in one of four classes by its branch: 1 security fixes, 2 updates of what ships to users (everything not named below: the engine and ad-blocking crates, Brave's debounce list, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of main), 3 updates of the CI and the tools, 4 background work (the AUTOMAT drill, the replay bench, self-evolution). Classes 1 and 2 may always ask a provider, limited only by the provider's own answers. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying (an open pull request whose latest checks are not green, or a row of failures in AUTOMAT's memory of the last pending_days days whose newest pull request was not closed after it; never a long-lived branch such as automation/autofix-main), while that list could not be read (fail closed), and while a release is in preparation or waits for its signature. Each provider's use is counted on its own day (the time and zone of its reset).",
+  "about": "The owner's decision of 2026-11-24 (real work first), simplified on 2026-12-02 (ask, and believe the provider's answer). tools/ai-quota.py priority_of() puts every piece of AI work in one of four classes by its branch: 1 security fixes, 2 updates of what ships to users (everything not named below: the engine and ad-blocking crates, Brave's debounce list, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of main), 3 updates of the CI and the tools, 4 background work (the AUTOMAT drill, the replay bench, self-evolution). Classes 1 and 2 may always ask a provider, limited only by the provider's own answers. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying (an open pull request whose latest checks are not green, or a row of failures in AUTOMAT's memory of the last pending_days days whose newest pull request was not closed after it; never a long-lived branch such as automation/autofix-main), while that list could not be read (fail closed), and while a release is in preparation or waits for its signature. Each provider's use is counted on its own day (the time and zone of its reset). The owner's decision of 2026-12-07: an update (class 2) whose row of failures in AUTOMAT's memory reached this many failed rounds asks a provider only while no other security fix or update is pending (tools/ai-quota.py long_retried, Budget.waits_behind); never starved, never closed, retried every day, and the owner is told once.",
   "security": [
    "automation/update/security-"
   ],
@@ -17,7 +17,8 @@
    "automation/evolve/"
   ],
   "pending_days": 2,
-  "source": "the owner's words of 2026-11-24 and 2026-12-02; 2 days is this repository's starting value"
+  "many_failures": 20,
+  "source": "the owner's words of 2026-11-24, 2026-12-02 and 2026-12-07; 2 days and 20 rounds are this repository's starting values"
  },
  "providers": {
   "Antigravity": {
