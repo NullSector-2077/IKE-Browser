@@ -1888,124 +1888,181 @@ class Shields(QObject):
 
     def apply_settings(self, profile=None):
         """(Re)apply everything that depends on the configuration."""
-        cfg = self.config
         for p in ([profile] if profile else list(self.profiles)):
-            from .config import engine_language
-            p.setHttpAcceptLanguage(engine_language(cfg))
-            self._chrome_fonts(p)
-            from . import spelling
-            spelling.apply(p, cfg)            # spell checking while typing (spelling.py)
-            p.settings().setAttribute(
-                QWebEngineSettings.WebAttribute.WebRTCPublicInterfacesOnly,
-                bool(cfg["webrtc_hide_ip"]))
-            self._identity(p)
-            self._autoclean_script(p)
-            # site settings may have changed: scriptlets follow them again
-            self._drop_site_scripts(p)
-            self._video_scripts(p)
-            scripts = p.scripts()
-            for old in (scripts.find(FP_SCRIPT) + scripts.find("ike-consent")
-                        + scripts.find("ike-pw") + scripts.find(MEDIA_SCRIPT)
-                        + scripts.find("ike-autoscroll") + scripts.find(BACKDROP_SCRIPT)):
-                scripts.remove(old)
-            from . import ikeextensions
-            if (cfg.get("di_media", True) and ikeextensions.on(cfg, "plasma")
-                    and not p.isOffTheRecord()):
-                # "next" / "previous" of the desktop's media controls (plasma.py);
-                # inserted before ike-fp: both keep replaced functions native-looking
-                m = QWebEngineScript()
-                m.setName(MEDIA_SCRIPT)
-                sites = [str(h).lower().strip(".") for h in cfg.get("media_sites") or [] if h]
-                m.setSourceCode(limited(self._media_src.replace("__IKE_MEDIA_TOKEN__", self.media_token(p))
-                                        .replace("__IKE_MEDIA_SITES__", json.dumps(sites))))
-                m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-                m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
-                m.setRunsOnSubFrames(True)
-                scripts.insert(m)
-            # the fields and editors typed in, for the suspension of tabs (1.1.37, ike/tabmemory.py)
-            from . import tabmemory
-            tabmemory.install(p)
-            if ikeextensions.on(cfg, "autoscroll"):
-                # automatic scrolling (1.1.20): I.K.E.'s own world, unseen by the page
-                a = QWebEngineScript()
-                a.setName("ike-autoscroll")
-                a.setSourceCode(ikeextensions.AUTOSCROLL_JS)
-                a.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
-                a.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-                a.setRunsOnSubFrames(True)
-                scripts.insert(a)
-            if getattr(self, "pw_source", "") and ikeextensions.on(cfg, "passwords"):
-                pw = QWebEngineScript()
-                pw.setName("ike-pw")
-                pw.setSourceCode(self.pw_source)
-                pw.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
-                pw.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-                pw.setRunsOnSubFrames(False)
-                scripts.insert(pw)
-            # the colour behind a page while it arrives is dark grey, never white (the
-            # owner, 2026-11-30); a page with no background of its own (the browser's
-            # white) says so at its first frame and gets its white back (webview.py)
-            b = QWebEngineScript()
-            b.setName(BACKDROP_SCRIPT)
-            b.setSourceCode(BACKDROP_JS.replace("__IKE_RK__", json.dumps(self.report_key)))
-            b.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-            b.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-            b.setRunsOnSubFrames(False)
-            scripts.insert(b)
-            if self.user_scripts is not None:
-                self.user_scripts.apply(p)
-            sites = dict(cfg["site_levels"])
-            if cfg["login_compat"] and rank(cfg["shield_level"]) > 1:
-                for h in LOGIN_HOSTS:
-                    if not google_site(h):            # Google's: protections on, as Firefox (1.1.27)
-                        sites.setdefault(h, "compatibility")
-            for h in SENSITIVE_HOSTS:
-                # as config.sensitive_hands_off: nothing changed in the page
-                # (1.1.14; "compatibility" from 1.1.12 still added the GPC
-                # signal and the Firefox identity of embedded sign-in frames)
-                if cfg.sensitive_hands_off(h):
-                    sites.setdefault(h, "off")
-            ident = osinfo.identity()
-            fp_cfg = {"level": cfg["shield_level"], "sites": sites,
-                      "key": self.profile_keys[id(p)],
-                      "gpc": bool(cfg["send_gpc"]),
-                      "nofp": [h for h, o in cfg["site_opts"].items() if o.get("fp") is False],
-                      "rk": self.report_key,
-                      # where the site's own workers stay out (1.1.32): blocked by
-                      # the user on the site, or a page of a safety warning
-                      "wkout": self.workers_out(),
-                      "payframes": list(PAYMENT_SITES),
-                      "ffua": FIREFOX_UA if cfg["login_compat"] else "",
-                      "ffsignin": list(GOOGLE_SIGNIN_HOSTS), "ffsites": list(GOOGLE_SITES),
-                      "os": ident["os"], "platform": ident["platform"],
-                      "platformVersion": ident["platform_version"],
-                      "ffAppVersion": ident["firefox_app_version"],
-                      "ffOscpu": ident["firefox_oscpu"],
-                      # the masked names a page can find here (fontcheck.py); None: all of them
-                      "fonts": fontcheck.findable(),
-                      # the Public Suffix List's rules, for the site of the noise (L-2)
-                      "psl": psl_codes()}
-            s = QWebEngineScript()
-            s.setName(FP_SCRIPT)
-            s.setSourceCode(limited(self._fp_src.replace("__IKE_CFG__", json.dumps(fp_cfg))))
-            s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
-            s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
-            s.setRunsOnSubFrames(True)
-            scripts.insert(s)
-            if cfg["comp_consent"]:
-                off = [h for h, lv in cfg["site_levels"].items() if lv == "off"]
-                off += [h for h, o in cfg["site_opts"].items() if o.get("consent") is False]
-                off += [h for h in SENSITIVE_HOSTS if cfg.sensitive_hands_off(h)]
-                if cfg["shield_level"] == "off":
-                    continue
-                c = QWebEngineScript()
-                c.setName("ike-consent")
-                c.setSourceCode(limited(self._consent_src.replace(
-                    "__IKE_CFG__", json.dumps({"off": off}))))
-                c.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
-                c.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
-                c.setRunsOnSubFrames(True)
-                scripts.insert(c)
+            self._apply_to(p)
+
+    def _apply_to(self, p):
+        """One profile's engine settings and I.K.E.'s own page scripts. The order the scripts are
+        removed and inserted in is kept as it is: pages get them in that order."""
+        self._engine_settings(p)
+        self._autoclean_script(p)
+        # site settings may have changed: scriptlets follow them again
+        self._drop_site_scripts(p)
+        self._video_scripts(p)
+        scripts = p.scripts()
+        self._drop_own_scripts(scripts)
+        self._media_controls_script(p, scripts)
+        # the fields and editors typed in, for the suspension of tabs (1.1.37, ike/tabmemory.py)
+        from . import tabmemory
+        tabmemory.install(p)
+        self._autoscroll_script(scripts)
+        self._passwords_script(scripts)
+        self._backdrop_script(scripts)
+        if self.user_scripts is not None:
+            self.user_scripts.apply(p)
+        self._fingerprint_script(p, scripts)
+        self._consent_script(scripts)
+
+    def _engine_settings(self, p):
+        """The languages asked of sites, the fonts, spell checking, WebRTC and the browser's identity."""
+        cfg = self.config
+        from .config import engine_language
+        p.setHttpAcceptLanguage(engine_language(cfg))
+        self._chrome_fonts(p)
+        from . import spelling
+        spelling.apply(p, cfg)            # spell checking while typing (spelling.py)
+        p.settings().setAttribute(
+            QWebEngineSettings.WebAttribute.WebRTCPublicInterfacesOnly,
+            bool(cfg["webrtc_hide_ip"]))
+        self._identity(p)
+
+    @staticmethod
+    def _drop_own_scripts(scripts):
+        """I.K.E.'s own scripts out, before they are put back as the settings now say."""
+        for old in (scripts.find(FP_SCRIPT) + scripts.find("ike-consent")
+                    + scripts.find("ike-pw") + scripts.find(MEDIA_SCRIPT)
+                    + scripts.find("ike-autoscroll") + scripts.find(BACKDROP_SCRIPT)):
+            scripts.remove(old)
+
+    def _media_controls_script(self, p, scripts):
+        """The desktop's media controls in pages (plasma.py), but in a private window."""
+        cfg = self.config
+        from . import ikeextensions
+        if (cfg.get("di_media", True) and ikeextensions.on(cfg, "plasma")
+                and not p.isOffTheRecord()):
+            # "next" / "previous" of the desktop's media controls (plasma.py);
+            # inserted before ike-fp: both keep replaced functions native-looking
+            m = QWebEngineScript()
+            m.setName(MEDIA_SCRIPT)
+            sites = [str(h).lower().strip(".") for h in cfg.get("media_sites") or [] if h]
+            m.setSourceCode(limited(self._media_src.replace("__IKE_MEDIA_TOKEN__", self.media_token(p))
+                                    .replace("__IKE_MEDIA_SITES__", json.dumps(sites))))
+            m.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+            m.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+            m.setRunsOnSubFrames(True)
+            scripts.insert(m)
+
+    def _autoscroll_script(self, scripts):
+        """Automatic scrolling, when its extension is on."""
+        cfg = self.config
+        from . import ikeextensions
+        if ikeextensions.on(cfg, "autoscroll"):
+            # automatic scrolling (1.1.20): I.K.E.'s own world, unseen by the page
+            a = QWebEngineScript()
+            a.setName("ike-autoscroll")
+            a.setSourceCode(ikeextensions.AUTOSCROLL_JS)
+            a.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+            a.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+            a.setRunsOnSubFrames(True)
+            scripts.insert(a)
+
+    def _passwords_script(self, scripts):
+        """The password manager's script, when its extension is on."""
+        cfg = self.config
+        from . import ikeextensions
+        if getattr(self, "pw_source", "") and ikeextensions.on(cfg, "passwords"):
+            pw = QWebEngineScript()
+            pw.setName("ike-pw")
+            pw.setSourceCode(self.pw_source)
+            pw.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+            pw.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+            pw.setRunsOnSubFrames(False)
+            scripts.insert(pw)
+
+    def _backdrop_script(self, scripts):
+        """The dark grey behind a page while it arrives."""
+        # the colour behind a page while it arrives is dark grey, never white (the
+        # owner, 2026-11-30); a page with no background of its own (the browser's
+        # white) says so at its first frame and gets its white back (webview.py)
+        b = QWebEngineScript()
+        b.setName(BACKDROP_SCRIPT)
+        b.setSourceCode(BACKDROP_JS.replace("__IKE_RK__", json.dumps(self.report_key)))
+        b.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        b.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+        b.setRunsOnSubFrames(False)
+        scripts.insert(b)
+
+    def _fp_sites(self):
+        """Each site's own level for the protection's script: the user's, then the sign-in sites'
+        and the sensitive services' own."""
+        cfg = self.config
+        sites = dict(cfg["site_levels"])
+        if cfg["login_compat"] and rank(cfg["shield_level"]) > 1:
+            for h in LOGIN_HOSTS:
+                if not google_site(h):            # Google's: protections on, as Firefox (1.1.27)
+                    sites.setdefault(h, "compatibility")
+        for h in SENSITIVE_HOSTS:
+            # as config.sensitive_hands_off: nothing changed in the page
+            # (1.1.14; "compatibility" from 1.1.12 still added the GPC
+            # signal and the Firefox identity of embedded sign-in frames)
+            if cfg.sensitive_hands_off(h):
+                sites.setdefault(h, "off")
+        return sites
+
+    def _fp_settings(self, p):
+        """What the protection's script is given: the level, the sites, the keys, the identity."""
+        cfg = self.config
+        sites = self._fp_sites()
+        ident = osinfo.identity()
+        fp_cfg = {"level": cfg["shield_level"], "sites": sites,
+                  "key": self.profile_keys[id(p)],
+                  "gpc": bool(cfg["send_gpc"]),
+                  "nofp": [h for h, o in cfg["site_opts"].items() if o.get("fp") is False],
+                  "rk": self.report_key,
+                  # where the site's own workers stay out (1.1.32): blocked by
+                  # the user on the site, or a page of a safety warning
+                  "wkout": self.workers_out(),
+                  "payframes": list(PAYMENT_SITES),
+                  "ffua": FIREFOX_UA if cfg["login_compat"] else "",
+                  "ffsignin": list(GOOGLE_SIGNIN_HOSTS), "ffsites": list(GOOGLE_SITES),
+                  "os": ident["os"], "platform": ident["platform"],
+                  "platformVersion": ident["platform_version"],
+                  "ffAppVersion": ident["firefox_app_version"],
+                  "ffOscpu": ident["firefox_oscpu"],
+                  # the masked names a page can find here (fontcheck.py); None: all of them
+                  "fonts": fontcheck.findable(),
+                  # the Public Suffix List's rules, for the site of the noise (L-2)
+                  "psl": psl_codes()}
+        return fp_cfg
+
+    def _fingerprint_script(self, p, scripts):
+        """The protection's own script, in the page's world from its first instant."""
+        fp_cfg = self._fp_settings(p)
+        s = QWebEngineScript()
+        s.setName(FP_SCRIPT)
+        s.setSourceCode(limited(self._fp_src.replace("__IKE_CFG__", json.dumps(fp_cfg))))
+        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+        s.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+        s.setRunsOnSubFrames(True)
+        scripts.insert(s)
+
+    def _consent_script(self, scripts):
+        """The cookie notices' script, when that protection is on and the level is not Off."""
+        cfg = self.config
+        if cfg["comp_consent"]:
+            off = [h for h, lv in cfg["site_levels"].items() if lv == "off"]
+            off += [h for h, o in cfg["site_opts"].items() if o.get("consent") is False]
+            off += [h for h in SENSITIVE_HOSTS if cfg.sensitive_hands_off(h)]
+            if cfg["shield_level"] == "off":
+                return
+            c = QWebEngineScript()
+            c.setName("ike-consent")
+            c.setSourceCode(limited(self._consent_src.replace(
+                "__IKE_CFG__", json.dumps({"off": off}))))
+            c.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentReady)
+            c.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)
+            c.setRunsOnSubFrames(True)
+            scripts.insert(c)
 
     # --- page scripts ------------------------------------------------
     # Scripts that must be in a page from its first instant are kept in the
