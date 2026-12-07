@@ -622,8 +622,8 @@ updates of `tools/test-categories.py AREAS`: YouTube's ad blocking, the sandbox,
 updates), never `tests/data/`. The same judge as rule 6 (`weakened`; a tolerance only on a value that depends on
 the machine, as strict as before otherwise, is the reviewer's to judge), the workflow's own line "Tests adapted to
 GitHub's machines: ..." in the commit (`ADAPTED_ENV`), the reviewer of another provider must approve that very
-change (`ADAPTED_NOTE`), and the signing notice shows it before everything else. Workflows stay outside what an AI
-may change, but as rule 10 says.
+change (`ADAPTED_NOTE`), and the signing notice shows it before everything else. An AI changes a workflow only as rule 10
+says, or as data that waits for the owner's signature (rule 11).
 
 **AUTOMAT's own tools, repaired by the AIs** (the owner, 2026-12-05; rule 7: "stiamo costruendo automat per
 essere indipendente", and: "non possono cambiare le regole di firma e le regole"). Until then a defect of
