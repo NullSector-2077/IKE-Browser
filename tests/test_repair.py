@@ -221,3 +221,28 @@ def test_repair_switch_off(run_ike, server):
             out["shown"] = win.shield_panel.repair_btn.isVisibleTo(win.shield_panel)
     """ % server, settings={"repair_button": False})
     assert out["shown"] is False
+
+
+def test_one_at_a_time_the_guess_first_then_the_usual_order(tmp_path):
+    """The order of the one-by-one search (1.1.34): the diagnosis's guesses that act
+    on the site, in their order, then the others in ONE_BY_ONE's order, then any
+    left; a guess that does not act on the site is dropped."""
+    from PyQt6.QtCore import QObject
+
+    from ike import repair
+    from ike.config import Config
+
+    class App(QObject):
+        pass
+
+    app = App()
+    app.config = Config(tmp_path / "settings.json")
+    app.config["shield_level"] = "balanced"
+    candidates = repair.active(app.config, "a.example")
+    guess = [k for k in reversed(repair.ONE_BY_ONE) if k in candidates][:2]
+    assert len(guess) == 2, candidates
+    r = repair.Repair(app, None, "A.example", suggested=guess + ["not-a-protection"])
+    assert r.suggested == guess
+    assert r.singles == guess + [k for k in repair.ONE_BY_ONE if k in candidates and k not in guess] + \
+        [k for k in candidates if k not in repair.ONE_BY_ONE]
+    assert sorted(r.singles) == sorted(candidates) and r.phase == "suggested"
