@@ -2041,8 +2041,8 @@
      },
      "classes": {
       "2": {
-       "requests": 6,
-       "tokens": 104911
+       "requests": 7,
+       "tokens": 108844
       },
       "4": {
        "requests": 35,
@@ -2050,9 +2050,9 @@
       }
      },
      "observed": {},
-     "requests": 41,
+     "requests": 42,
      "spent": "",
-     "tokens": 847000
+     "tokens": 850933
     },
     "OpenCode": {
      "by": {
