@@ -34,7 +34,7 @@ except Exception:          # not installed: the integration stays off
 try:                       # file descriptors over the bus (jeepney 0.7 and later)
     from jeepney.fds import FileDescriptor, fds_buf_size
     FDS = True
-except Exception:
+except Exception:          # an older or broken jeepney: the bus works without descriptors
     FDS = False
 
 DBUS = ("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus")
@@ -81,7 +81,7 @@ class Bus(QObject):
                 if msg.header.fields.get(HeaderFields.reply_serial) == serial:
                     self.unique_name = msg.body[0]
                     break
-        except Exception:
+        except Exception:          # a bad address, a refused socket, a bus that answers garbage: all mean off
             self.close()
             return False
         sock.setblocking(False)
@@ -159,14 +159,14 @@ class Bus(QObject):
         while self.parser is not None:
             try:
                 msg = self.parser.get_next_message()
-            except Exception:
+            except Exception:          # jeepney's parse errors have no common class: the stream is lost
                 self.close()
                 return
             if msg is None:
                 break
             try:
                 self._dispatch(msg)
-            except Exception:
+            except Exception:          # one callback's error must not leave the messages after it unread
                 import traceback
                 traceback.print_exc()
 
@@ -208,7 +208,7 @@ class Bus(QObject):
             reply = new_method_return(msg, sig or None, body)
         except BusError as e:
             reply = new_error(msg, e.name, "s", (str(e),))
-        except Exception as e:
+        except Exception as e:     # any error of an exported object goes back to its caller
             reply = new_error(msg, "org.freedesktop.DBus.Error.Failed", "s", (str(e),))
         if not (h.flags & 1):             # NO_REPLY_EXPECTED
             self._send(reply)
