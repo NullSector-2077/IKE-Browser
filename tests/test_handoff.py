@@ -295,6 +295,14 @@ def test_the_desktops_app_for_a_type(tmp_path):
     assert handoff.app_for("text/x-python", env).name.startswith("Kate")
 
 
+
+def test_without_qtcore_a_type_stands_alone(monkeypatch):
+    """Qt's MIME database cannot load: a type has no parents and an image
+    goes to the viewer of any image, nothing escapes."""
+    monkeypatch.setitem(sys.modules, "PyQt6.QtCore", None)      # an import of it fails
+    assert handoff._ancestors("text/x-python") == ["text/x-python"]
+    assert handoff.image_type("photo.jpg") == "image/png"
+
 def test_kinds_and_names():
     from PyQt6.QtCore import QMimeDatabase
     db = QMimeDatabase()
