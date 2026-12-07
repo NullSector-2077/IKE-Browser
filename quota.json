@@ -1892,7 +1892,7 @@
     "automation/bench/sistema-s4": 1,
     "automation/update/drill-sistema": 2
    },
-   "no_provider": 1,
+   "no_provider": 2,
    "providers": {
     "Cloudflare": {
      "by": {
@@ -2101,9 +2101,10 @@
      "tokens": 775328
     }
    },
-   "runs": 11,
+   "runs": 12,
    "unasked": {
-    "automation/bench/sistema-s4": 1
+    "automation/bench/sistema-s4": 1,
+    "automation/update/drill-sistema": 1
    }
   }
  },
