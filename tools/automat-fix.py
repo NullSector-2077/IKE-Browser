@@ -791,7 +791,7 @@ def main(argv=None):
         size = sum(1 for ln in judged.splitlines() if ln.startswith(("+", "-")) and not ln.startswith(("+++", "---")))
         Path(a.out).write_text(json.dumps({"verdict": verdict, "outcome": outcome, "detail": detail, "files": files,
                                            "adapted": sorted(set(files) & set(may)), "effect": effect(judged),
-                                           "size": size, "model": str((status or {}).get("model") or "")},
+                                           "size": size, "model": _bench(root).answer_model(a.status) if a.status else ""},
                                           indent=1) + "\n", "utf-8")
         print("%s%s" % (verdict, (" (%s)" % detail) if detail else ""))
         return 0

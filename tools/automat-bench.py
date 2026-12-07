@@ -434,6 +434,15 @@ def _failed_jobs(failure, root):
     return [arg for job in jobs for arg in ("--job", "%s|%s" % job)]
 
 
+def answer_model(status):
+    """Who wrote an answer, "Provider / model", as its reserve.json says (the judge's verdict.json and the memory's
+    record read it here); "" when it is not there."""
+    try:
+        return str(json.loads(Path(status).read_text("utf-8")).get("model") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
 def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_="", failure=""):
     """Every provider's attempt of this round into AUTOMAT's memory (tools/automat-memory.py note, as the record of
     one attempt always was) and its use into the quota (tools/ai-quota.py merge): {"lines", "next"}. next is
@@ -462,11 +471,7 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
             lines.append("%s: %s not asked now (%s)" % (case_id, name, str(verdict.get("detail", ""))[:120]))
             continue
         asked = True
-        try:
-            used = str(json.loads((a / "reserve.json").read_text("utf-8")).get("model") or "")
-        except (OSError, ValueError):
-            used = ""
-        provider_, _, model = used.partition(" / ")
+        provider_, _, model = answer_model(a / "reserve.json").partition(" / ")
         outcome = verdict.get("outcome") or "no-fix"
         if verdict.get("verdict") in judge.PROVEN and name != chosen:
             outcome = "candidate"           # it passed too: the model's ability is kept, nothing of it was pushed
