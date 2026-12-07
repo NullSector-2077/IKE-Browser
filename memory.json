@@ -8559,6 +8559,49 @@
     "summary": "Il piccolo ponte Rust che usa il motore che blocca la pubblicit\u00e0 non si compilava pi\u00f9: la nuova versione del motore ha cambiato alcuni nomi interni. Ho aggiornato solo quel ponte, lasciando intatto tutto il resto. Il motore ora si costruisce con i nomi nuovi, sia con ottimizzazio"
    }
   ],
+  "automation/update/drill-sistema@18ed53d51e1e1f4d": [
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - ike/debounce.py: the file does not parse (expected an indented block after function definition on line 62, line 63) - ike/mailto.py: the file does not parse (expected an indented bl",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "18ed53d51e1e1f4d",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "no-patch: no usable fix (ok): the answer could not be applied: the text to replace appears 0 times in ike/shields.py (must be exactly once, copied without the line numbers); it began with 'try:\\\\n from urllib.parse import parse_qsl'",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "18ed53d51e1e1f4d",
+    "summary": "Python 3.14 renamed urllib.parse.parse_qsl to parse_pairs. I.K.E.'s code in ike/shields.py, ike/mailto.py and ike/debounce.py uses the old name, causing ImportError at import time. The fix is to add a fallback that tries parse_pairs first, then falls back to the custom parse_qsl "
+   },
+   {
+    "attempt": 0,
+    "change": "try: # Python 3.15 renamed parse_qsl; from urllib.parse import parse_pairs as parse_qsl; except ImportError: # Python 3.14 and earlier; try: # Python 3.15 renam",
+    "date": "2026-12-07",
+    "detail": "progress: now passing: tests/test_code_order.py: :test_no_function_is_written_twice; still failing: tests/test_handoff.py: :test_handoffs_are_shown_only_when_the_desktop_has_the_app; tests/test_handoff.py: :test_no_app_no_handoff; tests/test_security.py: :test_a_download_cannot_choose_a_place_outside_t",
+    "files": [
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/shields.py",
+     "ike/tabmemory.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "published",
+    "patch": "diff --git a/ike/debounce.py b/ike/debounce.py\nindex 306c5a0..f8a98ae 100644\n--- a/ike/debounce.py\n+++ b/ike/debounce.py\n@@ -53,25 +53,10 @@ import re\n import time\n from urllib.parse import unquote, urlsplit\n \n-try:\n+try:                                       # Python 3.15 renamed parse_qsl\n+    from urllib.parse import parse_pairs as parse_qsl\n+except ImportError:                        # Python 3.14 and earlier\n     from urllib.parse import parse_qsl\n-except ImportError:\n-    def parse_qsl(qs, keep_blank_values=False):\n-        if not qs:\n-            return []\n-        pairs = []\n-        for pair in qs.split(\"&\"):\n-            if not pair and not keep_blank_values:\n-                continue\n-            if \"=\" in pair:\n-                name, value = pair.split(\"=\", 1)\n-            else:\n-                if not keep_blank_values:\n-                    continue\n-                name, value = pair, \"\"\n-            if len(value) or keep_blank_values:\n-                pairs.append((unquote(name.replace(\"+\", \" \")), unquote(value.replace(\"+\", \" \"))))\n-        return pairs\n \n try:                                       # the parser of re (Python 3.11 and later)\n     from re import _parser as _re_parser\ndiff --git a/ike/mailto.py b/ike/mailto.py\nindex 6874925..7b5ba71 100644\n--- a/ike/mailto.py\n+++ b/ike/mailto.py\n@@ -13,25 +13,10 @@ is never offered for those, since that would hand the link back to I.K.E.\n \n from urllib.parse import quote, unquote, urlencode\n \n-try:\n+try:                                       # Python 3.15 renamed parse_qsl\n+    from urllib.parse import parse_pairs as parse_qsl\n+except ImportError:                        # Python 3.14 and earlier\n     from urllib.parse import parse_qsl\n-except ImportError:\n-    def parse_qsl(qs, keep_blank_values=False):\n-        if not qs:\n-            return []\n-        pairs = []\n-        for pair in qs.split(\"&\"):\n-            if not pair and not keep_blank_values:\n-                continue\n-            if \"=\" in pair:\n-                name, value = pair.split(\"=\", 1)\n-            else:\n-                if not keep_blank_values:\n-                    continue\n-                name, value = pair, \"\"\n-            if len(value) or keep_blank_values:\n-                pairs.append((unquote(name.replace(\"+\", \" \")), unquote(value.replace(\"+\", \" \"))))\n-        return pairs\n \n # key, name shown; the names are brands and are not translated\n SERVICES = ((\"gmail\", \"Gmail\"), (\"outlook\", \"Outlook.com\"),\ndiff --git a/ike/shields.py b/ike/shields.py\nindex be9f363..cafb9e1 100644\n--- a/ike/shields.py\n+++ b/ike/shields.py\n@@ -5,27 +5,12 @@ import json\n import os\n import re\n import secrets\n-from urllib.parse import quote, unquote, urlencode, urlsplit, urlunsplit\n+from urllib.parse import quote, urlencode, urlsplit, urlunsplit\n \n-try:\n+try:                                       # Python 3.15 renamed parse_qsl\n+    from urllib.parse import parse_pairs as parse_qsl\n+except ImportError:                        # Python 3.14 and earlier\n     from urllib.parse import parse_qsl\n-except ImportError:\n-    def parse_qsl(qs, keep_blank_values=False):\n-        if not qs:\n-            return []\n-        pairs = []\n-        for pair in qs.split(\"&\"):\n-            if not pair and not keep_blank_values:\n-                continue\n-            if \"=\" in pair:\n-                name, value = pair.split(\"=\", 1)\n-            else:\n-                if not keep_blank_values:\n-                    continue\n-                name, value = pair, \"\"\n-            if len(value) or keep_blank_values:\n-                pairs.append((unquote(name.replace(\"+\", \" \")), unquote(value.replace(\"+\", \" \"))))\n-        return pairs\n \n from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QObject, QUrl, pyqtSignal\n from PyQt6.QtWebEngineCore import (\ndiff --git a/ike/tabmemory.py b/ike/tabmemory.py\nindex 5a46e67..930c1d3 100644\n--- a/ike/tabmemory.py\n+++ b/ike/tabmemory.py\n@@ -136,10 +136,9 @@ def install(profile):\n     s = QWebEngineScript()\n     s.setName(TYPED_SCRIPT)\n     s.setSourceCode(TYPED_JS)\n-    try:\n-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)\n-    except AttributeError:\n-        s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated)\n+    # Qt 7.1 renamed DocumentCreation to DocumentCreated\n+    s.setInjectionPoint(getattr(QWebEngineScript.InjectionPoint, \"DocumentCreation\",\n+                                QWebEngineScript.InjectionPoint.DocumentCreated))\n     s.setWorldId(QWebEngineScript.ScriptWorldId.ApplicationWorld)\n     s.setRunsOnSubFrames(True)\n     scripts.insert(s)\n",
+    "ph": "70b1363296bfe51c",
+    "provider": "Kilo",
+    "sig": "18ed53d51e1e1f4d",
+    "summary": "Il controllo aggiornato (Qt 7.1 e Python 3.15) ha cambiato due nomi: DocumentCreation \u00e8 diventato DocumentCreated e parse_qsl \u00e8 diventato parse_pairs. Non ho ripetuto i tentativi gi\u00e0 falliti: in ike/shields.py, ike/tabmemory.py, ike/mailto.py e ike/debounce.py ho tolto i blocchi "
+   }
+  ],
   "automation/update/drill-sistema@2fbe7a5d1f599393": [
    {
     "attempt": 0,
@@ -8991,7 +9034,7 @@
     "attempt": 0,
     "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); try:; s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation); except Attrib",
     "date": "2026-12-07",
-    "detail": "progress: now passing: tests/test_clean_panel.py: :test_the_broom_panel; tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable; tests/test_fingerprint_125.py: :test_every_place_gives_the_same; still failing: tests/test_handoff.py: :test_handoffs_are_shown_only_when_the",
+    "detail": "its tests failed after it (error 18ed53d51e1e1f4d)",
     "files": [
      "ike/darkengine.py",
      "ike/debounce.py",
@@ -9002,7 +9045,7 @@
      "ike/userscripts.py"
     ],
     "model": "reflection/beam-contributor",
-    "outcome": "published",
+    "outcome": "tests-failed",
     "ph": "fee9d3da78ae8221",
     "provider": "Kilo",
     "sig": "461ad9be6c6795a7",
@@ -10364,11 +10407,11 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-07T01:18:55Z",
+   "at": "2026-12-07T02:09:27Z",
    "date": "2026-12-07",
-   "n": 19,
-   "sig": "461ad9be6c6795a7",
-   "since": "2026-12-06"
+   "n": 2,
+   "sig": "18ed53d51e1e1f4d",
+   "since": "2026-12-07"
   },
   "automation/update/lists-2026-11-22": {
    "at": "2026-11-27T10:44:28Z",
