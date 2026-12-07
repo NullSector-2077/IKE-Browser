@@ -716,7 +716,7 @@ judge; a review, not too strict."
    line and the newest answers that failed, and with them every line that still uses a name a program saw
    renamed upstream, raised or not (an earlier fix had hidden a renamed call behind `hasattr()`: nothing was
    raised there any more and the AIs were never shown that line); no log and no whole file (the drill "sistema" sent 90,000 tokens
-   for one renamed name; the same round as a job is 3,500). An edit may say its `"line"`, so the same text
+   for one renamed name; the same round as a job is about 6,000). An edit may say its `"line"`, so the same text
    found twice in a file is no refusal; and no answer is refused for the file it names ("not one of the files
    shown", 49 answers in three days): AUTOMAT's rules say which files may change. A later round of the same failure gets the whole failure and the code
    around it as before (`--no-job`). When the failure names no line
