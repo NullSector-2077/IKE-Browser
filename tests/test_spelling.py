@@ -54,7 +54,6 @@ def test_installed_dictionaries_are_found(tmp_path, monkeypatch):
     assert s.languages({"spellcheck": True, "spellcheck_langs": "bad"}) in (["en_US"], ["it_IT"])
 
 
-
 def test_without_qt_or_i18n_the_choice_still_works(monkeypatch):
     """QtCore or the interface's language module cannot load: the dictionaries
     come from the usual folder and the languages from LANG, nothing escapes."""
@@ -65,6 +64,7 @@ def test_without_qt_or_i18n_the_choice_still_works(monkeypatch):
     monkeypatch.setitem(sys.modules, "ike.i18n", None)
     assert s.dictionary_dir() == Path("/usr/share/qt6/qtwebengine_dictionaries")
     assert s.wanted_languages() == ["it_IT.UTF-8"]
+
 
 def _dictionaries():
     folder = os.environ.get("IKE_TEST_DICTIONARIES")
