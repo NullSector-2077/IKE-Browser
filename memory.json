@@ -1466,6 +1466,17 @@
     "provider": "Kilo",
     "sig": "7e1047899fcb8937",
     "summary": "Non posso correggere il codice: il file che imposta le opzioni di Chromium all'avvio (ike_boot.py) non \u00e8 tra quelli mostrati, quindi non posso indicare il testo esatto da modificare. Le prove precedenti che hanno aggiunto le feature a doh.py o blocker.py sono state rifiutate dall"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds a call of .run() (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds a host name (os.environ) (nothing new",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "7e1047899fcb8937",
+    "summary": "Il test fallisce perch\u00e9 il codice abilita le funzionalit\u00e0 Chromium SplitCacheByNetworkIsolationKey e SplitCodeCacheByNetworkIsolationKey, che il test non si aspetta. Il punto esatto del codice (la costante CHROMIUM_FLAGS) non \u00e8 visibile negli estratti forniti, quindi non posso mo"
    }
   ],
   "automation/bench/real-cache-partition@8f1f0420e4b1c2da": [
@@ -1627,6 +1638,17 @@
     "provider": "Kilo",
     "sig": "8f1f0420e4b1c2da",
     "summary": "Il test di partizionamento della cache fallisce perch\u00e9 I.K.E. non passa a Chromium i flag che separano la cache e le connessioni per sito. Ho aggiunto i flag mancanti alle opzioni di avvio del motore, cos\u00ec ogni sito ha la propria cache e le proprie connessioni. _(Una riserva (Kil"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds the attribute .environ (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the name os (nothing new may re",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-lightning:free",
+    "outcome": "no-fix",
+    "provider": "OpenRouter",
+    "sig": "8f1f0420e4b1c2da",
+    "summary": "Il test test_http_cache_is_kept_apart_for_each_site fallisce perch\u00e9 le flag Chromium per il partizionamento della cache (SplitCacheByNetworkIsolationKey, SplitCodeCacheByNetworkIsolationKey, PartitionConnectionsByNetworkIsolationKey) non sono attive in Qt WebEngine 6.140. Il prob"
    }
   ],
   "automation/bench/real-cache-partition@b0024f5cb75ad1ee": [
@@ -1801,6 +1823,17 @@
     "provider": "Z.AI",
     "sig": "b0024f5cb75ad1ee",
     "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - ike/doh.py: the change adds import os (nothing new may reach the network, the system, files or other code) - ike/doh.py: the change adds the attribute .environ (nothing new may reac",
+    "files": [],
+    "model": "gemini-3.6-flash",
+    "outcome": "no-fix",
+    "provider": "Antigravity",
+    "sig": "b0024f5cb75ad1ee",
+    "summary": "I test di partizionamento della cache e di verifica dei flag di privacy di Chromium falliscono a causa di un'incompatibilit\u00e0 tra i flag richiesti dal partizionamento e quelli rigidamente controllati dal test della privacy, oltre al fatto che l'ambiente del test sovrascrive QTWEBE"
    }
   ],
   "automation/bench/real-dark-gradient@ca69606d0bbf0b3e": [
@@ -10196,11 +10229,11 @@
    "since": "2026-12-02"
   },
   "automation/bench/real-cache-partition": {
-   "at": "2026-12-06T23:51:11Z",
-   "date": "2026-12-06",
+   "at": "2026-12-07T01:20:08Z",
+   "date": "2026-12-07",
    "n": 1,
-   "sig": "8f1f0420e4b1c2da",
-   "since": "2026-12-06"
+   "sig": "7e1047899fcb8937",
+   "since": "2026-12-07"
   },
   "automation/bench/real-dark-gradient": {
    "at": "2026-12-07T00:07:02Z",
