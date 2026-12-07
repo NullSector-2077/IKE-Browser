@@ -28,9 +28,11 @@ Only the automation's own pull requests, and only when FULLY VERIFIED:
   update may change (UPDATE_COMMITS, as daily-maintenance.yml checks), the
   version files only by the version; the automatic fix's files follow the
   1.1.19 rules below;
-- no open security finding: the issue "Sandbox tests failed on main", the
-  "Rust advisories" (unless this commit's own RustSec check passed: it is free
-  of them), or a security entry of the maintenance ledger not passed;
+- security is judged on the pull request's own commit only (2026-12-07, the
+  owner: "when AUTOMAT finds updates they must be integrated in the browser"):
+  its own "sandbox" and "rust-advisories" checks and their categories above.
+  An open issue or a ledger entry about anything else never holds it, nor the
+  pull request that fixes it;
 - main's version is not published yet, or the pull request raises it (or it
   ships nothing, as a candidate of the test packages). Since 2026-11-22 (the
   owner's decision: everything automatic and verified converges into main,
@@ -70,11 +72,6 @@ no module that decides the user's safety (tools/fix-guard.py PROTECTED_PY), and 
 files exactly as the automation raises the version (hunks read by their
 counts).
 
-Anything short of fully verified waits: one comment names the owner (edited,
-never repeated, when the reason changes) and the ledger shows it as
-needs-person, or blocked for a security finding (tools/maintenance-ledger.py
-reads the comment's verdict mark).
-
 The full chain (2026-11-22, the last block): one candidate per component on
 automation/update/<id> (tools/update-candidates.py: its own "update: <id> ...
 (no AI)" commit may change only its id's files, the licences and the version),
@@ -110,8 +107,8 @@ merged gets one informational comment (no action asked) saying why and what happ
 the next day: tools/autofix-plan.py), the candidate is rebuilt from main (the daily maintenance), its
 checks are started again by the daily check, or main is merged in with the files in conflict taken
 from main (refresh: "conflicts as main's") and the version files and CHANGELOG moved to main's
-unpublished version. Only an open security finding still blocks and names the owner (the owner's
-earlier decision). The ledger shows these as "retrying".
+unpublished version. The ledger shows these as "retrying" (tools/maintenance-ledger.py reads the comment's
+verdict mark).
 
 **An AUTOMAT drill is never merged** (tools/automat-drill.py, 2026-11-23). A drill's pull request (its
 branch automation/update/drill-*, its title "DRILL...", its label automat-drill or its file
@@ -437,7 +434,6 @@ WRAPPER_RS = re.compile(r"^ike-adblock/src/[A-Za-z0-9_/]+\.rs$")
 # what an added line of Rust in the wrapper may not bring without a person
 TEST_FILE = re.compile(r"(^|/)(tests?/|conftest\.py$|test_[^/]*\.py$|[^/]*_test\.py$)")
 NOT_SHIPPED = ("tools/", "tests/", "docs/", ".github/")
-SECURITY_WHY = "an open security finding"
 VERDICT = "<!-- automerge-verdict: %s %s -->"     # read back by tools/maintenance-ledger.py
 
 
@@ -503,31 +499,6 @@ def verification_problems(evidence):
     out = ["%s %s (%s)" % (r["category"], r["state"], r["detail"]) for r in rows if r["state"] != "passed"]
     for s in tc.unexpected_skips(skips):
         out.append("a required test was skipped: %s (%s)" % (s.get("test", "?"), (s.get("reason") or "")[:120]))
-    return out
-
-
-def open_findings(issues, ledger, advisories_passed):
-    """The security findings still open (a list of reasons).
-
-    issues: the bot's open issues, each with its "labels"; ledger: tools/maintenance-ledger.py's
-    ledger (None: no ledger issue; "unreadable": one that could not be read); advisories_passed: this
-    commit's own RustSec check (cargo-deny on its Cargo.lock) passed."""
-    out = []
-    for issue in issues or ():
-        labels = {(x.get("name") if isinstance(x, dict) else x) for x in issue.get("labels") or ()}
-        if "sandbox-failed" in labels:
-            out.append("the sandbox tests failed on main (issue #%s)" % issue.get("number"))
-        elif "rust-advisories" in labels and not advisories_passed:
-            out.append("RustSec advisories (issue #%s)" % issue.get("number"))
-    if ledger == "unreadable":
-        out.append("the maintenance ledger could not be read")
-    elif isinstance(ledger, dict):
-        for key, e in sorted((ledger.get("entries") or {}).items()):
-            if not e.get("security") or e.get("state") == "passed":
-                continue
-            if e.get("source_host") == "cargo-deny" and advisories_passed:
-                continue                     # this commit's own cargo-deny says it is free of it
-            out.append("%s (%s in the maintenance ledger)" % (key, e.get("state")))
     return out
 
 
@@ -894,7 +865,7 @@ def version_rule(files, main_version, published):
 
 
 def decide(repo, pr, commits, files, checks, published=False, evidence=None,
-           findings=(), protected=None, tags=None, main_version=None, sha_of=None):
+           protected=None, tags=None, main_version=None, sha_of=None):
     """("merge", "") for a fully verified pull request of the automation, ("wait", why) while its checks
     run, or ("person", why). main_version: main's version (version_rule); None only where a test of other
     rules leaves it out. A refresh commit counts only with its "refresh" verdict "" (refresh_problem)."""
@@ -940,8 +911,6 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     problems = verification_problems(evidence)
     if problems:
         return "person", "not fully verified: %s" % "; ".join(problems[:6])
-    if findings:
-        return "person", "%s: %s" % (SECURITY_WHY, "; ".join(list(findings)[:6]))
     return "merge", ""
 
 
@@ -1264,14 +1233,12 @@ def judge(repo, pr, commits, files, checks, review=None, **kw):
 
 
 # what happens to a pull request that is not merged (never "a person looks", never closed):
-#   blocked   an open security finding: it stays blocked and the owner is told (the owner's own rule)
 #   fix       the automatic fix tries again with this reason (its attempts of the day, again tomorrow)
 #   rebuild   the daily maintenance rebuilds the candidate from main (its update applied again)
 #   refresh   main merged in, the version files and CHANGELOG moved to main's unpublished version
 #   checks    the daily check starts its Tests, Security and Arch Linux again
 #   judge     nothing to start: the daily check judges it again (a trial, a person's commit)
 NEXT = {
-    "blocked": "resta bloccata finché l'avviso di sicurezza è aperto",
     "fix": "la correzione automatica riprova partendo da questo motivo (i tentativi di oggi, poi di nuovo domani, "
            "con un altro assistente gratuito per primo)",
     "rebuild": "la manutenzione giornaliera ricostruisce questo candidato da `main`",
@@ -1280,7 +1247,7 @@ NEXT = {
     "judge": "il controllo giornaliero la valuta di nuovo ogni giorno",
 }
 NEXT_MARK = "<!-- automerge-next: %s -->"
-NEXT_RE = re.compile(r"<!-- automerge-next: (blocked|fix|rebuild|refresh|checks|judge) -->")
+NEXT_RE = re.compile(r"<!-- automerge-next: (fix|rebuild|refresh|checks|judge) -->")
 VERSION_WHY = ("a second version raise", "CHANGELOG.md: a heading of another version", "CHANGELOG.md: more than")
 RAISE_WHY = "main's version is published already"
 FOREIGN_WHY = ("a trial", "a commit the automation did not write", "a commit the automatic fix did not write",
@@ -1298,8 +1265,6 @@ def rebuilt_daily(ref):
 
 def next_step(why, ref, has_ai):
     """What happens next to a pull request the judge did not merge (a key of NEXT)."""
-    if why.startswith(SECURITY_WHY):
-        return "blocked"
     if why.startswith(FOREIGN_WHY):
         return "judge"
     if why.startswith(VERSION_WHY) or "the version jumps" in why or "more than the version" in why:
@@ -1391,16 +1356,12 @@ def retrigger(repo, n):
             os.environ["GH_TOKEN"] = old
 
 
-def person_text(n, why, owner, sha, step="judge", drill_pr=False):
+def person_text(why, owner, sha, step="judge", drill_pr=False):
     """The one comment of a pull request that is not merged. Since the full automation it asks nothing
-    of anyone: it says why and what the automation does next; only an open security finding still
-    names the owner (blocked: the owner's own decision). A drill's pull request never names the owner."""
+    of anyone: it says why and what the automation does next; only the missing token names the owner
+    (token_text). A drill's pull request never names the owner."""
     if why.startswith(TOKEN_WHY) and not drill_pr:
         return token_text(owner, sha)
-    if why.startswith(SECURITY_WHY) and not drill_pr:
-        return ("%s\n@%s: questa pull request **non** entra in `main` da sola: %s.\n\n"
-                "Resta bloccata finché l'avviso di sicurezza è aperto: chiedi a Claude di guardare la pull request "
-                "#%d.\n%s\n%s" % (MARK, owner, why, n, NEXT_MARK % "blocked", VERDICT % (sha or "-", "security")))
     return ("%s\n**Nota informativa, non serve fare niente.** Questa pull request non è ancora entrata in `main`: "
             "%s.\n\nCosa succede adesso: %s. Niente viene chiuso o abbandonato: AUTOMAT (la manutenzione "
             "automatica) riprova finché passa.\n%s\n%s" % (MARK, why, NEXT.get(step, NEXT["judge"]), NEXT_MARK % step,
@@ -1408,9 +1369,9 @@ def person_text(n, why, owner, sha, step="judge", drill_pr=False):
 
 
 def tell_person(repo, n, why, owner, sha="", step="judge", drill_pr=False):
-    """One comment per pull request (informational; a security finding names the owner, never on a
+    """One comment per pull request (informational; the missing token names the owner, never on a
     drill's); a later reason is written into that same comment, never in a new one."""
-    body = person_text(n, why, owner, sha, step, drill_pr)
+    body = person_text(why, owner, sha, step, drill_pr)
     said = json.loads(gh("api", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
                          '[.[] | select(.user.login == "%s") | {id, body}]' % BOT) or "[]")
     mine = [c for c in said if MARK in (c.get("body") or "")]
@@ -1445,26 +1406,6 @@ def gather_evidence(repo, sha):
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
     return {"runs": runs, "skips": led.commit_skips(repo, runs, led.gh_api)}
-
-
-def gather_findings(repo, advisories_passed):
-    """The open security findings (open_findings) from the bot's issues and the maintenance ledger."""
-    led = _tool("maintenance-ledger")
-    issues = []
-    try:
-        for label in ("sandbox-failed", "rust-advisories"):
-            for i in api("repos/%s/issues?state=open&labels=%s&per_page=20" % (repo, label)):
-                if "pull_request" not in i and (i.get("user") or {}).get("login") == BOT:
-                    issues.append(i)
-    except (RuntimeError, ValueError) as e:
-        return ["the security issues could not be read (%s)" % str(e)[:100]]
-    try:
-        number, ledger = led.read_ledger(repo, led.gh_api)
-        if number and ledger is None:
-            ledger = "unreadable"
-    except (RuntimeError, ValueError):
-        ledger = "unreadable"
-    return open_findings(issues, ledger, advisories_passed)
 
 
 def ensure_arch(repo, ref, sha, workflow="arch.yml"):
@@ -1897,9 +1838,8 @@ def _judged(repo, pr, sha, commits, files, given, dry_run):
         kw = dict(given)
         kind, why = judge(*args, **kw)
         if kind == "wait" and why == NO_EVIDENCE:
-            # every check passed: what they verified, and the open security findings
-            passed = any(c.get("name") == "rust-advisories" and c.get("conclusion") == "success" for c in checks)
-            kw.update(evidence=gather_evidence(repo, sha), findings=gather_findings(repo, passed))
+            # every check passed: what they verified (security too: this commit's own sandbox and advisories)
+            kw.update(evidence=gather_evidence(repo, sha))
             kind, why = judge(*args, **kw)
             if kind == "wait" and why == NO_REVIEW:
                 # everything else holds: the AI reviewer (asked once per commit)

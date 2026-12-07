@@ -1088,7 +1088,7 @@ mirror is never news.
 | Every day, 04:23 UTC, and on every PR and push to `main` | The security tests with the engine's sandbox really on (as a normal user), and the RustSec advisories of every crate of the AdBlock engine | `security.yml` | Checks on the PR; on `main` the issue "Rust advisories" when one is found; since 2026-11-22 a finding goes to an analysis and a fix on an isolated branch `automation/update/security-<id>`, never on `main`, or is blocked and the owner told (see "Security findings and vulnerability sources") |
 | Mondays, 07:41 UTC | The automation itself: every scheduled check (also the Arch and security ones, 1.1.19), one tiny question to each reserve of the automatic fix, and (WP9) whether every AI provider, Gemini included, answers and is free | `health.yml` | Issue "Automation health" when something stopped, failed, waits too long, a reserve's key or model no longer works, or a provider is not free (marked unavailable: the automatic fix skips it); artifact `ai-providers` |
 | Once a month | New versions of the GitHub actions used (a double check: `tools/ci-pins.py` moves them the day a release is out) | Dependabot | One PR labelled `maintenance`, for a person |
-| When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's re-anchoring (`automation/builder/<id>`), the single combined candidate (`automation/daily-maintenance`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, no open security finding, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow the 1.1.19 rules, or on a candidate of the engine the wrapper's rules, or on a builder's branch the re-anchoring rule. Arch Linux is started on the commit when it has not run there. A fix of ChatGPT (`chatgpt/...`) that passes the 1.1.19 rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day (only an open security finding blocks it and names the owner); ChatGPT: one comment, ready and waiting for the owner's order |
+| When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's re-anchoring (`automation/builder/<id>`), the single combined candidate (`automation/daily-maintenance`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow the 1.1.19 rules, or on a candidate of the engine the wrapper's rules, or on a builder's branch the re-anchoring rule. Arch Linux is started on the commit when it has not run there. A fix of ChatGPT (`chatgpt/...`) that passes the 1.1.19 rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
 | When the tests of `main` pass (after a merge by itself: when its Tests and Security pass), and every day at 08:13 UTC | A version in `main` that is not published yet, with `tests` and `sandbox` green on its last commit | `release-ready.yml` | An issue "LA RELEASE E' PRONTA DA FIRMARE: I.K.E. <version>" (until 2026-11-22: "C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"), its first line the same words and right under it the one command, in `bash -c '...'` so it is the same in fish, with the exact command, assigned to the owner and naming the owner (GitHub mails it), listing what was merged by itself since the last release (fully verified, so the owner knows what the signature covers); a reminder comment each week; closed by itself once the version is published; never opened again for a version whose notice the owner closed |
 
 ### The tests in parallel jobs (2026-11-24)
@@ -2573,10 +2573,14 @@ only when ALL of this holds:
   or foreign code in Rust, and nothing risky the old Python file did not have;
 - the licences are up to date (the "Licences" step: cargo-deny and the
   licence files);
-- no open security finding: the issue "Sandbox tests failed on main", the
-  issue "Rust advisories" (unless this commit's own RustSec check passed: it
-  is free of them) and any security entry of the maintenance ledger that has
-  not passed;
+- security is judged on the pull request's own commit only (2026-12-07, the
+  owner: "when AUTOMAT finds updates they must be integrated in the browser,
+  full stop"): its own `sandbox` and `rust-advisories` checks and their
+  categories above. A commit whose own security check fails is not merged,
+  like any failure; an open issue ("Sandbox tests failed on main", "Rust
+  advisories") or a ledger entry about anything else never holds it, nor the
+  pull request that fixes it. The owner is still told of an advisory with no
+  safe fix, by the ledger and the automatic fix;
 - `main`'s version is not published yet, or the pull request raises it (or it
   ships nothing, as a candidate of the test packages). Since 2026-11-22 (the
   owner's decision: everything automatic and verified converges into `main`,
@@ -2643,9 +2647,8 @@ Linux start; when Tests and Security pass, their `merge-ready` jobs ask
 `release-ready.yml`, which mails the owner the command to sign and publish.
 Anything less stays a pull request: one informational comment says why and
 what happens next (edited, never repeated, when the reason changes), the next
-daily check writes it into the ledger as "retrying", or blocked for an open
-security finding (the comment carries a mark the ledger reads), and judges it
-again every day. ChatGPT's and people's pull
+daily check writes it into the ledger as "retrying" (the comment carries a
+mark the ledger reads), and judges it again every day. ChatGPT's and people's pull
 requests are never merged by themselves.
 
 ### The cleanup of the branches (2026-11-24)
@@ -3153,9 +3156,9 @@ session where `main` has one is worse.
 3. Nothing to do for a candidate or a fix that is fully verified: the
    workflow merges it and the release notice follows. One that is not merged
    yet has one informational comment saying why and what happens next; it
-   stays open as "retrying" and is tried again every day by itself. Only an
-   open security finding with no safe fix blocks it, and then the owner is
-   told. **Except:** an
+   stays open as "retrying" and is tried again every day by itself; a
+   security finding blocks only the pull request whose own checks found it.
+   **Except:** an
    automatic-fix or ChatGPT pull request that changes anything under `tests/`
    is never merged on green checks alone (and never by itself). A person (or
    Claude, with the change read in full) reviews the diff of the tests first:

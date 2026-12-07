@@ -3,9 +3,9 @@ with exact titles, that a release is ready to publish (with the command) and
 that a failure no AI may fix needs the owner. tools/automerge.py judges the automation's own
 pull requests and ChatGPT's: since 2026-11-22 (the verified merge, the owner's
 decision) only the automation's own pull request goes into main by itself, and
-only when it is fully verified (every check, every required category, no test
-or protected file, no security finding); ChatGPT's and people's wait for the
-owner's order."""
+only when it is fully verified (every check, its own security checks included,
+every required category, no test or protected file); ChatGPT's and people's
+wait for the owner's order."""
 
 import importlib.util
 import json
@@ -459,8 +459,6 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("one check failing", lambda: cand(checks=_with("Arch Linux", conclusion="failure")),
      "person", "the check Arch Linux did not pass"),
     ("tests failing", lambda: cand(checks=_with("tests", conclusion="failure")), "person", "the check tests"),
-    ("security check failing", lambda: cand(checks=_with("rust-advisories", conclusion="failure")),
-     "person", "the check rust-advisories"),
     ("a check skipped", lambda: cand(checks=_with("sandbox", conclusion="skipped")),
      "person", "the check sandbox did not pass (skipped)"),
     ("Arch not run", lambda: cand(checks=[c for c in FULL_CHECKS if c["name"] != "Arch Linux"]),
@@ -495,8 +493,6 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("the merge's own rules", lambda: fix_touching("tools/automerge.py"), "person", "a protected file"),
     ("a workflow", lambda: fix_touching(".github/workflows/tests.yml"), "person", "a workflow"),
     ("a module a person reads", lambda: fix_touching("ike/updater.py"), "person", "ike/updater.py"),
-    ("an open security finding", lambda: cand(findings=["the sandbox tests failed on main (issue #5)"]),
-     "person", merge.SECURITY_WHY),
     ("the update's commit beyond the update", lambda: cand(commits=[dict(MAINT, files=MAINT["files"] +
                                                                               ["ike/updater.py"]), FIX]),
      "person", "ike/updater.py: the update's commit may not change it"),
@@ -524,23 +520,6 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
 def test_each_missing_piece_keeps_it_from_main_with_a_reason(case, got, kind, why):
     out = got()
     assert out[0] == kind and why in out[1], (case, out)
-
-
-def test_open_security_findings():
-    sandbox = {"number": 5, "labels": [{"name": "sandbox-failed"}]}
-    rust = {"number": 6, "labels": [{"name": "rust-advisories"}]}
-    ledger = {"entries": {"pypi:x@GHSA-1": {"security": True, "state": "blocked", "source_host": "api.osv.dev"},
-                          "crate:y@RUSTSEC-1": {"security": True, "state": "detected", "source_host": "cargo-deny"},
-                          "crate:z@RUSTSEC-2": {"security": True, "state": "passed", "source_host": "cargo-deny"},
-                          "crate:w@1.2": {"state": "blocked"}}}
-    assert merge.open_findings([], None, True) == []
-    assert merge.open_findings([sandbox], None, True) == ["the sandbox tests failed on main (issue #5)"]
-    # the advisories of main: open unless this commit's own cargo-deny passed (it is free of them)
-    assert merge.open_findings([rust], None, False) == ["RustSec advisories (issue #6)"]
-    assert merge.open_findings([rust], None, True) == []
-    assert merge.open_findings([], ledger, True) == ["pypi:x@GHSA-1 (blocked in the maintenance ledger)"]
-    assert len(merge.open_findings([], ledger, False)) == 2
-    assert merge.open_findings([], "unreadable", True) == ["the maintenance ledger could not be read"]
 
 
 def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
@@ -590,7 +569,6 @@ def _main_world(monkeypatch, p, commits, files, checks, arch_runs=1, behind=0):
     monkeypatch.setattr(merge, "released", lambda *a: True)
     monkeypatch.setattr(merge, "version_of_main", lambda: "1.1.19")
     monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha: with_no_regression(VERIFIED))
-    monkeypatch.setattr(merge, "gather_findings", lambda repo, passed: [])
     # the full automation: the AI reviewer approved this commit (tools/ai-review.py)
     monkeypatch.setattr(merge, "gather_review", lambda repo, n, sha: approved(sha))
     return calls
@@ -599,7 +577,9 @@ def _main_world(monkeypatch, p, commits, files, checks, arch_runs=1, behind=0):
 def test_after_a_merge_the_release_notice_starts(monkeypatch):
     """A fully verified candidate, through main(): merged at exactly its commit with the workflow's
     token, then main's Tests, Security and Arch Linux start; their merge-ready jobs on main ask
-    release-ready.yml, which tells the owner a version is ready to sign."""
+    release-ready.yml, which tells the owner a version is ready to sign. Security is its own commit's
+    (2026-12-07): no issue or ledger about another component is read, so none holds it (_main_world's
+    api refuses any other path)."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
@@ -624,20 +604,22 @@ def test_after_a_merge_the_release_notice_starts(monkeypatch):
     assert "workflow_dispatch:" in rr and "tools/release-gate.py" in rr
 
 
-def test_a_candidate_short_of_verified_names_the_owner_once(monkeypatch):
+@pytest.mark.parametrize("check", ["rust-advisories", "sandbox"])
+def test_a_candidate_whose_own_security_check_failed_is_not_merged(monkeypatch, check):
+    """Its own commit's advisories or sandbox failed: not merged, one informational comment (no one
+    named), retrying, its checks started again by the daily check."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
-    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS, arch_runs=0)
-    monkeypatch.setattr(merge, "gather_findings", lambda repo, passed: ["RustSec advisories (issue #6)"])
+    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, _with(check, conclusion="failure"), arch_runs=0)
     merge.main(["--repo", "o/r", "--sha", sha])
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     assert not any("/merge" in c for c in flat), flat
     # Arch Linux had not run on the commit: started on its branch
     assert "workflow run arch.yml --repo o/r --ref " + CAND in flat
     said = [c for c in flat if c.startswith("pr comment 7")]
-    assert len(said) == 1 and "@o:" in said[0] and merge.SECURITY_WHY in said[0]
-    assert merge.VERDICT % (sha, "security") in said[0]
+    assert len(said) == 1 and "@o" not in said[0] and "the check %s did not pass" % check in said[0]
+    assert merge.VERDICT % (sha, "retrying") in said[0] and merge.NEXT_MARK % "checks" in said[0]
 
 
 def test_the_one_comment_is_edited_not_repeated(monkeypatch):
@@ -648,10 +630,9 @@ def test_the_one_comment_is_edited_not_repeated(monkeypatch):
         return json.dumps(said)
     monkeypatch.setattr(merge, "gh", gh)
     merge.tell_person("o/r", 7, "the check tests did not pass", "owner", "c" * 40)
-    # since the full automation the comment asks nothing of anyone; only a security finding names the owner
+    # since the full automation the comment asks nothing of anyone
     assert calls[-1][:2] == ("pr", "comment") and "Nota informativa, non serve fare niente" in calls[-1][-1]
     assert "@owner" not in calls[-1][-1] and merge.NEXT_MARK % "judge" in calls[-1][-1]
-    assert "@owner:" in merge.person_text(7, merge.SECURITY_WHY + ": x", "owner", "c" * 40)
     said.append({"id": 55, "body": calls[-1][-1]})
     calls.clear()
     merge.tell_person("o/r", 7, "the check tests did not pass", "owner", "c" * 40)
@@ -678,7 +659,7 @@ def test_the_ledger_shows_why_it_waits():
     older = dict(base, merge={"sha": "d" * 40, "verdict": "person", "why": "x"})      # an older commit's verdict
     assert ledger._candidate_verdict({"candidate": older})[0] == "passed"
     # read back from the one comment (GET calls only)
-    body = merge.person_text(43, "not fully verified: build failed", "o", sha)
+    body = merge.person_text("not fully verified: build failed", "o", sha)
 
     def api(path, method="GET", data=None, raw=False):
         assert method == "GET"

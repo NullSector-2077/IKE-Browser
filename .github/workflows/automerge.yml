@@ -5,7 +5,9 @@
 # passed (tests, sandbox, Security, Arch Linux), every category of
 # tools/test-categories.py (one rule for every change) was run and passed with no
 # required test skipped, no test file changed or removed, no protected file or
-# workflow touched, the licences up to date and no security finding open.
+# workflow touched and the licences up to date. Security is judged on its own
+# commit only (2026-12-07): its own sandbox and advisories checks; an open issue
+# or ledger entry about anything else never holds it.
 # Then the tests of main run and release-ready.yml tells the owner a version
 # is ready to sign; signing and publishing stay with the owner.
 # The rules are tools/automerge.py read from main, never from the pull
@@ -40,8 +42,7 @@
 # and one AI reviewer of another free provider that approved this very commit (ai-review.yml, started from here once everything else holds; its status
 # "ai-review" and its comment are read back). Nothing waits for a person: what is not merged gets one
 # informational comment and is tried again (the automatic fix with the reason, a rebuild from main,
-# main merged in with the conflicts as main's; the daily check judges every open one again). Only an
-# open security finding still blocks and names the owner.
+# main merged in with the conflicts as main's; the daily check judges every open one again).
 #
 # The merged head branch is deleted right after the merge (2026-11-24; GitHub's own setting does not
 # fire for a merge by github-actions[bot]): only an isolated candidate (automation/update/<id>,
@@ -78,7 +79,7 @@ jobs:
     permissions:
       contents: write          # the merge of a fully verified pull request of the automation; its refresh (its own branch); its head branch deleted after the merge
       pull-requests: write     # ready for review, the one comment
-      issues: read             # its own earlier comment, the security issues, the maintenance ledger
+      issues: read             # its own earlier comment
       actions: write           # the runs and test results of the commit; Arch on it; main's tests after the merge; the others judged again
       checks: read             # the checks of the commit
       statuses: read           # the status "ai-review" of the two independent AI reviewers (ai-review.yml)
