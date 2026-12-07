@@ -52,7 +52,7 @@ name: Merge green fixes
 
 on:
   workflow_run:
-    workflows: ["Tests", "Security", "ChatGPT fix guard", "Arch Linux"]
+    workflows: ["Tests", "Security", "Arch Linux"]
     types: [completed]
   workflow_dispatch:
     inputs:

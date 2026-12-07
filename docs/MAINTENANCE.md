@@ -2680,16 +2680,10 @@ never touched.
    open: the second fix's agent runs before its publish finds it overtaken,
    spending free quota for nothing.
 6. **ChatGPT, started by the owner** (AUTOMAT does not ask for it since 2026-12-07). ChatGPT
-   (connected to GitHub) fixes on a branch `chatgpt/...` and opens a pull request. `chatgpt-guard.yml` checks its
-   changes with the same checker of `main` (checked out by name; it never runs
-   anything of the pull request: it reads its diff only; it runs as
-   `pull_request` since 2026-12-03, as GitHub blocks `pull_request_target` on
-   public repositories by default; since 1.1.18 the diff must
-   also apply to a worktree of the commit it starts from, `main` or the
-   automation's branch), and `tests.yml` runs all the tests on it. Nothing
-   reaches `main` without green checks, and a ChatGPT or automatic-fix pull
-   request that changes `tests/` not without a person (or Claude, with the
-   change read in full) reviewing its tests diff too (1.1.18).
+   (connected to GitHub) fixes on a branch `chatgpt/...` and opens a pull request; `tests.yml` runs all the tests
+   on it, and it is a person's pull request: it waits for the owner's order. Its own guard and branch cleanup
+   (`chatgpt-guard.yml`, `chatgpt-cleanup.yml`) were removed on 2026-12-07 (the owner: fewer rules; they ran on
+   every pull request for a branch that no longer comes).
 7. **Claude**, last: a conversation with the issue's link.
 
 **The ad blocker's wrapper, one rule for all.** A fix may touch I.K.E.'s own

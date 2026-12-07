@@ -240,7 +240,7 @@ def test_everything_else_waits_for_a_person():
 
 def test_the_workflows_are_wired():
     am = (WORKFLOWS / "automerge.yml").read_text()
-    assert 'workflows: ["Tests", "Security", "ChatGPT fix guard", "Arch Linux"]' in am
+    assert 'workflows: ["Tests", "Security", "Arch Linux"]' in am
     assert "ref: main" in am and "tools/automerge.py" in am and "persist-credentials: false" in am
     # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
     assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
