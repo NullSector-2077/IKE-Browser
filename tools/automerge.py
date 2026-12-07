@@ -1873,16 +1873,7 @@ def daily(repo, dry_run=False):
     AUTOMAT fix ran in the last 24 hours is "fixing": its chain runs its checks itself (fixing_branches)."""
     rv = _tool("ai-review")
     done, fixing = [], fixing_branches(repo)
-    for p in api("repos/%s/pulls?state=open&per_page=100" % repo) or ():
-        head = p.get("head") or {}
-        ref, sha = head.get("ref", ""), head.get("sha") or ""
-        if (head.get("repo") or {}).get("full_name") != repo or not verified_branch(ref) \
-                or not re.fullmatch(r"[0-9a-f]{40}", sha):
-            continue
-        try:
-            said = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
-        except (RuntimeError, ValueError):
-            said = []
+    for p, ref, sha, said in _automation_prs(repo):
         mine = [c for c in said if (c.get("user") or {}).get("login") == BOT and MARK in (c.get("body") or "")]
         if any(VERDICT % (sha, "reserved") in (c.get("body") or "") for c in mine):
             done.append((p["number"], ref, "reserved"))    # ready: it waits for the owner, never retried (rule 11)
@@ -1911,15 +1902,68 @@ def daily(repo, dry_run=False):
     return done
 
 
+def _automation_prs(repo):
+    """(pull request, its branch, its last commit, its comments) for each open pull request of the automation."""
+    for p in api("repos/%s/pulls?state=open&per_page=100" % repo) or ():
+        head = p.get("head") or {}
+        ref, sha = head.get("ref", ""), head.get("sha") or ""
+        if (head.get("repo") or {}).get("full_name") != repo or not verified_branch(ref) \
+                or not re.fullmatch(r"[0-9a-f]{40}", sha):
+            continue
+        try:
+            said = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
+        except (RuntimeError, ValueError):
+            said = []
+        yield p, ref, sha, said
+
+
+LOST_AFTER_HOURS = 0.5
+
+
+def _checks_ended(repo, sha):
+    """When the last check of this commit ended (GitHub's time), or None: none read, or one still running."""
+    try:
+        runs = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
+    except (RuntimeError, ValueError, AttributeError):
+        return None
+    if not runs or any(r.get("status") != "completed" or not r.get("completed_at") for r in runs):
+        return None
+    return max(r["completed_at"] for r in runs)
+
+
+def unjudged(repo, dry_run=False, now=None):
+    """The hourly pass (2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had
+    started, and the fix waited for the next daily check): every open pull request of the automation whose last
+    commit's checks all ended more than LOST_AFTER_HOURS ago, with no verdict for that commit, is judged now. A judge that
+    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more."""
+    asked = []
+    for p, ref, sha, said in _automation_prs(repo):
+        if any("automerge-verdict: %s " % sha in (c.get("body") or "") for c in said
+               if (c.get("user") or {}).get("login") == BOT):
+            continue
+        ended = _checks_ended(repo, sha)
+        if ended is None or _hours_since(ended, now) < LOST_AFTER_HOURS:
+            continue
+        asked.append((p["number"], ref))
+        print("#%d (%s): checks ended %s, no verdict: judged now" % (p["number"], ref, ended))
+        if not dry_run:
+            start(repo, "automerge.yml", "main", "sha=" + sha)
+    return asked
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--repo", required=True)
     ap.add_argument("--sha", default="")
     ap.add_argument("--daily", action="store_true", help="the daily check: every open pull request again")
+    ap.add_argument("--unjudged", action="store_true", help="the hourly pass: a checked pull request with no verdict")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     if a.daily:
         daily(a.repo, a.dry_run)
+        return 0
+    if a.unjudged:
+        unjudged(a.repo, a.dry_run)
         return 0
     if not re.fullmatch(r"[0-9a-f]{40}", a.sha):
         print("not a commit: %s" % a.sha[:60])
