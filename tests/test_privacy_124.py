@@ -110,6 +110,30 @@ def test_sign_in_payment_and_allowed_sites_are_never_cleaned(tmp_path):
     assert bounce.protected_site(cfg, "other.test", {"t.other.test"})
 
 
+def test_a_damaged_or_closed_database_leaves_the_clean_up_running(tmp_path):
+    """A bookmark that is not an address (a blob from a damaged table) and a database
+    already closed: the kept sites are the open tabs only, and the first run seeds
+    nothing from the history, without an error."""
+    from PyQt6.QtCore import QObject
+
+    from ike import bounce
+    from ike.storage import Storage
+
+    class App(QObject):
+        windows = []
+
+    app = App()
+    app.config = {}
+    app.storage = Storage(tmp_path / "ike.sqlite")
+    app.storage.db.execute("INSERT INTO bookmarks(url,title,folder,added) VALUES(X'6869','n','',0)")
+    guard = bounce.BounceGuard(app)
+    assert guard._kept_sites() == set()
+    app.storage.db.close()
+    assert guard._kept_sites() == set()
+    guard._seed()
+    assert app.config == {"bounce_used": {}, "bounce_seeded": True}
+
+
 BOUNCE_HOSTS = ("start.test", "t.tracker.test", "js.tracker2.test", "used.test", "dest.test", "kept.test")
 
 
