@@ -350,18 +350,18 @@ def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
         assert "- name: " + step in workflow, step
     # the same failure again: an AI fix of main only where the log shows code an AI may repair
     retry = plan_tool.decide(failed_run(name=name, _again=True), [engine], "")
-    for log, run, fixed in ((TOOL_TRACEBACK % "update-candidates", {}, True),
+    for log, run, fixed in ((TOOL_TRACEBACK % "check-components", {}, True),
                             ("error[E0599]: no method\n  --> src/lib.rs:3:1\n", {}, True),
                             (TOOL_TRACEBACK % "automerge", {}, False),            # what judges the AIs: never
                             ("curl: (6) Could not resolve host", {}, False),
-                            (TOOL_TRACEBACK % "update-candidates", {"_again": False}, False),
-                            (TOOL_TRACEBACK % "update-candidates", {"head_branch": "trial/x"}, False)):
+                            (TOOL_TRACEBACK % "check-components", {"_again": False}, False),
+                            (TOOL_TRACEBACK % "check-components", {"head_branch": "trial/x"}, False)):
         p = plan_tool.repeat_fix(dict(retry), failed_run(**dict({"name": name, "_again": True}, **run)), [log])
         assert (p["action"] == "fix") == fixed, (log, run, p)
         if fixed:
             assert (p["kind"], p["push_branch"], p["checkout"]) == ("main", plan_tool.FIX_MAIN, "main1"), p
-    assert "tools/update-candidates.py" in plan_tool.repeat_fix(
-        dict(retry), failed_run(name=name, _again=True), [TOOL_TRACEBACK % "update-candidates"])["reason"]
+    assert "tools/check-components.py" in plan_tool.repeat_fix(
+        dict(retry), failed_run(name=name, _again=True), [TOOL_TRACEBACK % "check-components"])["reason"]
     # what the plan reads of the runs before: whether a newer one ended, and the jobs the one before failed in
     days = [{"id": n, "created_at": "2026-12-0%dT06:17:00Z" % n} for n in (3, 2, 1)]
 
@@ -2136,11 +2136,16 @@ def test_the_reserves_see_the_files_the_latest_commits_changed(tmp_path):
 
 
 def test_the_latest_commits_never_bring_in_a_protected_file():
-    """What the latest commits changed is shown to the assistants, never a
-    file a fix may not change (its list kept with the verified merge's)."""
+    """What the latest commits changed is shown to the assistants, never a file no AI may change
+    (tools/automat-rules.py, the one list); what an AI may and must repair is shown (2026-12-07: the ad blocker's
+    wrapper and AUTOMAT's own tools were hidden from the next round)."""
     ctx = load("autofix-context")
-    assert set(load("automerge").FORBIDDEN_FILES) <= ctx.NOT_RECENT
-    assert {"ike/blocker.py", "ike/scriptlets.py"} <= ctx.NOT_RECENT
+    for path in ("tools/automerge.py", "ike/updater.py", ".github/workflows/tests.yml", "tests/conftest.py",
+                 "tests/test_full_auto.py", "ike/resources/ubo-scriptlets.json"):
+        assert ctx.never_changed(path), path
+    for path in ("ike/blocker.py", "ike/scriptlets.py", "ike/app.py", "tools/autofix-plan.py",
+                 "ike/resources/videoads.js", "tests/test_tabs.py"):
+        assert not ctx.never_changed(path), path
 
 
 # --- "Arch Linux": I.K.E. on Arch's own packages (arch.yml) ----------------------
@@ -2416,7 +2421,8 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
     assert merge.count('/merge"') == 1 and "tell_ready(" not in merge
     assert '"Arch Linux")' in merge.split("VERIFIED_CHECKS = ", 1)[1].split("\n", 1)[0]
     after = merge.split("def merge_it(", 1)[1].split("\ndef ", 1)[0]
-    assert 'for workflow in ("tests.yml", "security.yml", "arch.yml"):' in after and '"--ref", "main"' in after
+    assert "for workflow in RUNS:" in after and '"--ref", "main"' in after
+    assert load("automerge").RUNS == ("tests.yml", "security.yml", "arch.yml")
     # the reporting jobs are the automation's own: the merge never waits for them
     automerge = load("automerge")
     assert {"hand-over", "merge-ready"} <= automerge.OWN_JOBS

@@ -119,7 +119,7 @@ def with_no_regression(evidence, result="success"):
     """The evidence with the differential check's step ("Nothing gets worse", category no-regression)."""
     import copy
     out = copy.deepcopy(evidence)
-    workflow, job, step = merge.NO_REGRESSION_AT
+    workflow, job, step = tc.CATEGORIES[merge.NO_REGRESSION][1]
     out["runs"][workflow]["jobs"][job]["steps"][step] = result
     return out
 
@@ -295,13 +295,6 @@ def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, c
     assert "no pull request of the automation has this commit" in capsys.readouterr().out
 
 
-def test_no_fix_can_change_the_rules_it_is_judged_by():
-    """An automatic or ChatGPT fix touching tools/automerge.py could change
-    the merge rules for the next ones: both tools are protected files."""
-    assert "tools/automerge.py" in merge.FORBIDDEN_FILES
-    assert decide(files=[f("tools/automerge.py")])[0] == "person"
-
-
 def _candidate_check():
     text = (WORKFLOWS / "daily-maintenance.yml").read_text()
     step = text.split("- name: The candidate changes only what an update may change", 1)[1]
@@ -429,9 +422,9 @@ def cand(commits=None, files=None, **kw):
 
 
 def fix_touching(name, status="modified"):
-    """The candidate whose automatic fix also changed this file."""
-    return cand(commits=[MAINT, dict(FIX, files=["ike/window.py", name])],
-                files=CAND_FILES + [f(name, status=status)])
+    """The candidate whose automatic fix also changed this file, judged whole (decide, then AUTOMAT's rules)."""
+    return merge.judge(REPO, pr(CAND), [MAINT, dict(FIX, files=["ike/window.py", name])],
+                       CAND_FILES + [f(name, status=status)], FULL_CHECKS, evidence=VERIFIED)
 
 
 SECURITY_BRANCH = "automation/update/security-rustsec-2026-0001"
@@ -503,8 +496,7 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("a test file changed", lambda: fix_touching("tests/test_window.py"), "person", "a test file changed or removed"),
     ("a test file removed", lambda: fix_touching("tests/test_tabs.py", "removed"), "person", "a test file"),
     ("a conftest", lambda: fix_touching("ike/conftest.py"), "person", "a test file"),
-    ("a protected file", lambda: fix_touching("tools/test-categories.py"), "person", "a protected file"),
-    ("the merge's own rules", lambda: fix_touching("tools/automerge.py"), "person", "a protected file"),
+    ("what judges the AIs", lambda: fix_touching("tools/test-categories.py"), "person", "never changed by an AI"),
     ("a workflow", lambda: fix_touching(".github/workflows/tests.yml"), "person", "a workflow"),
     ("a module a person reads", lambda: fix_touching("ike/updater.py"), "person", "ike/updater.py"),
     ("the update's commit beyond the update", lambda: cand(commits=[dict(MAINT, files=MAINT["files"] +
@@ -554,7 +546,7 @@ def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
         assert "no pull request of the automation has this commit" in capsys.readouterr().out and not calls
 
 
-def _main_world(monkeypatch, p, commits, files, checks, arch_runs=1, behind=0):
+def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0):
     calls = []
 
     def api(path):
@@ -570,8 +562,8 @@ def _main_world(monkeypatch, p, commits, files, checks, arch_runs=1, behind=0):
                 return {"files": [{"filename": n} for n in c["files"]]}
         if "/check-runs" in path:
             return {"check_runs": checks}
-        if "actions/workflows/arch.yml/runs" in path:
-            return {"total_count": arch_runs}
+        if "/actions/workflows/" in path and "/runs?head_sha=" in path:
+            return {"workflow_runs": [{"conclusion": "success"}] * ran}       # each workflow ran on it, or none
         if path.startswith("repos/o/r/compare/main..."):
             return {"behind_by": behind}                  # the refresh: up to date with main unless said
         raise AssertionError(path)
@@ -626,12 +618,14 @@ def test_a_candidate_whose_own_security_check_failed_is_not_merged(monkeypatch, 
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
-    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, _with(check, conclusion="failure"), arch_runs=0)
+    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, _with(check, conclusion="failure"), ran=0)
     merge.main(["--repo", "o/r", "--sha", sha])
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     assert not any("/merge" in c for c in flat), flat
-    # Arch Linux had not run on the commit: started on its branch
-    assert "workflow run arch.yml --repo o/r --ref " + CAND in flat
+    # Tests, Security and Arch Linux had not run on the commit: started on its branch (2026-12-07: a lost event
+    # left a pull request waiting for its Tests for ever)
+    for workflow in merge.RUNS:
+        assert "workflow run %s --repo o/r --ref %s" % (workflow, CAND) in flat
     said = [c for c in flat if c.startswith("pr comment 7")]
     assert len(said) == 1 and "@o" not in said[0] and "the check %s did not pass" % check in said[0]
     assert merge.VERDICT % (sha, "retrying") in said[0] and merge.NEXT_MARK % "checks" in said[0]
@@ -708,8 +702,9 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
 
 def test_arch_linux_runs_on_the_candidate(monkeypatch):
     """Arch Linux must have passed on the commit: daily-maintenance.yml starts it on the candidate,
-    tools/automerge.py on any branch of the automation where it has not run, and arch.yml asks for
-    the merge (and hands a failure on the candidate to the automatic fix)."""
+    tools/automerge.py on any branch of the automation where it has not run (Tests and Security too; a run
+    waiting for an approval is no run), and arch.yml asks for the merge (and hands a failure on the candidate
+    to the automatic fix)."""
     daily = (WORKFLOWS / "daily-maintenance.yml").read_text()
     publish = daily.split("\n  publish-candidate:\n", 1)[1]
     assert publish.count("gh workflow run arch.yml --ref automation/daily-maintenance") == 2
@@ -722,11 +717,10 @@ def test_arch_linux_runs_on_the_candidate(monkeypatch):
     assert "github.ref_name == 'automation/daily-maintenance'" in hand
     calls = []
     monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a))
-    monkeypatch.setattr(merge, "api", lambda path: {"total_count": 0})
-    assert merge.ensure_arch("o/r", CAND, "c" * 40) is True
-    assert calls == [("workflow", "run", "arch.yml", "--repo", "o/r", "--ref", CAND)]
-    monkeypatch.setattr(merge, "api", lambda path: {"total_count": 1})
-    assert merge.ensure_arch("o/r", CAND, "c" * 40) is False and len(calls) == 1
+    ran = {"tests.yml": [], "security.yml": [{"conclusion": "action_required"}], "arch.yml": [{"conclusion": None}]}
+    monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": ran[path.split("/")[5]]})
+    assert merge.ensure_runs("o/r", CAND, "c" * 40) == ["tests.yml", "security.yml"]
+    assert calls == [("workflow", "run", w, "--repo", "o/r", "--ref", CAND) for w in ("tests.yml", "security.yml")]
 
 
 def test_the_update_may_change_what_the_candidate_check_allows():
@@ -825,6 +819,14 @@ def test_several_verified_merges_go_into_one_unpublished_version():
                       published=published, main_version="1.1.23") == ("merge", "")
     # main's version published: the first candidate raises it to the next one
     assert dark([DARK_DATA] + raise_to("1.1.22", "1.1.23"), published=True, main_version="1.1.22") == ("merge", "")
+    # made while main's version was not published (kept), then main's was signed: the refresh raises it (no AI may),
+    # and the version files only it wrote are judged as the version moves
+    kept = dict(DARK_COMMIT, files=["ike/resources/darkreader-data.json", "CHANGELOG.md"])
+    raised = refresh_commit()
+    raised["commit"] = {"message": raised["commit"]["message"].replace(" (tools/", ", version raised (tools/")}
+    files = [DARK_DATA] + raise_to("1.1.23", "1.1.24")
+    assert dark(files, commits=[kept, raised], published=True) == ("merge", "")
+    assert "no commit of the branch accounts for it" in dark(files, commits=[kept, refresh_commit()], published=True)[1]
 
 
 def test_a_second_version_raise_is_refused():
@@ -988,6 +990,18 @@ def test_a_conflict_beyond_changelog_and_version_goes_to_a_person(tmp_path, monk
     assert "## 1.1.24" not in log and log.count("## 1.1.23") == 1 and "- x" in log and "- Other" in log
     git("update-ref", "refs/remotes/origin/main", main3)
     assert merge.refresh_problem(moved, DARK, cwd=repo) == ""
+    # main's 1.1.23 published: the version raised past it as tools/prepare-maintenance.py raises it, the candidate's
+    # lines under the new version, no AI (2026-12-07: the AIs may never change the version)
+    up, why = merge.make_refresh(DARK, second, main3, cwd=repo, raised=True)
+    assert why == "" and "version raised" in git("log", "-1", "--format=%s", up)
+    assert merge.version_in(git("show", "%s:ike/__init__.py" % up)) == "1.1.24"
+    assert "pkgver=1.1.24" in git("show", "%s:PKGBUILD" % up) and "**Version 1.1.24**" in git("show", "%s:README.md" % up)
+    log = git("show", "%s:CHANGELOG.md" % up)
+    assert log.startswith("# Changelog\n\n## 1.1.24\n\n- x\n\n## 1.1.23\n") and log.count("- x") == 1
+    assert merge.refresh_problem(up, DARK, cwd=repo) == ""
+    # a branch that added no line of its own gets the raise's own line
+    plain = merge.make_refresh(DARK, main3, main3, cwd=repo, raised=True)[0]
+    assert merge.RAISED_LINE in git("show", "%s:CHANGELOG.md" % plain)
     # through main(): one informational comment with the reason (the ledger reads its mark), the candidate is
     # rebuilt from main by the daily maintenance; no merge, nobody asked
     p = dict(pr("automation/update/ubo-scriptlets"),

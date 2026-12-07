@@ -838,12 +838,12 @@ NEW_TOOLS = ("tools/check-components.py", "tools/inventory.py", "tools/maintenan
 
 
 def test_no_agent_may_change_the_maintenance_tools():
+    """Never unless AUTOMAT found the error there (tools/automat-rules.py rule 7); the categories that judge a
+    change never, and only those are kept from the AIs' sight (tools/autofix-context.py never_changed)."""
     ctx = load("autofix-context")
-    for path in NEW_TOOLS:
-        assert path in merge.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
-    # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
     rules = load("automat-rules")
     assert all(rules.allowed_path(p) for p in NEW_TOOLS)
+    assert [p for p in NEW_TOOLS if ctx.never_changed(p)] == ["tools/test-categories.py"]
 
 
 def _jobs(text):
@@ -1399,7 +1399,7 @@ def test_the_security_fix_pull_request_carries_the_report():
 def test_no_agent_may_change_the_security_tools():
     ctx = load("autofix-context")
     for path in ("tools/security-fix.py", "tools/vulnerabilities.py"):
-        assert path in merge.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
+        assert ctx.never_changed(path), path
     rules = load("automat-rules")
     assert rules.allowed_path("tools/security-fix.py") and rules.allowed_path("tools/vulnerabilities.py")
 

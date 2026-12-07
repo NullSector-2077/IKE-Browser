@@ -8,8 +8,8 @@ A component added to I.K.E. later must be catalogued and updated by the chain it
 - this guard fails when a file that looks like it comes from upstream has no entry (and says
   exactly which entry to add), or when a record of the inventory has no update path.
 
-Offline. This file is protected: no automatic fix changes the guard (tools/automerge.py
-FORBIDDEN_FILES).
+Offline. This file is protected: no automatic fix changes or adapts it (tools/automat-rules.py
+JUDGE_TESTS).
 """
 
 import hashlib
@@ -247,7 +247,8 @@ def test_the_guard_catches_an_undeclared_vendored_file(repo):
 
 
 def test_no_ai_may_change_the_guard():
-    """The guard is protected (the verified merge's list); the failure of its test shows the manifest to the AI."""
-    assert "tests/test_inventory_guard.py" in load("automerge").FORBIDDEN_FILES
+    """The guard's test is never changed by an AI, not even adapted to an update (tools/automat-rules.py
+    JUDGE_TESTS); the failure of its test shows the manifest to the AI."""
+    assert load("autofix-context").never_changed("tests/test_inventory_guard.py")
     text = (ROOT / "tools/autofix-context.py").read_text()
     assert '"tests/test_inventory_guard.py" in failure' in text

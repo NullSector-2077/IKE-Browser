@@ -3,7 +3,7 @@
 The proofs of what replaces a person's reading of an AI's fix, all offline:
 
 - the static guard (tools/fix-guard.py): tiers, and on a candidate of the engine the wrapper's change
-  (tools/automerge.py protected_problem); its danger checks are proved in tests/test_automat_rules.py;
+  (tools/automerge.py wrapper_problem); its danger checks are proved in tests/test_automat_rules.py;
 - the two independent AI reviewers (tools/ai-review.py): who may review, the strict answer, both
   approve or the fix is rejected, no answer asks nobody;
 - the verified merge (tools/automerge.py): what a commit of an AI needs, and what happens next to a
@@ -71,53 +71,59 @@ def allowed(url, trusted):
     ("ike/blocker.py", "A"), ("ike/scriptlets.py", "A"), ("ike/shields.py", "A"), ("ike/passwords.py", "A"),
     ("ike/resources/fingerprint.js", "A"), ("ike-adblock/src/lib.rs", "A"), ("vendor/adblock/__init__.py", "A"),
     ("ike/resources/lookalike.json", "A"), ("components.json", "A"),
-    ("ike/app.py", "B"), ("ike_boot.py", "B"), ("ike/updater.py", "B"), ("ike/__init__.py", "B"),
+    ("ike/updater.py", "B"), ("ike/__init__.py", "B"), ("ike/translateworker.py", "B"),
     ("ike/extensions.py", "B"), (".github/workflows/tests.yml", "B"), ("tests/test_adblock.py", "B"),
-    ("tools/automerge.py", "B"), ("tools/fix-guard.py", "B"), ("tools/ai-review.py", "B"), ("PKGBUILD", "B"),
+    ("tools/automerge.py", "B"), ("tools/fix-guard.py", "B"), ("tools/autofix-plan.py", "B"), ("PKGBUILD", "B"),
     ("ike/resources/videoads.js", "B"), ("ike/resources/darkreader-data.json", "B"), ("ike-adblock/Cargo.lock", "B"),
-    ("ike-adblock/deny.toml", "B"), ("launcher/ike-browser", "B"), ("somewhere/new.bin", "B"),
-    ("ike/tabs.py", ""), ("docs/TESTING.md", ""),
+    ("ike-adblock/deny.toml", "B"), ("somewhere/new.bin", "B"), ("docs/THIRD-PARTY.md", "B"),
+    # what the AIs repair (the owner, 2026-12-03: the sandbox and the start included) is no reserved file
+    ("ike/app.py", ""), ("ike_boot.py", ""), ("launcher/ike-browser", ""), ("ike/tabs.py", ""),
+    ("docs/TESTING.md", ""),
 ])
 def test_every_file_has_its_tier(path, tier):
+    """Tier B, the reserved files the signing notice lists first, is what tools/automat-rules.py refuses an AI
+    unless AUTOMAT found the error there or a test is adapted to an update (one map, 2026-12-07)."""
     assert fg.tier(path) == tier
 
 
-def test_the_sandbox_the_signing_and_the_rule_keepers_are_tier_b():
-    """What no AI changes: every file under .github/, tests/ and tools/, and in ike/ the engine's
-    sandbox and start, the update channel and the signature checks (found in the code itself)."""
+def test_the_signing_and_the_rule_keepers_are_tier_b():
+    """What no AI changes: every file under .github/, tests/ and tools/ (but a repair where AUTOMAT found the
+    error), and in ike/ the update channel and the signature checks (found in the code itself)."""
     for path in sorted(ROOT.glob("ike/*.py")) + [ROOT / "ike_boot.py"]:
         text = path.read_text("utf-8")
         name = str(path.relative_to(ROOT))
-        if re.search(r"UNSAFE_SWITCHES\s*=|def refuse_root|def verify_signature|PUBLIC_KEY\s*=|pub\.verify\(", text):
+        if re.search(r"def verify_signature|PUBLIC_KEY\s*=|pub\.verify\(", text):
             assert fg.tier(name) == "B", name
     for tool in ("fix-guard", "automerge", "ai-review", "autofix-plan", "component-manifest",
                  "release-notice", "automat-memory", "test-categories"):
         assert fg.tier("tools/%s.py" % tool) == "B"
     for name in ("tools/fix-guard.py", "tools/ai-review.py", "tools/component-manifest.py", "tools/release-notice.py",
                  "tools/no-regression.py", "tests/test_full_auto.py", "tests/test_inventory_guard.py"):
-        assert name in merge.FORBIDDEN_FILES and rules.allowed_path(name), name
+        assert rules.allowed_path(name, own=True, adapt=rules.adaptable(rules.ADAPT_ON[0], [name])), name
     # the files the guard protects exist (a renamed module would silently leave its tier)
-    for name in fg.PROTECTED_PY + fg.PROTECTED_JS + fg.PROTECTED_JSON + tuple(fg.TIER_B_FILES) + fg.YOUTUBE_FILES:
-        if name not in ("PKGBUILD.in",):
-            assert (ROOT / name).is_file(), name
+    for name in fg.PROTECTED_PY + fg.PROTECTED_JS + fg.PROTECTED_JSON:
+        assert (ROOT / name).is_file(), name
 
 
 # --- the static guard: the wrapper on a candidate of the engine -----------------------------------------
 
 def test_the_wrapper_changes_existing_files_only():
-    """The wrapper follows the new engine, so its lines may change; never a tier B file, never a file added,
-    removed or renamed, and nothing dangerous (tools/automerge.py protected_problem)."""
+    """The wrapper follows the new engine, so its lines may change; never a file added, removed or renamed, and
+    nothing dangerous (tools/automerge.py wrapper_problem); only the wrapper's own Rust files."""
     rs = "fn check(a: &str) -> bool {\n    if a.is_empty() {\n        return false;\n    }\n    true\n}\n"
     wrapper = {"filename": "ike-adblock/src/lib.rs", "status": "modified", "old_source": rs,
                "new_source": rs.replace("return false;", "return a.len() > 9;")}
-    assert merge.protected_problem(wrapper) == ""
-    assert "unsafe" in merge.protected_problem(dict(wrapper, new_source=rs + "unsafe fn x() {}\n"))
-    assert "tier B" in merge.protected_problem(dict(wrapper, filename="ike-adblock/Cargo.lock"))
+    assert merge.wrapper_problem(wrapper) == ""
+    assert "unsafe" in merge.wrapper_problem(dict(wrapper, new_source=rs + "unsafe fn x() {}\n"))
+    assert "an address" in merge.wrapper_problem(dict(wrapper, new_source=rs + 'const U: &str = "https://x.example";\n'))
+    # a panic is no danger: the tests catch it as a crash (2026-12-07)
+    assert merge.wrapper_problem(dict(wrapper, new_source=rs.replace("return false;", 'panic!("empty");'))) == ""
+    assert merge.WRAPPER_RS.match(wrapper["filename"]) and not merge.WRAPPER_RS.match("ike-adblock/Cargo.lock")
     for moved in ({"status": "added"}, {"status": "removed"}, {"previous_filename": "ike-adblock/src/old.rs"}):
-        assert "added, removed or renamed" in merge.protected_problem(dict(wrapper, **moved)), moved
+        assert "added, removed or renamed" in merge.wrapper_problem(dict(wrapper, **moved)), moved
     unread = dict(wrapper)
     del unread["old_source"]
-    assert "could not be read" in merge.protected_problem(unread)
+    assert "could not be read" in merge.wrapper_problem(unread)
 
 
 # --- the two independent AI reviewers ------------------------------------------------------------------
@@ -509,18 +515,12 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
     # refused. (Before #114 was merged in, the same commit waited: the assertion became this stronger one.)
     import copy
     missing = copy.deepcopy(mm.VERIFIED)
-    workflow, job, step = merge.NO_REGRESSION_AT
+    workflow, job, step = mm.tc.CATEGORIES[merge.NO_REGRESSION][1]
     del missing["runs"][workflow]["jobs"][job]["steps"][step]
     for evidence in (missing, mm.with_no_regression(mm.VERIFIED, "skipped")):
         kind, why = judged(approved, evidence=evidence)
         assert kind == "person" and "no-regression not verified" in why, (kind, why)
         assert merge.next_step(why, "automation/update/lists-2026-11-22", True) == "checks"
-    # the AI's own requirement reads the same step: a second fence, should the category ever not be required
-    pr, commits, files = lists_pr()
-    assert merge.ai_requirements(pr, commits, files, missing, approved)[0] == "wait"
-    assert "no-regression" in merge.ai_requirements(pr, commits, files, missing, approved)[1]
-    assert merge.ai_requirements(pr, commits, files, mm.with_no_regression(mm.VERIFIED, "failure"), approved)[0] \
-        == "person"
     assert judged(approved, evidence=mm.with_no_regression(mm.VERIFIED, "failure"))[0] == "person"
     assert judged(approved, evidence=mm.VERIFIED) == ("merge", "")
     # AUTOMAT's simple chain: the whole file not read, a test changed, a recorded file changed (not added), a
@@ -540,14 +540,14 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
     # an AI commit the simple chain did not write is a person's (the old fix's gate is gone)
     pr, commits, files = lists_pr()
     commits[0]["commit"] = {"message": AUTOFIX % (1, "Groq")}
-    assert merge.ai_requirements(pr, commits, files, EVIDENCE, approved) == (
+    assert merge.ai_requirements(pr, commits, files, approved) == (
         "person", "an AI commit that AUTOMAT's simple chain did not write")
     # a pull request with no AI commit needs no review
-    assert merge.ai_requirements(mm.pr(mm.CAND), [mm.MAINT], mm.CAND_FILES, EVIDENCE, None) == ("merge", "")
+    assert merge.ai_requirements(mm.pr(mm.CAND), [mm.MAINT], mm.CAND_FILES, None) == ("merge", "")
     # a large fix that holds merges like a small one (the owner, 2026-12-05: no limit of size)
     large = [dict(f, changes=5000) for f in lists_pr()[2]]
     pr, commits, _files = lists_pr()
-    assert merge.ai_requirements(pr, commits, large, EVIDENCE, approved) == ("merge", "")
+    assert merge.ai_requirements(pr, commits, large, approved) == ("merge", "")
 
 
 @pytest.mark.parametrize("why, ref, has_ai, again, step", [
@@ -560,7 +560,9 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
      "refresh"),
     ("main's version is published already: the version must be raised", "automation/update/darkreader", False, False,
      "rebuild"),
-    ("main's version is published already: the version must be raised", "automation/autofix-main", True, False, "fix"),
+    # the version is never an AI's: raised by the refresh where the daily maintenance does not make the branch again
+    ("main's version is published already: the version must be raised", "automation/autofix-main", True, False,
+     "refresh"),
     # 2026-12-07: one rerun of the checks; the same verdict after it, or a required test skipped: the AI fix
     ("not fully verified: build failed", "automation/update/crates", False, False, "checks"),
     ("not fully verified: build failed", "automation/update/crates", False, True, "fix"),
@@ -603,6 +605,10 @@ def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkey
     assert merge.follow("o/r", lists, SHA, "a second version raise: x", "refresh") == "refresh"
     assert asked == [{"reversion": True}, {"reset": True, "reversion": True}]
     asked.clear()
+    # main's version published: the refresh raises it (no AI may), on a branch nothing rebuilds
+    assert merge.follow("o/r", lists, SHA, merge.RAISE_WHY + ": the version must be raised", "refresh") == "refresh"
+    assert asked == [{"raised": True}, {"reset": True, "raised": True}]
+    asked.clear()
     assert merge.follow("o/r", pr, SHA, "a second version raise: x", "refresh") == "rebuild"      # a candidate: rebuilt
     # the daily round: judged again; its checks or its fix as the last verdict says; a reject: the fix
     note = merge.person_text("not fully verified: x", "o", "1" * 40, "checks")
@@ -616,19 +622,28 @@ def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkey
                 head={"ref": "fix/1.1.23", "sha": "4" * 40, "repo": {"full_name": "o/r"}})]
     # 2026-12-07: #12's checks already ran again after its note asked for it: judged again (then the AI fix)
     prs.append(dict(prs[0], number=12, head=dict(prs[0]["head"], sha="5" * 40)))
+    # #13's AUTOMAT fix ran today: its own round runs its checks, never a second full round beside it
+    prs.append(dict(prs[0], number=13, head=dict(prs[0]["head"], ref="automation/update/pyo3", sha="6" * 40)))
     said = {8: [{"user": {"login": merge.BOT}, "body": note, "updated_at": "2026-12-06T05:00:00Z"}],
             9: [{"user": {"login": merge.BOT}, "body": rv.comment_text(review_of("reject", sha="2" * 40))}], 10: [],
             12: [{"user": {"login": merge.BOT}, "body": note.replace("1" * 40, "5" * 40),
+                  "updated_at": "2026-12-06T05:00:00Z"}],
+            13: [{"user": {"login": merge.BOT}, "body": note.replace("1" * 40, "6" * 40),
                   "updated_at": "2026-12-06T05:00:00Z"}]}
-    started = {"1" * 40: "2026-12-06T04:00:00Z", "5" * 40: "2026-12-07T05:30:00Z"}
+    started = {"1" * 40: "2026-12-06T04:00:00Z", "5" * 40: "2026-12-07T05:30:00Z", "6" * 40: "2026-12-06T04:00:00Z"}
+    fixes = [{"display_title": "AUTOMAT fix automation/update/pyo3 round 3"}, {"display_title": "AUTOMAT resume"}]
 
     def api(path):
+        if "/actions/workflows/automat-fix.yml/runs?created=" in path:
+            return {"workflow_runs": fixes}
         if "/check-runs" in path:
             return {"check_runs": [{"name": "tests", "started_at": started[path.split("/")[4]]}]}
         return prs if "/pulls?" in path else said[int(path.split("/")[4])]
     monkeypatch.setattr(merge, "api", api)
     calls.clear()
-    assert [(n, s) for n, _r, s in merge.daily("o/r")] == [(8, "checks"), (9, "fix"), (10, "judge"), (12, "judge")]
+    assert [(n, s) for n, _r, s in merge.daily("o/r")] == [(8, "checks"), (9, "fix"), (10, "judge"), (12, "judge"),
+                                                           (13, "fixing")]
+    assert not any("automation/update/pyo3" in c or "6" * 40 in c for c in calls)
     assert "workflow run automerge.yml --repo o/r --ref main -f sha=" + "5" * 40 in calls
     assert [c for c in calls if "--ref automation/update/crates" in c] == [
         "workflow run %s --repo o/r --ref automation/update/crates" % w for w in ("tests.yml", "security.yml", "arch.yml")]

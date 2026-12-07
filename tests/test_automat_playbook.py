@@ -86,11 +86,13 @@ def test_the_advice_reaches_the_context_and_its_files_come_first(tmp_path):
     assert "AUTOMAT's playbook" not in text
 
 
-def test_no_ai_may_change_the_playbook():
-    forbidden = load("automerge").FORBIDDEN_FILES
-    ctx = load("autofix-context")
-    for path in ("tools/automat-playbook.py", "tests/test_automat_playbook.py"):
-        assert path in forbidden and path in ctx.NOT_RECENT, path
+def test_the_playbook_changes_only_where_automat_found_the_error():
+    """The playbook is one of AUTOMAT's own tools (tools/automat-rules.py rule 7): an AI repairs it only where
+    AUTOMAT found the error; its proof never (JUDGE_TESTS)."""
+    rules = load("automat-rules")
+    assert rules.allowed_path("tools/automat-playbook.py")
+    assert rules.allowed_path("tools/automat-playbook.py", own=True) == ""
+    assert load("autofix-context").never_changed("tests/test_automat_playbook.py")
 
 
 def test_an_engine_limit_is_no_longer_given_to_an_ai():

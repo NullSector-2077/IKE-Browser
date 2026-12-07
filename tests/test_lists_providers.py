@@ -339,7 +339,7 @@ def test_the_new_tools_are_protected():
     ctx = load("autofix-context")
     for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py",
                  "tests/test_lists_recorded.py"):
-        assert path in load("automerge").FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
+        assert ctx.never_changed(path), path
     # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
     rules = load("automat-rules")
     for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py"):

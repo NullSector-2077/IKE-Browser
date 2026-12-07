@@ -51,10 +51,16 @@ def _tool(name):
     return mod
 
 
-# files a fix may never change (tools/automerge.py's FORBIDDEN_FILES, read from there) and the ad blocker's
-# wrapper: never brought in by the latest commits, so no assistant is led to change one (a refusal for safety
-# stops every reserve)
-NOT_RECENT = frozenset(_tool("automerge").FORBIDDEN_FILES) | {"ike/blocker.py", "ike/scriptlets.py"}
+RULES = _tool("automat-rules")
+
+
+def never_changed(path):
+    """A file no AI may change wherever AUTOMAT found the error (tools/automat-rules.py allowed_path, the one list):
+    never brought in or shown as a file to change, so no assistant is led to change one (a refusal for safety stops
+    every reserve). What an AI may and must repair is shown: I.K.E.'s own code (the ad blocker's wrapper too),
+    YouTube's ad blocking, AUTOMAT's own tools, a test adapted to an update."""
+    adapt = RULES.adaptable(RULES.ADAPT_ON[0], [path])
+    return bool(RULES.allowed_path(path, youtube=True, own=True, adapt=adapt))
 MAX_EXAMPLES = 3            # other places that use a missing name (1.1.16)
 KEPT_CHARS = 6000           # the fixes earlier rounds left on the branch, the newest first
 EXAMPLE_AROUND = 4
@@ -96,11 +102,11 @@ _NAMED = re.compile(r"""(["'])((?:ike|ike-adblock/src|tools|docs|vendor/adblock)
 
 def files_named(text, repo):
     """Files of I.K.E. (not tests) the failure names in quotes by their path, with no line: in order, never a
-    file a fix may not change (NOT_RECENT), never a link."""
+    file a fix may not change (never_changed), never a link."""
     out = []
     for m in _NAMED.finditer(text):
         path = m.group(2)
-        if ".." in Path(path).parts or path in NOT_RECENT or path in out or not path.startswith(ROOTS):
+        if ".." in Path(path).parts or never_changed(path) or path in out or not path.startswith(ROOTS):
             continue
         p = repo / path
         if p.is_file() and not p.is_symlink():
@@ -147,7 +153,7 @@ def examples(repo, failure, found):
     2026-11-19: after a (simulated) PyQt change a reserve did not know the right
     form of an enum, while ike/dialogs.py used it correctly a few lines away
     from where it is defined. Only I.K.E.'s own code, a few lines each. The files are
-    editable (never one of NOT_RECENT): 2026-12-06, the drill "sistema", a function Python
+    editable (never_changed is false): 2026-12-06, the drill "sistema", a function Python
     no longer had was called in four files; the others were shown here as "code that works"
     and an answer that repaired one of them was refused as "not one of the files shown"."""
     names = []
@@ -173,7 +179,7 @@ def examples(repo, failure, found):
     if not parts:
         return "", []
     return ("\n# The same names elsewhere in I.K.E.\n\nThe error says a name is missing; here the same name "
-            "is used elsewhere in I.K.E.'s code.\n\n" + "\n".join(parts)), [f for f in files if f not in NOT_RECENT]
+            "is used elsewhere in I.K.E.'s code.\n\n" + "\n".join(parts)), [f for f in files if not never_changed(f)]
 
 
 _SCRIPT = re.compile(r"\b([\w-]+\.js)\b")
@@ -284,7 +290,7 @@ def recent_changes(repo, commits=RECENT_COMMITS):
     for line in _git_log(repo, "-n", str(commits), "--first-parent", "-m", "--format=", "--name-only",
                          "HEAD").splitlines():
         p = line.strip()
-        if (p.startswith(("ike/", "tests/", "tools/")) and p not in found and p not in NOT_RECENT
+        if (p.startswith(("ike/", "tests/", "tools/")) and p not in found and not never_changed(p)
                 and not p.startswith(("tests/data/", "tools/build-")) and (repo / p).is_file()
                 and not (repo / p).is_symlink()):
             found.append(p)
@@ -377,7 +383,7 @@ def diff_places(failure, repo):
             path = m.group(1)
             p = repo / path
             if ".." in Path(path).parts or not path.startswith(ROOTS) or path.startswith("tests/") \
-                    or path in NOT_RECENT or not p.is_file() or p.is_symlink():
+                    or never_changed(path) or not p.is_file() or p.is_symlink():
                 path = None
             elif path not in lines:
                 lines[path] = [t.strip() for t in p.read_text("utf-8", errors="replace").splitlines()]

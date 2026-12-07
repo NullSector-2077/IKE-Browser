@@ -107,6 +107,10 @@ AUTOFIX = ('autofix: attempt 1 after a failure of "Tests"\n\nPrepared by the aut
 LIB_RS = ('@@ -10,3 +10,4 @@\n-const ENGINE_VERSION: &str = "0.13.6";\n+const ENGINE_VERSION: &str = "0.14.0";\n'
           ' fn engine() {}\n-    let r = e.check(a, b);\n+    let r = e.check_network_request(&Request::new(a, b));\n'
           '+    let _ = r.matched;\n')
+# the whole file before and after, as the merge reads it (tools/automerge.py _pr_contents)
+LIB_OLD = 'const ENGINE_VERSION: &str = "0.13.6";\nfn engine() {}\n    let r = e.check(a, b);\n'
+LIB_NEW = ('const ENGINE_VERSION: &str = "0.14.0";\nfn engine() {}\n'
+           '    let r = e.check_network_request(&Request::new(a, b));\n    let _ = r.matched;\n')
 
 
 def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch):
@@ -159,7 +163,7 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch):
                        '+adblock = { version = "=0.14.0" }'),
                 change("ike-adblock/Cargo.lock", '@@ -1,3 +1,3 @@\n [[package]]\n name = "adblock"\n'
                        '-version = "0.13.6"\n+version = "0.14.0"'),
-                change("ike-adblock/src/lib.rs", LIB_RS),
+                change("ike-adblock/src/lib.rs", LIB_RS, LIB_OLD, LIB_NEW),
                 change("licenses/newcrate-MIT", "@@ -0,0 +1 @@\n+MIT", status="added"),
                 change("docs/THIRD-PARTY.md", "@@ -1 +1 @@\n-a\n+b")] + VERSION_FILES
     assert decide("automation/update/adblock", commits, pr_files, published=True) == ("merge", "")
@@ -881,7 +885,7 @@ def test_no_agent_may_change_the_chains_own_tools():
     ctx = load("autofix-context")
     for path in ("tools/update-candidates.py", "tools/ci-pins.py", "tools/builder-anchor.py",
                  "tools/pkgbuild-sync.py", "tests/test_full_chain.py"):
-        assert path in merge.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
+        assert ctx.never_changed(path), path
         assert rules_tool.allowed_path(path), path
     assert rules_tool.allowed_path("tools/build-darkreader-lists.py")       # no builder of I.K.E.'s any more
 
