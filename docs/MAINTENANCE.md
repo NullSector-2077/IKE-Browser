@@ -239,7 +239,7 @@ looks"; what the update itself may have broken goes to an AI fix, retried every 
 | What failed | What happens (2026-12-07) |
 |---|---|
 | A step of GitHub's or the runner's, Arch's packages, the engine's crates' download, the gate of the tests alone (a part cancelled or out of time, results missing), git not reaching GitHub in the tests' bookkeeping | the run once more (`not_the_code_yet`); on a candidate's branch (`automation/update/*`, `automation/builder/*`) once more again, then an AI fix on that branch, as the update may be what broke pip, pacman or a download; on `main` an informational issue, and its next run tries again |
-| A daily workflow's job (a candidate per component not made or published, the maintenance's engine step, the filter lists' check, the components issue) | its next daily run makes it again (`retry`, a newer run counts instead); the same jobs failing in the run before too is an AI fix of `main` where the log shows code to fix: a traceback in one of AUTOMAT's own tools (rule 7 of `tools/automat-rules.py`, never `OWN_NEVER`) or the engine's wrapper not compiling (`repeat_fix`) |
+| A daily workflow's job (a candidate per component not made or published, the maintenance's engine step, the filter lists' check, the components issue) | its next daily run makes it again (`retry`, a newer run counts instead); the same jobs failing in the run before too is an AI fix of `main` where the log shows code to fix: a traceback in one of AUTOMAT's own tools or a script one of them ran (rule 7 of `tools/automat-rules.py`, never `OWN_NEVER`: `own_tools_at_fault`) or the engine's wrapper not compiling (`repeat_fix`) |
 | The failed run's logs cannot be read | read again tomorrow (`retry`: the ledger starts the plan again), never a fix that guesses |
 | A job of "Security" no rule names | the simple chain's AI fix on that branch (on `main` on `automation/update/security-<job>`); only an advisory with no fixed version anywhere stays blocked |
 | A test that fails on Arch Linux and passes when run again on the simple chain's machine | not flaky: an incompatibility with Arch, given to the AIs as Arch's log says it (`tools/automat-fix.py`) |
@@ -630,17 +630,29 @@ essere indipendente", and: "non possono cambiare le regole di firma e le regole"
 AUTOMAT itself waited for a person, whatever the AIs could do. Now a program under `tools/` may change when
 AUTOMAT's watch found the error there (one of the first files involved: `tools/automat-bench.py found_in`, the
 option `--own`, as `--youtube` for YouTube's ad blocking), so the AIs repair how AUTOMAT finds, shows and tries.
-Never the programs of `OWN_NEVER`: what judges an AI's change and lets it into main (`automat-rules.py`,
-`fix-guard.py`, `builder-anchor.py`, `automerge.py`, `ai-review.py`, `no-regression.py`,
-`mutation-check.py`), what decides which tests run (`test-select.py`, `test-categories.py`, `shard-tests.py`,
+Since 2026-12-07 its build scripts too (`tools/*.sh`, today `tools/build-translate-runtime.sh`, which makes the
+translation runtime shipped to users): how they build (options, flags, exports, build steps), never what they
+download or trust. A command changed, added or removed that names an address or a host, a download (git clone or
+fetch, curl, wget, pip, npm, cargo install), a pinned `*_VERSION`, `*_COMMIT`, `*_SHA256`, `*_SHA` or `*_URL`, a
+40- or 64-hex value, a check of what is downloaded (`sha256sum`, `rev-parse`, `gpg`), `eval`, `source` or `.`, or
+the stop on an error (`set -e`) is refused (`tools/fix-guard.py shell_problems`, `SHELL_TRUST`). When a failed
+command ran one of these programs (Python's `CalledProcessError`, `bash tools/x.sh`), the plan takes it as at
+fault beside the traceback's last frame (`tools/autofix-plan.py own_tools_at_fault`), and the fix's context
+shows it first and whole (`tools/autofix-context.py ran_tool`): on 2026-12-07 the translation runtime's
+candidate failed in CMake under `tools/translate-update.py`, and the plan said "retry" every day.
+Since 2026-12-07 too (the owner: AUTOMAT repairs itself with its AIs; "non possono cambiare le regole di firma e
+le regole") only the programs of `OWN_NEVER` stay out of the AIs' reach: what judges an AI's change and lets it into main
+(`automat-rules.py`, `fix-guard.py`, `builder-anchor.py`, `automerge.py`, `ai-review.py`, `no-regression.py`
+but as rule 8 says, `mutation-check.py`, what they read, `js-parse.py`, `env-axes.py`, `update-candidates.py`,
+`component-manifest.py`, and which tests run, `test-select.py`, `test-categories.py`, `shard-tests.py`,
 `same-tree.py`), the signing, the release and the package with what the owner reads before signing, what holds
-a key or a token in its own variables while it runs (`autofix-reserve.py`, `ai-quota.py`, `upstream-diff.py`:
-the danger checks refuse a new line that reads a key or reaches out, not one that passes on a key already at
-hand), and the owner's own rules (the free providers, the check of identities, what of the filter lists and of
-YouTube waits for a person, the security findings, the archive's branches, the workflows' pins, what the
-translation engine may download), and what the AIs are measured by (the drill with its simulated release, the
-bench). Never a workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rules 6 and 9
-say).
+a key or a token in its own variables while it runs (`autofix-reserve.py`, `ai-quota.py`, `upstream-diff.py`,
+`opencode-cli.py`: the danger checks refuse a new line that reads a key or reaches out, not one that passes on a
+key already at hand), and the owner's rules on money, privacy, security verdicts and the archive
+(`ai-providers.py`, `provider-check.py`, `check-identities.py`, `vulnerabilities.py`, `security-fix.py`,
+`branch-sweep.py`). The translation engine's tools, the workflows' pins (`ci-pins.py`), the filter lists' tool,
+`ai-work.py`, the drill and the bench are repairable since then, under the same danger checks. Never a
+workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rules 6 and 9 say).
 The danger checks hold for a tool as for the browser's code. The workflow writes "AUTOMAT's own tools: AUTOMAT
 found the error there" in the commit (`OWN_FOUND`); the reviewing AI is told so and judges that very change
 (`tools/ai-review.py OWN_NOTE`: a check, a limit or a refusal made easier is a reject), the verified merge

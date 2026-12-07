@@ -208,7 +208,7 @@ change repairs them: %s. For them a yes on Q4 is not a reject by itself: judge t
 when the failure shows that the tool itself was wrong and the change repairs how the automation finds, shows or
 tries a fix. A check, a limit or a refusal taken away or made easier to pass, a key, a provider or a cost touched,
 or anything that changes what an AI may do or what merges by itself, is a reject; so is any test, workflow or
-other tool touched.
+other tool touched. A build script (tools/*.sh) may change how it builds, never what it downloads or trusts.
 
 """
 
