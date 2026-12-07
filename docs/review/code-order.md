@@ -420,6 +420,25 @@ to show that the comparison sees it. The comparisons run outside the repository.
    same code and left out: an animation alive only while it plays, and the thin line under the bars
    raised over its neighbours a moment later); a search engine button 2 pixels larger, put in on
    purpose, was seen.
+15. **`Shields.apply_settings`** (120 lines), the engine settings and I.K.E.'s own page scripts of each
+   profile. Its test first (`tests/test_page_scripts.py`): each choice that adds, drops or shapes one of
+   the scripts is changed in turn and the profile's scripts are read in their order, with their world,
+   injection point and frames, the protection's settings (the level, each site's own, the signal not to
+   be tracked, Firefox's identity for signing in, the sites without the noise, the workers kept out), the
+   cookie notices' sites, the languages asked of sites, WebRTC, the steps asked and a private window's
+   profile; of 35 faults put in the old method on purpose, all are caught. Then the split, as agreed with
+   AUTOMAT (each block of a script moved as it is, with its own lines): `apply_settings` keeps its name and
+   arguments and gives each profile to `_apply_to`, which calls the steps in the old order (the engine
+   settings, I.K.E.'s scripts taken out, then the media controls', automatic scrolling, the passwords',
+   the backdrop, the user's scripts, the protection's with its settings and sites, the cookie notices').
+   The protection tables stay where they were, at the module's level. Put back in place, the steps give
+   the old loop statement for statement, but for the short name of the settings and the import of the
+   extensions, taken again in each step that uses them, and the cookie notices' step ending with a return
+   where the loop went on to the next profile. Old and new were run on the same shields and profiles (a
+   window's and a private one's) in 2,000 random settings (each level, each switch, sites' own levels and
+   options among the sign-in sites, the sensitive services and others, the media sites, the languages):
+   all 25,917 scripts (name, world, injection point, frames, source) and the engine settings identical; a
+   site of a strong level put by mistake among the cookie notices' exceptions was seen.
 
 ## Left for the owner
 
