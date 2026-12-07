@@ -289,8 +289,7 @@ ruff check .
 GitHub runs both on every pull request to `main` and every push to `main`
 (`.github/workflows/tests.yml`, Ubuntu 24.04 with the packages of
 `tools/test-requirements.txt`, the Chromium sandbox off as on the runner it
-cannot start), then builds the Arch package with `makepkg`, checks that it
-runs on an old processor and keeps it as the run's `ike-browser-package`
+cannot start), then builds the Arch package with `makepkg` and keeps it as the run's `ike-browser-package`
 download. The whole suite against the installed copy runs on Arch Linux
 (`.github/workflows/arch.yml`), the copy Arch's users run.
 
@@ -426,7 +425,7 @@ Tests run's, so a skipped test is still "not verified"). The machines it left fr
 sources, 7 on Arch, still 20 machines at most at once. The two real checks of "Nothing gets worse" (8 of the 12
 minutes of `test_no_regression.py`, on the sources only) are a file of their own, `test_no_regression_real.py`,
 so a shard is no longer held to one 12-minute file. A round goes from about 35 minutes to about 20, with about a
-fifth fewer machine-minutes. The package built on Ubuntu is still built and started on an old processor
+fifth fewer machine-minutes. The package is still built on Ubuntu
 (`tests package`).
 
 ## One whole round per version (2026-11-29)

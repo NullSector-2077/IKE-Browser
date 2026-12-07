@@ -1467,7 +1467,7 @@ def apply_advisories(records, advisories):
 def fill_tests(records):
     tc = _tests_tool()
     for rec in records.values():
-        rec["tests_needed"] = tc.required_for([rec["kind"]])
+        rec["tests_needed"] = list(tc.CATEGORIES)
     return records
 
 

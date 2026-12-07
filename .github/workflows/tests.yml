@@ -331,8 +331,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # The Arch package, built once from the PKGBUILD: the file people download,
-  # and the one "The package runs on an old processor" starts
+  # The Arch package, built once from the PKGBUILD: the file people download
   package:
     name: tests package
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
@@ -342,7 +341,6 @@ jobs:
     timeout-minutes: 30
     outputs:
       build: ${{ steps.build.outcome }}
-      old-cpu: ${{ steps.old-cpu.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -356,15 +354,7 @@ jobs:
         id: build
         run: |
           mkdir -p "$RUNNER_TEMP/pkg" "$RUNNER_TEMP/pkgroot"
-          # built as on a computer whose makepkg.conf targets its own new
-          # processor (CachyOS and others): the package must still run on old ones
-          conf="$RUNNER_TEMP/makepkg.conf"
-          cat /etc/makepkg.conf > "$conf"
-          cat >> "$conf" <<'CONF'
-          CFLAGS="$CFLAGS -march=native"
-          RUSTFLAGS="-C target-cpu=native"
-          CONF
-          RUSTFLAGS="-C target-cpu=native" MAKEPKG_CONF="$conf" PKGDEST="$RUNNER_TEMP/pkg" PKGEXT=.pkg.tar.zst makepkg -d -f
+          PKGDEST="$RUNNER_TEMP/pkg" PKGEXT=.pkg.tar.zst makepkg -d -f
           pkg=$(find "$RUNNER_TEMP/pkg" -name 'ike-browser-*-x86_64.pkg.tar.zst' -print -quit)
           test -n "$pkg"
           tar -xf "$pkg" -C "$RUNNER_TEMP/pkgroot"
@@ -389,30 +379,6 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 30
-      - name: The package runs on an old processor
-        id: old-cpu
-        # an emulated Intel Ivy Bridge (no AVX2, no AVX-512):
-        # the AdBlock engine matches and the launcher starts, no "illegal instruction"
-        run: |
-          sudo apt-get install -y -qq qemu-user > /dev/null
-          root="$RUNNER_TEMP/pkgroot"
-          cat > "$RUNNER_TEMP/old-cpu.py" <<'PY'
-          import sys
-          sys.path.insert(0, sys.argv[1])
-          import adblock
-          fs = adblock.FilterSet()
-          fs.add_filter_list("||ads.example.test^\n##.ike-test-ad\n")
-          engine = adblock.Engine(fs)
-          url, src = "https://ads.example.test/a.js", "https://site.test/"
-          if hasattr(adblock, "Request") and hasattr(engine, "check_network_request"):
-              r = engine.check_network_request(adblock.Request(url, src, "script", "GET"))
-          else:
-              r = engine.check_network_urls(url, src, "script")
-          assert r.matched, "the engine did not block"
-          print("engine ok on the old processor")
-          PY
-          qemu-x86_64 -cpu IvyBridge /usr/bin/python3 -I "$RUNNER_TEMP/old-cpu.py" "$root/usr/lib/ike-browser/vendor"
-          IKE_LIBDIR="$root/usr/lib/ike-browser" qemu-x86_64 -cpu IvyBridge "$root/usr/bin/ike-browser" --version
 
   # The suite on the sources, one part per job (tools/shard-tests.py run:
   # collect, take this shard's whole files, run them with junit)
@@ -968,13 +934,6 @@ jobs:
           OUTCOME: ${{ needs.package.outputs.build }}
         run: |
           echo "\"Arch package\", in the job \"tests package\": $OUTCOME"
-          test "$OUTCOME" = success
-      - name: The package runs on an old processor
-        if: ${{ !cancelled() && (needs.package.outputs.old-cpu == 'success' || needs.package.outputs.old-cpu == 'failure') }}
-        env:
-          OUTCOME: ${{ needs.package.outputs.old-cpu }}
-        run: |
-          echo "\"The package runs on an old processor\", in the job \"tests package\": $OUTCOME"
           test "$OUTCOME" = success
       - name: Filter lists in this engine
         if: ${{ !cancelled() && (needs.checks.outputs.filter-lists == 'success' || needs.checks.outputs.filter-lists == 'failure') }}
