@@ -25,6 +25,7 @@ def test_only_ikes_own_code_may_change():
                   "../x.py", "/etc/passwd", "docs/MAINTENANCE.md", "ike/translateworker.py",
                   "ike/translatemodels.py", "ike/translatehw.py", "ike/resources/translate-catalog.json"):
         assert rules.allowed_path(never), never
+    assert rules.allowed_path(".github/workflows/tests.yml") == "a workflow (never changed by an AI)"
 
 
 def test_youtube_only_where_automat_found_the_error():

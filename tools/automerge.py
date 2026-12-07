@@ -171,8 +171,7 @@ FORBIDDEN_FILES = {
     "tests/conftest.py", "tests/harness.py",   # the test harness itself
     "tests/settings-keys.json",   # what the settings tests compare against (1.1.18)
     "tools/make-release.py", "tools/publish.py", "tools/prepare-maintenance.py",
-    "tools/autofix-plan.py", "tools/autofix-agent.py",
-    "tools/autofix-context.py", "tools/autofix-reserve.py", "tools/autofix-selftest.py",
+    "tools/autofix-plan.py", "tools/autofix-context.py", "tools/autofix-reserve.py",
     # 1.1.18: the owner's rule, YouTube's ad blocking never changes by itself
     "ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js",
     # 1.1.18: the test packages, the weekly health check, the notices of others
@@ -203,10 +202,10 @@ FORBIDDEN_FILES = {
     # users' configurations the measurement covers and the guard's conditions may read
     "tools/js-parse.py", "tools/env-axes.py",
     # part 2 of AUTOMAT: the budget of the free quotas and its data, AUTOMAT's
-    # memory, the recipes, the routing, the inner loop, the upstream change, and
+    # memory, the routing, the inner loop, the upstream change, and
     # their proofs: an agent never changes what judges it, feeds it or counts it
     "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
-    "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
+    "tools/automat-route.py", "tools/autofix-inner.py",
     "tools/upstream-diff.py", "tests/test_automat_part2.py",
     # 2026-11-24: the proofs of the priority of the free quotas; the cleanup of the branches and its proofs
     "tests/test_automat_priority.py", "tools/branch-sweep.py", "tests/test_branch_sweep.py",

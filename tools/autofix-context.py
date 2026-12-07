@@ -8,9 +8,7 @@ locations ("ike/weather.py:12:5:", "tests/test_x.py:88"). For each place it
 writes the code around it, with line numbers, to .autofix/context.md, and the
 list of the files involved to .autofix/related.txt:
 
-- the agent (Antigravity) gets the code in its instructions and does not spend
-  requests looking for it (tools/autofix-agent.py);
-- the reserve assistants, which cannot open files at all, work from it
+- the assistants, which cannot open files at all, work from it
   (tools/autofix-reserve.py);
 - AUTOMAT's rules then judge the fix (tools/automat-rules.py).
 
@@ -41,32 +39,22 @@ MAX_LINES = 700             # all excerpts together
 MAX_RELATED = 12
 RECENT_COMMITS = 4          # the latest commits looked at (first parent)
 MAX_RECENT = 6
-# files a fix may never change (tools/automerge.py's FORBIDDEN_FILES;
-# a test keeps the two lists together) and the ad blocker's wrapper: never
-# brought in by the latest commits, so no assistant is led to change one (a
-# refusal for safety stops every reserve)
-NOT_RECENT = {
-    "tools/fix-guard.py", "tools/ai-review.py", "tools/component-manifest.py", "tools/release-notice.py",
-    "tools/no-regression.py", "tests/test_full_auto.py", "tests/test_inventory_guard.py", "tools/js-parse.py",
-    "tools/env-axes.py",
-    "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
-    "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
-    "tools/upstream-diff.py", "tests/test_automat_part2.py",
-    "tests/test_automat_priority.py", "tools/branch-sweep.py", "tests/test_branch_sweep.py",
-    "tests/test_automat_deadlock.py",
-    "ike/__init__.py", "ike/updater.py", "tests/conftest.py", "tests/harness.py", "tests/settings-keys.json",
-    "tools/make-release.py", "tools/publish.py", "tools/prepare-maintenance.py",
-    "tools/autofix-plan.py", "tools/autofix-agent.py", "tools/autofix-context.py", "tools/autofix-reserve.py",
-    "tools/autofix-selftest.py", "ike/resources/videoads.js", "ike/resources/videorelay.js",
-    "ike/resources/mediahook.js", "tools/test-requirements.txt", "tools/automation-health.py",
-    "tools/third-party.py", "ike/blocker.py", "ike/scriptlets.py", "tools/automerge.py",
-    "tools/check-components.py", "tools/inventory.py", "tools/maintenance-ledger.py", "tools/test-categories.py",
-    "tools/maintenance-report.py", "tools/security-fix.py", "tools/vulnerabilities.py",
-    "tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py",
-    "tools/provider-check.py", "tests/test_lists_recorded.py",
-    "tools/update-candidates.py", "tools/ci-pins.py", "tools/builder-anchor.py", "tools/pkgbuild-sync.py",
-    "tests/test_full_chain.py", "tools/automat-playbook.py", "tests/test_automat_playbook.py",
-}
+
+
+def _tool(name):
+    """A tool next to this script (tools/<name>.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("ike_" + name.replace("-", "_"), Path(__file__).resolve().parent /
+                                                  (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# files a fix may never change (tools/automerge.py's FORBIDDEN_FILES, read from there) and the ad blocker's
+# wrapper: never brought in by the latest commits, so no assistant is led to change one (a refusal for safety
+# stops every reserve)
+NOT_RECENT = frozenset(_tool("automerge").FORBIDDEN_FILES) | {"ike/blocker.py", "ike/scriptlets.py"}
 MAX_EXAMPLES = 3            # other places that use a missing name (1.1.16)
 KEPT_CHARS = 6000           # the fixes earlier rounds left on the branch, the newest first
 EXAMPLE_AROUND = 4
@@ -333,12 +321,7 @@ def purposes(repo, paths):
 def _playbook_advice(failure):
     """(markdown, files) of tools/automat-playbook.py next to this script; nothing when it cannot be read."""
     try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("ike_automat_playbook",
-                                                      Path(__file__).resolve().parent / "automat-playbook.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod.advice(failure)
+        return _tool("automat-playbook").advice(failure)
     except Exception:                   # the context stands without it
         return "", []
 

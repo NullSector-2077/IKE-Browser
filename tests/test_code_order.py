@@ -196,7 +196,7 @@ LONG_KNOWN = {
     "tools.automation-health:main": 103,
     "tools.check-components:check_filter_lists": 101,
     "tools.check-components:main": 112,
-    "tools.fix-guard:_Scopes._visit": 132,
+    "tools.fix-guard:_Scopes._visit": 108,
     "tools.js-parse:Parser.statement": 103,
     "tools.publish:publish": 133,
     "tools.shard-tests:verify": 131,
