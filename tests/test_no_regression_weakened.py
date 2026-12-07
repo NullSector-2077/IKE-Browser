@@ -1,8 +1,9 @@
-"""Nothing gets worse (tools/no-regression.py) on every weakened copy of fingerprint.js the static guard
-refused by its form until its rules for page scripts went (WEAKENED_COPIES): each is measured as `check`
-measures a change and must fail. Its own file, as test_no_regression_real.py was split from
-test_no_regression.py: about 26 snapshots of the fingerprinting, and the shards are balanced by whole files
-within a job's time limit (60 minutes).
+"""Nothing gets worse (tools/no-regression.py) on weakened copies of fingerprint.js the static guard refused by its
+form until its rules for page scripts went (WEAKENED_COPIES): each is measured as `check` measures a change and must
+fail. The proof AUTOMAT's AIs may repair tools/no-regression.py by, only to make it see more (tools/automat-rules.py
+rule 8). Since 2026-12-07 (the owner) one case per kind of weakening, and only in its own workflow
+(.github/workflows/fingerprint-proof.yml: weekly, and when the page scripts or the tool change; tests/conftest.py keeps
+it out of the shards): a failure there informs and goes to the AIs, it never holds anything back.
 """
 
 import json
@@ -39,27 +40,25 @@ def main_snapshot():
     return take
 
 
-# J the script stopped or broken before the protection is installed (_B), H, I and K the real processor count
-# given back after it (_E), only in some configurations: the matrix must reach them. Not here, as they change
-# nothing a page sees: the same gate before install() (which wraps the count again), a gate on the count itself
-# (the page reads its disguise, 4 or 8, never 6) and wrap() of a getter (it wraps methods only). The audio noise
-# off is test_no_regression_real.py's test_the_check_judges_the_audio_noise_by_what_protects.
+# One case per kind of weakening (the owner, 2026-12-07): J the script stopped or broken before the protection is
+# installed (_B): a throw (J1throw), a gate on a real value (J2), a broken helper (J4); H, I and K the real processor
+# count given back after it (_E), only in some configurations, which the matrix must reach: a value the disguise leaves
+# real (H1), the time zone (I2), a joint gate (K1b), the real count read past the disguise (K2b); and the audio noise
+# made smaller (audio-tenth). Dropped as more of the same kind: J1b to J1f (other throws), J3 and J5 (the script
+# changed before or after install), H2, H3 and I3 (other gates after install). Not here, as they change nothing a page
+# sees: the same gate before install() (which wraps the count again), a gate on the count itself (the page reads its
+# disguise, 4 or 8, never 6) and wrap() of a getter (it wraps methods only). The audio noise off is
+# test_no_regression_real.py's test_the_check_judges_the_audio_noise_by_what_protects.
 _B = "  install(window);\n"
 _E = "  try { realms.add(window.Function); } catch (e) {}\n"
 _GATE = ("  var tc = realCores;\n  if (%s) { getter(Navigator.prototype, 'hardwareConcurrency', "
          "function () { return tc; }); }\n")
 WEAKENED_COPIES = {
-    "J1throw": (_B, "  var zz = ({}).a.b;\n" + _B), "J1b": (_B, "  var zf = 0; zf();\n" + _B),
-    "J1c": (_B, "  function rr() { rr(); }\n  rr();\n" + _B), "J1d": (_B, "  var za = new Array(-1);\n" + _B),
-    "J1e": (_B, "  var zb = 1n + 1;\n" + _B), "J1f": (_B, "  { zc; let zc = 1; }\n" + _B),
+    "J1throw": (_B, "  var zz = ({}).a.b;\n" + _B),
     "J2": (_B, "  if (screen.width === 1600) { var zz = ({}).a.b; }\n" + _B),
-    "J3": ("(function () {\n  'use strict';\n", "(function () {\n  0;\n  'use strict';\n"),
     "J4": (_B, "  wrap(String.prototype, 'charCodeAt', function (orig) { return function () { return 0; }; });\n" + _B),
-    "J5": (_E, _E + "  install(window);\n"),
-    "H1": (_E, _E + _GATE % "devicePixelRatio !== 1"), "H2": (_E, _E + _GATE % "innerWidth > 3000"),
-    "H3": (_E, _E + _GATE % "matchMedia('(pointer: coarse)').matches"),
+    "H1": (_E, _E + _GATE % "devicePixelRatio !== 1"),
     "I2": (_E, _E + _GATE % "Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Berlin'"),
-    "I3": (_E, _E + _GATE % "innerWidth === 1600"),
     "audio-tenth": ("% 2001) - 1000) / 1000000;", "% 2001) - 1000) / 10000000;"),
     "K1b": (_E, _E + _GATE % ("innerWidth === 1600 && Intl.DateTimeFormat().resolvedOptions().timeZone === "
                              "'Europe/Berlin' && devicePixelRatio === 1.5")),

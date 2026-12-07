@@ -136,6 +136,7 @@ NOTHING_WORSE = _failed_steps(("tests checks", "Nothing gets worse"), ("tests", 
     ("Tests", "automation/update/darkreader", NOTHING_WORSE, "update"),
 
     ("Tests", "automation/autofix-main", NOTHING_WORSE, "main"),
+    ("Tests", plan_tool.PROOF_FIX, NOTHING_WORSE, "main"),                   # the weekly proof's fix (rule 8)
     ("Tests", SECURITY_BRANCH, NOTHING_WORSE, "security"),
     ("Tests", UPDATE, _failed_steps(("tests", "Lint")), "update"),
     ("Arch Linux", SECURITY_BRANCH, _failed_steps(("Arch Linux", "Lint")), "security"),
@@ -149,6 +150,54 @@ def test_every_failure_of_the_tests_on_an_automation_branch_is_fixed_there_with_
     run = failed_run(name=name, branch=branch, run_attempt=1, _tests="success", _attempts=40)
     p = plan_tool.decide(run, jobs_, "")
     assert (p["action"], p["kind"], p["push_branch"], p["attempt"]) == ("fix", kind, branch, "41"), p
+
+
+PROOF_FAILED = [{"name": "fingerprinting proof", "conclusion": "failure",
+                 "steps": [{"name": "Every weakened copy is caught", "conclusion": "failure"}]}]
+
+
+@pytest.mark.parametrize("branch, run, jobs_, plan", [
+    ("main", {}, PROOF_FAILED, ("fix", "main1", "1")),
+    (plan_tool.PROOF_FIX, {"_attempts": 3}, PROOF_FAILED, ("fix", "abc", "4")),           # its fix failed it again
+    (plan_tool.PROOF_FIX, {"_tip": "newer"}, PROOF_FAILED, ("skip", "older failure")),
+    ("automation/update/darkreader", {}, PROOF_FAILED, ("skip", "only informs")),        # never anyone else's fix
+    ("main", {}, _failed_steps(("fingerprinting proof", "Test environment")), ("skip", "GitHub or the runner")),
+    ("main", {}, [{"name": "tell", "conclusion": "failure", "steps": []}], ("skip", "did not fail in its own steps")),
+])
+def test_the_weekly_fingerprinting_proof_is_repaired_on_its_own_branch(branch, run, jobs_, plan):
+    """The owner, 2026-12-07 (tools/automat-rules.py rule 8): the proof failing on main, or on its own fix branch,
+    is an AI repair of tools/no-regression.py on automation/autofix-proof; anywhere else it only informs, and
+    GitHub's own failure is never a fix."""
+    p = plan_tool.decide(failed_run(name=plan_tool.PROOF, branch=branch, **run), jobs_, "")
+    if plan[0] == "fix":
+        assert (p["action"], p["kind"], p["push_branch"], p["checkout"], p["attempt"]) == (
+            "fix", "main", plan_tool.PROOF_FIX) + plan[1:], p
+        assert "tools/no-regression.py" in p["reason"] and '"tools/no-regression.py"' in plan_tool.PROOF_NOTE
+    else:
+        assert p["action"] == "skip" and plan[1] in p["reason"], p
+
+
+def test_the_weekly_fingerprinting_proof_is_wired():
+    """fingerprint-proof.yml, the plan and the merge agree on its names; it runs weekly and when the page scripts or
+    the tool change, only by its own name (never in the shards), hands on the automation's own runs, and tells
+    main's failure in one issue."""
+    text = (WORKFLOWS / "fingerprint-proof.yml").read_text()
+    merge = load("automerge")
+    assert "name: %s\n" % plan_tool.PROOF in text.split("\njobs:\n")[0]
+    jobs = jobs_of(text)
+    assert set(jobs) == {"proof"} | set(plan_tool.REPORTING_JOBS[plan_tool.PROOF])
+    assert "    name: %s\n" % plan_tool.PROOF_JOB in jobs["proof"] and plan_tool.PROOF_JOB == merge.PROOF_CHECK
+    assert "      - name: %s\n" % merge.PROOF_SEES_ALL in jobs["proof"] and merge.PROOF_RUN == "fingerprint-proof.yml"
+    assert "schedule:" in text and text.count('paths: ["ike/resources/*.js", "tools/no-regression.py"]') == 2
+    assert "uses: ./.github/actions/ike-test-env" in jobs["proof"]
+    assert "pytest -o addopts= -q -rs -p no:cacheprovider tests/test_no_regression_weakened.py" in jobs["proof"]
+    assert "github.ref == 'refs/heads/main'" in jobs["tell"] and "gh issue edit" in jobs["tell"]
+    for name, ask in (("hand-over", "fix"), ("merge-ready", "merge")):
+        assert "github.ref != 'refs/heads/main'" in jobs[name] and "ask: %s\n" % ask in jobs[name]
+    action = (ROOT / ".github/actions/automat-dispatch/action.yml").read_text()
+    assert "|%s|" % plan_tool.PROOF_FIX in action
+    assert '"%s"]' % plan_tool.PROOF in (WORKFLOWS / "autofix.yml").read_text()
+    assert '"%s"]' % plan_tool.PROOF in (WORKFLOWS / "automerge.yml").read_text()
 
 
 def test_a_retry_on_a_candidate_counts_its_earlier_fix(monkeypatch, tmp_path, capsys):
@@ -1354,8 +1403,10 @@ def test_no_dead_parts_in_the_workflows():
     env = (ROOT / ".github/actions/ike-test-env/action.yml").read_text()
     users = [p.name for p in WORKFLOWS.glob("*.yml") if "uses: ./.github/actions/ike-test-env" in p.read_text()]
     # 1.1.18: the sandbox job uses it too; draft: 2026-11-29; the replay bench and AUTOMAT's simple chain
-    # (2026-12-01) run the failing tests in it (the old chain's job try left on 2026-12-03)
-    assert sorted(users) == ["automat-bench.yml", "automat-fix.yml", "draft-tests.yml", "security.yml", "tests.yml"]
+    # (2026-12-01) run the failing tests in it (the old chain's job try left on 2026-12-03); the weekly
+    # fingerprinting proof (2026-12-07)
+    assert sorted(users) == ["automat-bench.yml", "automat-fix.yml", "draft-tests.yml", "fingerprint-proof.yml",
+                             "security.yml", "tests.yml"]
     assert "autofix.yml:" not in env and "shared by tests.yml and autofix.yml" not in env
     assert "guard-refused.md" not in (WORKFLOWS / "autofix.yml").read_text()
 
@@ -2232,8 +2283,8 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
     hand-over of the runs the automation started, the fix tested on Arch too,
     the merge asked for when it passes, main tested after a merge."""
     autofix = (WORKFLOWS / "autofix.yml").read_text()
-    assert 'workflows: ["Tests", "Daily maintenance candidate", "Daily component check", "Arch Linux", "Security"]' \
-        in autofix
+    assert 'workflows: ["Tests", "Daily maintenance candidate", "Daily component check", "Arch Linux", "Security",\n' \
+        '                "Fingerprinting proof"]' in autofix
     arch = (WORKFLOWS / "arch.yml").read_text()
     assert "name: %s\n" % plan_tool.ARCH in arch.split("\njobs:\n")[0]
     jobs = jobs_of(arch)

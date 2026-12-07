@@ -341,7 +341,7 @@ jobs:
           cat "$b/prepare.json" >> "$GITHUB_STEP_SUMMARY"
           python3 tools/automat-bench.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
           echo "$PROVIDER" > "$b/provider.txt"
-          python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy" > "$RUNNER_TEMP/found"
+          python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"
       - name: The AI's answer
         if: steps.prep.outputs.ready == 'yes'
         timeout-minutes: 15
@@ -446,7 +446,7 @@ jobs:
               --component "$PUSH_BRANCH" --out "$RUNNER_TEMP/verdict/prepare.json" || true
           python3 tools/automat-fix.py judge --workdir "$RUNNER_TEMP/copy" --patch "$RUNNER_TEMP/answer/fix.patch" \
               --status "$RUNNER_TEMP/answer/reserve.json" --out "$RUNNER_TEMP/verdict/verdict.json" \
-              | tee -a "$GITHUB_STEP_SUMMARY"
+              --component "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -628,7 +628,11 @@ jobs:
           # the tests the check job let this answer adapt (rule 6: a real update's failing tests, never weakened)
           python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1])).get("adapted") or []))' \
               "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json" > "$RUNNER_TEMP/adapted" 2> /dev/null || true
-          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$patch" --youtube --own \
+          # rule 8: "Nothing gets worse" only on the weekly fingerprinting proof's own fix branch
+          proof=""
+          if [ "$PUSH_BRANCH" = automation/autofix-proof ]; then proof="--proof"; fi
+          # shellcheck disable=SC2086
+          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$patch" --youtube --own $proof \
               --adapt "$RUNNER_TEMP/adapted"; then
             echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
             wait_round "the chosen answer does not keep to AUTOMAT's rules"
@@ -662,11 +666,18 @@ jobs:
           if git diff --cached --name-only | grep -Eq '^tools/[a-z0-9-]+\.py$'; then
             own="AUTOMAT's own tools: AUTOMAT found the error there"
           fi
+          # rule 8: "Nothing gets worse" repaired on the weekly proof's own branch (PROOF_FOUND: the merge requires the
+          # proof's success and that it measures every key main's copy measures; the notice marks it)
+          blind=""
+          if [ -n "$proof" ] && git diff --cached --name-only | grep -qx 'tools/no-regression.py'; then
+            blind="Nothing gets worse: the weekly fingerprinting proof found it blind"
+          fi
           {
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
             printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; every free AI at once, the first answer that passed)\n' "$ROUND"
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
             [ -n "$own" ] && printf '%s\n' "$own"
+            [ -n "$blind" ] && printf '%s\n' "$blind"
             # written here, never by an AI: the reviewer and the signing notice read it (tools/automat-rules.py ADAPTED)
             grep -q . "$RUNNER_TEMP/adapted" && printf 'Tests adapted to the update: %s\n' "$(paste -sd, "$RUNNER_TEMP/adapted")"
             printf 'Run: %s\n' "$RUN_URL"

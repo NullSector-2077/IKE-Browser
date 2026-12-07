@@ -74,6 +74,18 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **The fingerprinting proof runs once a week, and "Nothing gets
+  worse" may be repaired to see more** (the owner: "CONFERMO PUNTI 1, 2, 3").
+  The proof that `tools/no-regression.py` catches every kind of weakened
+  `fingerprint.js` keeps one case per kind (8 of 18) and runs only in its own
+  workflow (`fingerprint-proof.yml`: weekly, and when the page scripts or the
+  tool change), never in the shards; it never blocks anything, a failure on
+  `main` is one informational issue. When it finds the tool blind, AUTOMAT's
+  simple chain repairs `tools/no-regression.py` on `automation/autofix-proof`
+  (rule 8 of `tools/automat-rules.py`, the one exception to "the AIs never
+  change what judges them"); the conditions are in docs/MAINTENANCE.md. A
+  worse fingerprinting result on an update's branch already goes to the AI
+  fix there.
 - 2026-12-07, **Every update found is integrated; nothing waits** (the owner's
   orders of that day: "Quando Automat trova degli aggiornamenti devono essere
   integrati nel browser. Punto.", "niente deve fermare gli aggiornamenti dei

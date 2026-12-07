@@ -92,7 +92,10 @@ decide(), and for a pull request with a commit an AI wrote (ai_requirements):
   commit of any other kind is a person's (the category "no-regression", the differential check "Nothing gets
   worse", is one of the categories decide() already requires);
 - one AI reviewer of another free provider than the author's approved this very commit
-  (tools/ai-review.py: a status "ai-review" of the workflow and its comment).
+  (tools/ai-review.py: a status "ai-review" of the workflow and its comment);
+- on the weekly fingerprinting proof's own fix branch (tools/automat-rules.py rule 8, the owner, 2026-12-07), where
+  an AI may repair tools/no-regression.py: the proof passed on this very commit and the commit's tool measures every
+  key main's measures (it may only see more: sees_less).
 
 Nothing waits for a person any more, and nothing is closed or dropped: a pull request that is not
 merged gets one informational comment (no action asked) saying why and what happens next
@@ -265,7 +268,7 @@ VERDICT = "<!-- automerge-verdict: %s %s -->"     # read back by tools/maintenan
 
 def verified_branch(ref):
     """A branch of the automation whose fully verified pull request merges by itself."""
-    return ref == FIX_MAIN or (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX)) or \
+    return ref == FIX_MAIN or proof_fix(ref) or (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX)) or \
         (ref.startswith(BUILDER_PREFIX) and bool(_candidates().id_of_branch(ref)))
 
 
@@ -283,6 +286,33 @@ def _tool(name):
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+# rule 8 of tools/automat-rules.py (the owner, 2026-12-07): the weekly fingerprinting proof's own fix branch, where an
+# AI may repair "Nothing gets worse" to see more. There the proof's job must pass on the commit, and its step that
+# compares the keys the commit's tool measures with those main's measures; anywhere else the proof never holds a merge
+PROOF_RUN, PROOF_CHECK = "fingerprint-proof.yml", "fingerprinting proof"
+PROOF_SEES_ALL = "Nothing gets worse sees all main's"
+
+
+def proof_fix(ref):
+    """Whether this is the weekly proof's own fix branch (tools/automat-rules.py PROOF_FIX, read when asked)."""
+    return ref == _tool("automat-rules").PROOF_FIX
+
+
+def runs_of(ref):
+    """The workflows the merge reads on this branch's commit: Tests, Security and Arch Linux, and the fingerprinting
+    proof on its own fix's branch (rule 8)."""
+    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ())
+
+
+def sees_less(ref, evidence):
+    """Why the weekly proof's fix may see less than main's "Nothing gets worse" (rule 8: its step comparing the keys
+    of both tools did not pass on this commit), as a list; elsewhere none."""
+    if not proof_fix(ref):
+        return []
+    result = step_result(evidence, (PROOF_RUN, PROOF_CHECK, PROOF_SEES_ALL))
+    return [] if result == "success" else ['"%s" %s on this commit' % (PROOF_SEES_ALL, result or "has no result")]
 
 
 def verification_problems(evidence):
@@ -756,7 +786,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
         return found
     if evidence is None:
         return "wait", NO_EVIDENCE
-    problems = verification_problems(evidence)
+    problems = verification_problems(evidence) + sees_less(ref, evidence)
     if problems:
         return "person", "not fully verified: %s" % "; ".join(problems[:6])
     return "merge", ""
@@ -863,12 +893,14 @@ def _checks_verdict(checks, ref):
     for c in checks:
         if c.get("name") in OWN_JOBS or (c.get("name") or "").split(" / ")[-1] in OWN_JOBS:
             continue                             # the automation's own reporting jobs (N7), also when called
+        if c.get("name") == PROOF_CHECK and not proof_fix(ref):
+            continue                             # the fingerprinting proof informs, it holds only its own fix (rule 8)
         if c.get("status") != "completed":
             return "wait", "a check is still running: %s" % c.get("name")
         if c.get("conclusion") in BAD_CONCLUSIONS:
             return "person", "the check %s did not pass" % c.get("name")
         names[c.get("name")] = c.get("conclusion")
-    need = list(VERIFIED_CHECKS)
+    need = list(VERIFIED_CHECKS) + ([PROOF_CHECK] if proof_fix(ref) else [])
     if ref.startswith(ARCH_TESTING_PREFIX):
         # WP10 (b): a fix for Arch's testing packages merges only when it passes on stable and testing
         testing = [n for n in names if n.startswith(ARCH_TESTING_CHECK)]
@@ -958,7 +990,8 @@ def found_mark(name):
     """The line the simple chain's workflow writes in a commit that changes this file, when the file may change
     only where AUTOMAT found the error (tools/automat-rules.py rules 2 and 7); "" for any other file."""
     rules = _tool("automat-rules")
-    return SIMPLE_YOUTUBE if name in rules.YOUTUBE else rules.OWN_FOUND if rules.own_tool(name) else ""
+    return SIMPLE_YOUTUBE if name in rules.YOUTUBE else rules.OWN_FOUND if rules.own_tool(name) else \
+        rules.PROOF_FOUND if name == rules.PROOF_TOOL else ""
 
 
 def found_there(name, commits):
@@ -1014,7 +1047,7 @@ def simple_requirements(ref, sha, commits, files, review):
         name = f.get("filename", "")
         added = ai_added(f, commits)
         there = found_there(name, ai_commits(commits))
-        why = rules.allowed_path(name, youtube=there, own=there, new=added,
+        why = rules.allowed_path(name, youtube=there, own=there, proof=there and proof_fix(ref), new=added,
                                  adapt=(name,) if ai_adapted_test(f, commits, ref) else ())
         if why:
             bad.append("%s: %s" % (name, why))
@@ -1290,12 +1323,13 @@ def commit_files(repo, commits):
     return commits
 
 
-def gather_evidence(repo, sha):
-    """The runs of Tests, Arch Linux and Security on this commit, with their jobs and steps, and the
-    skipped tests of its Tests and Arch Linux runs (tools/maintenance-ledger.py, GET calls only), or None."""
+def gather_evidence(repo, sha, ref=""):
+    """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch: runs_of), with
+    their jobs and steps, and the skipped tests of its Tests and Arch Linux runs (tools/maintenance-ledger.py, GET
+    calls only), or None."""
     led = _tool("maintenance-ledger")
     try:
-        runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in RUNS}
+        runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in runs_of(ref)}
     except (RuntimeError, ValueError, KeyError) as e:
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
@@ -1656,7 +1690,8 @@ def main(argv=None):
         for c in refreshes:
             c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
     if not a.dry_run:
-        ensure_runs(a.repo, ref, a.sha, RUNS + (("arch-testing.yml",) if ref.startswith(ARCH_TESTING_PREFIX) else ()))
+        ensure_runs(a.repo, ref, a.sha,
+                    runs_of(ref) + (("arch-testing.yml",) if ref.startswith(ARCH_TESTING_PREFIX) else ()))
     has_ai = bool(ai_commits(commits))
     if not a.dry_run and conflicts_with_main(a.repo, n):
         _refresh_conflicting(a.repo, pr, a.sha)
@@ -1758,7 +1793,7 @@ def _judged(repo, pr, sha, commits, files, given, dry_run):
         kind, why = judge(*args, **kw)
         if kind == "wait" and why == NO_EVIDENCE:
             # every check passed: what they verified (security too: this commit's own sandbox and advisories)
-            kw.update(evidence=gather_evidence(repo, sha))
+            kw.update(evidence=gather_evidence(repo, sha, ref))
             kind, why = judge(*args, **kw)
             if kind == "wait" and why == NO_REVIEW:
                 # everything else holds: the AI reviewer (asked once per commit)

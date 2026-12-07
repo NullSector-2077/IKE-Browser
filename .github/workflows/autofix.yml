@@ -6,7 +6,9 @@
 # push to main and never a release; a fix goes into main only through the rules
 # of tools/automerge.py (automerge.yml) when it is fully verified; what is not
 # yet stays open as "retrying" and is tried again (AUTOMAT: nothing waits for a
-# person).
+# person). The weekly fingerprinting proof (fingerprint-proof.yml) failing on main
+# or on its own fix branch is an AI repair of tools/no-regression.py on
+# automation/autofix-proof (tools/automat-rules.py rule 8, the owner, 2026-12-07).
 #
 #   plan     (no AI)   what failed, where the fix goes, the end of the logs
 #   simple   (no AI)   hands the failure to AUTOMAT's simple chain, automat-fix.yml
@@ -43,7 +45,8 @@ on:
     # "Security" for a candidate's pull request run only (2026-12-07): its other runs reach the plan through
     # security.yml's hand-over, and so does a pull request's run the automatic fix started again (one path for
     # each run, never two plans)
-    workflows: ["Tests", "Daily maintenance candidate", "Daily component check", "Arch Linux", "Security"]
+    workflows: ["Tests", "Daily maintenance candidate", "Daily component check", "Arch Linux", "Security",
+                "Fingerprinting proof"]
     types: [completed]
   workflow_dispatch:
     inputs:

@@ -1239,7 +1239,7 @@ def test_the_security_workflows_are_wired():
     assert "owner decides" not in autofix and update.count("outcome blocked") == 1      # no fixed version only
     assert "needs.security-update.outputs.outcome != 'ai'" in jobs["report"]
     # a candidate's pull request run of Security reaches the plan by workflow_run, every other run by the hand-over
-    assert '"Arch Linux", "Security"]' in autofix
+    assert '"Arch Linux", "Security",\n' in autofix
     assert "github.event.workflow_run.event == 'pull_request'" in jobs["plan"]
     # the deterministic update writes its report (the old chain's publish job that wrote it for an AI's fix left
     # on 2026-12-03)

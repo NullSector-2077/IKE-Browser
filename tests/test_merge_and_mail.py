@@ -243,7 +243,7 @@ def test_a_pull_request_of_many_files_is_read_whole(monkeypatch):
 
 def test_the_workflows_are_wired():
     am = (WORKFLOWS / "automerge.yml").read_text()
-    assert 'workflows: ["Tests", "Security", "Arch Linux"]' in am
+    assert 'workflows: ["Tests", "Security", "Arch Linux", "Fingerprinting proof"]' in am     # rule 8: its own fix
     assert "ref: main" in am and "tools/automerge.py" in am and "persist-credentials: false" in am
     # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
     assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
@@ -343,10 +343,39 @@ def test_a_fully_verified_candidate_merges():
                 ref="automation/update/test-tools", published=True) == ("merge", "")
     # a new engine, its filter lists checked on its own commit, merges by the same one rule
     assert cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:]) == ("merge", "")
+    # the weekly fingerprinting proof holds only its own fix (tools/automat-rules.py rule 8): failing elsewhere, it
+    # informs; on that branch it passed and the repaired tool measures every key main's does
+    assert decide(checks=FULL_CHECKS + [PROOF_FAILED]) == ("merge", "")
+    assert proof_fix() == ("merge", "")
+    assert merge.runs_of(PROOF_FIX)[-1] == merge.PROOF_RUN and merge.PROOF_RUN not in merge.runs_of("automation/x")
 
 
 def _with(name, **change):
     return [dict(c, **change) if c["name"] == name else c for c in FULL_CHECKS]
+
+
+RULES = load("automat-rules")
+PROOF_FIX = RULES.PROOF_FIX
+PROOF_PASSED = {"name": merge.PROOF_CHECK, "status": "completed", "conclusion": "success"}
+PROOF_FAILED = dict(PROOF_PASSED, conclusion="failure")
+
+
+def proof_seen(result):
+    """VERIFIED with the proof's step that compares the keys of the commit's tool with main's."""
+    runs = dict(VERIFIED["runs"], **{merge.PROOF_RUN: {"jobs": {merge.PROOF_CHECK: {
+        "conclusion": "success", "steps": {merge.PROOF_SEES_ALL: result}}}}})
+    return dict(VERIFIED, runs=runs)
+
+
+PROOF_SEEN = proof_seen("success")
+
+
+def proof_fix(checks=FULL_CHECKS + [PROOF_PASSED], evidence=PROOF_SEEN):
+    """decide() on the proof's own fix: the simple chain's commit repairs tools/no-regression.py with the line the
+    workflow writes."""
+    said = dict(COMMITS[0], sha="3" * 40, files=[RULES.PROOF_TOOL],
+                commit={"message": COMMITS[0]["commit"]["message"] + RULES.PROOF_FOUND + "\n"})
+    return decide(pr(PROOF_FIX), commits=[said], files=[f(RULES.PROOF_TOOL)], checks=checks, evidence=evidence)
 
 
 SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop integration", "junit": "junit.xml",
@@ -414,6 +443,15 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
         MAINT, commit={"message": "maintenance: update bundled components for IKE 1.1.20"})],
                                                               files=[f("ike-adblock/Cargo.lock", LOCK)]),
      "person", "a trial or a maintenance candidate"),
+    # rule 8: the proof's own fix waits for the proof, and never merges a tool that sees less than main's
+    ("the proof's fix, the proof not run", lambda: proof_fix(checks=FULL_CHECKS),
+     "wait", "the check fingerprinting proof has not run on this commit yet"),
+    ("the proof's fix, the proof failed", lambda: proof_fix(checks=FULL_CHECKS + [PROOF_FAILED]),
+     "person", "the check fingerprinting proof did not pass"),
+    ("the proof's fix sees less", lambda: proof_fix(evidence=proof_seen("failure")),
+     "person", "\"Nothing gets worse sees all main's\" failure on this commit"),
+    ("the proof's fix, its comparison not run", lambda: proof_fix(evidence=VERIFIED),
+     "person", "\"Nothing gets worse sees all main's\" has no result on this commit"),
 ])
 def test_each_missing_piece_keeps_it_from_main_with_a_reason(case, got, kind, why):
     out = got()
@@ -466,7 +504,7 @@ def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0):
     # main's 1.1.19 is published and the candidate raises it to 1.1.20 (the version rule)
     monkeypatch.setattr(merge, "released", lambda *a: True)
     monkeypatch.setattr(merge, "version_of_main", lambda: "1.1.19")
-    monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha: with_no_regression(VERIFIED))
+    monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha, ref="": with_no_regression(VERIFIED))
     # the full automation: the AI reviewer approved this commit (tools/ai-review.py)
     monkeypatch.setattr(merge, "gather_review", lambda repo, n, sha: approved(sha))
     return calls

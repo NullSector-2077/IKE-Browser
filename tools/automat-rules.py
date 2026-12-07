@@ -41,6 +41,12 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    shows and tries, never loosen what judges it. The workflow writes it in the commit (OWN_FOUND), the
    reviewing AI judges that very change (tools/ai-review.py) and the signing notice lists it with the reserved
    files, first.
+8. **"Nothing gets worse" made to see more** (the owner, 2026-12-07: the one exception to "never what judges the
+   AIs"): when the weekly fingerprinting proof (tests/test_no_regression_weakened.py, fingerprint-proof.yml) finds
+   tools/no-regression.py blind, it may change on the proof's own fix branch (PROOF_FIX, --proof), and only there.
+   The workflow writes it in the commit (PROOF_FOUND); the verified merge takes it only when the proof passed on that
+   very commit and its tool still measures every key main's measures (tools/automerge.py), and the signing notice
+   marks it among the reserved files.
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
@@ -53,7 +59,7 @@ verified merge judges it, so that a refusal comes at the quick check, never afte
 Then the failing tests, I.K.E.'s start and the whole suite judge it, one light review looks for a protection taken
 away or data sent out, and the owner's signature comes before any user gets it.
 
-    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--own] [--base REF] [--adapt FILE]
+    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--own] [--proof] [--base REF] [--adapt FILE]
         exit 0: accepted (applied unless --check-only); 1: refused, the reasons on stdout
 """
 
@@ -108,6 +114,11 @@ OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     "vulnerabilities", "security-fix", "branch-sweep", "ci-pins", "translate-update", "translate-models",
     # what the AIs are measured by: the drill (its simulated release) and the bench
     "automat-drill", "automat-drill-shim", "automat-bench"))
+# rule 8: the one judge an AI may repair, only on the weekly proof's own fix branch (tools/autofix-plan.py sends the
+# proof's failure there) and with the line the workflow writes in the commit (automat-fix.yml, no AI)
+PROOF_TOOL = "tools/no-regression.py"
+PROOF_FIX = "automation/autofix-proof"
+PROOF_FOUND = "Nothing gets worse: the weekly fingerprinting proof found it blind"
 
 
 def own_tool(path):
@@ -130,10 +141,11 @@ def adapted_in(message):
     return {name.strip() for line in found for name in line.split(",") if name.strip()}
 
 
-def allowed_path(path, youtube=False, new=False, adapt=(), own=False):
+def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=False):
     """Why this file may not be changed by an AI ("" when it may). new: the file is added by the patch (a new
     test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5). adapt: the failing tests' files
-    of an update's branch (rule 6). own: AUTOMAT found the error in its own tools (rule 7)."""
+    of an update's branch (rule 6). own: AUTOMAT found the error in its own tools (rule 7). proof: the weekly
+    fingerprinting proof found tools/no-regression.py blind, and this is its own fix branch (rule 8)."""
     if path.startswith("/") or ".." in Path(path).parts or Path(path).parts[:1] == (".git",):
         return "outside the repository"
     if new and ADDED_TEST.match(path):
@@ -147,7 +159,7 @@ def allowed_path(path, youtube=False, new=False, adapt=(), own=False):
         return "a test (the tests are the judge: never changed by an AI)"
     if path in BUILDERS:
         return ""                        # its lines are read by check(): only the re-anchoring rule
-    if own_tool(path) and own and not new:
+    if (own_tool(path) and own or path == PROOF_TOOL and proof) and not new:
         return ""
     if path in OWN_NEVER:
         return "what judges, tests, signs or pays (never changed by an AI)"
@@ -542,10 +554,10 @@ def emptied_parameters(repo, patch_text):
     return reasons
 
 
-def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False):
+def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof=False):
     """The reasons the patch is refused (empty: accepted). When the patch is already in the work tree, its danger
     too (from base: the AI's whole change on the branch). adapt: the tests it may adapt (rule 6). own: AUTOMAT
-    found the error in its own tools (rule 7)."""
+    found the error in its own tools (rule 7). proof: the weekly proof's own fix branch (rule 8)."""
     reasons = []
     if re.search(r"\r(?!\n)", patch_text):
         reasons.append("a carriage return inside a line (it hides lines from the checks)")
@@ -579,7 +591,7 @@ def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False):
     if len(tests) > 1:
         reasons.append("more than one new test: %s" % ", ".join(tests))
     for path in sorted(files):
-        why = allowed_path(path, youtube=youtube, new=path in created, adapt=adapt, own=own)
+        why = allowed_path(path, youtube=youtube, new=path in created, adapt=adapt, own=own, proof=proof)
         if why:
             reasons.append("%s: %s" % (path, why))
     if set(files) & set(adapt):
@@ -615,6 +627,7 @@ def main(argv=None):
     ap.add_argument("--check-only", action="store_true")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
+    ap.add_argument("--proof", action="store_true", help="the weekly fingerprinting proof's own fix branch (rule 8)")
     ap.add_argument("--base", help="the commit the AI's whole change is judged from (default: ai_base)")
     ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (rule 6), one a line")
     a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
@@ -623,7 +636,7 @@ def main(argv=None):
         print("an empty patch: nothing to apply")
         return 1
     base, adapt = a.base or ai_base(a.repo), listed(a.adapt)
-    reasons = check(a.repo, text, a.youtube, base, adapt, a.own)
+    reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof)
     if reasons:
         print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
         return 1
@@ -632,7 +645,7 @@ def main(argv=None):
         if done.returncode:
             print("the patch could not be applied: " + done.stderr.strip()[:300])
             return 1
-        reasons = check(a.repo, text, a.youtube, base, adapt, a.own)   # now in the tree: its danger too
+        reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof)   # now in the tree: its danger too
         if reasons:
             git(a.repo, "apply", "--reverse", "-", stdin=text)
             print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
