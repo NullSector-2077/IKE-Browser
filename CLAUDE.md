@@ -96,8 +96,11 @@ decisions, status) and CHANGELOG.md.
   2026-12-07: tools/no-regression.py may be repaired by the AIs only to see
   more, when the weekly fingerprinting proof found it blind, under the
   conditions in docs/MAINTENANCE.md), what decides the tests,
-  the signing and the release, the owner's own rules (`OWN_NEVER`), never
-  a workflow; the reviewing AI must approve that very change and the
+  the signing and the release, what holds a key, the owner's rules on
+  money, privacy, security verdicts and the archive (`OWN_NEVER`, nothing
+  else since 2026-12-07, the owner: AUTOMAT "deve essere indipendente ... e
+  usare le ai per correggersi"; its build scripts `tools/*.sh` too, never
+  what they download), never a workflow; the reviewing AI must approve that very change and the
   signing notice marks it among the reserved files. Since 2026-12-07 (the
   owner: "PROCEDI CON TUTTE LE PROPOSTE") a failing test broken by GitHub's
   machines, not by the code, may be adapted the same way as rule 6 on any of
