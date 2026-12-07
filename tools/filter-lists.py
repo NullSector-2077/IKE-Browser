@@ -29,22 +29,25 @@ reason, a scriptlet), with how many rules, in which lists, and examples.
                  PROTECTIVE), any dropped rule of a privacy or badware list, a
                  page-blocking ($doc) rule dropped, a trusted scriptlet that
                  does not run
-    person       needs a person: anything about YouTube (CLAUDE.md: YouTube's
-                 ad blocking is not changed without the owner), uBlock
-                 Origin's own resources used as scriptlets
-                 (KNOWN_UNRUN_SCRIPTLETS: bundling them is the owner's
-                 decision), a list that is not a list
+    person       owner informed: reported to the owner, never holding an
+                 update or waiting for anyone, and left as it is: anything
+                 about YouTube (CLAUDE.md: YouTube's ad blocking is not
+                 changed without the owner), uBlock Origin's own resources
+                 used as scriptlets (KNOWN_UNRUN_SCRIPTLETS: bundling them is
+                 the owner's decision), a list that is not a list
+
+The classes only describe today's lists; none of them holds an update or waits
+for a person. A candidate's engine is judged by ``compare`` alone (it reads no
+class): a "fail" there is a failing test of the candidate, fixed by the AIs on
+its branch and retried every day like any other.
 
 A finding of the classes breaking or security that is about the syntax of
-rules or an unknown scriptlet (``ai``: true) may be given to an AI analysis on
-an isolated branch, ``automation/update/lists-<date>`` (``plan`` below,
-autofix.yml): it may change I.K.E.'s adapter only (ike/scriptlets.py,
-ike/blocker.py, ike-adblock/src/; tools/automat-rules.py), never
-the lists, the bundled uBlock Origin resources, YouTube's ad blocking or the
-tests, and never weaken blocking. The recorded rules go into
-tests/data/lists-recorded/ (written by the workflow, not by the AI), and
-tests/test_lists_recorded.py proves that I.K.E. now reads each of them with
-every option it has.
+rules or an unknown scriptlet (``ai``: true) is one a change of I.K.E.'s
+adapter could fix (ike/scriptlets.py, ike/blocker.py, ike-adblock/src/). It is
+reported in the maintenance ledger (tools/ai-work.py) and the lists are checked
+again every day; the AI analysis of such a finding on a branch of its own was
+turned off on 2026-12-01 (I.K.E. downloads the lists by itself) and removed on
+2026-12-07.
 
     filter-lists.py classify --lists lists.json [--json OUT] [--markdown OUT] [--baseline FILE]
     filter-lists.py compare --base main.json --candidate cand.json [--markdown OUT]
@@ -52,35 +55,22 @@ every option it has.
         day's lists, on the candidate's own commit; prints pass, fail or
         unverified: tests.yml, job filter-lists, the category tools/automerge.py
         reads)
-    filter-lists.py plan --run-id ID --work lists/<date>/<key> --out-dir DIR [--repo OWNER/NAME]
-        (autofix.yml's plan, GET calls only: the lists report of that daily
-        check run; GitHub outputs as tools/autofix-plan.py writes them, the
-        failure description and the recorded rules)
 """
 
 import argparse
-import io
 import json
-import os
 import re
-import subprocess
 import sys
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CLASSES = ("supported", "harmless", "breaking", "security", "person")
 CLASS_TEXT = {"supported": "supported", "harmless": "unsupported but harmless",
               "breaking": "breaking incompatibility", "security": "possible security regression",
-              "person": "needs a person"}
+              "person": "owner informed"}
 LIST_UNREAD_SHARE = 0.25       # as tools/check-components.py
 SHARE_RISE = 0.05              # unread share risen by more than 5 points since the day before
 EXAMPLES = 3
-RECORDED_MAX = 12              # rules recorded for one AI analysis
-RECORDED_DIR = "tests/data/lists-recorded"
-BRANCH = "automation/update/lists-%s"
-WORKFLOW = "Filter lists"
-ADAPTER = ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/lib.rs")
 # uBlock Origin's own resources used as scriptlets: as tools/check-components.py
 KNOWN_UNRUN_SCRIPTLETS = ("noeval", "nofab", "popads-dummy", "popads.net", "fingerprint2")
 
@@ -137,17 +127,18 @@ RULES = (
                                             "(list/library drift)"),
     ("rule-dropped", "breaking", True, "a rule of an ads list the engine does not read"),
     ("list-unusable", "person", False, "a list that is not a list (empty, binary, too big): its publisher's "
-                                       "matter"),
+                                       "matter, the engine skips it"),
     ("list-refused", "breaking", False, "the engine refuses the list or fails while reading it"),
-    ("engine", "breaking", False, "the engine does not load or build from the lists (the engine is a crate: a "
-                                  "person)"),
+    ("engine", "breaking", False, "the engine does not load or build from the lists (the engine is a crate: its "
+                                  "own candidate, fixed by the AIs when its tests fail)"),
     ("unread-share", "breaking", False, "the engine cannot read more than a quarter of the list"),
     ("share-rise", "breaking", False, "the engine reads clearly less of the list than the day before"),
 )
 RULE = {r[0]: r for r in RULES}
 
 # Engine reasons no change of I.K.E.'s adapter can fix (2026-11-27, PR #111): the finding keeps its class (it is
-# still a gap, said in the ledger and the notices) but is not given to an AI analysis, which could only guess
+# still a gap, said in the ledger and the notices) but is not marked as one the adapter could fix (an AI could only
+# guess
 # (tests/test_lists_recorded.py refuses a rule rewritten without one of its options, rightly). Claude's work: an
 # engine update (adblock-rust) or a feature of the browser.
 ENGINE_LIMITS = {
@@ -341,7 +332,8 @@ def markdown(result):
     out.append("Rules: " + ", ".join("%s %d" % (CLASS_TEXT[c], result["counts"][c]) for c in CLASSES) + ".")
     shown = [f for f in result["findings"] if f["class"] != "supported"]
     if shown:
-        out += ["", "| Class | Rule | Detail | Rules | Lists | AI analysis |", "|---|---|---|---|---|---|"]
+        out += ["", "| Class | Rule | Detail | Rules | Lists | I.K.E.'s adapter could fix it |",
+                "|---|---|---|---|---|---|"]
         for f in shown:
             out.append("| %s | %s | %s | %d | %s | %s |" % (
                 CLASS_TEXT[f["class"]], f["rule"], str(f["detail"]).replace("|", "\\|")[:80], f["count"],
@@ -349,103 +341,15 @@ def markdown(result):
     return "\n".join(out) + "\n"
 
 
-# --- the AI analysis of one finding (autofix.yml's plan) ------------------------------------
-
-def recorded_rules(finding):
-    return [e["rule"] for e in finding["examples"]][:RECORDED_MAX]
-
-
-def failure_text(finding, branch, lines=None):
-    """The task given to the AI (the agent reads it as the failure)."""
-    lines = lines or {}
-    rules = recorded_rules(finding)
-    out = ["# Filter lists: %s (%s)" % (CLASS_TEXT[finding["class"]], finding["detail"]), "",
-           "The daily check loaded today's default filter lists into I.K.E.'s AdBlock engine. These real "
-           "rules are not read by I.K.E. (%d rules like them, in: %s). Why it matters: %s." % (
-               finding["count"], ", ".join(finding["lists"]) or "the lists", finding["why"]), "",
-           "```text"] + rules + ["```", "",
-           "## Your task", "",
-           "Make I.K.E. read these rules with the meaning uBlock Origin gives them, with every option they "
-           "have; I.K.E.'s adapter reads them here:", ""]
-    for path in ADAPTER:
-        out.append("- %s:%s" % (path, lines.get(path, 1)))
-    # what the AI may change is said once, by AUTOMAT's simple rules (tools/automat-rules.py; 2026-12-03: this
-    # text had rules of its own that contradicted them, "Do not write tests" among them)
-    out += ["",
-            "The workflow adds these rules to %s/ and tests/test_lists_recorded.py checks that I.K.E. reads "
-            "each one with every option it has (dropping an option or a rule does not pass)." % RECORDED_DIR, "",
-            "Branch: %s (isolated; never main)." % branch]
-    return "\n".join(out) + "\n"
+# a list its host no longer publishes: the host itself answered "not found" or "gone" (I.K.E.'s own download gets the
+# same answer, so no user's engine reads it). Timeouts, refused connections, names not found and the host's own
+# errors are not this: the list may come back, and its comparison is tried again
+GONE = re.compile(r"\bHTTP Error (?:404|410)\b")
 
 
-def adapter_lines(root=ROOT):
-    """Where the adapter reads rules (for the code shown to the AI)."""
-    out = {}
-    for path, pattern in (("ike/scriptlets.py", r"^\s*def resolve\b"), ("ike/blocker.py", r"^def sanitize\b"),
-                          ("ike-adblock/src/lib.rs", r"fn add_filter_list\b")):
-        try:
-            text = (Path(root) / path).read_text("utf-8").splitlines()
-        except OSError:
-            continue
-        out[path] = next((i + 1 for i, ln in enumerate(text) if re.search(pattern, ln)), 1)
-    return out
-
-
-WORK = re.compile(r"^lists/(\d{4}-\d\d-\d\d)/(lists/[a-z-]+/[a-z0-9.-]+@[a-z]+)$")
-
-
-def parse_work(work):
-    m = WORK.match(work or "")
-    if not m:
-        raise ValueError("not a lists work: %r" % (work or "")[:120])
-    return m.group(1), m.group(2)
-
-
-def plan(info, work, main_sha, branch_tip="", attempts=0, root=ROOT):
-    """The outputs of the plan for one lists work, the failure text and the
-    recorded rules (no network)."""
-    date, key = parse_work(work)
-    branch = BRANCH % date
-    out = {"action": "skip", "reason": "", "kind": "lists", "checkout": "", "push_branch": branch,
-           "attempt": "0", "workflow": WORKFLOW, "head_sha": main_sha, "branch": branch, "push_tip": branch_tip}
-    result = classify(info, root=root)
-    finding = next((f for f in result["findings"] if f["key"] == key), None)
-    if finding is None:
-        out["reason"] = "the finding %s is no longer reported by today's lists check" % key
-        return out, "", ""
-    if finding["youtube"] or not finding["ai"]:
-        out["reason"] = "%s: %s, no AI analysis (%s)" % (key, CLASS_TEXT[finding["class"]], finding["why"])
-        return out, "", ""
-    attempt = attempts + 1
-    out.update(attempt=str(attempt), checkout=branch_tip or main_sha)
-    out.update(action="fix", reason="%s in today's filter lists (%s): an AI analysis of I.K.E.'s adapter on %s"
-               % (CLASS_TEXT[finding["class"]], finding["detail"], branch))
-    rules = recorded_rules(finding)
-    recorded = "! %s\n! %s (%s), recorded by the daily check on %s\n%s\n" % (
-        key, CLASS_TEXT[finding["class"]], finding["detail"], date, "\n".join(rules))
-    return out, failure_text(finding, branch, adapter_lines(root)), recorded
-
-
-def gh_api(path, raw=False):
-    out = subprocess.run(["gh", "api", path], capture_output=True, check=False)
-    if out.returncode:
-        raise RuntimeError("gh api %s: %s" % (path, out.stderr.decode("utf-8", "replace").strip()[:200]))
-    return out.stdout if raw else json.loads(out.stdout)
-
-
-def run_lists(repo, run_id, api=gh_api):
-    """lists.json of a daily check run (its artifact "filter-lists")."""
-    for art in api("repos/%s/actions/runs/%s/artifacts?name=filter-lists" % (repo, run_id)).get("artifacts", []):
-        if art.get("expired"):
-            continue
-        data = api("repos/%s/actions/artifacts/%s/zip" % (repo, art["id"]), raw=True)
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
-            return json.loads(z.read("lists.json").decode("utf-8"))
-    raise RuntimeError("the daily check run %s has no lists report" % run_id)
-
-
-def _git(*args):
-    return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+def gone(row):
+    """Whether a lists report's row is a list its host no longer publishes (GONE)."""
+    return row.get("state") == "unreachable" and bool(GONE.search(row.get("error") or ""))
 
 
 def compare(base, cand, rise=SHARE_RISE):
@@ -453,7 +357,9 @@ def compare(base, cand, rise=SHARE_RISE):
     tools/check-components.py --filter-lists, the same day). "fail": the candidate's engine does not
     load or build from them, refuses or fails on a list main's engine reads, or leaves a list's
     unread share higher by more than `rise`; "unverified": a list could not be downloaded in either
-    run, or there were no lists (nothing compared is never passed); else "pass"."""
+    run (not verified today, tried again), or there were no lists (nothing compared is never passed);
+    else "pass". A list its host no longer publishes in both runs (gone) is said and holds nothing
+    (2026-12-07: until then a list removed upstream left every engine update "not verified" for ever)."""
     lines, verdict = [], "pass"
     b_eng, c_eng = (base or {}).get("engine") or {}, (cand or {}).get("engine") or {}
     if b_eng.get("built") and not c_eng.get("built"):
@@ -462,6 +368,10 @@ def compare(base, cand, rise=SHARE_RISE):
                      % (c_eng.get("error") or "?"))
     b_rows = {r.get("url"): r for r in (base or {}).get("lists") or ()}
     c_rows = (cand or {}).get("lists") or []
+    removed = [r for r in c_rows if gone(r) and gone(b_rows.get(r.get("url")) or {})]
+    lines += ["%s: no longer published by its host (%s): not compared, it holds nothing" % (
+        r.get("name", "?"), r["error"][:120]) for r in removed]
+    c_rows = [r for r in c_rows if r not in removed]
     if not c_rows:
         return "unverified", ["no lists were checked"]
     refused_b = {f.split(":", 1)[0] for f in (base or {}).get("findings") or () if "the engine refused" in f}
@@ -504,11 +414,6 @@ def main(argv=None):
     c.add_argument("--json")
     c.add_argument("--markdown")
     c.add_argument("--baseline")
-    p = sub.add_parser("plan")
-    p.add_argument("--run-id", required=True)
-    p.add_argument("--work", required=True)
-    p.add_argument("--out-dir", required=True)
-    p.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     a = ap.parse_args(argv)
     if a.cmd == "compare":
         def read(path):
@@ -525,48 +430,21 @@ def main(argv=None):
             Path(a.markdown).write_text("\n".join(text) + "\n", "utf-8")
         print(verdict)
         return 0
-    if a.cmd == "classify":
-        info = json.loads(Path(a.lists).read_text("utf-8"))
-        base = None
-        if a.baseline:
-            try:
-                base = json.loads(Path(a.baseline).read_text("utf-8")).get("lists_baseline")
-            except (OSError, ValueError, AttributeError):
-                base = None
-        result = classify(info, base)
-        if a.json:
-            Path(a.json).write_text(json.dumps(result, indent=1) + "\n", "utf-8")
-        md = markdown(result)
-        if a.markdown:
-            Path(a.markdown).write_text(md, "utf-8")
-        else:
-            print(md)
-        return 0
-    out_dir = Path(a.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    main_sha = _git("rev-parse", "origin/main").stdout.strip()
-    date, _key = parse_work(a.work)
-    branch = BRANCH % date
-    tip = _git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + branch).stdout.strip()
-    attempts = 0
-    if tip:
-        log = _git("log", "--format=%s", "origin/main.." + tip).stdout.splitlines()
-        attempts = sum(1 for s in log if s.startswith("autofix: attempt"))
-    try:
-        info = run_lists(a.repo, a.run_id)
-        outputs, failure, recorded = plan(info, a.work, main_sha, tip, attempts)
-    except (RuntimeError, ValueError, KeyError, zipfile.BadZipFile) as e:
-        outputs = {"action": "skip", "reason": "the lists work could not be planned: %s" % str(e)[:200],
-                   "kind": "lists", "workflow": WORKFLOW}
-        failure = recorded = ""
-    (out_dir / "failure.md").write_text(failure or "(no AI analysis: %s)\n" % outputs["reason"], "utf-8")
-    (out_dir / "recorded.txt").write_text(recorded, "utf-8")
-    gh_out = os.environ.get("GITHUB_OUTPUT")
-    lines = "".join("%s=%s\n" % (k, str(v).replace("\n", " ")) for k, v in outputs.items())
-    if gh_out:
-        with open(gh_out, "a", encoding="utf-8") as f:
-            f.write(lines)
-    print(lines, end="")
+    info = json.loads(Path(a.lists).read_text("utf-8"))
+    base = None
+    if a.baseline:
+        try:
+            base = json.loads(Path(a.baseline).read_text("utf-8")).get("lists_baseline")
+        except (OSError, ValueError, AttributeError):
+            base = None
+    result = classify(info, base)
+    if a.json:
+        Path(a.json).write_text(json.dumps(result, indent=1) + "\n", "utf-8")
+    md = markdown(result)
+    if a.markdown:
+        Path(a.markdown).write_text(md, "utf-8")
+    else:
+        print(md)
     return 0
 
 

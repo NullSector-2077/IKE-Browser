@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every configured AI provider answers, and is free (WP9; no AI here).
 
-Run weekly by .github/workflows/health.yml, with the providers' keys in that
+Run daily by .github/workflows/health.yml, with the providers' keys in that
 one step only. For each provider that has a key (tools/ai-providers.py: the
 Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenCode and Cloudflare):
 
@@ -35,7 +35,7 @@ reason chosen here (never the text of an answer).
 
     provider-check.py check OUT.json [--markdown FILE]
     provider-check.py unavailable --repo OWNER/NAME     (the plan of autofix.yml:
-        the providers the last weekly check marked unavailable, from its
+        the providers the last daily check marked unavailable, from its
         artifact "ai-providers", GET calls only; prints "a,b" or nothing)
 """
 

@@ -94,8 +94,18 @@ jobs:
           # the rounds only (started by a dispatch), as far back as their waiting inputs are kept (automat-waiting,
           # 14 days): the resume's own runs, four an hour, would fill the list in a day
           since=$(date -u -d '-14 days' +%Y-%m-%dT%H:%M:%SZ)
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/automat-fix.yml/runs?per_page=100&event=workflow_dispatch&created=>=$since" \
-              --jq '[.workflow_runs[] | {id, display_title, status, conclusion, created_at}]' > "$RUNNER_TEMP/runs.json"
+          # every page, until a short one (2026-12-07: only the first hundred were read; --paginate can stop
+          # silently), at most the thousand runs GitHub lists with these filters
+          : > "$RUNNER_TEMP/pages.json"
+          page=1
+          while [ "$page" -le 10 ]; do
+            got=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/automat-fix.yml/runs?per_page=100&page=$page&event=workflow_dispatch&created=>=$since" \
+                    --jq '[.workflow_runs[] | {id, display_title, status, conclusion, created_at}]')
+            printf '%s\n' "$got" >> "$RUNNER_TEMP/pages.json"
+            [ "$(printf '%s' "$got" | jq length)" -lt 100 ] && break
+            page=$((page + 1))
+          done
+          jq -s add "$RUNNER_TEMP/pages.json" > "$RUNNER_TEMP/runs.json"
           # the newest run of each branch: its waiting round, and where the branch is now
           python3 -I - "$RUNNER_TEMP/runs.json" > "$RUNNER_TEMP/newest.txt" <<'PY'
           import json, re, sys
@@ -247,7 +257,7 @@ jobs:
           HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
           HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
         run: |
-          # the weekly check of the providers (tools/provider-check.py, health.yml): the ones found not free are
+          # the daily check of the providers (tools/provider-check.py, health.yml): the ones found not free are
           # not asked, the new free models it found are asked after the configured ones
           gone=$(python3 -I tools/provider-check.py unavailable --repo "$GITHUB_REPOSITORY" | tail -n 1 || true)
           printf '%s' "$gone" | grep -Eq '^[A-Za-z.,]*$' || gone=""
@@ -599,6 +609,9 @@ jobs:
             exit 0
           fi
           a="$RUNNER_TEMP/answers/bench-$winner"
+          # the patch the check job judged: without a new test of the AI's that proved nothing (tools/automat-fix.py)
+          patch="$RUNNER_TEMP/verdicts/verdict-$winner/fix.patch"
+          [ -s "$patch" ] || patch="$a/fix.patch"
           used=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("model") or "")' "$a/reserve.json" 2> /dev/null || true)
           [ -n "$used" ] || used="$winner"
           git fetch -q origin "$CHECKOUT"
@@ -615,7 +628,7 @@ jobs:
           # the tests the check job let this answer adapt (rule 6: a real update's failing tests, never weakened)
           python3 -I -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1])).get("adapted") or []))' \
               "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json" > "$RUNNER_TEMP/adapted" 2> /dev/null || true
-          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$a/fix.patch" --youtube --own \
+          if ! python3 -I "$t/automat-rules.py" --repo . --patch "$patch" --youtube --own \
               --adapt "$RUNNER_TEMP/adapted"; then
             echo "::error::the chosen answer does not keep to AUTOMAT's rules: nothing is pushed"
             wait_round "the chosen answer does not keep to AUTOMAT's rules"
@@ -624,7 +637,7 @@ jobs:
           git diff --name-only -z | xargs -0 -r git add --
           # the files the patch created (AUTOMAT's rules 4 and 5: one new test, new files of I.K.E.'s own code;
           # tools/automat-rules.py accepted each of them just above)
-          git apply --summary "$a/fix.patch" | sed -n 's/^ create mode 100644 //p' | xargs -r -d '\n' git add --
+          git apply --summary "$patch" | sed -n 's/^ create mode 100644 //p' | xargs -r -d '\n' git add --
           # a fix that changes what ships gets the next version when main's is published, with a CHANGELOG line,
           # unless its branch raised it already (as the old fix did; 2026-12-03: without it the verified merge
           # refused the fix, "main's version is published already", and the refusal went back to the AIs, which

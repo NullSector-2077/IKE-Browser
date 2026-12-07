@@ -167,10 +167,9 @@ RETRY_NOTE_TRIES = 5
 # Fixes of one failure (the owner's decision of 2026-11-22: "more attempts and other free
 # providers if needed"). Each attempt is a new run of the automatic fix with a fresh context:
 # only the earlier fix, the new test logs and its summary go in, as data; the tests run again
-# after each. On the isolated candidates of the full chain attempt n starts with the n-th provider
-# of all_names(), round robin (first_provider); elsewhere Antigravity first each time. No attempt
-# ends the work: a failing branch is fixed again every day, the free quotas the only limit (the
-# owner, 2026-12-07; the drill waits for the real updates, tools/ai-quota.py pending_all).
+# after each. No attempt ends the work: a failing branch is fixed again every day, the free quotas
+# the only limit (the owner, 2026-12-07; the drill waits for the real updates, tools/ai-quota.py
+# pending_all).
 
 
 _ACCOUNT_ID = __import__("re").compile(r"^[0-9a-f]{32}$")
@@ -191,12 +190,6 @@ def cloudflare_list(chat_url):
     """Cloudflare's own list of the text models of the account whose chat address this is (CLOUDFLARE_LIST)."""
     account = str(chat_url).split("/accounts/", 1)[-1].split("/", 1)[0]
     return CLOUDFLARE_LIST.replace("{account}", account)
-
-
-def first_provider(attempt):
-    """The provider attempt n (1, 2, ...) of an isolated candidate starts with."""
-    names = all_names()
-    return names[(max(1, int(attempt)) - 1) % len(names)]
 
 
 def reserve_names():

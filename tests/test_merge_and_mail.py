@@ -1162,11 +1162,11 @@ def test_only_one_release_notice_goes_out(tmp_path):
 
 def test_the_filter_lists_recorded_evidence_is_not_a_test_change():
     """#111 (2026-11-22): a new file under tests/data/lists-recorded/ is the evidence the workflow
-    itself records (tools/filter-lists.py RECORDED_DIR; the AI may not write there), not a test
+    recorded (the lists' AI analysis wrote them until 2026-12-07; the AI may not write there), not a test
     changed. A change, removal or rename of one there, or anything else under tests/, still is."""
-    lists = load("filter-lists")
-    assert merge.RECORDED_DIR == lists.RECORDED_DIR + "/"
-    name = lists.RECORDED_DIR + "/2026-11-22-security-protection-dropped-network-filter-error-csp-with-c.txt"
+    recorded = merge.RECORDED_DIR.rstrip("/")
+    assert recorded == "tests/data/lists-recorded"
+    name = recorded + "/2026-11-22-security-protection-dropped-network-filter-error-csp-with-c.txt"
     ref = pr("automation/update/lists-2026-11-22")
     test_file = "a test file changed or removed"
 
@@ -1174,12 +1174,12 @@ def test_the_filter_lists_recorded_evidence_is_not_a_test_change():
         return decide(ref, files=CODE + list(extra))[1]
     assert test_file not in why(f(name, "@@ -0,0 +1 @@\n+||x^$csp=y", "added"))
     for changed in (f(name, "@@ -1 +1 @@\n-a\n+b"), f(name, "@@ -1 +0,0 @@\n-a", "removed"),
-                    dict(f(name, "@@ -1 +1 @@\n-a\n+b", "added"), previous_filename=lists.RECORDED_DIR + "/old.txt"),
-                    dict(f(name, "@@ -0,0 +1 @@\n+a", "renamed"), previous_filename=lists.RECORDED_DIR + "/old.txt")):
+                    dict(f(name, "@@ -1 +1 @@\n-a\n+b", "added"), previous_filename=recorded + "/old.txt"),
+                    dict(f(name, "@@ -0,0 +1 @@\n+a", "renamed"), previous_filename=recorded + "/old.txt")):
         assert decide(ref, files=CODE + [changed])[0] == "person" and test_file in why(changed), changed
     # only its own kind of file, directly in that folder
-    for other in (lists.RECORDED_DIR + "/conftest.py", lists.RECORDED_DIR + "/sub/x.txt",
-                  lists.RECORDED_DIR + "/../test_x.txt", "tests/data/other/x.txt", "tests/test_new.py"):
+    for other in (recorded + "/conftest.py", recorded + "/sub/x.txt",
+                  recorded + "/../test_x.txt", "tests/data/other/x.txt", "tests/test_new.py"):
         assert test_file in why(f(other, "@@ -0,0 +1 @@\n+a", "added")), other
 
 

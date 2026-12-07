@@ -783,7 +783,7 @@ def _failed(*steps):
 
 
 def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
-    run = {"name": "Tests", "head_branch": "automation/daily-maintenance", "conclusion": "failure", "head_sha": "abc",
+    run = {"name": "Tests", "head_branch": "automation/update/darkreader", "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "m",
            "_attempts": 0, "run_attempt": 1}
     jobs = _failed("No tests lost")
@@ -1158,8 +1158,8 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     plan = plan_tool.decide(security_run(), SANDBOX_JOB, "")
     assert (plan["action"], plan["push_branch"], plan["checkout"], plan["security"]) == (
         "fix", "automation/update/security-sandbox", "abc123", "true")
-    plan = plan_tool.decide(security_run("automation/daily-maintenance"), SANDBOX_JOB, "")
-    assert plan["push_branch"] == "automation/update/security-sandbox-daily-maintenance" and plan["action"] == "fix"
+    plan = plan_tool.decide(security_run("automation/update/darkreader"), SANDBOX_JOB, "")
+    assert plan["push_branch"] == "automation/update/security-sandbox-darkreader" and plan["action"] == "fix"
     waiting = {"automation/update/security-sandbox": "121"}
     assert plan_tool.decide(security_run(_security_prs=waiting), SANDBOX_JOB, "")["action"] == "skip"
     plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2), SANDBOX_JOB, "")
@@ -1173,16 +1173,16 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     plan = plan_tool.decide(security_run(), other, "")
     assert (plan["action"], plan["kind"], plan["push_branch"], plan["checkout"]) == (
         "fix", "security", "automation/update/security-sbom", "abc123")
-    plan = plan_tool.decide(security_run("automation/daily-maintenance", _attempts=1), other, "")
+    plan = plan_tool.decide(security_run("automation/update/darkreader", _attempts=1), other, "")
     assert (plan["action"], plan["push_branch"], plan["checkout"], plan["attempt"]) == (
-        "fix", "automation/daily-maintenance", "abc123", "2")
+        "fix", "automation/update/darkreader", "abc123", "2")
     assert plan_tool.decide(security_run(_security_prs={"automation/update/security-sbom": "9"}), other,
                             "")["action"] == "skip"
     # never a person's pull request, a fork or a branch that moved; never main itself
     for run in (security_run("fix/1.1.23"), security_run(head_repository={"full_name": "x/fork"}),
                 security_run(_tip="newer")):
         assert plan_tool.decide(run, SANDBOX_JOB, "")["action"] == "skip"
-    for run in (security_run(), security_run("automation/daily-maintenance"), security_run("automation/autofix-main")):
+    for run in (security_run(), security_run("automation/update/darkreader"), security_run("automation/autofix-main")):
         for jobs in (SANDBOX_JOB, ADVISORY_JOB):
             plan = plan_tool.decide(dict(run, _advisories=found), jobs, "")
             assert plan["push_branch"] in ("", run["head_branch"]) or \
@@ -1190,12 +1190,12 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
             assert plan["security"] == "true"
     # a candidate that brings an advisory with a fixed version takes it on its own branch (the owner, 2026-12-07:
     # an update found is integrated); with no fixed version anywhere it waits and the owner is told
-    cand = plan_tool.decide(security_run("automation/daily-maintenance", _advisories=found), ADVISORY_JOB, "")
-    assert (cand["action"], cand["push_branch"], cand["checkout"]) == ("update", "automation/daily-maintenance",
+    cand = plan_tool.decide(security_run("automation/update/darkreader", _advisories=found), ADVISORY_JOB, "")
+    assert (cand["action"], cand["push_branch"], cand["checkout"]) == ("update", "automation/update/darkreader",
                                                                        "abc123")
     assert [f["id"] for f in json.loads(cand["findings"])] == ["RUSTSEC-2021-0003"]
     nofix = [f for f in found if not f["fix"]]
-    cand = plan_tool.decide(security_run("automation/daily-maintenance", _advisories=nofix), ADVISORY_JOB, "")
+    cand = plan_tool.decide(security_run("automation/update/darkreader", _advisories=nofix), ADVISORY_JOB, "")
     assert cand["action"] == "issue" and "the candidate waits" in cand["reason"]
     # what reaches the assistants: the security rules (from main), the same for all; the simple chain's AIs never
     # write deny.toml at all (tools/automat-rules.py)

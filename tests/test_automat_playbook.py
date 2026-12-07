@@ -105,8 +105,6 @@ def test_an_engine_limit_is_no_longer_given_to_an_ai():
     csp = found["network filter error: csp with content type"]
     assert csp["class"] == "security" and csp["ai"] is False and "Qt WebEngine" in csp["why"]
     assert found["option denyallow"]["ai"] is True                 # other findings unchanged
-    out, failure, _recorded = lists.plan(info, "lists/2026-11-27/" + csp["key"], "0" * 40)
-    assert out["action"] == "skip" and "no AI analysis" in out["reason"] and failure == ""
 
 
 def test_the_scriptlet_library_keeps_its_methods():

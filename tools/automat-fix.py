@@ -10,10 +10,11 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
 
     prepare  the failing tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
              happened, caught or not): when they pass the failure was not the code's (flaky: the run is started
-             again, no AI), but for a failure on Arch Linux's own packages, which this machine has not (given as
-             its log says it); otherwise .autofix/ gets the failure, AUTOMAT's memory of what was already tried (never
-             to be repeated) and the code at the error with the lines around it (tools/autofix-context.py); a
-             failure that names no test (a build, a compiler, a builder) is given as its log says it
+             again, no AI), but for a failure on Arch Linux's own packages, which this machine has not, and one
+             that came back when its run was started again (both given as the log says it); otherwise .autofix/
+             gets the failure, AUTOMAT's memory of what was already tried (never to be repeated) and the code at
+             the error with the lines around it (tools/autofix-context.py); a failure that names no test (a build,
+             a compiler, a builder) is given as its log says it
     ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the
              failing tests, I.K.E.'s start; the first one that passes is the fix (with no test named: those
@@ -224,9 +225,11 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     _tool("automat-drill", root).install_shim(workdir)
     passed, whole = bench.run_tests(workdir, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal)), full=True)
     output = whole[-bench.OUTPUT_TAIL:]          # what the AIs read; the errors are counted on the whole
-    if passed and ARCH_RUN.search(original):
+    if passed and (ARCH_RUN.search(original) or RUN_AGAIN.search(original)):
         # 2026-12-07: Arch Linux's own packages failed these tests and this machine's pass them: no chance but an
-        # incompatibility with Arch, for the AIs as Arch's log says it (the whole run on Arch then judges)
+        # incompatibility with Arch. So is a failure that came back when its run was started again: these tests fail
+        # only in the whole run (another test before them), and running them again would loop with no AI ever asked.
+        # For the AIs as the run's log says it (the whole run on the branch then judges)
         return _as_logged(workdir, original, component, memory, root, wide)
     if passed:
         return {"ok": False, "flaky": True, "tests": tests,
@@ -256,6 +259,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
 
 # the failure of a run on Arch Linux's own packages, as tools/autofix-plan.py writes it ("Arch Linux (testing)" too)
 ARCH_RUN = re.compile(r"^- Workflow: Arch Linux\b", re.M)
+# the failure of a run that had already been started again (its attempt, as tools/autofix-plan.py writes it)
+RUN_AGAIN = re.compile(r"^- Run attempt: (?:[2-9]|\d\d+)$", re.M)
 
 
 def _as_logged(workdir, failure, component, memory, root, wide):
@@ -419,11 +424,15 @@ def judge(workdir, patch, root=ROOT, status=None):
     added = [f for f in files if _rules(root).ADDED_TEST.match(f)]
     if added:
         # a new test of the AI's (rule 4): it must fail without the rest of the fix and pass with it; it then
-        # joins the failing tests that judge the fix
+        # joins the failing tests that judge the fix. One that proves nothing is dropped and the rest judged
+        # (2026-12-07: until then the whole answer was refused, a fix that made the failing tests pass included)
         why = _added_test_proves(workdir, patch, added[0], bench)
         if why:
-            return "test-useless", why, files
-        tests = tests + [added[0]]
+            text = _drop_test(workdir, patch, added[0], bench, text)
+            files = [f for f in files if f != added[0]]
+            print("%s: dropped, the rest of the answer is judged" % why)
+        else:
+            tests = tests + [added[0]]
     if not tests and any(f.startswith("ike-adblock/") for f in files):
         # no test named the error: the engine's wrapper is compiled here (the whole run on the branch then judges)
         code, out = cargo_check(workdir, bench)
@@ -519,6 +528,17 @@ def _added_test_proves(workdir, patch, test, bench):
     if before:
         return "the new test %s passes without the fix too: it proves nothing" % test
     return ""
+
+
+def _drop_test(workdir, patch, test, bench, text):
+    """The answer without its new test: the test's file taken away from the copy and its part of the patch, which
+    is written back (the workflow commits the patch it judged). Returns the patch's new text."""
+    bench._run(["git", "-C", str(workdir), "-c", "core.hooksPath=/dev/null", "apply", "-R", "--include=" + test,
+                str(patch)], workdir)
+    text = "".join(part for part in re.split(r"(?m)^(?=diff --git )", text)
+                   if not part.startswith("diff --git a/%s b/%s\n" % (test, test)))
+    Path(patch).write_text(text, "utf-8")
+    return text
 
 
 def choose(verdicts, names):
@@ -619,9 +639,13 @@ def main(argv=None):
                 status = json.loads(Path(a.status).read_text("utf-8"))
             except (OSError, ValueError):
                 status = None
+        given = Path(a.patch).read_text("utf-8", "replace") if a.patch and Path(a.patch).is_file() else ""
         verdict, detail, files = judge(a.workdir, a.patch, root, status)
         outcome = _bench(root).OUTCOME[verdict]
         may = _rules(root).listed(Path(a.workdir) / ".autofix" / ADAPT_LIST)
+        judged = Path(a.patch).read_text("utf-8", "replace") if given else ""
+        if judged != given:             # a new test that proved nothing was dropped: the patch that is committed
+            Path(a.out).with_name("fix.patch").write_text(judged, "utf-8")
         Path(a.out).write_text(json.dumps({"verdict": verdict, "outcome": outcome, "detail": detail, "files": files,
                                            "adapted": sorted(set(files) & set(may))}, indent=1) + "\n", "utf-8")
         print("%s%s" % (verdict, (" (%s)" % detail) if detail else ""))

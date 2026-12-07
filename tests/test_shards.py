@@ -608,7 +608,7 @@ def test_the_plan_reads_the_failed_part_not_the_gate(workflow, jobs_, action, ki
         p = plan_tool.decide(_run(workflow, attempt=2), jobs_, "")
         assert (p["action"], p["kind"]) == ("issue", "infra") and "again after running once more" in p["reason"], p
         assert "person" not in p["reason"]
-        candidate = plan_tool.MAINTENANCE
+        candidate = "automation/update/darkreader"
         assert plan_tool.decide(_run(workflow, 2, candidate), jobs_, "")["action"] == "rerun"
         p = plan_tool.decide(_run(workflow, 3, candidate), jobs_, "")
         assert (p["action"], p["push_branch"]) == ("fix", candidate), p
@@ -630,10 +630,10 @@ def test_the_gate_failing_alone_runs_the_whole_run_again_then_an_ai_on_a_candida
     assert (p["action"], p["rerun"]) == ("rerun", "all") and "tests shard 1/4" in p["reason"], p
     p = plan_tool.decide(dict(_run(attempt=2), _parts=parts), gate, "")
     assert (p["action"], p["kind"]) == ("issue", "infra") and "person" not in p["reason"], p
-    candidate = plan_tool.MAINTENANCE
+    candidate = "automation/update/darkreader"
     assert plan_tool.decide(dict(_run(attempt=2, branch=candidate), _parts=parts), gate, "")["rerun"] == "all"
     p = plan_tool.decide(dict(_run(attempt=3, branch=candidate), _parts=parts), gate, "")
-    assert (p["action"], p["kind"], p["push_branch"]) == ("fix", "maintenance", candidate), p
+    assert (p["action"], p["kind"], p["push_branch"]) == ("fix", "update", candidate), p
 
 
 def test_the_gate_is_set_aside_only_when_a_part_failed():

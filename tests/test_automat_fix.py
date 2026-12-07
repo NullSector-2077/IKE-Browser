@@ -101,7 +101,6 @@ def test_one_approving_review_is_enough_for_the_simple_chain():
     sha = "b" * 40
     result = {"sha": sha, "verdict": "approve", "author": "Groq", "reviews": [{"provider": "Z.AI", "verdict": "approve"}]}
     assert review.problem(result, sha, "Groq", 1, floor=1) == ""
-    assert review.problem(result, sha, "Groq") != ""                                 # the old chain: two
     assert review.problem(dict(result, reviews=[{"provider": "Groq", "verdict": "approve"}]), sha, "Groq", 1,
                           floor=1) != ""                                             # never the author
 
@@ -310,6 +309,11 @@ def test_nothing_ends_a_branchs_rounds_but_a_fix_or_a_newer_failure():
     assert '"$ROUND" -gt %d' % fix.MAX_ROUND in jobs["prep"]
     # the resume sees the rounds only, as far back as their waiting inputs are kept
     assert "event=workflow_dispatch" in jobs["resume"] and "-14 days" in jobs["resume"]
+    # every page of them, until a short one (2026-12-07: only the first hundred were read)
+    assert "per_page=100&page=$page&" in jobs["resume"] and "jq length)\" -lt 100 ] && break" in jobs["resume"]
+    # and the failure they start from is kept as long (until 2026-12-07 the plan's artifact went after 7 days)
+    plan = (ROOT / ".github/workflows/autofix.yml").read_text().split("name: autofix-failure", 1)[1]
+    assert "retention-days: 90" in plan.split("\n      - ", 1)[0]
     assert re.search(r"name: automat-waiting\n(?:.*\n){1,5}?\s+retention-days: 14\n", jobs["decide"])
     # 2026-12-07 (the owner: "non si deve arrendere"): a round stopped short of a fix leaves the next one waiting too,
     # in every round: the branch not brought up to date, the failed run not started again, the answer refused by
@@ -398,13 +402,24 @@ class _Bench:
         return out
 
 
-def test_an_ais_new_test_must_fail_without_its_fix():
+def test_an_ais_new_test_must_fail_without_its_fix(tmp_path):
     proves = fix._added_test_proves(ROOT, "fix.patch", "tests/test_ai_x.py", _Bench(passes_without_fix=False))
     assert proves == ""
     bench = _Bench(passes_without_fix=True)
     assert "proves nothing" in fix._added_test_proves(ROOT, "fix.patch", "tests/test_ai_x.py", bench)
     assert "-R" in bench.calls[0] and "-R" not in bench.calls[1]          # the fix taken away, then put back
     assert all("--exclude=tests/test_ai_x.py" in c for c in bench.calls)
+    # one that proves nothing is dropped, and the rest of the answer judged (2026-12-07: until then all of it was
+    # refused); the patch written back is the one the workflow commits
+    code = "diff --git a/ike/x.py b/ike/x.py\n--- a/ike/x.py\n+++ b/ike/x.py\n@@ -1 +1 @@\n-a\n+b\n"
+    test = ("diff --git a/tests/test_ai_x.py b/tests/test_ai_x.py\nnew file mode 100644\n--- /dev/null\n"
+            "+++ b/tests/test_ai_x.py\n@@ -0,0 +1 @@\n+x\n")
+    patch = tmp_path / "fix.patch"
+    patch.write_text(test + code)
+    bench = _Bench(passes_without_fix=True)
+    assert fix._drop_test(tmp_path, patch, "tests/test_ai_x.py", bench, patch.read_text()) == code == patch.read_text()
+    assert "-R" in bench.calls[0] and "--include=tests/test_ai_x.py" in bench.calls[0]   # its file taken away
+    assert '"$RUNNER_TEMP/verdicts/verdict-$winner/fix.patch"' in (ROOT / ".github/workflows/automat-fix.yml").read_text()
 
 
 def test_the_merge_takes_an_ais_new_test_only_from_the_simple_chain():
@@ -661,11 +676,15 @@ def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
     out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
     assert out["tests"] == ["tests/test_here.py::test_a"] and out["flaky"]   # it passes here: flaky, no AI
     # but a failure on Arch Linux's own packages, which this machine has not, is no chance (2026-12-07): the AIs
-    # get it as Arch's log says it
-    (tmp_path / "f.md").write_text("- Workflow: Arch Linux\n\nFAILED tests/test_here.py::test_a - ImportError: qt\n")
-    out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
-    assert out["untested"] and not out["flaky"] and out["ok"], out
-    assert "ImportError: qt" in (tmp_path / ".autofix" / "failure.md").read_text()
+    # get it as Arch's log says it; so do they a failure that came back when its run was started again: it fails
+    # only in the whole run, and another run again would loop with no AI ever asked
+    for head in ("- Workflow: Arch Linux\n", "- Workflow: Tests\n- Run attempt: 2\n"):
+        (tmp_path / "f.md").write_text(head + "\nFAILED tests/test_here.py::test_a - ImportError: qt\n")
+        out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
+        assert out["untested"] and not out["flaky"] and out["ok"], out
+        assert "ImportError: qt" in (tmp_path / ".autofix" / "failure.md").read_text()
+    (tmp_path / "f.md").write_text("- Workflow: Tests\n- Run attempt: 1\n\nFAILED tests/test_here.py::test_a\n")
+    assert fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})["flaky"]
 
 
 def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):

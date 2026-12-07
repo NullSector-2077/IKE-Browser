@@ -7,18 +7,19 @@ at the failed run and writes, as GitHub outputs:
 
     action          fix | issue | skip
     reason          one line, shown in the issue or the log
-    kind            main | maintenance | infra (an issue for a failure of
-                    GitHub, the runner or a reporting job: not the code)
+    kind            main | update | builder | arch-testing | security | infra
+                    (infra: an issue for a failure of GitHub, the runner or a
+                    reporting job: not the code)
     checkout        the commit the agent starts from
-    push_branch     where the fix goes (automation/daily-maintenance or
-                    automation/autofix-main)
+    push_branch     where the fix goes (automation/autofix-main, or the
+                    candidate's own branch)
     attempt         1, 2, ... (no cap: the free providers' quotas are the limit)
     workflow        name of the failed workflow
 
 and writes the end of the failed jobs' logs to --logs (Markdown).
 
-Only failures on the automation's own branches are fixed: main, the daily
-maintenance candidate and the automatic fix itself. Runs from forks, from
+Only failures on the automation's own branches are fixed: main, the
+candidates per component and the automatic fix itself. Runs from forks, from
 pull requests of people and from the standby branches are never touched.
 
 "Arch Linux" (arch.yml: I.K.E. on Arch's own Python, Qt and Qt WebEngine) is
@@ -62,20 +63,12 @@ decision of 2026-11-22) starts an analysis and a fix on an isolated branch
 
 The outputs then also hold ``findings`` (the advisory the update takes, JSON).
 
-A filter lists' branch ``automation/update/lists-<date>`` (the AI analysis the
-daily check starts, tools/ai-work.py and tools/filter-lists.py) whose "Tests"
-or "Arch Linux" fail after an AI change is fixed there too (2026-11-22, PR
-#111 had been left to wait): kind "update", mode "lists" (its failure description
-asks for I.K.E.'s adapter only: LISTS_RETRY_NOTE), from the branch's tip,
-each attempt with a fresh context and the next free provider first.
-
 The full automation (2026-11-22, the owner's words: "no automatic cancelling: the automation must
 be able to repair everything, even with many attempts; nothing stays behind"). Since 2026-12-03 (the
 owner) there is no cap of attempts per day: the free providers' quotas are the only limit. When the
 work cannot go on today the action is "retry": nothing is closed, no issue asks anyone, the work's outcome goes
 to the maintenance ledger ("retrying") and the daily check starts it again the next day, with
-another free provider first (the rotation moves with the day too), a fresh context, and what was
-tried before: the earlier fixes, their failures and the reasons of the refusals (the static guard at
+a fresh context and what was tried before: the earlier fixes, their failures and the reasons of the refusals (the static guard at
 the merge, the AI reviewers: refusal_notes). ``--refused-work refused/<sha>`` plans the next attempt
 of a fix that passed its tests but was refused by the verified merge or by the reviewers.
 
@@ -102,7 +95,6 @@ waits for the owner's order.
 """
 
 import argparse
-import datetime as dt
 import importlib.util
 import json
 import os
@@ -121,9 +113,8 @@ def _tool(name):
     return mod
 
 
-MAINTENANCE = "automation/daily-maintenance"
 FIX_MAIN = "automation/autofix-main"
-FIXABLE_BRANCHES = ("main", MAINTENANCE, FIX_MAIN)
+FIXABLE_BRANCHES = ("main", FIX_MAIN)
 # 1.1.19, the owner's words: GitHub mails the owner the issue with this title (2026-12-07, the owner: without
 # ChatGPT's name, whose intervention AUTOMAT no longer asks for)
 ISSUE_TITLE = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (%s)"
@@ -135,20 +126,10 @@ SHA_MARK = "<!-- autofix-sha: %s -->"
 SHA_BRANCH_MARK = "<!-- autofix-sha: %s on %s -->"
 SHA_MARK_RE = re.compile(r"<!-- autofix-sha: ([0-9a-f]{7,40})(?: on ([A-Za-z0-9._/-]{1,100}))? -->")
 REPORTER = "github-actions[bot]"      # the author of the report job's comments
-# Steps of the daily maintenance's "prepare" job that no AI fix of main can
-# help (1.1.18): the check and apply of the component updates fails only when
-# an upstream source cannot be reached (tools/check-components.py exits 1).
-# Since 1.1.20 a builder that refuses a new upstream version (uBlock Origin's
-# library laid out differently, Dark Reader's lists holding what could be a
-# script; Dark Reader's engine and its patches left in 1.1.30) does
-# not stop that step: the component stays at the version in use and the
-# "components" issue reports the incompatibility to a person. The
-# engine's build stops the job only when its crates cannot be downloaded or an
-# engine that did not change does not build; a NEW engine that does not build
-# with I.K.E.'s wrapper reaches automation/daily-maintenance marked, its tests
-# fail there and the fix of the candidate may change the wrapper (final review of 1.1.18).
+# The step of the daily maintenance's plan that no AI fix of main can help (1.1.18): the check of the component
+# updates fails only when an upstream source cannot be reached (tools/check-components.py exits 1); a builder that
+# refuses a new upstream version does not stop it (it takes the builders' path, automation/builder/<id>).
 SOURCES_STEP = "Check and apply component updates"
-ENGINE_STEP = "Build AdBlock engine"
 # A failure of GitHub or the runner, or of a job that only reports, is not a
 # failure of the code or of the maintenance (final review of 1.1.18): no AI fix
 # of main, and an issue of its own title.
@@ -161,23 +142,20 @@ ARCH_JOB = "Arch Linux"              # the name of arch.yml's gate (its parts: "
 ARCH_TESTING = "Arch Linux (testing)"
 ARCH_TESTING_PREFIX = "automation/update/arch-testing-"
 BUILDER_PREFIX = "automation/builder/"
-# the filter lists' AI analysis (WP8): its isolated branch, one per day (tools/filter-lists.py BRANCH)
-LISTS_BRANCH = re.compile(r"automation/update/lists-\d{4}-\d\d-\d\d")
 HANDLED = ("Tests", "Daily maintenance candidate", "Daily component check", ARCH, ARCH_TESTING)
 # WP6 (2026-11-22): security.yml's findings, on isolated branches only
 SECURITY = "Security"
 SECURITY_PREFIX = "automation/update/security-"
-# the branches whose security findings are acted on: main, the maintenance branches, and the
+# the branches whose security findings are acted on: main, the automatic fix's branch, and the
 # isolated branches the owner allowed the agents (automation/update/*, automation/builder/*)
-SECURITY_WATCHED = ("main", MAINTENANCE, FIX_MAIN)
+SECURITY_WATCHED = ("main", FIX_MAIN)
 ISOLATED_PREFIXES = ("automation/update/", "automation/builder/")
-# the plans of the isolated branches: each attempt starts with the next free provider (first_provider)
-ISOLATED_KINDS = ("update", "builder", "arch-testing")
 # the job of a workflow that only gathers its parts' results and fails when one of them failed
 # (tools/shard-tests.py verify): tests.yml's "tests" (main's required check), arch.yml's "Arch Linux"
 GATES = {"Tests": "tests", ARCH: ARCH_JOB, ARCH_TESTING: ARCH_JOB}
-REPORTING_JOBS = {"Tests": ("hand-over",), "Daily component check": ("update-issue", "start-arch", "ledger"),
-                  "Daily maintenance candidate": ("publish-candidate",), ARCH: ("hand-over", "merge-ready"),
+REPORTING_JOBS = {"Tests": ("hand-over", "merge-ready"),
+                  "Daily component check": ("update-issue", "start-arch", "ledger"),
+                  ARCH: ("hand-over", "merge-ready"),
                   ARCH_TESTING: ("hand-over", "merge-ready"),
                   SECURITY: ("hand-over", "advisories-issue", "sandbox-issue", "merge-ready")}
 INFRA_STEP = re.compile(r"^(Set up job|Complete job|Post |Check out|Run actions/(checkout|setup-|upload-artifact"
@@ -569,9 +547,9 @@ def git_network_failure(log):
 
 
 def candidate_branch(branch):
-    """A branch where an update is tried (automation/update/*, automation/builder/*, the daily candidate): what
-    breaks there may be the update's own doing, even in a step of GitHub's."""
-    return branch == MAINTENANCE or branch.startswith(ISOLATED_PREFIXES)
+    """A branch where an update is tried (automation/update/*, automation/builder/*): what breaks there may be the
+    update's own doing, even in a step of GitHub's."""
+    return branch.startswith(ISOLATED_PREFIXES)
 
 
 def not_the_code_yet(plan, branch, attempt, reason, rerun=""):
@@ -659,18 +637,11 @@ def isolated(branch):
     return bool(_tool("update-candidates").id_of_branch(branch))
 
 
-def lists_branch(branch):
-    """automation/update/lists-<date> exactly: the branch of the filter lists' AI analysis."""
-    return bool(LISTS_BRANCH.fullmatch(branch or ""))
-
-
 def fixable(branch):
     """A failure of the tests (Tests, Arch Linux) on this branch is fixed: the automation's own branches, the
-    isolated branches of the security fixes (WP6), of the full chain's candidates and of the filter lists'
-    analysis, whichever of the tests failed (2026-12-07: until then Arch on a security branch, and Arch's testing
-    packages on a filter lists' branch, were left to a person)."""
-    return branch in FIXABLE_BRANCHES or branch.startswith(SECURITY_PREFIX) or isolated(branch) or \
-        lists_branch(branch)
+    isolated branches of the security fixes (WP6) and of the full chain's candidates, whichever of the tests failed
+    (2026-12-07: until then Arch on a security branch was left to a person)."""
+    return branch in FIXABLE_BRANCHES or branch.startswith(SECURITY_PREFIX) or isolated(branch)
 
 
 def _candidate_advisories(plan, run, branch, findings):
@@ -911,9 +882,7 @@ def _fix_target(run, name, branch, failed_jobs, job_names, plan):
                             "could not be read: looked at again with the next run")
                 return None
     elif name == "Daily maintenance candidate":
-        target = _daily_candidate_target(run, name, branch, failed_jobs, job_names, plan)
-        if target is None:
-            return None
+        return _daily_candidates(run, failed_jobs, job_names, plan)
     elif name == "Daily component check":
         if job_names == ["lists"]:
             # 1.1.20: findings and unreachable lists never fail it; main's engine
@@ -949,33 +918,17 @@ def _daily_retry(plan, run, why, kind=""):
     return None
 
 
-def _daily_candidate_target(run, name, branch, failed_jobs, job_names, plan):
-    """Daily maintenance candidate: main, or None when the plan (a retry, a rehearsal) is already made."""
-    # the full chain: one candidate per component (plan-candidates, candidate (<id>), publish (<id>))
-    chain = [j for j in job_names if j in ("plan-candidates", "retire-combined")
-             or j.startswith(("candidate (", "publish ("))]
-    stopped = chain if chain and len(chain) == len(job_names) else ["prepare"]
-    steps = [st for j in failed_jobs if j["name"] in stopped for st in failed_steps(j)]
+def _daily_candidates(run, failed_jobs, job_names, plan):
+    """Daily maintenance candidate, one candidate per component (plan-candidates, candidate (<id>), publish (<id>);
+    the combined candidate is gone since 2026-12-07): never main's code failing a test, so its next daily run makes
+    it again (_daily_retry). None: the plan is made."""
+    steps = [st for j in failed_jobs for st in failed_steps(j)]
     if any(st.startswith(SOURCES_STEP) for st in steps):
         return _daily_retry(plan, run, "the components could not be checked (step: %s; "
                             "an unreachable source only waits for the next day, a builder that refuses a new "
-                            "version is reported in the components issue): nothing on main to fix" % SOURCES_STEP,
-                            kind="infra")
-    if stopped == chain:
-        return _daily_retry(plan, run, "a candidate per component could not be made or published (jobs: %s): not "
-                            "main's code failing a test" % ", ".join(chain))
-    if "prepare" not in job_names:
-        return _daily_retry(plan, run, "the maintenance candidate could not be published (failed: %s)"
-                            % ", ".join(job_names))
-    if any(st.startswith(ENGINE_STEP) for st in steps):
-        # a new engine that does not build is published and fixed on its branch; this step stops only for crates
-        # that could not be downloaded or an engine that does not build although it did not change
-        return _daily_retry(plan, run, "the AdBlock engine's crates could not be downloaded, or an engine that "
-                            "this candidate does not change does not build (step: %s)" % ENGINE_STEP)
-    if branch != "main":
-        plan["reason"] = rehearsal_reason(name, branch)
-        return None
-    return "main"
+                            "version takes the builders' path): nothing on main to fix" % SOURCES_STEP, kind="infra")
+    return _daily_retry(plan, run, "a candidate per component could not be made or published (jobs: %s): not "
+                        "main's code failing a test" % ", ".join(job_names))
 
 
 def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
@@ -994,30 +947,15 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
         # after an earlier fix): fixed there, its failure description saying what a security fix never touches
         plan.update(kind="security", checkout=run["_tip"], push_branch=target, attempt=str(run["_attempts"] + 1),
                     security="true")
-    elif lists_branch(target):
-        # the filter lists' analysis (WP8): its AI change failed the tests. Fixed on its branch in the
-        # same lists mode (its failure description: I.K.E.'s adapter only), from the branch's tip; attempt 1
-        # was the analysis itself. The recorded rules are already on the branch (written by attempt 1's
-        # workflow, never by the AI).
-        plan.update(kind="update", mode="lists", checkout=run["_tip"], push_branch=target,
-                    attempt=str(run["_attempts"] + 1))
-    elif isolated(target):
-        # the full chain (WP5, WP10, WP11): the candidate's own branch, fixed there with a fresh
-        # context per attempt
-        if target.startswith("automation/update/ci-"):
-            # a pin of the workflows broke the tests: an AI never edits a workflow (WP12, tier B)
-            plan.update(action="retry", reason="the new pin on %s does not pass the tests; an AI never edits a "
-                        "workflow (tier B): its candidate stays open and is retried (the ledger: retrying), its tests "
-                        "run again every day and Claude fixes the workflow" % target)
-            return plan
-        kind = "builder" if target.startswith(BUILDER_PREFIX) else \
+    else:
+        # the full chain (WP5, WP10, WP11, isolated(target)): the candidate's own branch, fixed there with a fresh
+        # context per attempt; a workflows' pin too (2026-12-07: until then it only waited for Claude): the AIs fix
+        # I.K.E.'s code or adapt the failing test to it, and AUTOMAT's rules never let them change a workflow
+        kind ="builder" if target.startswith(BUILDER_PREFIX) else \
             "arch-testing" if target.startswith(ARCH_TESTING_PREFIX) else "update"
         new_branch = kind == "arch-testing" and target != branch
         plan.update(kind=kind, checkout=run["_main_tip"] if new_branch else run["_tip"], push_branch=target,
                     attempt=str(1 if new_branch else run["_attempts"] + 1))
-    else:
-        plan.update(kind="maintenance", checkout=run["_tip"], push_branch=MAINTENANCE,
-                    attempt=str(run["_attempts"] + 1))
     plan.update(action="fix", reason="%s failed on %s (jobs: %s)" % (name, branch or "?", ", ".join(job_names)))
     if name in (ARCH, ARCH_TESTING):
         changed = run.get("_arch_changes") or []
@@ -1066,24 +1004,13 @@ def quiet_drill(plan, branch):
     return plan
 
 
-def first_provider(plan, shift=0):
-    """The provider an attempt on an isolated candidate (a filter lists' branch too) starts with ("" elsewhere:
-    Antigravity first). shift: the day (2026-11-22): a retry of another day starts with another provider
-    also when the day before left no commit."""
-    if plan.get("action") != "fix" or plan.get("kind") not in ISOLATED_KINDS:
-        return ""
-    try:
-        return _tool("ai-providers").first_provider(int(plan.get("attempt") or 1) + int(shift))
-    except Exception:
-        return ""
-
 
 # --- a fix refused after its tests passed (2026-11-22): the next attempt, with the reasons -------
 
 REFUSED_WORK = re.compile(r"^refused/([0-9a-f]{40})$")
 
 
-def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None, shift=0):
+def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None):
     """The plan of the next attempt on a branch whose fix passed its tests but was refused by the
     verified merge (the static guard, a file rule) or by the AI reviewers: the same branch, the same
     mode and rules as a failure of its tests, the reasons as the failure description."""
@@ -1092,8 +1019,7 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None, s
     attempts_of = attempts_of or autofix_commits
     m = REFUSED_WORK.match(work or "")
     plan = {"action": "skip", "reason": "", "kind": "", "checkout": "", "push_branch": "", "attempt": "0",
-            "workflow": "Review", "security": "false", "findings": "", "mode": "",
-            "head_sha": "", "branch": "", "push_tip": "", "first": ""}
+            "workflow": "Review", "security": "false", "findings": "", "head_sha": "", "branch": "", "push_tip": ""}
     if not m:
         plan["reason"] = "not a refused fix's work: %s" % (work or "")[:80]
         return plan
@@ -1122,34 +1048,31 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None, s
     if plan["action"] == "fix":
         plan["reason"] = "the fix on %s passed its tests but was refused: the next attempt starts from the reasons" \
             % branch
-        plan["first"] = first_provider(plan, shift)
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         (Path(out_dir) / "failure.md").write_text(
-            "# A fix that passed the tests was refused\n\n- Branch: %s\n- Commit: %s\n%s%s%s" % (
-                branch, sha, notes, LISTS_RETRY_NOTE if plan.get("mode") == "lists" else "",
-                previous_fix(branch, repo) if api is gh_api else ""), "utf-8")
+            "# A fix that passed the tests was refused\n\n- Branch: %s\n- Commit: %s\n%s%s" % (
+                branch, sha, notes, previous_fix(branch, repo) if api is gh_api else ""), "utf-8")
     return plan
 
 
-# --- the builders' re-anchoring (WP11): a work the daily maintenance starts -------------------
+# --- the builders' repair (WP11): a work the daily maintenance starts -------------------
 
-BUILDER_WORK = re.compile(r"^builder/(ubo-scriptlets)/(\d{4}-\d\d-\d\d)$")
+BUILDER_WORK = re.compile(r"^builder/([a-z0-9-]{1,60})/(\d{4}-\d\d-\d\d)$")
 
 
-def builder_failure(report, cid):
-    """The failure description of a builder that refused (tools/check-components.py's report), or None."""
-    fam = {"ubo-scriptlets": "uBlock Origin"}[cid]
+def builder_failure(report, cid, builder):
+    """The failure description of the builder of cid that refused (tools/check-components.py's report), or None."""
     for comp in (report or {}).get("components") or []:
         ref = comp.get("refused")
-        if not ref or not str(comp.get("name", "")).startswith(fam):
+        if not ref or comp.get("id") != cid:
             continue
-        builder = _tool("builder-anchor").BUILDERS[cid]
         parts = ["# The builder refused a new upstream version\n\n",
                  "- Component: %s, %s -> %s\n- Refused at: %s\n- Reason: %s\n- Builder: `%s`\n\n"
                  % (comp.get("name"), ref.get("current"), ref.get("latest"), ref.get("step"), ref.get("reason"),
                     builder),
-                 "Re-anchor I.K.E.'s existing patch in `%s` to the new upstream text below: only the anchor, "
-                 "never the replacement, never a new patch.\n\n" % builder]
+                 "Repair `%s` so that it accepts the new upstream version below and still makes every one of "
+                 "I.K.E.'s changes: the smallest change, under AUTOMAT's danger checks (nothing new that reaches "
+                 "out, no new host, no weak randomness; tools/fix-guard.py, tools/builder-anchor.py).\n\n" % builder]
         for title, key in (("The new upstream version around the anchor", "context"), ("The builder's log", "log")):
             if ref.get(key):
                 parts.append("## %s\n\n```text\n%s\n```\n\n" % (title, str(ref[key])[:12000].replace("```", "` ` `")))
@@ -1158,16 +1081,17 @@ def builder_failure(report, cid):
 
 
 def plan_builder(repo, work, run_id, out_dir, api=None, tip_of=None, attempts_of=None):
-    """The plan of a builder's re-anchoring (WP11) started by the daily maintenance: the refusal of its
-    run's component report, the branch automation/builder/<id>."""
+    """The plan of a builder's repair (WP11) started by the daily maintenance, for any component with a builder
+    (tools/update-candidates.py spec): the refusal of its run's component report, the branch
+    automation/builder/<id>."""
     api = api or gh_api
     tip_of = tip_of or tip
     attempts_of = attempts_of or autofix_commits
     m = BUILDER_WORK.match(work or "")
     plan = {"action": "skip", "reason": "", "kind": "builder", "checkout": "", "push_branch": "", "attempt": "0",
-            "workflow": "Builder", "security": "false", "findings": "", "mode": "",
-            "head_sha": "", "branch": "", "push_tip": "", "first": ""}
-    if not m:
+            "workflow": "Builder", "security": "false", "findings": "", "head_sha": "", "branch": "", "push_tip": ""}
+    builder = (_tool("update-candidates").spec(m.group(1)) or {}).get("builder") if m else None
+    if not builder:
         plan["reason"] = "not a builder's work: %s" % (work or "")[:80]
         return plan
     cid = m.group(1)
@@ -1185,22 +1109,21 @@ def plan_builder(repo, work, run_id, out_dir, api=None, tip_of=None, attempts_of
                 report = json.loads(z.read(name).decode("utf-8")) if name else None
     except Exception as e:
         plan.update(action="issue", kind="infra", reason="the component report of run %s could not be read (%s): "
-                    "no re-anchoring without the refusal" % (run_id, str(e)[:120]))
+                    "no repair without the refusal" % (run_id, str(e)[:120]))
         return plan
-    failure = builder_failure(report, cid)
+    failure = builder_failure(report, cid, builder)
     if not failure:
-        plan["reason"] = "the report of run %s has no refusal of %s any more: nothing to re-anchor" % (run_id, cid)
+        plan["reason"] = "the report of run %s has no refusal of %s any more: nothing to repair" % (run_id, cid)
         return plan
     have = tip_of(branch)
     attempt = (attempts_of(branch) if have else 0) + 1
     plan.update(workflow="Builder %s" % cid, push_branch=branch, branch=branch, push_tip=have,
                 checkout=have or tip_of("main"), head_sha=have or tip_of("main"), attempt=str(attempt))
-    plan.update(action="fix", reason="the builder of %s refused the new upstream version: an AI may re-anchor "
-                "I.K.E.'s existing patches on %s (tools/builder-anchor.py)" % (cid, branch))
-    plan["first"] = first_provider(plan)
+    plan.update(action="fix", reason="the builder of %s refused the new upstream version: an AI repairs `%s` on %s "
+                "under the danger checks" % (cid, builder, branch))
     Path(out_dir).mkdir(parents=True, exist_ok=True)
     (Path(out_dir) / "failure.md").write_text(failure, "utf-8")
-    (Path(out_dir) / "related.txt").write_text(_tool("builder-anchor").BUILDERS[cid] + "\n", "utf-8")
+    (Path(out_dir) / "related.txt").write_text(builder + "\n", "utf-8")
     return plan
 
 
@@ -1212,15 +1135,6 @@ SECURITY_NOTE = (
     "ENGINE_SAFETY or the functions that decide them, the security tests (the files security.yml runs), "
     "ike-adblock/deny.toml, or anything that names a RustSec advisory. Weakening a protection is never a fix.\n")
 
-
-LISTS_RETRY_NOTE = (
-    "\n## The filter lists' analysis, again (its tests failed)\n\n"
-    "An earlier AI change of I.K.E.'s adapter on this branch made the tests below fail. This run is a failed "
-    "test, with the filter lists' rules: correct that change, starting from it (shown at the end), so that the "
-    "tests pass and I.K.E. still reads the rules recorded in tests/data/lists-recorded/ "
-    "(tests/test_lists_recorded.py). Change only `ike/scriptlets.py`, `ike/blocker.py` or `ike-adblock/src/`; "
-    "never the tests, their data, the filter lists or YouTube's ad blocking; never drop a rule or an option to "
-    "make it pass. If only the engine itself could do it, change nothing and say so.\n")
 
 
 def security_prs(repo):
@@ -1387,7 +1301,7 @@ def _refused_main(argv):
     rp.add_argument("--out-dir", required=True)
     rp.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     r = rp.parse_args(argv)
-    plan = plan_refused(r.repo, r.refused_work, r.out_dir, shift=dt.datetime.now(dt.timezone.utc).toordinal())
+    plan = plan_refused(r.repo, r.refused_work, r.out_dir)
     if plan["action"] == "skip":
         print("::notice::no automatic fix: %s" % plan["reason"].replace("::", ": "))
     _emit(plan)
@@ -1447,8 +1361,7 @@ def _failed_run(repo, run_id, event):
     run["_event"] = event
     run["_tip"] = tip(branch) if branch else ""
     run["_main_tip"] = tip("main")
-    run["_own_branch"] = branch in (MAINTENANCE, FIX_MAIN) or branch.startswith(SECURITY_PREFIX) or \
-        isolated(branch) or lists_branch(branch)
+    run["_own_branch"] = branch == FIX_MAIN or branch.startswith(SECURITY_PREFIX) or isolated(branch)
     run["_attempts"] = autofix_commits(branch) if run["_own_branch"] else 0
     if run["name"] in DAILY:
         newer, before = daily_history(repo, run)
@@ -1489,8 +1402,6 @@ def _run_plan(repo, run_id, run, failed):
     plan = quiet_drill(plan, branch)
     # the commit that failed (the report names it when no automatic fix is tried)
     plan["head_sha"] = run.get("head_sha", "")
-    # the full chain's candidates: attempt n starts with the n-th free provider (tools/ai-providers.py)
-    plan["first"] = first_provider(plan, dt.datetime.now(dt.timezone.utc).toordinal())
     plan["branch"] = branch                     # for the report's mark (audit of #65)
     if plan["action"] == "skip":
         print("::notice::no automatic fix: %s" % plan["reason"].replace("::", ": "))
@@ -1501,8 +1412,8 @@ def _failure_text(repo, run, failed, plan, arch):
     """The plan after reading the failed jobs' logs, and the text the fixing AI is given."""
     branch = run.get("head_branch") or ""
     parts = ["# Failure to fix\n",
-             "- Workflow: %s\n- Branch: %s\n- Commit: %s\n- Run: %s\n" % (
-                 run["name"], branch, run.get("head_sha", ""), run.get("html_url", ""))]
+             "- Workflow: %s\n- Branch: %s\n- Commit: %s\n- Run: %s\n- Run attempt: %s\n" % (
+                 run["name"], branch, run.get("head_sha", ""), run.get("html_url", ""), run.get("run_attempt") or 1)]
     read, logs, by_job = 0, [], {}
     for job in failed:
         steps = [s["name"] for s in job.get("steps", []) if s.get("conclusion") == "failure"]
@@ -1530,8 +1441,6 @@ def _failure_text(repo, run, failed, plan, arch):
         parts.append(refusal_notes(pr_comments(repo, branch)))
     if plan["security"] == "true" and plan["action"] == "fix":
         parts.insert(1, SECURITY_NOTE)
-    if plan.get("mode") == "lists" and plan["action"] == "fix":
-        parts.insert(1, LISTS_RETRY_NOTE)
     return plan, "".join(parts)
 
 
