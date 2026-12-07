@@ -51,7 +51,7 @@ class Deferred:
             from PyQt6.QtCore import QCoreApplication, QTimer
             if QCoreApplication.instance() is None:
                 raise RuntimeError("no event loop")
-        except Exception:
+        except (ImportError, RuntimeError):      # no Qt, or no application: nothing to wait on
             self.flush()
             return
         self._pending = True
