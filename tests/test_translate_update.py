@@ -198,19 +198,14 @@ def tool(name):
     return mod
 
 
-def test_automat_checks_the_runtime_daily_and_the_models_on_mondays(monkeypatch):
-    import datetime as dt
+def test_automat_checks_the_runtime_and_the_models_daily(monkeypatch):
     cc = tool("check-components")
     assert {"translate-runtime", "translate-models"} <= set(cc.FAMILIES)
     assert cc.family_of("translate-runtime") == "translate-runtime"
     assert cc.family_of("translate-models") == "translate-models"
     monkeypatch.setattr(cc, "_translate_update", lambda: (_ for _ in ()).throw(AssertionError("read")))
-    found = cc.check_translate_models(ROOT, today=dt.date(2026, 12, 3))        # a Thursday: nothing read
-    assert not found["update"] and "Mondays" in found["note"]
     with pytest.raises(AssertionError):
-        cc.check_translate_models(ROOT, today=dt.date(2026, 11, 30))            # a Monday
-    with pytest.raises(AssertionError):
-        cc.check_translate_models(ROOT, forced=True, today=dt.date(2026, 12, 3))  # its candidate is made
+        cc.check_translate_models(ROOT)                   # read every day, no weekly wait (2026-12-07)
 
 
 def test_the_candidates_change_only_their_pins_and_the_catalog():

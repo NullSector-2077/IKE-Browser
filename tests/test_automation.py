@@ -2394,7 +2394,7 @@ def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_a_pers
     step = "Check and apply component updates (an unreachable source or a refused builder keeps only its component)"
     p = plan_tool.decide(failed_run(name=name), [_with_steps("prepare", step)], "")
     assert (p["action"], p["kind"]) == ("issue", "infra"), p
-    assert "could not be reached" in p["reason"] and "components issue" in p["reason"]
+    assert "could not be checked" in p["reason"] and "components issue" in p["reason"]
     workflow = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert "- name: " + step + "\n" in workflow
     p = plan_tool.decide(failed_run(name="Daily component check"), [_with_steps("lists", "AdBlock engine")], "")
