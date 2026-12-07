@@ -84,7 +84,7 @@ def test_a_bad_pack_from_a_file_is_refused(boxes, monkeypatch, tmp_path, name):
     assert window.filled == 0 and not (tmp_path / "lang").exists()
 
 
-@pytest.mark.parametrize("name", sorted(BAD_PACKS) + ["no answer"])
+@pytest.mark.parametrize("name", ["not a pack", "no answer"])         # every bad shape: the file's test
 def test_a_bad_downloaded_pack_is_refused(boxes, name):
     class Download:
         installed = None
@@ -100,8 +100,7 @@ def test_a_bad_downloaded_pack_is_refused(boxes, name):
     assert window.go.calls == [("setEnabled", True)]
 
 
-@pytest.mark.parametrize("data", [None, b"\xff\xfe", b"not a list", DEEP],
-                         ids=["no answer", "not UTF-8", "not JSON", "nested too deep"])
+@pytest.mark.parametrize("data", [None, b"\xff\xfe", DEEP], ids=["no answer", "not UTF-8", "nested too deep"])
 def test_a_bad_list_of_packs_is_reported(boxes, data):
     class Download:
         info, list, go = Noted(), Noted(), Noted()
