@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -191,6 +190,9 @@ class IkeApp(QObject):
         self.watcher = Watcher(self)         # watched pages (idle unless there are some)
         from .plasma import DesktopIntegration
         self.desktop = DesktopIntegration(self)   # media keys, downloads, KRunner, KDE Connect
+        from .downloadfiles import DownloadStorage
+        self._download_storage = DownloadStorage(CACHE_DIR / "downloads-tmp")
+        self._download_flow = None
 
     # --- profiles ----------------------------------------------------
     def _wire_profile(self, profile):
@@ -560,6 +562,8 @@ class IkeApp(QObject):
             self.windows.remove(win)
         if not getattr(self, "_restored", False):
             self.config.save()
+        if self._download_flow is not None and win.private and not any(w.private for w in self.windows):
+            self._download_flow.cancel_private()
         if not self.windows:
             self._shutdown()
 
@@ -677,6 +681,8 @@ class IkeApp(QObject):
 
     def _shutdown(self):
         from . import updater
+        if self._download_flow is not None:
+            self._download_flow.close()
         self.desktop.shutdown()
         for db in (getattr(self, "storage", None), getattr(self, "favicons", None)):
             if db is not None:
@@ -959,61 +965,62 @@ class IkeApp(QObject):
             QStandardPaths.StandardLocation.DownloadLocation) or str(Path.home())
         return Path(d)
 
+    @property
+    def download_flow(self):
+        """Load the scanner and worker only when a download needs them."""
+        if self._download_flow is None:
+            from .downloadflow import DownloadFlow
+            self._download_flow = DownloadFlow(self, self._download_storage)
+        return self._download_flow
+
     def _download(self, item, private=False):
-        """Start a download. With "ask where to save" the transfer starts at once
-        into a temporary folder while a normal (non-blocking) file dialog is open;
-        the file is moved to the chosen place when both are done. Waiting for the
-        dialog inside this handler made downloads fail on some desktops.
-        private: it comes from a private window (listed there only, never written)."""
-        from .i18n import T
+        """Keep preflight checks before accepting a download into private staging."""
+        item._ike_private = private
+        if item.isSavePageDownload():
+            self._track_download(item)
+            item.isFinishedChanged.connect(lambda: self._page_saved(item))
+            item.accept()
+            self._download_tick()
+            return
         if self._handoff_download(item):
-            return                        # a copy for a desktop app (hand_off), not the user's download
+            return
         passed = self._download_passed(item)
-        if not passed and self._download_burst(item):
+        if not passed and (self._download_burst(item) or self._download_risk(item, private)):
             return
-        if not passed and self._download_risk(item, private):
-            return
-        folder = self.download_dir()
-        name = item.downloadFileName()
-        item._ike_tmp = item._ike_target = item._ike_final = None
         ask = self.config["ask_download_location"] and not os.environ.get("IKE_TEST_NOASK")
-        if ask:
-            import tempfile
-            tmp_root = CACHE_DIR / "downloads-tmp"
-            tmp_root.mkdir(parents=True, exist_ok=True)
-            item._ike_tmp = Path(tempfile.mkdtemp(dir=str(tmp_root)))
-            item.setDownloadDirectory(str(item._ike_tmp))
-        else:
-            try:
-                folder.mkdir(parents=True, exist_ok=True)
-            except OSError:
-                folder = Path.home()
-            item.setDownloadDirectory(str(folder))
-        item.setDownloadFileName(name)
-        item.accept()
+        self.download_flow.begin(item, self.download_dir(), ask, not passed and self._known_program(item))
+        if not ask and getattr(item._ike_transfer, "state", "") != "failed":
+            self._download_started_notice(item)
+
+    def _track_download(self, item, known=False):
         self.downloads.insert(0, item)
-        # the downloads panel's list (1.1.25): a program that passed the checks comes from a site visited before
-        self.download_log.add_live(item, private, known=not passed and self._known_program(item))
-        item.isFinishedChanged.connect(lambda i=item: self._download_finished(i))
-        item.isFinishedChanged.connect(self._download_tick)
-        item.receivedBytesChanged.connect(lambda i=item: self.desktop.download_progress(i))
-        self.desktop.download_started(item)
+        entry = self.download_log.add_live(item, item._ike_private, known=known)
+        if not item._ike_private:
+            item.receivedBytesChanged.connect(lambda: self.desktop.download_progress(item))
+            self.desktop.download_started(item)
         self._dl_done = False
         self._download_tick()
-        if ask:
-            dlg = QFileDialog(self.active_window(), T("Save file"), str(folder))
-            dlg.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
-            dlg.setFileMode(QFileDialog.FileMode.AnyFile)
-            dlg.selectFile(name)
-            dlg.fileSelected.connect(lambda p, i=item: self._download_target(i, p))
-            dlg.rejected.connect(lambda i=item: self._download_rejected(i))
-            item._ike_dialog = dlg
-            dlg.open()
-        else:
-            win = self.active_window()
-            if win is not None and not win.download_circuit():
-                win.download_fly(name)
+        return entry
+
+    def _download_started_notice(self, item):
+        from .downloadverify import display_name
+        from .i18n import T
+        name = display_name(self.download_path(item).name)
+        win = self.active_window()
+        if win is not None and win.private == item._ike_private and not win.download_circuit():
+            win.download_fly(name)
+        if not item._ike_private:
             self._notify(T("Download started: %s") % name)
+
+    def _page_saved(self, item):
+        from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest as DR
+        state = item.state()
+        if state == DR.DownloadState.DownloadCompleted:
+            self._download_result(item, "done")
+        elif state == DR.DownloadState.DownloadInterrupted:
+            self._download_result(item, "failed", item.interruptReasonString())
+        elif state == DR.DownloadState.DownloadCancelled:
+            self._download_result(item, "cancelled")
 
     # a site that starts one download after another (without the user saving
     # each file) is asked about first, as in other browsers
@@ -1228,25 +1235,36 @@ class IkeApp(QObject):
         elif since is None:
             self.storage.clear_downloads()
 
-    def _ask_download_risk(self, found, anyway):
-        """Non-blocking question, "Cancel" the default (as _ask_download_burst)."""
+    def _ask_download_risk(self, found, anyway, cancel=None, parent=None):
+        """The existing download question, with Cancel as the default and escape action."""
         from PyQt6.QtWidgets import QMessageBox
 
         from . import safedownload
         from .i18n import T
-        box = QMessageBox(self.active_window())
+        from .webview import careful
+        content = found["kind"] == "content"
+        box = QMessageBox(parent or self.active_window())
         box.setIcon(QMessageBox.Icon.Warning)
+        box.setTextFormat(Qt.TextFormat.PlainText)
         box.setWindowTitle(T("Downloads"))
         box.setText(safedownload.message(found))
-        box.setInformativeText(T("If you download it anyway, it is at your own risk."))
-        go = box.addButton(T("Download anyway"), QMessageBox.ButtonRole.AcceptRole)
+        box.setInformativeText(T("If you download it anyway, it is at your own risk.") if not content
+                               else T("If you keep it anyway, it is at your own risk."))
+        go = box.addButton(T("Keep anyway") if content else T("Download anyway"), QMessageBox.ButtonRole.AcceptRole)
         stop = box.addButton(T("Cancel"), QMessageBox.ButtonRole.RejectRole)
-        from .webview import careful
         careful(box, go, stop)
-        box.finished.connect(lambda _r: box.clickedButton() is go and anyway())
+
+        def answered(_result):
+            if box.clickedButton() is go:
+                anyway()
+            elif cancel is not None:
+                cancel()
+
+        box.finished.connect(answered)
         box.finished.connect(box.deleteLater)
         self._risk_box = box
         box.open()
+        return box
 
     # --- copies handed to a desktop app (1.1.24, handoff.py) -------------
     HANDOFF_SECONDS = 60
@@ -1314,8 +1332,7 @@ class IkeApp(QObject):
         folder = handoff.temp_dir()
         self._handoff_n = getattr(self, "_handoff_n", 0) + 1
         name = "%d-%d-%s" % (int(time.time()), self._handoff_n, handoff.safe_name(item.downloadFileName(), want[1]))
-        item.setDownloadDirectory(str(folder))
-        item.setDownloadFileName(name)
+        self._set_download_path(item, folder / name)
         item.isFinishedChanged.connect(lambda i=item, k=want[1]: self._handoff_finished(i, k))
         item.accept()
         return True
@@ -1342,62 +1359,43 @@ class IkeApp(QObject):
                 return
         self.handoff.open_file(path, self.active_window())
 
+    @staticmethod
+    def _set_download_path(item, path):
+        item.setDownloadDirectory(str(path.parent))
+        item.setDownloadFileName(path.name)
+
     def download_path(self, item):
-        """Where the file of a download is (or will be)."""
-        final = getattr(item, "_ike_final", None) or getattr(item, "_ike_target", None)
-        return Path(final) if final else Path(item.downloadDirectory()) / item.downloadFileName()
+        """Public name for display. Only download_ready returns a usable path."""
+        transfer = getattr(item, "_ike_transfer", None)
+        if transfer is not None:
+            return transfer.final or transfer.target or Path(transfer.name)
+        return Path(item.downloadDirectory()) / item.downloadFileName()
 
-    def _download_target(self, item, path):
-        from .i18n import T
-        item._ike_target = Path(path)
-        item._ike_dialog = None
-        if item.isFinished():
-            self._download_finished(item)
-        else:
-            win = self.active_window()
-            if win is not None:
-                win.download_circuit()
-            self._notify(T("Download started: %s") % item._ike_target.name)
-
-    def _download_rejected(self, item):
-        if getattr(item, "_ike_target", None) is None and getattr(item, "_ike_tmp", None):
-            item._ike_dialog = None
-            item.cancel()
-            shutil.rmtree(item._ike_tmp, ignore_errors=True)
-            item._ike_tmp = None
-
-    def _download_finished(self, item):
+    def download_ready(self, item):
         from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest as DR
+        transfer = getattr(item, "_ike_transfer", None)
+        if transfer is not None:
+            ready = transfer.state == "done" and (transfer.entry is None or transfer.entry.integrity != "checking")
+            return transfer.final if ready else None
+        return self.download_path(item) if item.state() == DR.DownloadState.DownloadCompleted else None
 
+    def cancel_download(self, item):
+        if getattr(item, "_ike_transfer", None) is not None:
+            self.download_flow.cancel(item)
+        else:
+            item.cancel()
+
+    def _download_result(self, item, state, note=""):
+        from .downloadverify import display_name
         from .i18n import T
-        if not item.isFinished():
-            return
-        tmp = getattr(item, "_ike_tmp", None)
-        if item.state() != DR.DownloadState.DownloadCompleted:
-            if tmp:
-                shutil.rmtree(tmp, ignore_errors=True)
-            failed = item.state() == DR.DownloadState.DownloadInterrupted
-            if failed:
-                self._notify(T("Download failed: %s") % item.interruptReasonString())
-            self.desktop.download_done(item, False, item.interruptReasonString() if failed else "")
-            return
-        if tmp:
-            if item._ike_target is None:
-                return                      # still waiting for the user to pick a place
-            try:
-                item._ike_target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(tmp / item.downloadFileName()), str(item._ike_target))
-                item._ike_final = item._ike_target
-            except OSError as exc:
-                self._notify(T("Download failed: %s") % exc)
-                self.desktop.download_done(item, False, str(exc))
-                return
-            finally:
-                shutil.rmtree(tmp, ignore_errors=True)
-                item._ike_tmp = None
-        self._notify(T("Download finished: %s") % self.download_path(item).name)
-        self.desktop.download_done(item, True)
-        self.download_log.update_item(item)     # where the file is now (moved after "Save as")
+        if not item._ike_private:
+            if state == "done":
+                self._notify(T("Download finished: %s") % display_name(self.download_path(item).name))
+            elif state == "failed":
+                self._notify(T("Download failed: %s") % note)
+            self.desktop.download_done(item, state == "done", note)
+        self.download_log.update_item(item)
+        self._download_tick()
 
     def _weather_changed(self):
         """New weather: write it into the new tab pages that are open."""
@@ -1426,7 +1424,7 @@ class IkeApp(QObject):
                 continue
             if st == DR.DownloadState.DownloadInProgress:
                 active.append(item)
-            elif st == DR.DownloadState.DownloadCompleted and not getattr(item, "_ike_ring_seen", False):
+            elif self.download_ready(item) is not None and not getattr(item, "_ike_ring_seen", False):
                 item._ike_ring_seen = True
                 self._dl_done = True
         log = self.__dict__.get("_download_log")
@@ -1494,7 +1492,9 @@ class IkeApp(QObject):
     def show_downloads(self):
         from .dialogs import DownloadsDialog
         self.downloads_seen()                   # seen: the ring is no longer green
-        return self._show("downloads", lambda: DownloadsDialog(self, self.active_window()))
+        window = self.active_window()
+        key = "downloads-private" if window is not None and window.private else "downloads"
+        return self._show(key, lambda: DownloadsDialog(self, window))
 
     def show_passwords(self):
         from .cybereffects import later
