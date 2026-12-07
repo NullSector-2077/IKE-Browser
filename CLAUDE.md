@@ -36,6 +36,13 @@ decisions, status) and CHANGELOG.md.
   everything possible" (Settings, Appearance; off by default; the owner,
   2026-12-05) asks the engine for the card where it would not choose it by
   itself, and it turns itself off when I.K.E. then does not close normally.
+- **Speed and memory never block** (the owner's order of 2026-12-07, for every check and every agent): no
+  update, candidate, test, verified merge or release is held back because it is slower or heavier. Speed and
+  memory are measured, recorded and shown (the fixture `slower` in tests/conftest.py, the run's summary, the
+  signing notice; tools/translate-update.py `slower`), never a failure. What still blocks: security and
+  privacy, the protections' integrity, compatibility, a wrong result, a crash, a hang or a frozen interface, a
+  lost feature, damaged data or components. A time limit that catches a hang stays a failure. No exception
+  for one component, no other threshold in its place.
 - Do not change YouTube ad blocking and do not reorganize menus or settings
   without asking.
 - GitHub: Claude does everything on GitHub by itself (branches, pull requests,

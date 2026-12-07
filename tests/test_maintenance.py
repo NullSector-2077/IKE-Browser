@@ -16,8 +16,10 @@ GitHub's tags): no network.
 import datetime as dt
 import importlib.util
 import json
+import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -654,6 +656,43 @@ def test_a_skipped_test_is_not_verified(tmp_path):
     # the command line never fails the run
     assert tc.main(["--junit", str(tmp_path / "missing.xml"), "--json", str(tmp_path / "out/s.json")]) == 0
     assert json.loads((tmp_path / "out/s.json").read_text())["unreadable"]
+
+
+SPEED = """def test_slower_only(slower):
+    assert slower("one load, s", 2.0, 1.0) is False
+    assert 2 + 2 == 4
+
+def test_wrong_result(slower):
+    slower("one load, s", 0.5, 1.0)
+    assert 2 + 2 == 5
+"""
+
+
+@pytest.mark.parametrize("which, code", [("test_slower_only", 0), ("test_wrong_result", 1)])
+def test_slower_is_reported_and_only_a_wrong_result_fails(tmp_path, which, code):
+    """The owner, 2026-12-07: an update is never held back because it is slower or heavier. A measure over its
+    limit passes the run (the category, the verified merge, the release go on), is in the run's summary and in
+    the signing notice; a wrong result still fails the run, and that stops the merge."""
+    (tmp_path / "test_speed.py").write_text(SPEED)
+    done = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "addopts=",
+                           "-p", "conftest", "%s::%s" % (tmp_path / "test_speed.py", which),
+                           "--junitxml", str(tmp_path / "junit.xml")], capture_output=True, text=True,
+                          env=dict(os.environ, PYTHONPATH=str(ROOT / "tests")))
+    assert done.returncode == code, done.stdout[-600:]
+    info = tc.read_junit([tmp_path / "junit.xml"])
+    results = {"unit-integration": "success" if done.returncode == 0 else "failure"}
+    state = tc.verify(["unit-integration"], results, info["skips"])[0]["state"]
+    if code:
+        assert state == "failed" and info["failures"] and not info["slower"]
+        return
+    assert state == "passed" and info["passed"] == 1
+    assert info["slower"] == [{"test": "test_speed.py::test_slower_only", "note": "one load, s: 2, limit 1"}]
+    assert "never a failure" in tc.junit_markdown(info)
+    tc.main(["--junit", str(tmp_path / "junit.xml"), "--json", str(tmp_path / "summary.json")])
+    notice = load("release-notice")
+    text = notice.body("9.9.9", "o/r", "owner", {"slower": notice.read_slower(tmp_path / "summary.json")})
+    assert "Più lento o più pesante" in text and "one load, s: 2, limit 1" in text
+    assert "**Non letto**: le misure" in notice.body("9.9.9", "o/r", "owner", {"slower": notice.read_slower(None)})
 
 
 def test_missing_categories_are_not_verified():
