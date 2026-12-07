@@ -183,6 +183,75 @@ def engine(workdir, root=ROOT):
     return 0, ""
 
 
+KEPT = "prepared"            # in a store (keep): the copy's .autofix/ as its preparation left it
+BASIS = "basis.json"         # in a store: what that preparation was made from (basis)
+
+
+def _digest(data):
+    import hashlib
+    return hashlib.sha256(data if isinstance(data, bytes) else str(data).encode("utf-8")).hexdigest()[:16]
+
+
+def machine(root=ROOT):
+    """What a copy's tests depend on besides its code: this Python and its packages, the system's packages, the
+    runner's image and the AdBlock engine built in root."""
+    from importlib import metadata
+    packages = sorted("%s %s" % (d.metadata["Name"], d.version) for d in metadata.distributions())
+    try:
+        system = subprocess.run(["dpkg-query", "-W", "-f", "${Package} ${Version} ${Architecture}\n"],
+                                capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        system = ""
+    built = Path(root) / ENGINE_BUILT
+    return {"python": sys.version, "packages": _digest("\n".join(packages)), "system": _digest(system),
+            "image": "%s %s" % (os.environ.get("ImageOS", ""), os.environ.get("ImageVersion", "")),
+            "engine": _digest(built.read_bytes()) if built.is_file() else ""}
+
+
+def basis(workdir, inputs, root=ROOT):
+    """What one preparation of a copy depends on: the copy's commit, root's (the tools and main's code its normal
+    run reads), the preparation's own inputs (inputs: the failure, the memory, the branch...) and the machine. Two
+    preparations of the same basis are the same work, and the second one is not done (reuse)."""
+    def head(where):
+        code, out = _run(["git", "-C", str(where), "rev-parse", "HEAD"], where)
+        return out.strip() if code == 0 else ""
+    return {"code": {"copy": head(workdir), "root": head(root), "inputs": inputs}, "machine": machine(root)}
+
+
+def _files(source, dest):
+    """The regular files under source copied to dest (never a link: it could point anywhere on the machine)."""
+    for path in sorted(Path(source).rglob("*")):
+        if path.is_file() and not any(p.is_symlink() for p in (path, *path.parents)):
+            target = Path(dest) / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+
+
+def keep(workdir, store, info, made_from):
+    """One preparation's result for the jobs that follow (reuse): the copy's .autofix/, the result (info) and its
+    basis (made_from, read before the preparation)."""
+    store = Path(store)
+    shutil.rmtree(store, ignore_errors=True)
+    _files(Path(workdir) / ".autofix", store / KEPT)
+    (store / "prepare.json").write_text(json.dumps(info, indent=1) + "\n", "utf-8")
+    (store / BASIS).write_text(json.dumps(made_from, indent=1) + "\n", "utf-8")
+
+
+def reuse(store, workdir, now, same_machine=True):
+    """The result kept in store, its .autofix/ put in the copy, when it was made from the basis now: the same code
+    and inputs, and the same machine where the copy's tests are run with it (same_machine); None when anything
+    differs or is missing, and the copy is prepared again."""
+    try:
+        kept = json.loads((Path(store) / BASIS).read_text("utf-8"))
+        info = json.loads((Path(store) / "prepare.json").read_text("utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+    if kept.get("code") != now["code"] or same_machine and kept.get("machine") != now["machine"]:
+        return None
+    _files(Path(store) / KEPT, Path(workdir) / ".autofix")
+    return info
+
+
 def run_tests(workdir, tests, env=None, full=False):
     """(passed, output tail) of these tests in the copy, with its AdBlock engine and without a display; full: the
     whole output (the errors are counted on it: 2026-12-02, with many failing tests one error was out of the tail
