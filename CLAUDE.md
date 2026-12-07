@@ -113,8 +113,23 @@ decisions, status) and CHANGELOG.md.
   AUTOMAT's fix branches, `automation/autofix-main` included, only when it is
   proven: the same test fails now on main's last commit whose tests had
   passed there (read from GitHub's own runs; when it cannot be read the AI
-  fixes the code), never a protection's test (rule 9). Workflows stay
-  outside what an AI may change.
+  fixes the code), never a protection's test (rule 9). Rule 11 (the owner,
+  2026-12-07: "a me resta solo la firma"): a reserved part (`OWN_NEVER`,
+  `WORKFLOW_NEVER`) where AUTOMAT found the error twice the same way is
+  repaired by the AIs on `automation/reserved/<id>` with every check of any
+  fix, the danger checks, absolute limits (no key or token new or moved, no
+  new host, download, hash, expression, trigger or action, no wider
+  permission, never its own tests or `JUDGE_TESTS`) and two reviewers of
+  other free providers. A workflow or an action is delivered only as data
+  (`.automat/reserved/<id>/`), never as a file under `.github/` on any
+  branch and never pushed with `IKE_WORKFLOW_TOKEN`, so nothing of it runs
+  before the owner's yes. It never merges by itself (verdict "reserved:
+  waits for the owner's signature", label `automat-reserved`), is never
+  closed nor retried once ready, is listed first in the signing notice, and
+  is merged only when the owner answers yes in `tools/publish.py` while
+  signing: a proposal is first put in its file's place with the owner's own
+  login, in one commit on exactly the reviewed commit, then merged pinned to
+  that commit.
   The AIs repair everything else
   (the owner, 2026-12-03: "devono riparare tutto"; the reviewer checks):
   the sandbox and start (ike/app.py, ike_boot.py, launcher/) included, and
