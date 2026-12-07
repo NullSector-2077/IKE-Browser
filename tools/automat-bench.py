@@ -64,8 +64,8 @@ OUTPUT_TAIL = 6000
 TEST_TIMEOUT = 600
 ENGINE_SOURCE = "ike-adblock"
 ENGINE_BUILT = "vendor/adblock/ike_adblock.abi3.so"     # where the test environment puts the built engine
-VERDICTS = ("solved", "progress", "untested", "build", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
-            "no-patch", "not-asked")
+VERDICTS = ("solved", "progress", "untested", "no-effect", "build", "patch-refused", "guard-refused", "lint", "tests-new",
+            "tests-today", "start", "no-patch", "not-asked")
 
 
 def _tool(name, root=ROOT):
@@ -301,6 +301,10 @@ def without_patch(status):
         return "no-patch", "no usable fix: " + said
     if (status or {}).get("no_provider") or result in NOT_ASKED or not result:
         return "not-asked", said or "no free provider could be asked now"
+    if result == "error" and not (status or {}).get("why"):
+        # no answer was ever read (an error of the provider's service, its time ran out): the provider's trouble,
+        # never counted as the model's failure to fix (2026-12-07; until then a "no usable fix" attempt)
+        return "not-asked", "the provider did not answer (an error of its service, or its time ran out)"
     if result == "none":
         return "no-patch", "it answered that it cannot be fixed in the code" + (": " + said if said else "")
     return "no-patch", "no usable fix (%s)" % result + (": " + said if said else "")
@@ -382,16 +386,29 @@ def found_in(workdir, branch=""):
             if any(there(path) for path in first)] + proof
 
 
+def _verification(failure, root):
+    """The note's arguments of a real branch's pushed fix: the failed jobs whose next success on main proves it
+    (--verify, tools/automat-rules.py failed_jobs)."""
+    text = Path(failure).read_text("utf-8", "replace")
+    jobs = _tool("automat-rules", root).failed_jobs(text, Path(root) / ".github" / "workflows")
+    return [arg for job in jobs for arg in ("--verify", "%s|%s" % job)]
+
+
 def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_=""):
     """Every provider's attempt of this round into AUTOMAT's memory (tools/automat-memory.py note, as the record of
     one attempt always was) and its use into the quota (tools/ai-quota.py merge): {"lines", "next"}. next is
     "again" when somebody was asked (the next round starts at once: this case again, or the next one when it is
     solved), "" when nobody could be asked."""
-    lines, asked, solved_now = [], False, False
+    lines, asked = [], False
     real = bool(component_)                             # a real failure's branch: "solved" is published, not merged
     component_ = component_ or component(case_id)       # a real failure's branch (tools/automat-fix.py), or the case's
     case_id = case_id or component_
-    for name in names:
+    # the round's chosen answer is the one "published", and it is noted last: a note closes the component's earlier
+    # published fix, and must never close another answer of the same round (2026-12-07, PR #540: the fix pushed was
+    # recorded "tests-failed" by the four answers noted after it, and its patch refused as "already failed")
+    judge = _tool("automat-fix", root)
+    chosen = judge.choose(verdicts, names)
+    for name in [n for n in names if n != chosen] + [n for n in names if n == chosen]:
         a = Path(answers) / ("bench-" + name)
         try:
             verdict = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
@@ -410,9 +427,13 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
         except (OSError, ValueError):
             used = ""
         provider_, _, model = used.partition(" / ")
+        outcome = verdict.get("outcome") or "no-fix"
+        if verdict.get("verdict") in judge.PROVEN and name != chosen:
+            outcome = "candidate"           # it passed too: the model's ability is kept, nothing of it was pushed
         cmd = [sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note", "--memory",
                str(memory_path), "--component", component_, "--failure", str(a / "failure-core.md"),
-               "--outcome", verdict.get("outcome") or "no-fix", "--provider", provider_ or name, "--model", model,
+               "--outcome", outcome, "--proof", str(verdict.get("verdict") or ""),
+               "--provider", provider_ or name, "--model", model,
                "--files", ",".join(verdict.get("files") or [])[:400],
                "--detail", ("%s: %s" % (verdict.get("verdict"), verdict.get("detail") or "")).strip(": ")[:300]]
         for patch in (a / "bench.patch", a / "fix.patch"):      # the bench's answer, the simple chain's
@@ -421,13 +442,14 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
                 break
         if (a / "summary.md").is_file():
             cmd += ["--summary", str(a / "summary.md")]
+        if real and name == chosen:
+            cmd += _verification(a / "failure-core.md", root)
         code, out = _run(cmd, Path(memory_path).parent)
         if code != 0:
             raise RuntimeError("the memory could not be written: " + out[-300:])
-        if verdict.get("verdict") == "solved" and not solved_now and not real:
+        if verdict.get("verdict") == "solved" and name == chosen and not real:
             # a case of the bench is solved here; a real branch's fix is only published (its whole tests, the
             # review and the merge decide; 2026-12-02: the drill's fix was recorded as merged and was refused)
-            solved_now = True
             _run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "merged", "--memory",
                   str(memory_path), "--component", component_], Path(memory_path).parent)
         lines.append("%s: %s %s: %s %s" % (case_id, provider_ or name, model, verdict.get("verdict"),
@@ -467,12 +489,15 @@ def _failed(out, limit=300):
 
 
 # the memory's outcome of each verdict (tools/automat-memory.py OUTCOMES)
-OUTCOME = {"solved": "published", "progress": "published", "untested": "published", "build": "tests-failed",
+OUTCOME = {"solved": "published", "progress": "published", "untested": "published", "no-effect": "ineffective",
+           "build": "tests-failed",
            "patch-refused": "guard-refused", "guard-refused": "guard-refused",
            "lint": "tests-failed", "tests-new": "tests-failed", "tests-today": "tests-failed",
            "start": "tests-failed", "no-patch": "no-fix", "not-asked": ""}
 SAY = {"solved": "**risolto**", "progress": "un errore risolto, ne restano altri",
-       "untested": "passa i controlli rapidi, decidono le prove complete", "build": "non si compila",
+       "untested": "passa i controlli rapidi, decide l'operazione fallita rifatta",
+       "no-effect": "cambia solo commenti o documenti (inutile)", "ineffective": "inutile, non cambia niente che giri",
+       "candidate": "ha superato il giudice, scelta un'altra risposta", "build": "non si compila",
        "patch-refused": "patch rifiutata dalle regole", "guard-refused":
        "codice protetto cambiato (rifiutato)", "lint": "errore di stile", "tests-new": "la prova fallisce ancora",
        "tests-today": "rompe la versione di oggi", "start": "I.K.E. non parte", "no-patch": "nessuna risposta",
