@@ -222,13 +222,6 @@ def test_the_candidates_change_only_their_pins_and_the_catalog():
     assert uc.candidate_for({"kind": "translation-model", "name": "opus-mt"}) == "translate-models"
 
 
-def test_a_translation_update_needs_the_general_checks_and_its_own():
-    tc = tool("test-categories")
-    runtime = tc.merge_required(["translation-runtime"])
-    assert {"unit-integration", "installed", "sandbox", "arch-packaging", "tests-kept"} <= set(runtime)
-    assert "desktop" not in runtime and "desktop" not in tc.merge_required(["translation-model"])
-
-
 def test_the_inventory_has_the_runtime_onednn_and_the_models():
     inv = tool("inventory")
     assert {"translation-runtime", "translation-model"} <= set(inv.CANDIDATE_KINDS)

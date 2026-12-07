@@ -8,8 +8,8 @@ run"). This tool knows:
 - CATEGORIES: every category of check, and where its result comes from (a step
   of tests.yml, the job of arch.yml or security.yml, the filter lists of the
   candidate);
-- REQUIRED: the categories each kind of component needs before an update of it
-  counts as verified (tools/inventory.py gives each component its kind);
+  Every category is required for every automatic merge, whatever it changes (one rule, the owner's
+  decision of 2026-12-07: no table per kind of component);
 - AREAS: which part of I.K.E. a test file checks, so the skipped tests are
   listed by area with their reasons.
 
@@ -20,7 +20,7 @@ failed and skipped, the skipped ones with their reasons by area, as JSON and as
 Markdown for the run's summary. It never fails the run: it only reports.
 `verify()` (used by tools/maintenance-report.py) turns the results of a
 candidate's runs into a state per required category: passed, failed or not
-verified (with the reason). `merge_required()` and `unexpected_skips()` are
+verified (with the reason). `CATEGORIES` and `unexpected_skips()` are
 what tools/automerge.py asks before the automation's own pull request goes
 into main by itself (the verified merge, 2026-11-22).
 
@@ -35,7 +35,10 @@ import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-# category -> (what it checks, where its result comes from: (workflow, job, step))
+# category -> (what it checks, where its result comes from: (workflow, job, step)). The verified merge
+# (2026-11-22, the owner's decision): the automation's own pull request goes into main by itself only when
+# every category passed on its last commit (the owner's words: "tests, sandbox, Security, Arch Linux"); one
+# rule for every change since 2026-12-07 (the owner: fewer rules), no table per kind of component.
 # step None: the job's own conclusion. Since 2026-11-24 tests.yml runs the suite in parallel jobs
 # and its job "tests" is their gate: "Tests" there is the completeness check of every shard
 # (tools/shard-tests.py verify), and each other step named here restates, under the same name, the
@@ -59,6 +62,8 @@ CATEGORIES = {
     "sandbox": ("the security tests with the engine's sandbox really on", ("security.yml", "sandbox", None)),
     "advisories": ("RustSec advisories of every crate (cargo-deny)", ("security.yml", "rust-advisories", None)),
     # the full chain, item 4 (2026-11-22): on the commit itself, its engine against main's on today's lists
+    # (main's own engine: passed at once, today's lists are checked in it every day; skipped only when the
+    # lists could not be judged)
     "filter-lists": ("today's default filter lists in this commit's engine, no worse than in main's",
                      ("tests.yml", "tests", "Filter lists in this engine")),
     # 2026-11-22: what I.K.E. does for its users (ad and tracker blocking, the fingerprinting
@@ -67,44 +72,6 @@ CATEGORIES = {
     "no-regression": ("nothing gets worse: blocking, fingerprinting surface, network and security settings "
                       "measured on this commit and on main's, nothing weaker",
                       ("tests.yml", "tests", "Nothing gets worse")),
-    "desktop": ("a real desktop session (KDE Plasma, notifications, default browser), a real graphics card",
-                ("", "", None)),
-}
-# never run by GitHub Actions: always "not verified", said plainly
-NEVER_RUN = {"desktop": "GitHub's runners have no desktop session and no graphics card (software rendering only)"}
-
-# component kind (tools/inventory.py) -> the categories an update of it needs.
-# "no-regression" for every kind that changes what reaches users: the AdBlock engine and its
-# crates, the builders' Dark Reader lists and uBlock Origin scriptlets ("integrated"), I.K.E.'s
-# own code (an AI fix or a security fix is "integrated", tools/automerge.py kinds_of), the filter
-# lists, the PKGBUILD ("arch-package")
-_ENGINE = ["rust", "licences", "unit-integration", "build", "installed", "advisories", "tests-kept", "no-regression"]
-REQUIRED = {
-    "crate": _ENGINE,
-    "adblock-engine": _ENGINE + ["filter-lists", "arch-packaging"],
-    "arch-package": ["arch-packaging", "unit-integration", "installed", "no-regression"],
-    "arch-optional": ["arch-packaging", "desktop"],
-    "arch-build": ["build", "arch-packaging"],
-    "python-module": ["unit-integration", "arch-packaging", "installed"],
-    "pyqt-module": ["unit-integration", "arch-packaging", "installed"],
-    "pypi-test": ["lint", "unit-integration", "tests-kept"],
-    "pypi-ci": ["lint", "unit-integration"],
-    "npm": ["unit-integration", "licences", "installed", "no-regression"],
-    "node": ["unit-integration"],
-    "integrated": ["unit-integration", "licences", "installed", "tests-kept", "no-regression"],
-    "filter-list": ["filter-lists", "no-regression"],
-    "github-action": ["lint", "unit-integration", "build"],
-    "ci-tool": ["licences", "advisories"],
-    "npm-ci": ["licences", "advisories"],
-    "ci-runtime": ["lint", "unit-integration", "build"],
-    "runtime-tool": ["desktop"],
-    "build-tool": ["build", "arch-packaging"],
-    "vendored": _ENGINE,
-    # 1.1.41: the Translation Engine's runtime and models; each is also built and tried before its candidate
-    # exists (tools/translate-update.py build: the real worker in its sandbox, every kind of model, quality,
-    # speed and memory against the published file)
-    "translation-runtime": ["unit-integration", "installed", "tests-kept", "sandbox", "arch-packaging"],
-    "translation-model": ["unit-integration", "installed", "tests-kept"],
 }
 
 # the part of I.K.E. a test file checks, for the list of skipped tests
@@ -131,17 +98,6 @@ AREAS = (
 DEFAULT_AREA = "interface and features"
 MAX_LISTED = 200
 
-
-# The verified merge (2026-11-22, the owner's decision): the automation's own
-# pull request goes into main by itself only when every category below passed
-# on its last commit, whatever components it changes (the owner's words:
-# "tests, sandbox, Security, Arch Linux"), plus what its components' kinds
-# need (REQUIRED). "desktop" (never run by GitHub) is not here: a kind that
-# needs it is never fully verified, so it waits for the owner. "filter-lists"
-# is read on the commit itself since the full chain (tests.yml, the step
-# "Filter lists in this engine"), so a new AdBlock engine can be fully verified.
-MERGE_ALWAYS = ("lint", "unit-integration", "rust", "licences", "tests-kept", "build", "installed", "arch-packaging",
-                "sandbox", "advisories")
 
 # A skipped test is a required test not run, and keeps the merge for the
 # owner, unless another check of the same commit runs it or it only runs on
@@ -210,12 +166,6 @@ INSTALLED_ONLY_SKIPS = (
 INSTALLED_JUNIT = "junit-installed.xml"
 
 
-def merge_required(kinds):
-    """The categories a merge by itself needs for components of these kinds, in CATEGORIES' order."""
-    need = set(required_for(kinds)) | set(MERGE_ALWAYS)
-    return [c for c in CATEGORIES if c in need]
-
-
 def unexpected_skips(skips):
     """The skipped tests that no other check of the commit runs (EXPECTED_SKIPS, and INSTALLED_ONLY_SKIPS in
     the installed package's suite only): required tests not run."""
@@ -231,14 +181,6 @@ def area_of(test_file):
         if any(fnmatch.fnmatch(name, p) for p in patterns):
             return area
     return DEFAULT_AREA
-
-
-def required_for(kinds):
-    """The categories needed by components of these kinds, in CATEGORIES' order."""
-    need = set()
-    for kind in kinds:
-        need.update(REQUIRED.get(kind, ["unit-integration"]))
-    return [c for c in CATEGORIES if c in need]
 
 
 def _file_of(case):
@@ -327,15 +269,12 @@ def verify(required, results, skips=None):
     results: {category: "success" | "failure" | "skipped" | "cancelled" | "running" | "" (not run) ...}
     as the callers read them from GitHub; skips: read_junit()'s "skips" of that run, or None when the
     junit could not be read. Returns [{"category", "state", "detail"}], state one of "passed", "failed",
-    "not verified": a skipped step, a run that did not happen or is still running, a category GitHub cannot
-    run, or a suite whose skipped tests are listed (the category passed, those tests did not)."""
+    "not verified": a skipped step, a run that did not happen or is still running, or a suite whose skipped tests are listed (the category passed, those tests did not)."""
     rows = []
     for cat in required:
         res = (results or {}).get(cat, "")
         desc = CATEGORIES.get(cat, ("unknown category", None))[0]
-        if cat in NEVER_RUN:
-            rows.append({"category": cat, "state": "not verified", "detail": NEVER_RUN[cat]})
-        elif res == "success":
+        if res == "success":
             detail = desc
             if cat in ("unit-integration", "installed") and skips is None:
                 rows.append({"category": cat, "state": "not verified",
@@ -364,8 +303,6 @@ def results_from_runs(runs):
     is "" (not run)."""
     out = {}
     for cat, (_desc, (workflow, job, step)) in CATEGORIES.items():
-        if not workflow:
-            continue
         run = (runs or {}).get(workflow)
         if not run:
             out[cat] = ""

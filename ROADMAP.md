@@ -335,7 +335,7 @@ are agreed with the project owner; do not reopen them without asking.
   or an isolated update, merged by `tools/automerge.py` read from `main`,
   never by an agent, only when every check of its last commit passed (tests,
   sandbox, Security, Arch Linux, which now runs on the candidate), every
-  category its components need passed (nothing "not verified", no required
+  category of tools/test-categories.py passed (one rule for every change since 2026-12-07; nothing "not verified", no required
   test skipped), no test file changed or removed, no protected file or
   workflow touched, licences up to date and no open security finding.
   Anything less stays a PR, one comment naming the owner, needs-person or

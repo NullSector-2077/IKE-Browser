@@ -55,8 +55,8 @@ decisions, status) and CHANGELOG.md.
   `automation/update/*`) are merged by the workflow's own code read from
   `main` (`tools/automerge.py`, `automerge.yml`), only when fully verified:
   every check of the last commit passed (tests, sandbox, Security, Arch
-  Linux), every category `tools/test-categories.py` requires for the changed
-  components passed with nothing "not verified" and no required test
+  Linux), every category of `tools/test-categories.py` (one rule for every
+  change) passed with nothing "not verified" and no required test
   skipped, no test file changed or removed, no protected file or workflow
   touched, licences up to date, no open security finding. AUTOMAT, the full
   automation (the owner's third decision of 2026-11-22; AUTOMAT is the
