@@ -447,6 +447,11 @@ def test_a_fully_verified_candidate_merges():
     assert decide() == ("merge", "")                                         # an AutoFix fix of main
     assert decide(pr(SECURITY_BRANCH), commits=[SECURITY_COMMIT],
                   files=[f("ike-adblock/Cargo.lock", LOCK)]) == ("merge", "")
+    # cargo could take the fix only with the crate's requirement raised (2026-12-07)
+    raised = dict(SECURITY_COMMIT, files=["ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"])
+    assert decide(pr(SECURITY_BRANCH), commits=[raised], files=[
+        f("ike-adblock/Cargo.toml", '@@ -1 +1 @@\n-smallvec = "1.13"\n+smallvec = "2.0"'),
+        f("ike-adblock/Cargo.lock", LOCK)]) == ("merge", "")
     # a candidate of the test packages only: no new version, nothing shipped, merged even when published
     tools = {"sha": "1" * 40, "commit": {"message": "maintenance: update bundled components for IKE 1.1.19"},
              "files": ["tools/test-requirements.txt"]}
