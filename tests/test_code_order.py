@@ -192,7 +192,6 @@ ROOM = 10                # lines an old long function may still take before it m
 # the functions that were longer when the rule was written, with their length then: none may
 # grow past it by more than ROOM, none may be added, and one that is split leaves the list
 LONG_KNOWN = {
-    "ike.app:main": 161,
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
     "tools.automation-health:main": 103,
     "tools.check-components:check_filter_lists": 101,
