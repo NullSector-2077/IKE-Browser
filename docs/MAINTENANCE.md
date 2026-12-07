@@ -713,7 +713,9 @@ judge; a review, not too strict."
    l'errore"): when the watch names the line where an error says a name is missing, and what changed upstream
    speaks of that very name, the AIs of the first round get that alone (`job`): the lines to repair with every
    other line that uses the name, what the update's authors wrote about it, a few lines of code around each
-   line and the newest answers that failed; no log and no whole file (the drill "sistema" sent 90,000 tokens
+   line and the newest answers that failed, and with them every line that still uses a name a program saw
+   renamed upstream, raised or not (an earlier fix had hidden a renamed call behind `hasattr()`: nothing was
+   raised there any more and the AIs were never shown that line); no log and no whole file (the drill "sistema" sent 90,000 tokens
    for one renamed name; the same round as a job is 3,500). An edit may say its `"line"`, so the same text
    found twice in a file is no refusal; and no answer is refused for the file it names ("not one of the files
    shown", 49 answers in three days): AUTOMAT's rules say which files may change. A later round of the same failure gets the whole failure and the code
