@@ -1043,21 +1043,32 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         with the same shortcut, wherever it is. Menus of the menu bar carry no
         icon (the menu bar would show the icon instead of the name); the ☰
         menu has its own copies of them, with icons, holding the same actions."""
-        A = self._action
-        WA = QWebEnginePage.WebAction
         self._build_feature_actions()
+        self._build_shared_actions()
+        self._build_named_actions()
+        self._build_view_actions()
+        self._build_history_and_bookmark_actions()
+        self._build_privacy_actions()
+        self._build_extension_actions()
+        self._build_tool_and_help_actions()
+        self._build_menubar_and_burger()
+        self._build_toolbar_button_menus()
+        self._build_extra_shortcuts()
 
-        def menu(title, ico=None, tip=None, parent=None):
-            m = QMenu(title, parent or self)
-            if ico is not None:
-                m.setIcon(ico if isinstance(ico, QIcon) else icon(ico))
-            if tip:
-                m.menuAction().setToolTip(tip)
-                m.menuAction().setStatusTip(tip)
-            m.setToolTipsVisible(True)
-            return m
+    def _new_menu(self, title, ico=None, tip=None, parent=None):
+        """A menu of the window's, with its icon, its tip and its entries' tips shown."""
+        m = QMenu(title, parent or self)
+        if ico is not None:
+            m.setIcon(ico if isinstance(ico, QIcon) else icon(ico))
+        if tip:
+            m.menuAction().setToolTip(tip)
+            m.menuAction().setStatusTip(tip)
+        m.setToolTipsVisible(True)
+        return m
 
-        # --- actions used in several menus
+    def _build_shared_actions(self):
+        """The actions used in several menus: tabs, windows, printing, the screenshot, quitting, settings, zoom."""
+        A = self._action
         self.act_new_tab = A(T("New tab"), lambda: self.add_tab(), "Ctrl+T", "tab-new", T("Open a new tab"))
         self.act_new_window = A(T("New window"), self.open_window, "Ctrl+N", "window-new",
                                 T("Open a new window"))
@@ -1073,7 +1084,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                           T("Save an image of the visible page"))
         # 1.1.24: its submenu, what to take; Ctrl+Shift+S is the visible part's,
         # as before (on the submenu's entry: next to an arrow it had no room)
-        self.m_shot = menu(T("Screenshot…"), ("camera-photo-symbolic", "camera-photo"), None)
+        self.m_shot = self._new_menu(T("Screenshot…"), ("camera-photo-symbolic", "camera-photo"), None)
         self.shot_actions = []
         for text, mode, ico, keys in (
                 (T("Visible part"), "visible", ("window", "document-preview", "camera-photo"), "Ctrl+Shift+S"),
@@ -1101,8 +1112,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_zoom_reset = A(T("Actual size"), lambda: self.zoom(0), "Ctrl+0", "zoom-original",
                                 T("Reset the zoom level"))
 
-        # --- the actions that had no name of their own before 1.1.30 (ike/menus.py
-        # places every entry by its name)
+    def _build_named_actions(self):
+        """The actions that had no name of their own before 1.1.30 (ike/menus.py places every entry by
+        its name): files, closing, editing, finding."""
+        A = self._action
+        WA = QWebEnginePage.WebAction
         self.act_open_file = A(T("Open file…"), self.open_file, "Ctrl+O", "document-open",
                                T("Open a file from this computer"))
         self.act_save_page = A(T("Save page as…"), lambda: self._web(WA.SavePage), "Ctrl+S",
@@ -1123,7 +1137,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_find = A(T("Find in page…"), self.findbar.open_bar, "Ctrl+F", "edit-find",
                           T("Search for text in the current page"))
 
-        # --- View
+    def _build_view_actions(self):
+        """View: the tabs' place, the bars, dark mode for pages, full screen, the source and the developer tools."""
+        A = self._action
         self.act_vertical = A(T("Vertical tabs"), self._toggle_vertical, "Ctrl+Shift+E",
                               ("view-sidetree", "sidebar-show-symbolic", "view-list-symbolic"),
                               T("Show tabs in a side panel instead of a top bar"),
@@ -1138,7 +1154,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_bookbar = A(T("Bookmarks bar"), self._toggle_bookbar, "Ctrl+Shift+B",
                              ("bookmark-toolbar", "user-bookmarks-symbolic"),
                              T("Switch between: only on a new tab, always, hidden"))
-        self.m_dark = menu(T("Dark mode for pages"), ("contrast", "weather-clear-night"),
+        self.m_dark = self._new_menu(T("Dark mode for pages"), ("contrast", "weather-clear-night"),
                            T("Dark mode: everywhere or only on this site"))
         self.act_dark_all = QAction(icon(("globe", "applications-internet", "web-browser")), T("On everywhere"),
                                     self, checkable=True)
@@ -1162,10 +1178,12 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                               ("tools-report-bug", "bug-symbolic", "utilities-terminal-symbolic"),
                               T("Inspect the page, network and console"))
 
-        # --- History
+    def _build_history_and_bookmark_actions(self):
+        """History and Bookmarks."""
+        A = self._action
         self.act_reopen = A(T("Reopen closed tab"), lambda: self.reopen_tab(), "Ctrl+Shift+T", "edit-undo",
                             T("Restore the tab closed most recently"))
-        self.m_closed = menu(T("Recently closed tabs"), ("edit-undo", "window-close-symbolic", "tab-close"),
+        self.m_closed = self._new_menu(T("Recently closed tabs"), ("edit-undo", "window-close-symbolic", "tab-close"),
                              T("The last tabs you closed: choose one to open it again"))
         self.m_closed.aboutToShow.connect(self._fill_closed)
         self.act_history = A(T("Show all history"), self.app.show_history, "Ctrl+H",
@@ -1186,7 +1204,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                ("bookmarks-organize", "document-edit-symbolic", "user-bookmarks-symbolic", "bookmarks"),
                                T("Edit, import and export bookmarks"))
 
-        # --- Privacy: the level for every site and the tools of protection
+    def _build_privacy_actions(self):
+        """Privacy: the level for every site and the tools of protection."""
+        A = self._action
         self.level_group = QActionGroup(self)
         for lv in LEVELS:
             a = QAction(shield_icon(lv, 16), T(LEVEL_NAMES[lv]), self, checkable=True)
@@ -1204,7 +1224,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                          None, shield_icon("balanced", 16),
                                          T("How much I.K.E. protects you: the level, the connections and the warnings."))
 
-        # --- Extensions: I.K.E.'s own, on and off (ikeextensions.py)
+    def _build_extension_actions(self):
+        """Extensions: I.K.E.'s own, on and off (ikeextensions.py)."""
+        A = self._action
         from . import ikeextensions
         self.ext_actions = {}
         for e in ikeextensions.EXTENSIONS:
@@ -1218,6 +1240,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                 "Ctrl+Shift+A", ("package", "plugins", "preferences-plugin", "application-x-addon"),
                                 T("Switch I.K.E.'s own extensions on and off and change their options"))
 
+    def _build_tool_and_help_actions(self):
+        """Tools and Help."""
+        A = self._action
         # --- Tools
         self.act_command_bar = A(T("Command bar…"), self.open_command_bar, "F2", ("system-search", "edit-find"),
                                  T("Commands, open tabs, bookmarks, history and settings in one search"))
@@ -1233,12 +1258,13 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.act_about_qt = QAction(icon(("help-about", "dialog-information")), T("About Qt"), self)
         self.act_about_qt.triggered.connect(lambda: QMessageBox.aboutQt(self))
 
-        # --- the menu bar and the ☰ menu (1.1.30, the owner's reorganisation:
-        # ike/menus.py says where each entry goes; no "More" any longer)
+    def _build_menubar_and_burger(self):
+        """The menu bar and the ☰ menu, made from the actions above (1.1.30, the owner's reorganisation:
+        ike/menus.py says where each entry goes; no "More" any longer)."""
         from . import menus
         self.menu_skip = {"m_containers"} if self.private else set()     # a private window has no containers
-        self.menubar_menus = menus.build_menubar(self, menu)
-        burger, cats = menus.build_burger(self, menu, shield_icon("balanced", 16))
+        self.menubar_menus = menus.build_menubar(self, self._new_menu)
+        burger, cats = menus.build_burger(self, self._new_menu, shield_icon("balanced", 16))
         self.burger_menus = cats
         # the names earlier versions (and their tests) knew the ☰ menu's parts by
         self.m_level = cats["privacy"]
@@ -1247,21 +1273,26 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.burger = burger
         self.menu_btn.setMenu(effects.fading(burger, self.app.config))
 
-        # the toolbar buttons with a menu (1.1.24; Dark mode's and Zoom's open their panels, 1.1.25)
-        self.m_print = menu(T("Print or save as PDF"), "document-print", None)
+    def _build_toolbar_button_menus(self):
+        """The menus of the toolbar's buttons that have one: print, screenshot, send to device (1.1.24;
+        Dark mode's and Zoom's open their panels, 1.1.25)."""
+        self.m_print = self._new_menu(T("Print or save as PDF"), "document-print", None)
         self.m_print.addAction(self.act_print)
         self.m_print.addAction(self.act_pdf)
         self.act_tb_print.setMenu(self.m_print)
         # the toolbar's Screenshot (1.1.27): the same three entries as Page → Screenshot…
-        self.m_tb_shot = menu(T("Screenshot"), self.act_tb_shot.icon(), None)
+        self.m_tb_shot = self._new_menu(T("Screenshot"), self.act_tb_shot.icon(), None)
         for a in self.shot_actions:
             self.m_tb_shot.addAction(a)
         self.act_tb_shot.setMenu(self.m_tb_shot)
-        self.m_send = menu(T("Send to device"), self.act_tb_send.icon(), None)
+        self.m_send = self._new_menu(T("Send to device"), self.act_tb_send.icon(), None)
         self.m_send.aboutToShow.connect(self._fill_send_menu)
         self.act_tb_send.setMenu(self.m_send)
 
-        # Extra shortcuts without a menu entry.
+    def _build_extra_shortcuts(self):
+        """Keyboard shortcuts with no menu entry."""
+        A = self._action
+        WA = QWebEnginePage.WebAction
         A("focus-url", self._focus_url, ["Ctrl+L", "Alt+D", "F6"])
         A("next-tab", lambda: self._cycle(1), ["Ctrl+Tab", "Ctrl+PgDown"])
         A("prev-tab", lambda: self._cycle(-1), ["Ctrl+Shift+Tab", "Ctrl+PgUp"])

@@ -387,6 +387,22 @@ to show that the comparison sees it. The comparisons run outside the repository.
    same code first showed what Qt settles on its own time (hidden scroll bars' sizes, the bookmark
    folders' menus filled later, a single-shot timer's running flag), left out of the comparison; two bars
    swapped on purpose were seen.
+13. **`BrowserWindow._build_menus`** (235 lines), the actions of the menu bar, the ☰ menu and the
+   toolbar's buttons. Its test first (`tests/test_window_actions.py`): in a window whose every target is
+   a stand-in that records what it was asked, each entry is triggered (twice where it can be ticked) and
+   its keys, tick, data, icon and tips are read, with the menus that carry entries, the menus filled when
+   they open and a private window's own; of 42 faults put in the old method on purpose, 41 are caught and
+   one changes nothing (Escape's switch, set again whenever the window is laid out). Then the split: the
+   function inside the method that made a menu became the window's own method, `_new_menu`, and the
+   actions are made by group (shared, named, View, History and Bookmarks, Privacy, Extensions, Tools and
+   Help), then the menu bar and the ☰ menu, the toolbar buttons' menus and the shortcuts with no entry,
+   in the old order. Put back in place, the steps give the old method statement for statement, but for
+   the two short names of the window's action maker and of the page's actions, now taken again in each
+   step that uses them. Every action and menu of the window in the real browser, old and new, was
+   compared (the first window, a private one and a second one; in English and Italian, with the menu
+   bar and the tabs down the side, with extensions on and another level): 122 actions of the window
+   itself, the menu bar and the ☰ menu with their submenus, all 84 parts identical, twice the same with
+   the same code; a key added on purpose to one entry was seen.
 
 ## Left for the owner
 
