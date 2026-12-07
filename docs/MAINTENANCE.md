@@ -510,7 +510,8 @@ judge; a review, not too strict."
 
 1. **Find and isolate.** A failure of the tests goes to the plan (`tools/autofix-plan.py`: which branch, the
    failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
-   `automat-fix.yml`. There the failing tests run again on the branch's copy, with its built AdBlock engine
+   `automat-fix.yml`. There the failing tests run again on the branch's copy, once a round in the job `base`
+   (no key; its result kept for the asks and the checks, docs/automat/PREPARE.md), with its built AdBlock engine
    (`tools/automat-bench.py engine`: without it the tests that need it are skipped, and a skipped test counts
    as passed): when they pass now the failure was not the code's (the failed run starts again, no AI), but for a
    failure on Arch Linux, whose packages this machine has not (2026-12-07); otherwise AUTOMAT's watch names where each error happened,
@@ -549,8 +550,10 @@ judge; a review, not too strict."
    answer had put at the top of `ike/window.py` made the later answers fail, and no AI took it away). It says
    what was changed, never which change is right.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
-   the code and AUTOMAT's memory of what was already tried and failed (never to be repeated).
-3. **The quick check.** Each answer on its own copy, with no key: AUTOMAT's simple rules
+   the code and AUTOMAT's memory of what was already tried and failed (never to be repeated): what `base`
+   prepared, nothing of the branch run where the keys are.
+3. **The quick check.** Each answer on its own copy, with no key (against `base`'s preparation only when its
+   machine is the same; the same answer twice is judged once): AUTOMAT's simple rules
    (`tools/automat-rules.py`), ruff, the failing tests, I.K.E.'s start (`tools/automat-fix.py judge`). With no
    test named: the rules, ruff, the engine's wrapper compiled (`cargo check`) when it changed, I.K.E.'s start;
    such an answer ("untested") is taken only when no answer solved or took an error away, and the whole run on
