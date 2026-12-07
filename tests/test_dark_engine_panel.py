@@ -9,6 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from panelparts import PARTS as PANEL_PARTS
 from test_security import JS
 
 PAGE = ("<!doctype html><html><head><title>p</title><style>body{background:#ffffff;color:#222}"
@@ -127,33 +128,8 @@ def steps(ike, qapp, out):
     assert out["look"]["style"] == "graphite" and out["look"]["depth"] == 100, out
 
 
-PARTS = JS + r'''
+PARTS = JS + PANEL_PARTS + r'''
 SITE = "__SITE__"
-from PyQt6.QtWidgets import QAbstractButton, QFrame, QLabel, QSlider
-
-
-def part(w):
-    """A widget of the panel as the user meets it: its kind, its text, what names it for a screen reader."""
-    if isinstance(w, QSlider):
-        return ["slider", w.minimum(), w.maximum(), w.singleStep(), w.pageStep(), w.accessibleName()]
-    if isinstance(w, QLabel):
-        return ["label", w.text(), w.buddy() is not None and (w.buddy().accessibleName() or type(w.buddy()).__name__)]
-    if isinstance(w, QAbstractButton):
-        return [type(w).__name__, w.text(), w.toolTip(), w.accessibleName()]
-    if isinstance(w, QFrame) and w.frameShape() == QFrame.Shape.HLine:
-        return "line"
-    return type(w).__name__
-
-
-def parts(lay):
-    out = []
-    for i in range(lay.count()):
-        it = lay.itemAt(i)
-        if it.widget() is not None:
-            out.append(part(it.widget()))
-        elif it.layout() is not None:
-            out.append(parts(it.layout()))
-    return out
 
 
 def steps(ike, qapp, out):
@@ -201,7 +177,7 @@ def test_the_panel_parts_and_what_each_one_does(run_ike, site):
     out = run_ike(PARTS.replace("__SITE__", site), settings={"dark_mode": "on", "dark_engine": "ike"},
                   timeout=120)
     assert out["parts"] == [
-        [["label", "", False], ["label", "I.K.E. Dark Engine", False], ["Switch", "", "On everywhere", "On everywhere"]],
+        [["label", "", False, "picture"], ["label", "I.K.E. Dark Engine", False], ["Switch", "", "On everywhere", "On everywhere"]],
         ["label", "I.K.E.'s own dark mode: light and fast", False],
         [["label", "This site: 127.0.0.1", "On for this site"], ["Switch", "", "On for this site", "On for this site"]],
         "line",
@@ -215,7 +191,7 @@ def test_the_panel_parts_and_what_each_one_does(run_ike, site):
          ["label", "0%", False]],
         [["label", "Leave sites that are dark already as they are", "Leave sites that are dark already as they are"],
          ["Switch", "", "", "Leave sites that are dark already as they are"]],
-        [["label", "The style is the I.K.E. Dark Engine's: Chromium's own dark mode has none", False],
+        [["label", "The style is the I.K.E. Dark Engine's: Chromium's own dark mode has none", False, "hidden"],
          ["QPushButton", "Reset", "Style, depth, text and pictures back to their defaults", ""]],
         "line",
         ["QPushButton", "Dark mode settings…", "", ""],
