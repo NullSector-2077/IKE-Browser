@@ -62,7 +62,7 @@ jobs:
     if: >-
       (github.event_name == 'workflow_dispatch' &&
       github.event.inputs.run_id != '') || github.event.workflow_run.conclusion == 'failure'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # above its longest wait: a run handed over while it closes, about ten
     # minutes, and GitHub's calls asked again (audit of #65, L10); for an Arch
     # failure also the result of "Tests" on the same commit, at most 50 minutes
@@ -183,7 +183,7 @@ jobs:
   rerun:
     needs: plan
     if: needs.plan.outputs.action == 'rerun'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
@@ -217,7 +217,7 @@ jobs:
   simple:
     needs: plan
     if: needs.plan.outputs.chain == 'simple'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write        # start automat-fix.yml, nothing else
@@ -243,7 +243,7 @@ jobs:
   security-update:
     needs: plan
     if: needs.plan.outputs.action == 'update'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 25
     concurrency:
       group: autofix-publish-${{ needs.plan.outputs.push_branch }}
@@ -352,7 +352,7 @@ jobs:
     if: >-
       always() && (needs.plan.outputs.action == 'issue' || needs.plan.outputs.action == 'retry' ||
       (needs.plan.outputs.action == 'update' && needs.security-update.outputs.outcome != 'ready'))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     # Two reports of the same workflow at once could both find no open issue and
     # both open one: the newer one closes itself (below). No concurrency group:

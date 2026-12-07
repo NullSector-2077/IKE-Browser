@@ -60,7 +60,7 @@ jobs:
   # on every event, its steps only then: GitHub skips every job after a skipped one).
   adopt:
     name: tests already passed
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 100
     permissions:
       contents: read
@@ -133,7 +133,7 @@ jobs:
   # the browser's whole suite; anything else, anything in doubt and every push run everything as before
   scope:
     name: tests scope
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
@@ -151,7 +151,7 @@ jobs:
     name: tests automat
     needs: scope
     if: ${{ needs.scope.outputs.scope == 'automat' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -190,7 +190,7 @@ jobs:
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: [adopt, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -274,7 +274,7 @@ jobs:
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: [adopt, main-results, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       shards: ${{ steps.shards.outputs.list }}
@@ -337,7 +337,7 @@ jobs:
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: [adopt, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     outputs:
       build: ${{ steps.build.outcome }}
@@ -385,7 +385,7 @@ jobs:
   shard:
     name: tests shard ${{ matrix.shard }}/${{ strategy.job-total }}
     needs: plan
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -424,7 +424,7 @@ jobs:
     # main's results never fail their job (anything unread is a notice: no evidence then, nothing lost);
     # no if here, as on every job before the gate (a skipped job would skip merge-ready)
     needs: main-results
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # "Nothing gets worse" has 45 minutes of its own (three runs for an AI's change of the fingerprinting)
     timeout-minutes: 90
     outputs:
@@ -768,7 +768,7 @@ jobs:
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: [adopt, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # the whole suite of the starting commit, in one job
     timeout-minutes: 100
     steps:
@@ -861,7 +861,7 @@ jobs:
   tests:
     needs: [adopt, scope, automat, plan, package, shard, checks, base-tests]
     if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1034,7 +1034,7 @@ jobs:
       startsWith((github.head_ref || github.ref_name), 'automation/update/security-') ||
       startsWith((github.head_ref || github.ref_name), 'automation/update/') || startsWith((github.head_ref || github.ref_name), 'automation/builder/') ||
       (github.head_ref || github.ref_name) == 'automation/daily-maintenance')))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
@@ -1067,7 +1067,7 @@ jobs:
       (github.ref_name == 'automation/autofix-main' || github.ref_name == 'main' ||
       github.ref_name == 'automation/daily-maintenance' || startsWith(github.ref_name, 'automation/update/') ||
       startsWith(github.ref_name, 'automation/builder/'))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
