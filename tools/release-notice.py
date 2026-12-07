@@ -194,10 +194,8 @@ def gather(repo, api=gh_api):
         info["unread"].append("il registro della manutenzione")
     try:
         # the use of the free quotas, from the data branch (tools/ai-quota.py); the limits from this checkout
-        import base64
         quota = _tool("ai-quota")
-        data = api("repos/%s/contents/%s?ref=%s" % (repo, quota.FILE, quota.BRANCH))
-        state = json.loads(base64.b64decode(data["content"]).decode("utf-8"))
+        state = quota.read_data(repo, api, quota.FILE)
         if not isinstance(state, dict) or not isinstance(state.get("days"), dict):
             raise ValueError("not the quota's record")
         info["quota"] = quota.summary(quota.load_limits(), state)
