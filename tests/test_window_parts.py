@@ -1,6 +1,7 @@
 """Address bar, vertical tabs, shield panel and find bar inside a window."""
 
 import json
+import re
 
 from panelparts import PARTS as PANEL_PARTS
 from test_dark_engine_panel import site  # noqa: F401
@@ -196,7 +197,10 @@ def test_the_shield_panel_parts_and_what_each_one_does(run_ike, site):  # noqa: 
     assert advanced[1][6][1].startswith("<table><tr><td>Ads and trackers")
     assert advanced[1][7:] == [["label", "Permissions: none granted", False],
                                ["QPushButton", "Reset this site's permissions", "", "", "hidden"]]
-    tip = '<table width="400"><tr><td>%s</td></tr></table>'
+    # the tip wraps at 50 average characters of the screen's font, within 260-460 (dialogs._tip)
+    width = int(re.match(r'<table width="(\d+)">', rest[3][1][2]).group(1))
+    assert 260 <= width <= 460, width
+    tip = '<table width="%d"><tr><td>%%s</td></tr></table>' % width
     assert rest == ["line", ["label", "Default for all sites", False], ["choice", "", levels],
                     [["Switch", "Protected time zone", "", ""], ["InfoButton", "", tip % zone, zone, "ike_info"]],
                     [["Switch", "Common English language", "", ""],
