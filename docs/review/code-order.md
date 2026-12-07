@@ -440,7 +440,7 @@ to show that the comparison sees it. The comparisons run outside the repository.
    all 25,917 scripts (name, world, injection point, frames, source) and the engine settings identical; a
    site of a strong level put by mistake among the cookie notices' exceptions was seen.
 16. **`IkeApp.__init__`** (111 lines), the application object made at the start. Its test first
-   (`tests/test_app_setup.py`, started through a copy of the start that watches it): each part made in
+   (`tests/test_app.py`, started through a copy of the start that watches it): each part made in
    its order with what it is given, the steps it calls (the protection prepared, the font check and the
    battery saver started, the program's icon, the encrypted DNS, the profile, the extensions guarded),
    the attributes in the order they are set, the protection's links (the diagnosis, the user's scripts,
@@ -454,7 +454,7 @@ to show that the comparison sees it. The comparisons run outside the repository.
    import of the effects, as the import order asks (the effects and the protection are already loaded by
    then); the same test, old and new, gives the same parts, order and links.
 17. **`main`** (161 lines), the start of the program and what it does after the end. Its tests first
-   (`tests/test_app_main.py`, three starts through a copy of the start that notes each step): the command
+   (`tests/test_app.py`, three starts through a copy of the start that notes each step): the command
    line read (an unknown option said, never handed to Qt), the folders, the site data cleared, the
    engine's switches, card, fonts and scheme set before Qt, Qt's names, the language, its direction, the
    style, icons and theme, Qt's own texts, the application made in the protected time zone with Python's
