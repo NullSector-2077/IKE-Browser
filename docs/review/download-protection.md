@@ -66,10 +66,11 @@ I.K.E. checks the file's identity and attributes around the scan and holds a
 descriptor through publication. It links the exact inode into the
 destination without replacing an existing entry. It adds a numeric suffix
 when needed. For a different filesystem, it copies the checked bytes into an
-unnamed temporary file in the destination first. The destination must
-support Linux hard links and, for a different filesystem, unnamed temporary
-files. For a filesystem without that support, publication fails safely and
-the user can retry in a different folder. The original staging copy and the
+unnamed temporary file in the destination first. A destination without
+unnamed files or hard links (FAT, exFAT, NTFS) gets the copy in a hidden
+`.ike-*.part` file instead, removed unless it is published; publication then
+takes the free name exclusively and renames the copy onto it, so an existing
+entry is never replaced there either. The original staging copy and the
 temporary destination copy can coexist during a cross-filesystem save.
 File transformations by other programs after publication are outside the
 scope of the download check.
