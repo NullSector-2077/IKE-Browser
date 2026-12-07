@@ -70,6 +70,7 @@ functions, one at a time").
 - **More tests**: the page scripts each choice gives a profile, every entry
   of the menus and every button of the toolbar, the start step by step, the
   settings of a profile of before.
+- Rust crates of the AdBlock engine: 88 crates -> 88 crates (memchr 2.8.3 -> 2.8.4; psl 2.1.268 -> 2.1.274; rustc-hash 2.1.3 -> 2.1.4; serde_json 1.0.154 -> 1.0.157)
 
 ## 1.1.49
 
