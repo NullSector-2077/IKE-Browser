@@ -2330,7 +2330,7 @@ def main(argv=None):
     tune_allocator()                     # before Qt and the engine allocate anything large (1.1.36)
     # Python's search for unreachable cycles waits until the application object is made (1.1.44):
     # the modules, classes and settings loaded until then stay for the whole session, and looking
-    # through all of them at every step of the start took about 10 ms of it (see _make_application)
+    # through all of them at every step of the start took about 10 ms of it (see below)
     import gc
     gc.disable()
     args = _read_command_line(argv)
@@ -2342,7 +2342,8 @@ def main(argv=None):
         return _refuse_as_root()
     config = Config()
     _prepare_engine(config)
-    qapp = _make_qapp()
+    qapp = QApplication([sys.argv[0]])
+    _name_qapp(qapp)
     urls = [_to_url(u) for u in args.urls]
     # Single instance: hand the request to the running browser.
     addresses = instance_addresses()
@@ -2350,9 +2351,26 @@ def main(argv=None):
         return 0
     _set_up_interface(qapp, config)
     _keep_running_after_errors()
-    ike = _make_application(qapp, config)
+    # the protected time zone (1.1.24): the engine starts with it, I.K.E. keeps its own
+    from . import timezone
+    timezone.apply(config)
+    try:
+        ike = IkeApp(qapp, config)
+    finally:
+        timezone.restore()
+        # what the start made (modules, classes, the settings, the application's own objects)
+        # is never garbage: set aside, so that no later search goes through it again, at the
+        # start or in the hours after it. Windows, tabs and pages are made after this line
+        # and are looked after as before.
+        gc.freeze()
+        gc.enable()
     server, server_name = _listen_for_others(qapp, addresses, ike)
-    _first_window(ike, config, urls, args.private)
+    if not config["welcome_done"]:
+        # the first start (1.1.24): a short welcome, then the first window
+        from . import welcome
+        welcome.show_first(ike, lambda: ike.start(urls, args.private))
+    else:
+        ike.start(urls, args.private)
     _engine_notice(ike)
     hook = os.environ.get("IKE_TEST_HOOK")
     if hook:
@@ -2406,9 +2424,8 @@ def _prepare_engine(config):
     register_scheme()
 
 
-def _make_qapp():
-    """Qt's application, with I.K.E.'s names (the profile's too) and the system's proxy."""
-    qapp = QApplication([sys.argv[0]])
+def _name_qapp(qapp):
+    """Qt's application given I.K.E.'s names (the profile's too) and the system's proxy."""
     from . import fontallow
     fontallow.keep_for_interface()
     qapp.setApplicationName(APP_ID)
@@ -2418,7 +2435,6 @@ def _make_qapp():
     qapp.setDesktopFileName(APP_ID)
     qapp.setQuitOnLastWindowClosed(True)
     QNetworkProxyFactory.setUseSystemConfiguration(True)
-    return qapp
 
 
 def _handed_over(addresses, urls, private):
@@ -2466,26 +2482,6 @@ def _set_up_interface(qapp, config):
             qapp._translators.append(tr)
 
 
-def _make_application(qapp, config):
-    """The application object, made in the protected time zone; then Python's search for cycles again."""
-    import gc
-
-    # the protected time zone (1.1.24): the engine starts with it, I.K.E. keeps its own
-    from . import timezone
-    timezone.apply(config)
-    try:
-        ike = IkeApp(qapp, config)
-    finally:
-        timezone.restore()
-        # what the start made (modules, classes, the settings, the application's own objects)
-        # is never garbage: set aside, so that no later search goes through it again, at the
-        # start or in the hours after it. Windows, tabs and pages are made after this line
-        # and are looked after as before.
-        gc.freeze()
-        gc.enable()
-    return ike
-
-
 def _listen_for_others(qapp, addresses, ike):
     """(server, its address): later starts of this user hand their addresses over to it."""
     server = QLocalServer(qapp)
@@ -2511,16 +2507,6 @@ def _listen_for_others(qapp, addresses, ike):
             conn.readyRead.connect(read)
         server.newConnection.connect(incoming)
     return server, server_name
-
-
-def _first_window(ike, config, urls, private):
-    """The first window, or at a first start the welcome before it."""
-    if not config["welcome_done"]:
-        # the first start (1.1.24): a short welcome, then the first window
-        from . import welcome
-        welcome.show_first(ike, lambda: ike.start(urls, private))
-    else:
-        ike.start(urls, private)
 
 
 def _engine_notice(ike):
