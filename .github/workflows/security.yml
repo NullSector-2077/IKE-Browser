@@ -3,13 +3,15 @@
 # Since 2026-11-22 (the owner's decision, WP6 of the maintenance plan) a
 # finding here starts an analysis and a fix on an ISOLATED branch, never on
 # main (job hand-over -> autofix.yml -> tools/autofix-plan.py):
-# - a RustSec advisory with a fixed version: cargo update, no AI, on
-#   automation/update/security-<id> made from main; Tests and Security run
-#   there, and only a failure there reaches an AI;
+# - a RustSec advisory with a fixed version: cargo update, no AI (a direct
+#   crate's requirement raised when only a newer release line is fixed), on
+#   automation/update/security-<id> made from main, or on the candidate that
+#   brought it; Tests and Security run there, and what the update does not
+#   clear, or a failure there, reaches an AI (the owner, 2026-12-07);
 # - a failed sandbox or isolation test: the AI on
 #   automation/update/security-sandbox(-<candidate>);
-# - no fixed version upstream, or no safe fix: blocked, and the owner is told
-#   (the autofix issue and the ledger issue "Maintenance ledger").
+# - no fixed version upstream: blocked, and the owner is told (the autofix
+#   issue and the ledger issue "Maintenance ledger").
 # Every AI fix of a security finding goes through AUTOMAT's one rule set
 # (tools/automat-rules.py and tools/fix-guard.py danger_problems, read from
 # main; the old chain's checker was removed on 2026-12-07): never the tests,
@@ -17,8 +19,8 @@
 # security tests, "Nothing gets worse" and the reviewing AI judge the rest.
 # A security branch merges by itself only through the verified merge
 # (tools/automerge.py, read from main) when it is fully verified, like every
-# isolated branch of the automation; with no safe fix it stays blocked and the
-# owner is told.
+# isolated branch of the automation; with no fixed version anywhere it stays
+# blocked and the owner is told.
 #
 # - sandbox: the security tests with the engine's sandbox really on, as a
 #   normal user (every other test runs with it off, because GitHub's runners
@@ -194,9 +196,11 @@ jobs:
 
   # A finding goes to the automatic fix's plan (WP6, 2026-11-22): an analysis and
   # a fix on an isolated branch automation/update/security-<id>, never on main;
-  # blocked and the owner told when there is no safe fix. A dispatch, as the
-  # tests hand theirs over: a run the automation started sends no
-  # "workflow_run". Never for a pull request of a person (its checks say it).
+  # blocked and the owner told when there is no fixed version anywhere. A
+  # dispatch, as the tests hand theirs over: a run the automation started sends
+  # no "workflow_run". Never for a pull request: a candidate's pull request run
+  # reaches the plan by autofix.yml's "workflow_run" instead (one path for each
+  # run), and a person's is left to its checks.
   hand-over:
     needs: [sandbox, rust-advisories]
     if: >-
@@ -223,15 +227,17 @@ jobs:
 
   # The sandbox tests of the automation's own branch passed (a run its token
   # started sends no "workflow_run"): the merge is asked for with a dispatch
-  # (H1, H3), for an automatic fix, the daily candidate and an isolated update
-  # (the verified merge, 2026-11-22). On main, after a merge made by itself:
+  # (H1, H3), for an automatic fix, the daily candidate, an isolated update and
+  # a builder's re-anchoring, as tests.yml and arch.yml do (the verified merge,
+  # 2026-11-22). On main, after a merge made by itself:
   # the release notice, as tests.yml asks it (it needs both green).
   merge-ready:
     needs: sandbox
     if: >-
       success() && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' &&
       (github.ref_name == 'automation/autofix-main' || github.ref_name == 'main' ||
-      github.ref_name == 'automation/daily-maintenance' || startsWith(github.ref_name, 'automation/update/'))
+      github.ref_name == 'automation/daily-maintenance' || startsWith(github.ref_name, 'automation/update/') ||
+      startsWith(github.ref_name, 'automation/builder/'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

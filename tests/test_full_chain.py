@@ -186,13 +186,20 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch):
 
 
 def test_the_crates_wait_one_change_of_cargo_lock_at_a_time():
-    """Idempotent and serialised: an open security fix or another candidate holds Cargo.lock; the same
+    """Idempotent and serialised: a security fix opened today or another candidate holds Cargo.lock; the same
     candidate open already is rebuilt, never opened twice; the test packages wait for each other."""
     report = {"candidates": [{"id": "crates", "from": "a", "to": "b"}, {"id": "pyo3", "from": "0.30", "to": "0.31"},
                              {"id": "test-qt", "from": "1", "to": "2"}, {"id": "test-tools", "from": "1", "to": "2"},
                              {"id": "darkreader", "from": "1", "to": "2"}]}
-    rows = {r["id"]: r for r in uc.plan(report, {"automation/update/security-rustsec-2026-0001": {"pr": 9}})}
+    security = "automation/update/security-rustsec-2026-0001"
+    rows = {r["id"]: r for r in uc.plan(report, {security: {"pr": 9, "created": "2026-12-07"}}, today="2026-12-07")}
     assert rows["crates"]["action"] == rows["pyo3"]["action"] == "queued"
+    # a security fix holds Cargo.lock on its own day only (2026-12-07): stuck, it never keeps the crates queued
+    later = {r["id"]: r for r in uc.plan(report, {security: {"pr": 9, "created": "2026-12-06"}}, today="2026-12-07")}
+    assert later["pyo3"]["action"] == "make" and later["crates"]["action"] == "queued"     # one change at a time
+    pulls = [{"number": 9, "title": "Security fix", "created_at": "2026-12-06T04:30:00Z",
+              "head": {"ref": security, "sha": "s", "repo": {"full_name": "o/r"}}}]
+    assert uc.open_branches("o/r", api=lambda path: pulls)[security]["created"] == "2026-12-06"
     assert rows["test-qt"]["action"] == "make" and rows["test-tools"]["action"] == "queued"
     assert rows["darkreader"]["action"] == "make"
     rows = {r["id"]: r for r in uc.plan(report, {"automation/update/pyo3": {"pr": 12}})}

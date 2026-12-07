@@ -647,8 +647,10 @@ def fixable(branch):
 
 def _candidate_advisories(plan, run, branch, findings):
     """A candidate that brings a crate with a RustSec advisory (the owner, 2026-12-07: an update found is
-    integrated): cargo update on the candidate's own branch takes the fixed version (no AI), and its checks run
-    again; only an advisory with no fixed version anywhere keeps the candidate waiting, and the owner is told."""
+    integrated): cargo update on the candidate's own branch takes the fixed version (no AI), its requirement raised
+    when only a newer release line is fixed; what that does not clear goes to the AI fix on the same branch
+    (autofix.yml, security-update). Only an advisory with no fixed version anywhere keeps the candidate waiting,
+    and the owner is told."""
     fixed = [f for f in findings if f.get("fix")]
     if not fixed:
         plan.update(action="issue", kind="security", reason="blocked: %s brings a crate with a RustSec advisory "
@@ -663,9 +665,56 @@ def _candidate_advisories(plan, run, branch, findings):
     return plan
 
 
+def _no_fix_anywhere(plan, run, blocked, open_issues):
+    """Advisories with no fixed version upstream: blocked and the owner told, once per commit; never ignored."""
+    names = ", ".join("%s (%s %s)" % (f["id"], f.get("crate"), f.get("version")) for f in blocked)
+    if already_reported(open_issues, ISSUE_TITLE % SECURITY, run.get("head_sha") or ""):
+        plan["reason"] = "blocked, already reported (no fixed version upstream for %s)" % names
+        return plan
+    plan.update(action="issue", kind="security", reason="blocked: no fixed version upstream for %s: the owner is "
+                "told; never ignored (an exception needs a reason a person writes in ike-adblock/deny.toml)" % names)
+    return plan
+
+
+def _own_advisories(plan, run, branch, findings, open_issues):
+    """An advisory still reported on its own security branch, after the update (and an AI's fix) there: the AI fix
+    again on that branch, with no cap (the owner, 2026-12-07: "deve riprovare tutti i giorni finché non lo trova");
+    only one with no fixed version anywhere is blocked."""
+    fixed = [f for f in findings if f.get("fix")]
+    if not fixed:
+        return _no_fix_anywhere(plan, run, findings, open_issues)
+    plan.update(action="fix", kind="security", checkout=run.get("_tip") or "", push_branch=branch,
+                attempt=str(run.get("_attempts", 0) + 1),
+                reason="%s still reports %s, which has a fixed version: the AI fix on that branch under AUTOMAT's "
+                       "rules (never the tests or deny.toml)" % (branch, ", ".join(f["id"] for f in fixed)))
+    return plan
+
+
+def _main_advisories(plan, run, findings, waiting, open_issues):
+    """Advisories found on main: the first with a fixed version and no isolated branch waiting yet gets its
+    deterministic update on automation/update/security-<id>, made from main; the rest the next day's run."""
+    blocked = [f for f in findings if not f.get("fix")]
+    todo = [f for f in findings if f.get("fix") and security_branch(f["id"]) not in waiting]
+    if not todo:
+        if blocked:
+            return _no_fix_anywhere(plan, run, blocked, open_issues)
+        plan["reason"] = "every advisory already has its isolated branch waiting (%s)" % ", ".join(
+            sorted({f["id"] for f in findings}))
+        return plan
+    f = todo[0]
+    also = ("; blocked, no fixed version upstream: %s" % ", ".join(b["id"] for b in blocked)) if blocked else ""
+    plan.update(action="update", kind="security", checkout=run.get("_main_tip") or "",
+                push_branch=security_branch(f["id"]), attempt="1",
+                findings=json.dumps([f], separators=(",", ":"), sort_keys=True),
+                reason="%s: %s %s has a fixed version (%s): cargo update on the isolated branch %s, made from main "
+                       "(no AI)%s" % (f["id"], f.get("crate"), f.get("version"), f["fix"], security_branch(f["id"]),
+                                      also))
+    return plan
+
+
 def decide_security(run, failed_jobs, plan, open_issues=()):
     """The plan for a failed run of "Security" (WP6): a fix on an isolated branch, never on main,
-    under the guard's security rules; blocked when there is no safe fix."""
+    under AUTOMAT's rules; blocked only when there is no fixed version anywhere."""
     branch = run.get("head_branch") or ""
     plan["security"] = "true"
     if _tool("automat-drill").is_drill_branch(branch):
@@ -703,47 +752,22 @@ def decide_security(run, failed_jobs, plan, open_issues=()):
                     "%s (made from %s) under AUTOMAT's rules (never the tests or deny.toml)"
                     % (branch, target, "main" if branch == "main" else branch))
         return plan
-    if "rust-advisories" in names:
-        findings = run.get("_advisories")
-        if findings is None or not findings:
-            plan.update(action="issue", kind="security", reason="cargo-deny failed on %s but its findings could not "
-                        "be read from the job's log: a person looks (nothing is ignored)" % branch)
-            return plan
-        ids = ", ".join(sorted({f["id"] for f in findings}))
-        if own:
-            plan.update(action="issue", kind="security", reason="blocked: the update on %s did not clear %s (cargo "
-                        "cannot take a fixed version): the owner decides; nothing is ignored" % (branch, ids))
-            return plan
-        if branch != "main":
-            return _candidate_advisories(plan, run, branch, findings)
-        blocked = [f for f in findings if not f.get("fix")]
-        todo = [f for f in findings if f.get("fix") and security_branch(f["id"]) not in waiting]
-        also = ("; blocked, no fixed version upstream: %s" % ", ".join(f["id"] for f in blocked)) if blocked else ""
-        if todo:
-            f = todo[0]
-            plan.update(action="update", kind="security", checkout=run.get("_main_tip") or "",
-                        push_branch=security_branch(f["id"]), attempt="1",
-                        findings=json.dumps([f], separators=(",", ":"), sort_keys=True),
-                        reason="%s: %s %s has a fixed version (%s): cargo update on the isolated branch %s, made "
-                               "from main (no AI)%s" % (f["id"], f.get("crate"), f.get("version"), f["fix"],
-                                                       security_branch(f["id"]), also))
-            return plan
-        if blocked:
-            # every day's run finds it again: one report while it is open (the ledger keeps the entry)
-            if already_reported(open_issues, ISSUE_TITLE % SECURITY, run.get("head_sha") or ""):
-                plan["reason"] = ("blocked, already reported and waiting for the owner (no fixed version upstream "
-                                  "for %s)" % ", ".join(f["id"] for f in blocked))
-                return plan
-            plan.update(action="issue", kind="security", reason="blocked: no fixed version upstream for %s: the "
-                        "owner is told; never ignored (an exception needs a reason a person writes in "
-                        "ike-adblock/deny.toml)" % ", ".join("%s (%s %s)" % (f["id"], f.get("crate"), f.get("version"))
-                                                           for f in blocked))
-            return plan
-        plan["reason"] = "every advisory already has its isolated branch waiting (%s)" % ids
+    if "rust-advisories" not in names:
+        # a job of security.yml the plan does not know: a workflow's matter (no AI edits one), tried again
+        plan.update(action="retry", reason="Security failed on %s in a job no fix handles (%s): tried again the next "
+                    "day" % (branch, ", ".join(sorted(names))))
         return plan
-    plan.update(action="issue", reason="Security failed on %s in a job no fix handles (%s): a person looks"
-                % (branch, ", ".join(sorted(names))))
-    return plan
+    findings = run.get("_advisories")
+    if not findings:
+        # the job's log could not be read (GitHub): tried again the next day, nothing is ignored
+        plan.update(action="retry", kind="security", reason="cargo-deny failed on %s but its findings could not be "
+                    "read from the job's log: tried again the next day (nothing is ignored)" % branch)
+        return plan
+    if own:
+        return _own_advisories(plan, run, branch, findings, open_issues)
+    if branch != "main":
+        return _candidate_advisories(plan, run, branch, findings)
+    return _main_advisories(plan, run, findings, waiting, open_issues)
 
 
 def decide(run, failed_jobs, open_fix_pr, open_issues=()):

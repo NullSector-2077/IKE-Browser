@@ -182,6 +182,7 @@ and what happens now:
 | A builder that refused, a pin of the workflows that fails its tests, a dependency used but not declared | "retrying": the re-anchoring every day, the next release of the pin, the PKGBUILD's candidate; no AI touches tier B |
 | A lists finding no AI may fix (the engine itself) | as today the engine drops the rule; "retrying", it goes with a new engine |
 | A security fix that still fails | "retrying": the owner is told, and the automatic fix tries again every day under the security rules |
+| An advisory with a fixed version that `cargo update` cannot take, or that the update did not clear | its requirement raised in `Cargo.toml`, then the AI fix on its branch, every day until it is fixed (2026-12-07; it was blocked, "the owner decides") |
 | A filter lists' finding about YouTube or uBlock Origin's own resources | "retrying", as every other finding (2026-12-07); the AIs fix it under AUTOMAT's rules |
 | An advisory with no fixed version upstream | blocked and the owner told: there is nothing to install |
 | A failure of GitHub, a setting or a workflow | unchanged: an issue (no AI may fix a workflow) |
@@ -1920,20 +1921,31 @@ providers: `tools/ai-providers.py`.**
 
 WP6 and WP7 (2026-11-22). The owner's decisions: a vulnerability starts an
 analysis and a fix by the AI on an **isolated** branch, never on `main`; with
-no safe fix the candidate or update is **blocked** and the owner is told;
-agents never weaken the sandbox, disable a protection, weaken a test, ignore
-a vulnerability without a documented reason, or lower a check to accept a
-dependency; nothing merges by itself.
+no fixed version anywhere the candidate or update is **blocked** and the
+owner is told; agents never weaken the sandbox, disable a protection, weaken
+a test, ignore a vulnerability without a documented reason, or lower a check
+to accept a dependency. A security fix merges by itself only through the
+verified merge, when it is fully verified.
+
+**The rule since 2026-12-07** (the owner: "Quando Automat trova degli aggiornamenti devono essere integrati nel
+browser. Punto." and "deve riprovare tutti i giorni finché non lo trova, deve essere tutto automatico, non si deve
+arrendere"): an advisory with a fixed version is always taken. When `cargo update` cannot take it, the crate's
+requirement is raised; when that does not clear it either, the AI fix takes the branch, every day until it is
+fixed. Nothing of it waits for a person; only an advisory with no fixed version anywhere is blocked.
 
 **From a finding to a fix.** `security.yml`'s job `hand-over` gives a failure
-on `main`, a maintenance branch or an isolated branch (never a person's pull
-request) to `autofix.yml`; `tools/autofix-plan.py` decides:
+on `main`, a maintenance branch or an isolated branch to `autofix.yml`; a
+candidate's pull request run reaches it by `autofix.yml`'s `workflow_run`
+(one path for each run; a person's pull request is left to its checks);
+`tools/autofix-plan.py` decides:
 
 | Finding | On | What happens |
 |---|---|---|
-| A RustSec advisory with a fixed version | `main` | Job `security-update`, **no AI**: `tools/security-fix.py apply` runs `cargo update -p <crate>@<version> --precise <first fixed version>` on `automation/update/security-<advisory id>` made from `main`. Only `ike-adblock/Cargo.lock` may change (the job stops otherwise), and cargo-deny must no longer report the advisory (`verify`). Then a draft pull request with the report (the candidate report's format: what changes, AutoFix, problems, tests, security, licences, limits) and `Tests` and `Security` on that branch. A failure there goes to the AI **on that branch**, under the security rules below (I.K.E.'s wrapper of the ad blocker only, when the crate is `adblock` or `pyo3`) |
-| An advisory with no fixed version upstream ("No safe upgrade is available!"), a fixed version `cargo update` cannot take (a requirement of the crate that uses it must change), or one the update did not clear | `main`, its branch | **Blocked**: the automatic fix's issue (once while it is open) and the ledger tell the owner. Never ignored: an exception goes only in `ike-adblock/deny.toml`, written by a person with its reason |
-| An advisory only a candidate brings | a candidate | With a fixed version: `cargo update` on the candidate's own branch (no AI) and its checks run again; with none anywhere, the candidate waits for one and the owner is told (2026-12-07) |
+| A RustSec advisory with a fixed version | `main` | Job `security-update`, **no AI**: `tools/security-fix.py apply` runs `cargo update -p <crate>@<version> --precise <first fixed version>` on `automation/update/security-<advisory id>` made from `main`; when cargo cannot take it and the crate is a direct one of `ike-adblock/Cargo.toml`, its requirement is raised to the fixed release line and `cargo update` runs again (`raise_requirement`, the same `apply_requirement` of `tools/check-components.py` as a `crate-major-<crate>` candidate). Only the engine's Cargo files may change (`Cargo.toml` only for that raise; anything else is undone and goes to the AI fix), and cargo-deny says whether the advisory is gone (`verify`). Cleared: a draft pull request with the report (the candidate report's format: what changes, AutoFix, problems, tests, security, licences, limits) and `Tests` and `Security` on that branch; a failure there goes to the AI **on that branch**, under the security rules below. The verified merge merges it when it is fully verified |
+| A fixed version cargo cannot take even so (a crate only adblock brings, a requirement of another crate), or one the update did not clear | the same branch | The branch goes at once to AUTOMAT's simple chain (`automat-fix.yml`, kind `security`), with what cargo said and cargo-deny's output (`tools/security-fix.py handover`); still reported on its own security branch afterwards, the AI fix again, no cap (2026-12-07; until then it was blocked for the owner) |
+| An advisory with no fixed version upstream ("No safe upgrade is available!") | `main`, any branch | **Blocked**: the automatic fix's issue (once per commit) and the ledger tell the owner. Never ignored: an exception goes only in `ike-adblock/deny.toml`, written by a person with its reason |
+| An advisory only a candidate brings | a candidate | With a fixed version: the same update on the candidate's own branch (no AI) and its checks run again, or the AI fix there when it does not clear it; with none anywhere, the candidate waits for one and the owner is told (2026-12-07) |
+| cargo-deny's findings unreadable (its log), or a job of `security.yml` the plan does not know | any | "retry": tried again the next day (a workflow's matter goes to Claude, no AI edits a workflow) |
 | A failed sandbox or isolation test (job `sandbox`) | `main` | The AI on `automation/update/security-sandbox`, made from `main`, under the security rules |
 | The same | a candidate | The AI on `automation/update/security-sandbox-<candidate>`, from the candidate's commit (`main` plus its update: from `main` alone the failure does not show); the candidate stays blocked |
 | A fix that still fails (its tests or Arch Linux) | its branch | The AI on that branch again, with no cap (`tools/autofix-plan.py`, 2026-12-07) |
@@ -1955,8 +1967,8 @@ security fix is judged like every AI fix:
 2. AUTOMAT's one rule set (above): never a test (the security tests
    included), `ike-adblock/deny.toml`, a workflow or a tool of `OWN_NEVER`;
    nothing new that reaches out.
-3. The deterministic update changes only `Cargo.lock`; it never writes
-   `deny.toml`.
+3. The deterministic update changes only `Cargo.lock`, and `Cargo.toml` only to
+   raise the requirement of the crate it fixes; it never writes `deny.toml`.
 4. An exception needs a reason: `security.yml` runs `tools/security-fix.py
    check-ignores` before cargo-deny and fails when an `ignore` entry of
    `deny.toml` has none (a bare id, a placeholder, under 20 characters).
@@ -2009,12 +2021,14 @@ daily check after the merge; the formats follow their public documentation
 and the tests use recorded stand-ins. The deterministic update was tried for
 real on the positive control of docs/SECURITY.md (smallvec 1.6.0,
 RUSTSEC-2021-0003): `cargo update` took 1.6.1 and cargo-deny no longer
-reported it; with `smallvec = "=1.6.0"` it was blocked, as it must be.
+reported it; with `smallvec = "=1.6.0"` it was blocked, as it then had to be
+(since 2026-12-07 an exact pin is not raised: the AI fix takes the branch).
 
 Still open: the pull request of a security fix is written when its branch is
 pushed (its tests "not verified" until they run); their later results are in
 the ledger, not yet written back into the pull request. A security fix that
-changes the browser gets its version when the owner orders the merge.
+changes the browser raises the version when main's is published, as every
+update does.
 
 ## One candidate per component
 
@@ -2040,7 +2054,9 @@ component**, or per small coherent group, instead of one combined candidate
    `tools/pkgbuild-sync.py plan` the PKGBUILD's; `tools/update-candidates.py
    plan` decides each one: **make** (rebuilt from current `main`), **queued**
    (candidates that change the same file go one at a time: the engine's
-   `Cargo.lock`, shared with the security fixes' branches, and the test
+   `Cargo.lock`, shared with a security fix's branch on the day its pull
+   request opened only (2026-12-07: a stuck one never keeps `adblock`,
+   `pyo3` and the crates queued; they rebase on `main` when it merges), and the test
    packages' pins; the first by priority goes first, the others wait until
    it is merged or closed), **builder** (the builders' path, above),
    **unreachable** (its source could not be read today: nothing made of that

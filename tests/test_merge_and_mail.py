@@ -609,6 +609,7 @@ def test_after_a_merge_the_release_notice_starts(monkeypatch):
         assert "github.ref_name == 'main'" in ready and "gh workflow run release-ready.yml --ref main" in ready
         assert "github.ref_name == 'automation/daily-maintenance'" in ready
         assert "startsWith(github.ref_name, 'automation/update/')" in ready
+        assert "startsWith(github.ref_name, 'automation/builder/')" in ready       # a builder's re-anchoring too
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert "workflow_dispatch:" in rr and "tools/release-gate.py" in rr
 

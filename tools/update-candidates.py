@@ -28,9 +28,9 @@ Rules (the plan below; the workflow follows them):
   files differ from the published branch, so the same update is never opened
   twice and a candidate whose update is already open is not duplicated;
 - serialised: candidates that change the same file one at a time (SERIAL: the
-  engine's Cargo.lock, with the security fixes' branches; the test packages'
-  pins): while one of a group is open the others wait ("queued"), the first
-  by PRIORITY goes first;
+  engine's Cargo.lock, with a security fix's branch on the day its pull request
+  opened; the test packages' pins): while one of a group is open the others wait
+  ("queued"), the first by PRIORITY goes first;
 - a builder that refuses the new upstream version starts the builder's own
   path instead (``automation/builder/<id>``, WP11: an AI may only re-anchor
   I.K.E.'s existing changes, tools/builder-anchor.py; uBlock Origin's
@@ -60,6 +60,7 @@ before it pushes and what tools/automerge.py checks before it merges.
 """
 
 import argparse
+import datetime as dt
 import functools
 import json
 import re
@@ -119,7 +120,7 @@ SPECS = {
     "drill-": {"files": ("tools/automat-drill.active", "tools/automat-drill.json"), "serial": "", "ships": False,
                "wrapper": False, "kinds": ("pypi-test",), "drill": True},
 }
-# the order in which candidates of one serial group go (the security fixes' branches always count as open)
+# the order in which candidates of one serial group go (a security fix's branch holds "cargo" on its first day)
 PRIORITY = ("adblock", "pyo3", "crates", "crate-major-", "test-qt", "test-tools", "test-libs", "translate-runtime",
             "translate-models")
 # 1.1.30: Dark Reader's lists are fetched by the browser itself once a day (ike/darklists.py), so a change of
@@ -276,22 +277,27 @@ def commit_problem(cid, first_line, files):
     return ""
 
 
-def plan(report, branches=None, builder_apply=()):
+def plan(report, branches=None, builder_apply=(), today=None):
     """What today's run does with each candidate (pure): [{"id", "action", "branch", "reason", ...}].
 
-    report: tools/check-components.py --json (its "candidates"); branches: {branch: {"pr", "sha",
-    "subject"}} of the open pull requests of automation/update/* and automation/builder/*.
+    report: tools/check-components.py --json (its "candidates"); branches: {branch: {"pr", "sha", "title",
+    "created"}} of the open pull requests of automation/update/* and automation/builder/*; today: the UTC date
+    (YYYY-MM-DD), now by default.
     action: make (rebuilt from main, pushed when it differs), queued (another candidate of its serial
     group is open), builder (the builder refused: the builder's path), unreachable (its own source only:
     tried again tomorrow), skip."""
     branches = branches or {}
+    today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
     out, taken = [], {}
     open_serial = {}
-    for ref in branches:
+    for ref, info in branches.items():
         cid = id_of_branch(ref)
         s = spec(cid)
         if ref.startswith(SECURITY_PREFIX):
-            open_serial.setdefault("cargo", ref)
+            # a security fix holds Cargo.lock only on the day it opened (the owner, 2026-12-07: a stuck one never
+            # keeps adblock, pyo3 and the crates queued; they rebase on main when it merges)
+            if str((info or {}).get("created") or "") >= today:
+                open_serial.setdefault("cargo", ref)
         elif s and s["serial"] and ref.startswith(PREFIX):
             open_serial.setdefault(s["serial"], ref)
     cands = sorted((c for c in (report or {}).get("candidates") or () if spec(c.get("id"))),
@@ -469,15 +475,16 @@ def gh_api(path):
 
 
 def open_branches(repo, api=gh_api):
-    """{branch: {"pr", "sha", "subject"}} of the open pull requests of this repository's own
-    automation/update/* and automation/builder/* branches (GET only)."""
+    """{branch: {"pr", "sha", "title", "created"}} of the open pull requests of this repository's own
+    automation/update/* and automation/builder/* branches (GET only); created: the UTC day it opened."""
     out = {}
     for pr in api("repos/%s/pulls?state=open&per_page=100" % repo) or []:
         head = pr.get("head") or {}
         ref = head.get("ref") or ""
         if (head.get("repo") or {}).get("full_name") != repo or not ref.startswith((PREFIX, BUILDER_PREFIX)):
             continue
-        out[ref] = {"pr": pr.get("number"), "sha": head.get("sha", ""), "title": pr.get("title", "")[:200]}
+        out[ref] = {"pr": pr.get("number"), "sha": head.get("sha", ""), "title": pr.get("title", "")[:200],
+                    "created": str(pr.get("created_at") or "")[:10]}
     return out
 
 

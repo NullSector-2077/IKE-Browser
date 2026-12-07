@@ -16,10 +16,13 @@
 #                      refusal included (tools/automat-chain.json)
 #   rerun    (no AI)   a test that failed only once runs again before any AI
 #   security-update (no AI) a RustSec advisory with a fixed version (WP6):
-#                      cargo update on the isolated branch
-#                      automation/update/security-<id> made from main, checked
-#                      with cargo-deny, a draft pull request that the verified
-#                      merge (tools/automerge.py) merges when fully verified
+#                      cargo update (a direct crate's requirement raised when
+#                      only a newer release line is fixed) on the isolated
+#                      branch automation/update/security-<id> made from main,
+#                      or on the candidate that brought it, checked with
+#                      cargo-deny; a draft pull request that the verified merge
+#                      (tools/automerge.py) merges when fully verified; what it
+#                      does not clear goes to the simple chain (2026-12-07)
 #   report   (no AI)   only for what no AI may fix (the plan's action "issue": a
 #                      security finding with no safe fix, GitHub, a setting or
 #                      a workflow): one issue for the owner; anything else goes
@@ -37,7 +40,9 @@ name: Automatic fix
 
 on:
   workflow_run:
-    workflows: ["Tests", "Daily maintenance candidate", "Daily component check", "Arch Linux"]
+    # "Security" for a candidate's pull request run only (2026-12-07): its other runs reach the plan through
+    # security.yml's hand-over, which leaves pull requests out (one path for each run, never two plans)
+    workflows: ["Tests", "Daily maintenance candidate", "Daily component check", "Arch Linux", "Security"]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -61,7 +66,8 @@ jobs:
   plan:
     if: >-
       (github.event_name == 'workflow_dispatch' &&
-      github.event.inputs.run_id != '') || github.event.workflow_run.conclusion == 'failure'
+      github.event.inputs.run_id != '') || (github.event.workflow_run.conclusion == 'failure' &&
+      (github.event.workflow_run.name != 'Security' || github.event.workflow_run.event == 'pull_request'))
     runs-on: ubuntu-24.04
     # above its longest wait: a run handed over while it closes, about ten
     # minutes, and GitHub's calls asked again (audit of #65, L10); for an Arch
@@ -199,14 +205,6 @@ jobs:
             retry gh run rerun "$RUN_ID" --failed
           fi
 
-  # WP6 (2026-11-22): a RustSec advisory found on main whose fixed version exists.
-  # No AI: cargo update takes the crate to the first fixed version on the
-  # isolated branch automation/update/security-<id>, made from main; only
-  # ike-adblock/Cargo.lock may change; cargo-deny must no longer report it. Then a
-  # draft pull request with the report, and Tests and Security on that branch (a
-  # failure there goes to the automatic fix of that branch, under the guard's
-  # security rules). Never main, never deny.toml, never a merge. When cargo cannot
-  # take a fixed version, or the advisory stays: blocked (the job report).
   # AUTOMAT's simple chain (2026-12-01): the plan's failure goes to automat-fix.yml (every free AI at once, a quick
   # check, the next round at once, the first answer that passed pushed to the branch)
   simple:
@@ -235,6 +233,15 @@ jobs:
               -f checkout="$CHECKOUT" -f push_branch="$PUSH_BRANCH" -f push_tip="$PUSH_TIP" -f workflow="$WORKFLOW" \
               -f kind="$KIND" -f attempt="$ATTEMPT" -f round=1
 
+  # WP6 (2026-11-22): a RustSec advisory with a fixed version, found on main (the isolated branch
+  # automation/update/security-<id>, made from main) or brought by a candidate (its own branch). No AI:
+  # cargo update takes the crate to the first fixed version; when cargo cannot, a direct crate's requirement in
+  # ike-adblock/Cargo.toml is raised to the fixed release line, as a crate-major candidate's is. Only the engine's
+  # Cargo files may change. Cleared (cargo-deny no longer reports it): a draft pull request with the report, and
+  # Tests and Security on that branch, whose failures go to the AI fix there. Not cleared: the branch goes to the AI
+  # fix at once (AUTOMAT's simple chain, kind security; the owner, 2026-12-07: an update found is integrated, the AIs
+  # step in when it fails, every day until it is fixed). Only an advisory with no fixed version anywhere is blocked.
+  # Never main, never deny.toml.
   security-update:
     needs: plan
     if: needs.plan.outputs.action == 'update'
@@ -244,7 +251,7 @@ jobs:
       group: autofix-publish-${{ needs.plan.outputs.push_branch }}
       cancel-in-progress: false
     permissions:
-      actions: write        # start Tests and Security on the isolated branch
+      actions: write        # start Tests and Security on the branch, or the AI fix (automat-fix.yml)
       contents: write       # push the isolated branch (never main)
       pull-requests: write
     outputs:
@@ -272,7 +279,6 @@ jobs:
         id: update
         env:
           FINDINGS: ${{ needs.plan.outputs.findings }}
-          PUSH_BRANCH: ${{ needs.plan.outputs.push_branch }}
         run: |
           out="$RUNNER_TEMP/security"
           mkdir -p "$out"
@@ -280,29 +286,36 @@ jobs:
           ids=$(python3 -I -c 'import json,sys; print(",".join(f["id"] for f in json.load(open(sys.argv[1]))))' "$out/findings.json")
           python3 -I tools/security-fix.py apply --findings "$out/findings.json" \
               --manifest ike-adblock/Cargo.toml --out "$out/result.json"
-          blocked() { echo "outcome=blocked" >> "$GITHUB_OUTPUT"; echo "reason=blocked: $1" >> "$GITHUB_OUTPUT"; echo "::warning::blocked: $1"; exit 0; }
-          changed=$(git status --porcelain | sed 's/^...//' | sort -u | tr '\n' ' ')
-          if [ -z "$changed" ]; then
-            why=$(python3 -I -c 'import json,sys; print("; ".join(b["reason"] for b in json.load(open(sys.argv[1]))["blocked"]) or "nothing changed")' "$out/result.json")
-            blocked "$ids: $why; the owner decides, nothing is ignored"
-          fi
-          # only the lock file of the engine's crates: never Cargo.toml, deny.toml or anything else
-          if [ "$changed" != "ike-adblock/Cargo.lock " ]; then
-            echo "::error::the update changed more than ike-adblock/Cargo.lock: $changed"
-            exit 1
+          outcome() { echo "outcome=$1" >> "$GITHUB_OUTPUT"; echo "reason=$1: $2" >> "$GITHUB_OUTPUT"; echo "::notice::$1: $2"; exit 0; }
+          # only the engine's Cargo files: Cargo.lock, and Cargo.toml when a requirement was raised (the owner,
+          # 2026-12-07); anything else is undone, never pushed, and the branch goes to the AI fix (never a person)
+          allowed=" ike-adblock/Cargo.lock "
+          if jq -e '.raised | length > 0' "$out/result.json" > /dev/null; then allowed="$allowed ike-adblock/Cargo.toml "; fi
+          stray=""
+          for f in $(git status --porcelain | sed 's/^...//' | sort -u); do
+            case "$allowed" in *" $f "*) ;; *) stray="$stray $f"; git checkout -q HEAD -- "$f" 2>/dev/null || rm -rf -- "$f" ;; esac
+          done
+          if [ -z "$(git status --porcelain)" ] && jq -e '(.updates + .unresolved) | length == 0' "$out/result.json" > /dev/null; then
+            outcome blocked "$ids: no fixed version upstream; the owner is told, nothing is ignored"
           fi
           set +e
           cargo deny --manifest-path ike-adblock/Cargo.toml --locked --config ike-adblock/deny.toml \
               check advisories > "$out/after.txt" 2>&1
           set -e
+          if [ -n "$stray" ]; then
+            outcome ai "$ids: the update changed more than the engine's Cargo files ($stray, undone): the AI fix takes the branch"
+          fi
           if ! python3 -I tools/security-fix.py verify "$out/after.txt" --ids "$ids"; then
-            blocked "$ids: cargo-deny still reports it after cargo update; the owner decides"
+            outcome ai "$ids: cargo-deny still reports it after the update: the AI fix takes the branch"
           fi
           echo "outcome=ready" >> "$GITHUB_OUTPUT"
-      - name: Push the isolated branch, open the draft PR and start the checks
-        if: steps.update.outputs.outcome == 'ready'
+      - name: Push the branch, open the draft PR and start the checks
+        id: push
+        if: steps.update.outputs.outcome == 'ready' || steps.update.outputs.outcome == 'ai'
         env:
           GH_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ steps.update.outputs.outcome }}
+          CHECKOUT: ${{ needs.plan.outputs.checkout }}
           PUSH_BRANCH: ${{ needs.plan.outputs.push_branch }}
           PUSH_TIP: ${{ needs.plan.outputs.push_tip }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -314,11 +327,15 @@ jobs:
           case "$PUSH_BRANCH" in automation/update/*|automation/daily-maintenance) ;; *) echo "::error::not a branch of the automation: $PUSH_BRANCH"; exit 1;; esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          msg=$(python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print("; ".join("%s: %s %s -> %s" % (u["id"], u["crate"], u["from"], u["to"]) for u in r["updates"]))' "$out/result.json")
+          msg=$(python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print("; ".join(["%s: %s %s -> %s" % (u["id"], u["crate"], u["from"], u["to"]) for u in r["updates"]] + ["%s: %s %s, requirement %s, to the AI fix" % (u["id"], u.get("crate"), u.get("version"), r["raised"].get(u.get("crate"), "as it was")) for u in r["unresolved"]]))' "$out/result.json")
           printf 'security: %s (cargo update, no AI)\n\nRun: %s\n' "$msg" "$RUN_URL" > "$out/message"
-          git add ike-adblock/Cargo.lock
+          git add ike-adblock/Cargo.lock ike-adblock/Cargo.toml
           isolated=""
           case "$PUSH_BRANCH" in automation/update/security-*) isolated=1 ;; esac
+          # nothing changed (cargo could take nothing): no commit, the AI fix starts from the commit the plan read
+          echo "head=$CHECKOUT" >> "$GITHUB_OUTPUT"
+          echo "tip=$PUSH_TIP" >> "$GITHUB_OUTPUT"
+          if git diff --cached --quiet; then exit 0; fi
           # item 5 of the full chain: the fixed crate ships, so main's published version is raised
           # (tools/prepare-maintenance.py; added to main's version when it is not published yet); a candidate
           # has its version already
@@ -334,33 +351,69 @@ jobs:
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
             push --force-with-lease="refs/heads/$PUSH_BRANCH:$PUSH_TIP" origin "HEAD:refs/heads/$PUSH_BRANCH"
-          if [ -z "$isolated" ]; then
-            # the candidate's own pull request stays as it is; its checks run again
-            retry gh workflow run tests.yml --ref "$PUSH_BRANCH"
-            retry gh workflow run security.yml --ref "$PUSH_BRANCH"
-            echo "The candidate $PUSH_BRANCH took the fixed version: $msg" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-            exit 0
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "tip=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ -n "$isolated" ]; then
+            git log --format='%h %s' -1 > "$out/commits.txt"
+            python3 -I tools/security-fix.py report --out "$out/body.md" --findings "$out/findings.json" \
+                --result "$out/result.json" --branch "$PUSH_BRANCH" --run "$RUN_URL" --commits "$out/commits.txt"
+            gh label create security --color B60205 --description "A security fix on an isolated branch" 2>/dev/null || true
+            pr=$(retry gh pr list --head "$PUSH_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+            if [ -n "$pr" ]; then
+              retry gh pr edit "$pr" --body-file "$out/body.md"
+            else
+              retry gh pr create --draft --base main --head "$PUSH_BRANCH" --label security \
+                --title "Security fix: $msg" --body-file "$out/body.md"
+            fi
+            cat "$out/body.md" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
           fi
-          git log --format='%h %s' -1 > "$out/commits.txt"
-          python3 -I tools/security-fix.py report --out "$out/body.md" --findings "$out/findings.json" \
-              --result "$out/result.json" --branch "$PUSH_BRANCH" --run "$RUN_URL" --commits "$out/commits.txt"
-          gh label create security --color B60205 --description "A security fix on an isolated branch" 2>/dev/null || true
-          pr=$(retry gh pr list --head "$PUSH_BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-          if [ -n "$pr" ]; then
-            retry gh pr edit "$pr" --body-file "$out/body.md"
-          else
-            retry gh pr create --draft --base main --head "$PUSH_BRANCH" --label security \
-              --title "Security fix: $msg" --body-file "$out/body.md"
-          fi
+          # not cleared: the AI fix runs the checks after its own change (a Security run now would only hand the
+          # same advisory back)
+          if [ "$OUTCOME" = ai ]; then exit 0; fi
+          # the candidate's own pull request stays as it is; its checks run again, as an isolated branch's do
           retry gh workflow run tests.yml --ref "$PUSH_BRANCH"
           retry gh workflow run security.yml --ref "$PUSH_BRANCH"
-          cat "$out/body.md" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          echo "$PUSH_BRANCH took the fixed version: $msg" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+      # not cleared: AUTOMAT's simple chain takes the branch (kind security), from the failure description below
+      - name: The failure the AI fix gets
+        if: steps.update.outputs.outcome == 'ai'
+        env:
+          PUSH_BRANCH: ${{ needs.plan.outputs.push_branch }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          out="$RUNNER_TEMP/security"
+          mkdir -p "$RUNNER_TEMP/failure"
+          python3 -I tools/security-fix.py handover --result "$out/result.json" --after "$out/after.txt" \
+              --branch "$PUSH_BRANCH" --run "$RUN_URL" > "$RUNNER_TEMP/failure/failure.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.update.outputs.outcome == 'ai'
+        with:
+          name: autofix-failure
+          path: ${{ runner.temp }}/failure/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Hand the branch to the simple chain
+        if: steps.update.outputs.outcome == 'ai'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WORK: ${{ needs.plan.outputs.work }}
+          CHECKOUT: ${{ steps.push.outputs.head }}
+          PUSH_BRANCH: ${{ needs.plan.outputs.push_branch }}
+          PUSH_TIP: ${{ steps.push.outputs.tip }}
+          ATTEMPT: ${{ needs.plan.outputs.attempt }}
+        run: |
+          retry() { n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 15)); n=$((n + 1)); done; }
+          retry gh workflow run automat-fix.yml --ref main -f source_run="$GITHUB_RUN_ID" -f failed_run="${WORK#run/}" \
+              -f checkout="$CHECKOUT" -f push_branch="$PUSH_BRANCH" -f push_tip="$PUSH_TIP" -f workflow=Security \
+              -f kind=security -f attempt="$ATTEMPT" -f round=1
 
   report:
     needs: [plan, security-update]
     if: >-
       always() && (needs.plan.outputs.action == 'issue' || needs.plan.outputs.action == 'retry' ||
-      (needs.plan.outputs.action == 'update' && needs.security-update.outputs.outcome != 'ready'))
+      (needs.plan.outputs.action == 'update' && needs.security-update.outputs.outcome != 'ready' &&
+      needs.security-update.outputs.outcome != 'ai'))
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # Two reports of the same workflow at once could both find no open issue and
