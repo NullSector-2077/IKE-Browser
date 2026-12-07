@@ -320,6 +320,24 @@ to show that the comparison sees it. The comparisons run outside the repository.
    after 4,408 random actions in 300 panels: every widget and timer, the settings and every call into
    the window and the application, all identical; a fault put in on purpose (the sliders' rows 1 pixel
    further apart) was seen at once.
+9. **`TranslatePanel.__init__`** (125 lines), the translate panel under the toolbar's button. Its test
+   first (`tests/test_local_translate_panel.py`): the panel's rows in their order, each control with its
+   name for a screen reader, the engine's state read again each second, the kind of models, the page's
+   language, the three switches of the site and the language, a private window's note. Of 28 faults
+   put in the old constructor on purpose, 25 are caught; the other 3 cannot change what is seen (the
+   panel's opening hides or shows the download card, tints the title and reads the engine's state again
+   anyway). How a panel's parts are read is shared with the Dark Engine panel's test
+   (`tests/panelparts.py`). Then the split: the head, the languages' card, Translate, the engine's
+   progress, the download's card, the switches with the Settings link, the footer, and what each control
+   does, each a method. Put back in place, the methods give the old constructor statement for statement,
+   but for `Switch`, now imported once at the top (the panel's switch rows no longer take it as an
+   argument). The old and the new panel, on the same settings and pages (private or not, the page's
+   language, loading, translated or busy, models installed or missing, the engine supported or not),
+   were compared after 4,509 random actions in 300 panels (the three choices, the switches, Translate,
+   a recording download started, cancelled and finished each way, the Settings link, the timer, the
+   page's language and the engine's activity changing): every widget and timer, the settings and every
+   call into the window, all identical; a fault put in on purpose (the progress bar 1 pixel taller) was
+   seen at once.
 
 ## Left for the owner
 
