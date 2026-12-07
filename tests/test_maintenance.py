@@ -497,12 +497,17 @@ def test_failed_updates_stay_and_are_tried_again(fixture_repo):
     assert ledger["entries"][key]["state"] == "retry-later"
     ledger = ledger_tool.update(ledger, inv, now=DAY2 + dt.timedelta(hours=1))
     assert ledger["entries"][key]["state"] == "detected" and ledger["entries"][key]["attempts"] == 2
-    # many attempts: never given up (2026-11-22), tried again as many times as it takes
-    ledger["entries"][key]["attempts"] = ledger_tool.MAX_ATTEMPTS
+    # many attempts: never given up, no cap (2026-12-07), tried again as many times as it takes
+    ledger["entries"][key]["attempts"] = 50
     ledger = ledger_tool.update(ledger, inv, report=report, now=DAY3)
     ledger = ledger_tool.update(ledger, inv, now=DAY3 + dt.timedelta(days=2))
     assert ledger["entries"][key]["state"] == "detected" and "tried again" in ledger["entries"][key]["reason"]
-    assert ledger["entries"][key]["attempts"] == ledger_tool.MAX_ATTEMPTS + 1
+    assert ledger["entries"][key]["attempts"] == 51
+    # retrying for weeks: still "retrying", never blocked and never waiting for a person
+    ledger_tool.set_state(ledger["entries"][key], "retrying", "the candidate's tests fail", DAY3)
+    for day in range(3, 60):
+        ledger = ledger_tool.update(ledger, inv, now=DAY3 + dt.timedelta(days=day))
+    assert ledger["entries"][key]["state"] == "retrying" and ledger["entries"][key]["retries"] > 50
     # a major version cargo update cannot take waits a week, never a candidate
     major = take(fixture_repo, Upstream(crates={"itoa": ["1.0.0", "2.0.0"]}))
     ledger = ledger_tool.update(ledger, major, now=DAY3)
@@ -521,6 +526,16 @@ def test_the_ledger_issue_body_round_trips_and_is_checked(fixture_repo):
                 body.replace('"key": "crate:serde_json@1.0.2"', '"key": "crate:other@9"'),
                 body.replace(ledger_tool.END, ""), "no ledger here"):
         assert ledger_tool.parse_body(bad) is None
+    # an entry written before 2026-12-07 is read as "retrying": "needs-person" is no state any more and only a
+    # security advisory is blocked
+    for old in ("needs-person", "blocked"):
+        back = ledger_tool.parse_body(body.replace('"state": "detected"', '"state": "%s"' % old))
+        assert back["entries"]["crate:serde_json@1.0.2"]["state"] == "retrying", old
+    assert "needs-person" not in ledger_tool.STATES
+    work = {"state": "needs-person", "work": {"id": "run/1"}, "changed": "2026-11-20T05:00:00Z", "basis": "m"}
+    ledger_tool._written_before(work)
+    assert work == {"state": "retrying", "work": {"id": "run/1"}, "changed": "2026-11-20T05:00:00Z",
+                    "next_retry": "2026-11-20T05:00:00Z"}                     # started again at once
     # a ledger too large for an issue is slimmed, never cut in the middle
     for n in range(400):
         ledger["entries"]["crate:x%d@1" % n] = dict(ledger["entries"]["crate:serde_json@1.0.2"],
@@ -1251,14 +1266,14 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
     assert len(told) == 1 and "RUSTSEC-2099-0001" in told[0]
     assert ledger_tool.notice_text(told, "owner").startswith("@owner: ")
     assert not [k for k in e if k.startswith("crate:itoa@") and "RUSTSEC" not in k]      # one entry, not two
-    # the isolated branch's checks: running, failed (the AI works), gave up (blocked, told), passed (the owner)
+    # the isolated branch's checks: running, failed (the AI works), not fixed yet (retrying, told), passed
     branch = "automation/update/security-rustsec-2021-0003"
 
     def run_(conclusion, state="completed"):
         return {"status": state, "conclusion": conclusion, "url": "https://x/runs/10"}
     steps = [({"tests.yml": run_(None, "in_progress"), "security.yml": run_(None, "queued")}, {}, "testing"),
              ({"tests.yml": run_("failure"), "security.yml": run_("success")}, {"autofix_commits": 1}, "fixing"),
-             ({"tests.yml": run_("failure"), "security.yml": run_("success")}, {"autofix_issue": "#130"}, "blocked"),
+             ({"tests.yml": run_("failure"), "security.yml": run_("success")}, {"autofix_issue": "#130"}, "retrying"),
              ({"tests.yml": run_("success"), "security.yml": run_("success")}, {}, "passed")]
     for n, (runs, extra, state) in enumerate(steps):
         info = dict({"branch": branch, "pr": 131, "runs": runs, "autofix_commits": 0}, **extra)
@@ -1267,7 +1282,7 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
                                     now=DAY1 + dt.timedelta(hours=n + 1), notices=told)
         entry = ledger["entries"]["crate:smallvec@RUSTSEC-2021-0003"]
         assert entry["state"] == state, (state, entry["reason"])
-        assert bool(told) == (state == "blocked")
+        assert bool(told) == (state == "retrying")
     assert "the verified merge takes it (PR #131)" in entry["reason"]
     # the sandbox passes on main again and cargo-deny reports nothing: both are finished
     clean = {"security_main": {"url": "u", "head_sha": "main2", "jobs": {"rust-advisories": {"conclusion": "success"},

@@ -172,15 +172,16 @@ and what happens now:
 | A filter lists' fix | the same; the recorded rules the workflow adds are not a test change |
 | The attempts of a fix | no cap a day since 2026-12-03 (the owner: find the updates, test them, isolate the errors, the AIs repair them): the free providers' quotas (`tools/ai-quota.py`) and AUTOMAT's memory of what was tried are the only limits; nothing is closed, no issue |
 | The AI could not, or a check refused its change ("ATTENZIONE..." issue) | the same daily retry; no issue |
-| No free provider five times | still retried every day; one informational note after `RETRY_CAP` |
+| No free provider five times | still retried every day, with no cap; one informational note after `RETRY_NOTE_TRIES` |
 | A fix refused by the merge's rules or by the reviewers | the automatic fix again with the reasons (`refused/<sha>`) |
 | A refresh conflict beyond CHANGELOG and version | a candidate per component is rebuilt from `main` by the daily maintenance; on any other branch `main` is merged in with the files in conflict taken from `main` ("conflicts as main's"), its tests run again and the automatic fix goes on |
 | A second version raise, a CHANGELOG heading of another version | `main` merged in with "version as main's": the version files are `main`'s, the candidate's lines move under `main`'s unpublished version |
 | Checks passed but a category not verified, or a check that did not pass | the daily check starts its Tests, Security and Arch Linux again |
 | A builder that refused, a pin of the workflows that fails its tests, a dependency used but not declared | "retrying": the re-anchoring every day, the next release of the pin, the PKGBUILD's candidate; no AI touches tier B |
 | A lists finding no AI may fix (the engine itself) | as today the engine drops the rule; "retrying", it goes with a new engine |
-| A security fix that still fails | stays **blocked** and the owner is told (the owner's earlier decision), and the automatic fix tries again every day under the security rules |
-| An advisory with no fixed version upstream; YouTube's rules and uBlock Origin's own resources | unchanged: blocked and the owner told; the owner's own rules |
+| A security fix that still fails | "retrying": the owner is told, and the automatic fix tries again every day under the security rules |
+| A filter lists' finding about YouTube or uBlock Origin's own resources | "retrying", as every other finding (2026-12-07); the AIs fix it under AUTOMAT's rules |
+| An advisory with no fixed version upstream | blocked and the owner told: there is nothing to install |
 | A failure of GitHub, a setting or a workflow | unchanged: an issue (no AI may fix a workflow) |
 
 The maintenance ledger shows these as **retrying** (with the number of tries
@@ -669,8 +670,8 @@ Nobody asked (the free quotas: real updates first) records nothing. The bench is
 waits. It never opens a pull request, merges
 or releases anything. What is pending is read from GitHub, as the automatic fix's plan reads it
 (`tools/ai-quota.py pending`, GET calls only): a failure of main ends when main's tests are green again, and
-a filter lists' analysis of one day that ended with nothing published (no branch left: the ledger made it
-"needs a person") is not pending work. Without that, the first run (2026-12-01) found every background run
+a filter lists' analysis of one day that ended with nothing published (no branch left) is not pending
+work. Without that, the first run (2026-12-01) found every background run
 paused by two finished lists analyses, and a new one each day would have kept it so.
 A new release goes first too (the owner, 2026-12-01): while a pull request into `main` changes the version
 (`ike/__init__.py`), or `main`'s version is not the newest published release (it waits for its signature),
@@ -1172,7 +1173,7 @@ group of them, `--only <id>`):
 | adblock-rust, the AdBlock engine library | `adblock` | `ike-adblock/Cargo.toml`, `ike-adblock/src/lib.rs`, `ike-adblock/Cargo.lock` | A newer stable release on crates.io |
 | The engine's other crates (serde_json and every crate pyo3 and adblock bring, psl's list of public suffixes included; 1.1.19) | `crates` | `ike-adblock/Cargo.lock` | A newer compatible version of any of them (`cargo update`, the requirements as they are, adblock kept at its exact version) |
 | pyo3, the bridge to Python | `pyo3` | `ike-adblock/Cargo.toml`, `ike-adblock/Cargo.lock` | A new release line: the requirement is raised (the automatic fix may adapt I.K.E.'s wrapper) |
-| A new major version of another direct crate of the engine (serde_json 2, ...) | `crate-major-<crate>` | `ike-adblock/Cargo.toml`, `ike-adblock/Cargo.lock` | Its requirement in `Cargo.toml` is raised, then `cargo update`; the automatic fix may adapt the wrapper. A major version of a crate only adblock brings (thiserror 2, rand, selectors...) cannot be taken by I.K.E.'s requirements: it comes with a new adblock, which is its own candidate; the ledger keeps it as retry-later, looked at weekly |
+| A new major version of another direct crate of the engine (serde_json 2, ...) | `crate-major-<crate>` | `ike-adblock/Cargo.toml`, `ike-adblock/Cargo.lock` | Its requirement in `Cargo.toml` is raised, then `cargo update`; the automatic fix may adapt the wrapper. A major version of a crate only adblock brings (thiserror 2, rand, selectors...) cannot be taken by I.K.E.'s requirements: it comes with a new adblock, which is its own candidate; the ledger keeps it as retry-later, looked at again every day |
 | uBlock Origin scriptlets | `ubo-scriptlets` | `ike/resources/ubo-scriptlets.json` | The rebuilt scriptlets differ, not merely a new upstream commit |
 | Dark Reader's lists (its extension's site fixes, dark sites and detector hints, from its repository on GitHub; its engine left I.K.E. in 1.1.30) | `darkreader` | `ike/resources/darkreader-data.json` (`tools/build-darkreader-lists.py`) | **No candidate**: the browser fetches the lists itself once a day (`ike/darklists.py`), without GitHub; the daily check only notes "lists changed (the browser fetches them itself)" and still checks that they build safely. The bundled copy only serves a new profile or one that could not fetch them yet (see "Dark Reader's lists" below) |
 | KDE's Breeze icons, the icon set "Breeze (KDE)" (only the icons I.K.E. uses; 1.1.24) | `breeze-icons` | `ike/resources/icons/sets/breeze/` and its record `breeze-icons.json` (`tools/build-breeze-icons.py`) | A newer stable release tag (`v*`) of KDE's breeze-icons whose rebuilt icons differ from the ones in use, not merely a new tag; checked every day. A release that lost an icon I.K.E. uses is "builder refused" (below) |
@@ -1341,8 +1342,8 @@ the recipe `re-anchor` of `tools/automat-recipes.py`, left with the engine.)
 The re-anchored builder then runs: `daily-maintenance.yml` (mode `builder`)
 applies the update on that branch with it (the builder itself refuses a
 library that is not there), and its tests prove the result. A builder that
-still refuses is given to the AI again, up to `FIX_ATTEMPTS`; then the
-branch is kept and the owner told. A person may always adapt a builder by
+still refuses is given to the AI again, `FIX_ATTEMPTS` times a day; the
+branch is kept and the fix goes on every day, with no cap. A person may always adapt a builder by
 hand in a pull request, as any change of `tools/`. Until the new version is
 merged, users keep the working, customised version.
 
@@ -1591,10 +1592,9 @@ history. The states:
 | testing | the candidate's checks, or `arch.yml` on `main` for an Arch package, are running |
 | fixing | they failed: the automatic fix works on it, on the candidate's own branch |
 | passed | every required check passed (the verified merge takes it), or it is in `main` |
-| blocked | an advisory with no fixed version upstream, a security fix the automatic fix gave up on, or tried `MAX_ATTEMPTS` times |
-| retrying | AUTOMAT (2026-11-22): it could not be finished today and is tried again every day, with its tries or days: the automatic fix used its attempts of the day or could not, a check or the reviewers refused its change, a builder refused, a dependency is not declared yet, checks passed but a category is not verified. One informational note after `RETRY_NOTE_DAYS` |
-| needs-person | only what the owner's own rules keep for the owner (YouTube's rules, uBlock Origin's own resources) and entries written before AUTOMAT. Until then: a builder refused it and its re-anchoring is not there yet, a pin of a workflow until its candidate exists (an AI's change of a workflow is only a proposal), a dependency used but not declared (until the PKGBUILD's candidate), the automatic fix reached its cap (`FIX_ATTEMPTS`: the branch is kept, the owner told once), or checks that passed but left a required category not verified |
-| retry-later | a source unreachable today (tried again the next day), or a new major version `cargo update` cannot take (looked at again weekly) |
+| blocked | only a security advisory with no fixed version upstream: there is nothing to install; the owner is told and it is looked at again every day |
+| retrying | it could not be finished today and is tried again every day, with no cap, its tries or days shown: its tests fail and the AIs have not fixed them yet, a check or the reviewers refused a change, a builder refused, a dependency is not declared yet, checks passed but a category is not verified, a security fix does not pass yet (the owner is told), a filter-list finding outside the lists' AI analysis (YouTube, uBlock Origin's own resources). One informational note after `RETRY_NOTE_DAYS` |
+| retry-later | a source unreachable today (tried again the next day), or a new major version `cargo update` cannot take (looked at again every day) |
 
 Since the full chain each entry follows its own candidate: the ledger reads
 every open pull request of `automation/update/<id>` and `automation/builder/<id>`
@@ -1602,19 +1602,23 @@ every open pull request of `automation/update/<id>` and `automation/builder/<id>
 there, its skipped tests, the automatic fix's commits and the merge's
 verdict) and gives the entry of that component the candidate's state.
 
-The same update is never added twice; a failed one keeps its reason and is
-tried again when its time comes or when `main` changes; finished entries
-leave after 30 days. The issue's body stays under `MAX_BODY` (60,000
+The rule (the owner, 2026-12-07: "Quando Automat trova degli aggiornamenti
+devono essere integrati nel browser. Punto."): every update found is
+integrated and tested; when its tests fail the AIs fix it, and it is tried
+again every day with no cap. No state keeps an update out and none waits for
+a person; an entry written before as "needs-person", or "blocked" without an
+advisory, is read back as "retrying". The same update is never added twice;
+a failed one keeps its reason; finished entries leave after 30 days. The issue's body stays under `MAX_BODY` (60,000
 characters; GitHub's limit is 65,536): when it would not, the entries' history
 goes first, then the oldest finished entries are folded into one count line,
 then the open entries lose their spare fields one kind after the other (the
 sample rules last) and the filter lists' rows of the table become one line.
-A blocked, needs-person, fixing or other open entry is never left out; the
+A blocked, fixing or other open entry is never left out; the
 artifact `maintenance-ledger` (`ledger.json`) always has everything. A test
 gives 5,000 rules of findings next to 22 component updates: 83 groups, a body
 of about 52,000 characters, every open entry present. A component never seen before (a new import, depend,
 crate or `uses:`) is an entry "(new) → version": passed once the tests of
-`main` are green with it, "needs-person" while the inventory has a finding
+`main` are green with it, "retrying" while the inventory has a finding
 about it. The ledger also **closes the automatic fix's reports whose failure
 is gone**: an open report of "Tests" (the bot's issue and its own comments
 only) is closed with a comment when, on every branch it names, a run of a
@@ -1687,8 +1691,9 @@ below the lists' table, and each **group** becomes **one** ledger entry (the
 ledger remembers it while it is reported, also after its entry left), with
 the number of rules, the lists concerned and at most three sample rules
 (80 characters each; a finished entry keeps only its count): supported and
-harmless ones "passed", needs-a-person ones and those no AI may touch
-"needs-person", the others queued ("detected") for an AI analysis. Every
+harmless ones "passed", the ones for the lists' AI analysis queued
+("detected"), every other one "retrying" (2026-12-07: nothing waits for a
+person; the lists check looks again every day). Every
 rule of every finding stays in the daily check's artifact `filter-lists`
 (`lists.json`, `classes.json`), never in the issue.
 
@@ -1764,7 +1769,8 @@ analysis itself is attempt 1 (its `autofix:` commit); the attempts have no
 cap (no issue: only what no AI may fix opens one).
 Those runs report to the finding's entry by its branch
 (`tools/ai-work.py`): a new change keeps it "testing" and the
-`TESTING_DAYS` count again from it; the cap makes it "needs-person".
+`TESTING_DAYS` count again from it; when the AI or the checks could not, it
+is "retrying".
 
 ### Free AI providers, checked every week (WP9)
 
@@ -1896,14 +1902,14 @@ the text of an answer.
 refused key or no key at all is still the owner's matter): the fix job says
 so (`deferred`), the report opens no issue and leaves the outcome as an
 artifact (`ai-work-outcome-*`). The next daily check (`tools/ai-work.py
-gather`, GET only) writes it in the ledger as **retry-later**, with its
+gather`, GET only) writes it in the ledger as **retrying**, with its
 branch and its attempts kept (`automation/autofix-main`,
 `automation/daily-maintenance` or `automation/update/lists-<date>`), and
 after `RETRY_HOURS` (24) the job `ai-work` starts it again
 (`autofix.yml -f run_id=<the failed run> -f work=run/<id>`, or the same lists
 work). A started work that never reports back is counted as a try after
 `STUCK_HOURS`. It stays "retrying" and is started again as many times as it
-takes (nothing is given up); after `RETRY_CAP` (5) tries the owner gets
+takes (nothing is given up); after `RETRY_NOTE_TRIES` (5) tries the owner gets
 **one** informational note (a comment naming the owner on the ledger issue)
 and the work goes on; nobody is asked to act. **To change the cap, the wait or the order of the
 providers: `tools/ai-providers.py`.**
@@ -1979,18 +1985,18 @@ known"; the inventory's `vulnerability_sources` and its summary say which.
 Each advisory of a component is **one** ledger entry, key `<component
 id>@<advisory id>`: no fixed version upstream is "blocked"; a crate with a
 fix is "detected" and then follows its isolated branch (testing, fixing,
-passed: the verified merge takes it when it is fully verified; blocked, and
-the owner told, while the automatic fix finds no safe fix, tried again every
-day under the security rules); an Arch package is "detected" (users get the
+passed: the verified merge takes it when it is fully verified; "retrying",
+and the owner told, while the automatic fix finds no safe fix yet, tried
+again every day under the security rules); an Arch package is "detected" (users get the
 fix with `pacman -Syu`, `arch.yml` verifies it); PyPI and npm are "detected"
 (the daily candidate takes the newer version: its own candidate per
 component); a program of the repository's own actions (OpenCode's) is
-"blocked" and the owner told (a person moves its pin, after the program's
-own checks: `docs/automat/OPENCODE.md`); a GitHub Action is "detected" too (its pin moves by
+"retrying" and the owner told (its update mode: its pin moves after the
+program's own checks, `docs/automat/OPENCODE.md`); a GitHub Action is "detected" too (its pin moves by
 `tools/ci-pins.py`'s own candidate, no AI: an AI's workflow change is only a
 proposal). A failed sandbox test on `main` is the entry
 `security:sandbox@failing on main`. An advisory a source that answered no longer reports is
-"passed". Every entry that becomes blocked or needs a person is said **once**
+"passed". Every entry that becomes blocked or retrying is said **once**
 in a comment on the ledger issue that names the owner (an edited body
 notifies nobody).
 
@@ -2345,12 +2351,13 @@ never touched.
    robin), so after a fix that did not pass another provider and model family
    tries first (a provider without its key is skipped: Antigravity then goes
    first as usual; the reserves follow in their order from the one named).
-   The cap is per day: at the cap the branch stays open, the maintenance
-   ledger says "retrying" and the fix goes on the next day (AUTOMAT: nothing
+   The cap is per day: at the cap the branch stays open in the maintenance
+   ledger and the fix goes on the next day, every day (AUTOMAT: nothing
    is given up, nobody is asked). On `main`, `automation/autofix-main`, the
    combined candidate and the security branches the cap of the day was
    two (`FIX_ATTEMPTS_MAIN`) until 2026-12-03, when every cap a day went (a
-   security fix with no safe fix is blocked and the owner told).
+   security fix that does not pass yet is "retrying"; only an advisory with
+   no fixed version upstream is blocked and the owner told).
 
    **A fix raises the version** (item 5 of the full chain). Every automation
    pull request that changes what ships (I.K.E.'s code, the engine's wrapper,

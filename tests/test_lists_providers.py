@@ -274,13 +274,13 @@ def test_the_ledger_takes_each_finding_once_and_starts_one_analysis(monkeypatch)
     unknown = entries["lists/unknown-scriptlet/no-such-scriptlet@breaking"]
     popup = entries["lists/protection-dropped/option-popup@security"]
     youtube = next(e for k, e in entries.items() if "/youtube/" in k)
-    assert youtube["state"] == "needs-person" and "rule youtube" in youtube["reason"]
+    assert youtube["state"] == "retrying" and "rule youtube" in youtube["reason"]       # nothing waits for a person
     # one entry per group: its count, the lists concerned and at most three samples
     assert popup["from"] == "1 rules" and popup["lists"] == "uBO filters" and popup["to"] == "security"
     assert popup["samples"] == ["||bit.ly^$popup,domain=eurogamer.net"]
     assert unknown["from"] == "2 rules" and len(unknown["samples"]) <= 3
     assert "samples" not in entries["lists/other-platform/html-filtering@harmless"]     # finished: a count
-    assert entries["lists/known-resource/noeval@person"]["state"] == "needs-person"
+    assert entries["lists/known-resource/noeval@person"]["state"] == "retrying"
     assert entries["lists/other-platform/html-filtering@harmless"]["state"] == "passed"
     # the most severe first, one at a time: the security finding, on an isolated branch
     assert popup["state"] == "fixing" and popup["work"]["branch"] == "automation/update/lists-2026-11-22"
@@ -478,7 +478,7 @@ def test_the_registry_is_the_one_place():
     reserve = load("autofix-reserve")
     assert reserve.PROVIDERS == tuple(tuple(p) for p in registry.RESERVES)
     assert reserve.TOTAL_TIMEOUT == registry.RESERVES_TIMEOUT
-    assert registry.all_names()[0] == "Antigravity" and registry.RETRY_CAP >= 1
+    assert registry.all_names()[0] == "Antigravity" and registry.RETRY_NOTE_TRIES >= 1
     assert all(m.endswith(":free") for p in registry.RESERVES if p[0] == "OpenRouter" for m in p[4])
     # health: Gemini pinged too, the keys in that step only
     text = (WORKFLOWS / "health.yml").read_text()
@@ -507,7 +507,7 @@ def test_no_provider_waits_then_resumes_then_the_owner_is_told():
                                                                                   "outcomes": [deferred]})
     assert led["entries"]["ai-work/4242@retry"]["work"]["retries"] == 1
     now = NOW
-    for n in range(2, registry.RETRY_CAP + 1):
+    for n in range(2, registry.RETRY_NOTE_TRIES + 1):
         now += dt.timedelta(hours=registry.RETRY_HOURS + 1)
         led = ledger_tool.update(led, _empty(), now=now, work={"run_id": "9", "outcomes": []})
         e = led["entries"]["ai-work/4242@retry"]
@@ -518,18 +518,18 @@ def test_no_provider_waits_then_resumes_then_the_owner_is_told():
         led = ledger_tool.update(led, _empty(), now=now + dt.timedelta(minutes=30),
                                  work={"run_id": "9", "outcomes": [again]})
         e = led["entries"]["ai-work/4242@retry"]
-        if n < registry.RETRY_CAP:
+        if n < registry.RETRY_NOTE_TRIES:
             assert e["state"] == "retrying" and e["work"]["retries"] == n and led["notify"] == []
-    # after RETRY_CAP tries: still retrying (2026-11-22: nothing is given up), one informational note
-    assert e["state"] == "retrying" and e["retries"] == registry.RETRY_CAP
+    # after RETRY_NOTE_TRIES tries: still retrying, no cap (2026-12-07), one informational note
+    assert e["state"] == "retrying" and e["retries"] == registry.RETRY_NOTE_TRIES
     assert led["notify"] == [e["key"]]
     text = work_tool.notify_text(led, "Owner")
-    assert text.startswith("@Owner: nota informativa, non serve fare niente") and "RETRY_CAP" in text
+    assert text.startswith("@Owner: nota informativa, non serve fare niente") and "RETRY_NOTE_TRIES" in text
     led = ledger_tool.update(led, _empty(), now=now + dt.timedelta(days=2), work={"run_id": "9", "outcomes": []})
     assert led["notify"] == [] and led["dispatch"] == [{"key": e["key"], "run_id": "4242", "work": "run/4242"}]
     # the cap is one number, in one place
     one = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "9", "outcomes": [deferred]})
-    one = work_tool.merge(one, {"outcomes": [dict(deferred, run="x")]}, NOW, ledger_tool.set_state, cap=2)
+    one = work_tool.merge(one, {"outcomes": [dict(deferred, run="x")]}, NOW, ledger_tool.set_state, note_after=2)
     assert one["entries"]["ai-work/4242@retry"]["state"] == "retrying" and one["notify"]
 
 
@@ -591,7 +591,7 @@ def test_a_fix_after_the_lists_branch_failed_its_tests_keeps_the_entry_coherent(
     assert led["entries"][key]["state"] == "testing"
     # the cap (or the AI or the checks could not): a person; the report's issue tells the owner
     person = {"work": "run/45043411828", "outcome": "person", "branch": branch, "run": "8",
-              "reason": "needs-person: 4 automatic changes of I.K.E.'s adapter did not make it pass",
+              "reason": "4 automatic changes of I.K.E.'s adapter did not make it pass",
               "created": "2026-12-02T07:00:00Z", "artifact": "ai-work-outcome-report"}
     led = ledger_tool.update(led, _empty(), now=now + dt.timedelta(hours=1),
                              work={"run_id": "781", "lists": info, "outcomes": [person]})
@@ -729,7 +729,7 @@ def test_five_thousand_findings_fit_in_the_ledger_issue():
     for n in range(22):
         key = "crate:c%d@1.0.%d" % (n, n)
         led["entries"][key] = {"key": key, "component": "crate:c%d" % n, "name": "crate c%d" % n, "kind": "crate",
-                               "from": "1.0.0", "to": "1.0.%d" % n, "state": ("candidate", "blocked", "passed")[n % 3],
+                               "from": "1.0.0", "to": "1.0.%d" % n, "state": ("candidate", "retrying", "passed")[n % 3],
                                "reason": "r" * 150, "attempts": 1, "first_seen": "2026-11-21T05:00:00Z",
                                "last_seen": "2026-11-22T05:00:00Z", "changed": "2026-11-2%dT05:00:00Z" % (n % 2),
                                "last_run": "https://github.com/o/r/actions/runs/123456789", "next_retry": "",

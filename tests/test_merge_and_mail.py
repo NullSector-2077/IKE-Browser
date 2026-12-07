@@ -652,8 +652,9 @@ def test_the_one_comment_is_edited_not_repeated(monkeypatch):
     assert not any(c[:2] == ("pr", "comment") for c in calls[1:])
 
 
-def test_the_ledger_shows_why_it_waits():
-    """Short of fully verified: retrying in the ledger; an open security finding: blocked."""
+def test_the_ledger_shows_a_held_candidate_as_retrying():
+    """The ledger decides a candidate from the checks of its commit; when tools/automerge.py held that
+    very commit (its one comment says why) it is tried again, never "passed" and never blocked (2026-12-07)."""
     ledger = load("maintenance-ledger")
     sha = "c" * 40
     base = {"sha": sha, "pr": 43, "runs": runs(), "skips": []}
@@ -664,7 +665,7 @@ def test_the_ledger_shows_why_it_waits():
     held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"})
     assert ledger._candidate_verdict({"candidate": held})[0] == "retrying"
     blocked = dict(base, merge={"sha": sha, "verdict": "security", "why": "x"})
-    assert ledger._candidate_verdict({"candidate": blocked})[0] == "blocked"
+    assert ledger._candidate_verdict({"candidate": blocked})[0] == "retrying"
     older = dict(base, merge={"sha": "d" * 40, "verdict": "person", "why": "x"})      # an older commit's verdict
     assert ledger._candidate_verdict({"candidate": older})[0] == "passed"
     # read back from the one comment (GET calls only)
@@ -674,15 +675,14 @@ def test_the_ledger_shows_why_it_waits():
         assert method == "GET"
         if "/pulls?" in path:
             return [{"number": 43, "html_url": "u", "head": {"sha": sha}}]
-        if path.endswith("/issues/43/comments?per_page=100"):
-            return [{"user": {"login": "someone"}, "body": merge.VERDICT % (sha, "security")},
-                    {"user": {"login": "github-actions[bot]"}, "body": body}]
         if "/runs?" in path:
             return {"workflow_runs": []}
         if "/compare/" in path:
             return {"commits": []}
         if "/issues?" in path:
             return []
+        if "/issues/43/comments" in path:
+            return [{"user": {"login": ledger.BOT}, "body": body}]
         raise RuntimeError("HTTP 404")
     cand_ = ledger.gather("o/r", api)["candidate"]
     assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"}

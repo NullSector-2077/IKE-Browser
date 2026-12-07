@@ -9,25 +9,28 @@ one update of one component, its key ``<component id>@<new version>``:
     component, kind, from -> to, state, reason, attempts, first and last seen,
     last run URL, next retry, update mode, a short history
 
-States: detected, candidate, testing, fixing, passed, blocked, needs-person,
-retry-later. The same update is never added twice (the key); a failed one
-stays with its reason and is tried again when its time comes (retry-later)
-or when main changes (blocked); an update that reached main is "passed", and
-finished entries leave after PRUNE_DAYS. A new dependency found in the
-repository (tools/inventory.py: a component id never seen before) is an entry
-too: "passed" once the tests of main are green with it, "needs-person" when
-the inventory says it is used but not declared.
+States: detected, candidate, testing, fixing, passed, blocked, retry-later,
+retrying. The same update is never added twice (the key). The rule (the
+owner, 2026-12-07): every update found is integrated and tested; when its
+tests fail the AIs fix it, and what is not finished today is "retrying",
+tried again every day with no cap. No rule keeps an update out and nothing
+waits for a person: the only "blocked" entry is a security advisory with no
+fixed version upstream (there is nothing to install), and the owner is told.
+An update that reached main is "passed", and finished entries leave after
+PRUNE_DAYS. A new dependency found in the repository (tools/inventory.py: a
+component id never seen before) is an entry too: "passed" once the tests of
+main are green with it, "retrying" while the inventory says it is used but
+not declared.
 
 Security findings (WP6 and WP7): each advisory of a component (RustSec for the
 crates, OSV for PyPI, npm and the GitHub Actions, Arch's security tracker for
 the Arch packages: the inventory's ``advisories``) is one entry, key
 ``<component id>@<advisory id>``, recorded once; a failed sandbox test on main
-is one entry too. An advisory with no fixed version upstream is "blocked"; a
-crate's advisory with a fix follows its isolated branch
-``automation/update/security-<id>`` (testing, fixing, passed: waits for the
-owner's merge, or blocked when the automatic fix gave up). Every entry that
-becomes blocked or needs a person is said once in a comment that names the
-owner. An advisory no longer reported by a source that answered is "passed".
+is one entry too. A crate's advisory with a fix follows its isolated branch
+``automation/update/security-<id>`` (testing, fixing, retrying, passed). Every
+security entry that becomes blocked or retrying is said once in a comment
+that names the owner. An advisory no longer reported by a source that
+answered is "passed".
 
     maintenance-ledger.py gather --repo OWNER/NAME --out status.json [--advisories FILE]
                                  [--candidate-sha SHA]
@@ -67,20 +70,15 @@ SCHEMA = 1
 LABEL = "maintenance-ledger"
 TITLE = "Maintenance ledger"
 BEGIN, END = "<!-- maintenance-ledger:begin -->", "<!-- maintenance-ledger:end -->"
-# "retrying" (2026-11-22, the owner's decision: nothing is given up, nothing waits for a person): the
-# update could not be finished today (the automatic fix used its attempts of the day, a check refused
-# its change, the reviewers rejected it, it needs a file no AI may change); it stays open and is tried
-# again every day. "needs-person" is left only for what the owner's own rules keep for the owner
-# (YouTube's rules, uBlock Origin's own resources) and for entries written before.
-STATES = ("detected", "candidate", "testing", "fixing", "passed", "blocked", "needs-person", "retry-later",
-          "retrying")
+# "retrying": the update could not be finished today (its tests fail and the AIs have not fixed them yet, a
+# check refused a change, the reviewers rejected it); it stays open and is tried again every day, with no cap
+# (the owner, 2026-12-07). "blocked" is only a security advisory with no fixed version upstream.
+STATES = ("detected", "candidate", "testing", "fixing", "passed", "blocked", "retry-later", "retrying")
 OPEN_STATES = ("detected", "candidate", "testing", "fixing", "retry-later", "retrying")
 RETRY_NOTE_DAYS = 3            # an entry retrying for this long: one informational note for the owner
 BOT = "github-actions[bot]"
 MAINTENANCE = "automation/daily-maintenance"
-RETRY_DAYS = 1                 # retry-later: tried again the next day
-MAJOR_RETRY_DAYS = 7           # a new major version cargo update cannot take: looked at again weekly
-MAX_ATTEMPTS = 5               # then blocked, for a person
+RETRY_DAYS = 1                 # retry-later: tried again the next day, every day
 PRUNE_DAYS = 30                # finished entries (passed) leave the ledger after this
 STALE_DAYS = 14                # an open entry no longer reported for this long leaves too
 MAX_ENTRIES = 400
@@ -93,15 +91,14 @@ PROPOSAL_KINDS = ("github-action", "ci-tool", "node", "ci-runtime")
 # on checks of the program's own behaviour, so no tool and no AI moves it; its update mode says who does
 PERSON_KINDS = ("npm-ci",)
 # the AI work of the filter lists and of fixes that found no free provider: their
-# retries and cap are tools/ai-work.py's (WP8, WP9), not step 4's
+# retries are tools/ai-work.py's (WP8, WP9), not step 4's
 WORK_KINDS = ("filter-list", "ai-work")
 # the automatic fix's reports this ledger may close (tools/autofix-plan.py's titles); a report
-# about "Security" is read too (a security fix the automatic fix gave up on is blocked), never
+# about "Security" is read too (a security fix the automatic fix could not make pass yet is retrying), never
 # closed here (no run of it is compared)
 REPORT_WORKFLOWS = ("Tests", "Security")
 SECURITY_PREFIX = "automation/update/security-"
 DRILL_PREFIX = "automation/update/drill-"          # tools/automat-drill.py: an exercise, never in the ledger
-SECURITY_FIX_ATTEMPTS = 2      # the fixes of a security finding the ledger counts: then it is blocked
 SANDBOX = {"id": "security:sandbox", "name": "Engine sandbox and isolation tests (security.yml)",
            "kind": "security-test", "installed": "", "update_mode": "the automatic fix on an isolated branch "
            "(automation/update/security-*), under the guard's security rules"}
@@ -147,6 +144,17 @@ def empty():
     return {"schema": SCHEMA, "updated": "", "main": "", "known": {}, "entries": {}}
 
 
+def _written_before(e):
+    """An entry written before 2026-12-07: "needs-person", or "blocked" without a security advisory, is
+    "retrying" now (nothing waits for a person, nothing but an advisory with no fix is blocked), and an AI
+    work among them is due at once (tools/ai-work.py starts it again); its old field "basis" goes."""
+    e.pop("basis", None)
+    if e.get("state") == "needs-person" or (e.get("state") == "blocked" and not e.get("security")):
+        e["state"] = "retrying"
+        if e.get("work"):
+            e["next_retry"] = e.get("changed") or e.get("first_seen", "")
+
+
 def parse_body(body):
     """The ledger in an issue body, or None when there is none or it is not valid (never trusted
     blindly: unknown states and fields of the wrong type make it invalid)."""
@@ -166,6 +174,8 @@ def parse_body(body):
     if not isinstance(data.get("entries"), dict) or not isinstance(data.get("known"), dict):
         return None
     for key, e in data["entries"].items():
+        if isinstance(e, dict):
+            _written_before(e)
         if not isinstance(e, dict) or e.get("state") not in STATES or not isinstance(e.get("attempts", 0), int):
             return None
         if e.get("key") != key:
@@ -181,8 +191,7 @@ def set_state(entry, state, reason, when, run_url=None):
     if entry.get("state") == state and entry.get("reason") == reason:
         return False
     # a failed update that goes into a candidate again is a new attempt
-    if state in ("candidate", "testing") and entry.get("state") in ("fixing", "blocked", "retry-later",
-                                                                     "needs-person", "retrying"):
+    if state in ("candidate", "testing") and entry.get("state") in ("fixing", "blocked", "retry-later", "retrying"):
         entry["attempts"] = entry.get("attempts", 0) + 1
     entry["state"], entry["reason"] = state, reason
     entry["changed"] = stamp(when)
@@ -198,7 +207,7 @@ def new_entry(rec, to, when, reason, state="detected", from_=None):
     e = {"key": key, "component": rec["id"], "name": rec["name"], "kind": rec["kind"],
          "from": from_ if from_ is not None else rec.get("installed", ""), "to": to, "state": "", "reason": "",
          "attempts": 1, "first_seen": stamp(when), "last_seen": stamp(when), "last_run": "", "next_retry": "",
-         "update_mode": rec.get("update_mode", ""), "basis": "", "history": []}
+         "update_mode": rec.get("update_mode", ""), "history": []}
     set_state(e, state, reason, when)
     return e
 
@@ -221,7 +230,8 @@ def _update_reason(rec):
                 "automation/builder/<id> (tools/builder-anchor.py), again every day until the builder accepts it; "
                 "the version in use stays until then")
     if rec.get("result") == "vulnerable":
-        return "a RustSec advisory: a fix on an isolated branch, or blocked (Security, Rust advisories issue)"
+        return ("a RustSec advisory: the newer version comes in its candidate, the fix of each advisory on its "
+                "isolated branch (Security, Rust advisories issue)")
     if str(rec.get("compatibility", "")).startswith("major update"):
         if rec.get("type") == "direct":
             return ("a new major version of a crate of ike-adblock: its own candidate raises the requirement "
@@ -235,8 +245,6 @@ def _first_state(rec):
         return "retrying"
     if rec["kind"] in PROPOSAL_KINDS:
         return "detected"                    # its pin's own candidate (tools/ci-pins.py)
-    if rec.get("result") == "vulnerable":
-        return "blocked"
     if str(rec.get("compatibility", "")).startswith("major update") and rec.get("type") != "direct":
         return "retry-later"
     return "detected"
@@ -270,11 +278,9 @@ def _candidate_verdict(status):
     if waiting:
         return "testing", "the candidate's checks are running (%s)" % ", ".join(waiting), url
     merge = cand.get("merge") or {}
-    if merge.get("sha") == cand["sha"] and merge.get("verdict") in ("person", "security", "retrying"):
-        # tools/automerge.py's verdict on this very commit: an open security finding blocks it; anything
-        # else is tried again (the automatic fix, a rebuild, its checks: the comment says which)
-        return ("blocked" if merge["verdict"] == "security" else "retrying",
-                "not merged yet: %s (PR #%s)" % (merge.get("why") or "?", cand.get("pr", "?")), url)
+    if merge.get("sha") == cand["sha"]:
+        # tools/automerge.py held this very commit: it is tried again (the comment says why), never blocked
+        return "retrying", "not merged yet: %s (PR #%s)" % (merge.get("why") or "?", cand.get("pr", "?")), url
     if unverified:
         return ("retrying", "the candidate's checks passed, but not verified: %s; the daily check starts them again"
                 % "; ".join("%s (%s)" % (r["category"], r["detail"]) for r in unverified), url)
@@ -284,14 +290,6 @@ def _candidate_verdict(status):
 
 def _security_tool():
     return _tool("security-fix")
-
-
-def _fix_attempts():
-    """The automatic fix's cap on an isolated candidate (tools/ai-providers.py FIX_ATTEMPTS)."""
-    try:
-        return int(_tool("ai-providers").FIX_ATTEMPTS)
-    except Exception:
-        return 4
 
 
 def security_verdict(info):
@@ -309,10 +307,10 @@ def security_verdict(info):
     failed = sorted(name for name, r in runs.items() if r and r.get("status") == "completed"
                     and r.get("conclusion") not in ("success", "skipped"))
     if failed:
-        if info.get("autofix_issue") or info.get("autofix_commits", 0) >= SECURITY_FIX_ATTEMPTS:
-            return ("blocked", "the fix on %s fails (%s) and the automatic fix found no safe fix yet (%s): blocked "
-                    "and the owner is told; it tries again every day under the security rules"
-                    % (branch, ", ".join(failed), info.get("autofix_issue") or "today's attempts used"), url)
+        if info.get("autofix_issue"):
+            return ("retrying", "the fix on %s fails (%s) and the automatic fix found no safe fix yet (%s): the "
+                    "owner is told; it tries again every day under the security rules"
+                    % (branch, ", ".join(failed), info["autofix_issue"]), url)
         return ("fixing", "the fix on %s fails (%s): the automatic fix works on it under the security rules "
                 "(%d fixes so far)" % (branch, ", ".join(failed), info.get("autofix_commits", 0)), url)
     if any(r.get("status") != "completed" for r in done):
@@ -326,8 +324,8 @@ def _advisory_plan(rec, adv, branches):
     kind, fixed = rec["kind"], ", ".join(adv.get("fixed") or [])
     source = adv.get("source") or "?"
     if not fixed:
-        return ("blocked", "%s: no fixed version upstream (%s): blocked and the owner is told; never ignored "
-                "(an exception needs a reason a person writes)" % (adv["id"], source), "")
+        return ("blocked", "%s: no fixed version upstream (%s): nothing to install yet; the owner is told, and it "
+                "is looked at again every day" % (adv["id"], source), "")
     if kind in ("crate", "adblock-engine", "vendored"):
         branch = _security_tool().branch_for(adv["id"])
         info = branches.get(branch)
@@ -339,7 +337,7 @@ def _advisory_plan(rec, adv, branches):
         return ("detected", "%s: fixed in Arch %s: users get it with pacman -Syu; arch.yml on main verifies it"
                 % (adv["id"], fixed), "")
     if kind in PERSON_KINDS:
-        return ("blocked", "%s: fixed in %s: %s; the owner is told" % (adv["id"], fixed, rec["update_mode"]), "")
+        return ("retrying", "%s: fixed in %s: %s; the owner is told" % (adv["id"], fixed, rec["update_mode"]), "")
     if kind == "github-action":
         return ("detected", "%s: fixed in %s: the pin's own candidate moves it (tools/ci-pins.py, "
                 "automation/update/ci-<name>, no AI; Dependabot proposes monthly too)" % (adv["id"], fixed), "")
@@ -355,7 +353,7 @@ def _source_host(adv):
 
 def security_entries(ledger, inv, status, now):
     """The security findings into the ledger (WP6, WP7); returns the notices for the owner: one
-    line for each entry that became blocked or needs a person."""
+    line for each entry that became blocked or retrying."""
     entries, notices, seen = ledger["entries"], [], set()
     branches = (status or {}).get("security_branches") or {}
     checked = {h for h, s in (inv.get("vulnerability_sources") or {}).items() if s == "ok"}
@@ -363,7 +361,7 @@ def security_entries(ledger, inv, status, now):
         checked.add("cargo-deny")
 
     def move(e, state, reason, url=""):
-        if set_state(e, state, reason, now, url or None) and state in ("blocked", "needs-person", "retrying"):
+        if set_state(e, state, reason, now, url or None) and state in ("blocked", "retrying"):
             notices.append("**%s** %s → %s: %s" % (e["name"], e["from"], e["to"], reason))
 
     for rec in inv.get("components", []):
@@ -438,7 +436,7 @@ def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notic
     _branch_flow(day)
     _arch_main(day)
     # 6b. security findings (WP6, WP7): one entry per advisory of a component, and the sandbox;
-    # what became blocked or needs a person is said to the owner (main() comments, once)
+    # what became blocked or retrying is said to the owner (main() comments, once)
     told = security_entries(ledger, inv, status, now)
     if notices is not None:
         notices.extend(told)
@@ -493,7 +491,7 @@ def _new_dependencies(day):
                     parse_time(tests_main["created_at"]) >= parse_time(e["first_seen"]):
                 set_state(e, "passed", "the tests of main are green with it (%s)" % str(tests_main.get("sha"))[:10],
                           now, tests_main.get("url"))
-        if e.get("new_dependency") and e["state"] in ("needs-person", "retrying") and e["component"] in records \
+        if e.get("new_dependency") and e["state"] == "retrying" and e["component"] in records \
                 and e["component"] not in findings:
             set_state(e, "detected", "the inventory's finding is gone: waits for the tests of main", now)
 
@@ -516,14 +514,12 @@ def _updates(day):
         if e is None:
             e = entries[key] = new_entry(rec, to, now, _update_reason(rec), _first_state(rec))
             if e["state"] == "retry-later":
-                e["next_retry"] = stamp(now + dt.timedelta(days=MAJOR_RETRY_DAYS))
+                e["next_retry"] = stamp(now + dt.timedelta(days=RETRY_DAYS))
         e["last_seen"] = stamp(now)
         e["from"] = rec.get("installed", e["from"])
         # today's facts that decide by themselves
         if rec.get("result") == "builder refused":
             set_state(e, "retrying", _update_reason(rec), now)
-        elif rec.get("result") == "vulnerable":
-            set_state(e, "blocked", _update_reason(rec), now)
 
 
 def _unreachable(day):
@@ -539,23 +535,15 @@ def _unreachable(day):
 
 
 def _retries(day):
-    """4. Retries that are due, and failures to try again because main changed."""
-    entries, records, now = day.entries, day.records, day.now
-    main_sha, seen = day.main_sha, day.seen
-    for e in entries.values():
+    """4. Retries that are due: tried again as many times as it takes (no cap)."""
+    now = day.now
+    for e in day.entries.values():
         if e.get("kind") in WORK_KINDS:
             continue
         due = parse_time(e.get("next_retry") or "")
         if e["state"] == "retry-later" and due and due <= now:
-            # no cap any more (2026-11-22): tried again as many times as it takes
             e["attempts"] = e.get("attempts", 1) + 1
             set_state(e, "detected", "tried again (attempt %d)" % e["attempts"], now)
-        elif e["state"] == "blocked" and main_sha and e.get("basis") and e["basis"] != main_sha \
-                and e.get("attempts", 1) < MAX_ATTEMPTS and e["kind"] in CANDIDATE_KINDS and not e.get("security") \
-                and e["key"] in seen and records.get(e["component"], {}).get("result") != "vulnerable":
-            e["attempts"] = e.get("attempts", 1) + 1
-            set_state(e, "detected", "main changed since it was blocked: tried again (attempt %d)" % e["attempts"],
-                      now)
 
 
 def _candidate_flow(day):
@@ -582,15 +570,12 @@ def _candidate_flow(day):
 def _branch_flow(day):
     """5b. Each component's own candidate branch, decided by the checks of its last commit."""
     entries, records, now = day.entries, day.records, day.now
-    status, notices = day.status, day.notices
     # 5b. the full chain (2026-11-22): one candidate per component, each on its own branch
     # (automation/update/<id>, automation/builder/<id>; tools/update-candidates.py), decided by the
-    # checks of that branch's last commit; at the automatic fix's cap the branch is kept, the entry
-    # needs a person and the owner is told once
-    branches = (status or {}).get("update_branches") or {}
+    # checks of that branch's last commit; a failing one is fixed again every day, with no cap
+    branches = day.status.get("update_branches") or {}
     if branches:
         uc = _tool("update-candidates")
-        cap = _fix_attempts()
         for e in entries.values():
             if e.get("security") or e.get("kind") in WORK_KINDS or e.get("new_dependency") or e["state"] == "passed":
                 continue
@@ -602,15 +587,7 @@ def _branch_flow(day):
             if not verdict:
                 continue
             state, reason, url = verdict
-            if state == "fixing" and info.get("autofix_commits", 0) >= cap:
-                state, reason = "retrying", ("%d automatic fixes so far, each with a fresh context and another free "
-                                             "provider first, did not make %s pass: it stays open and the automatic "
-                                             "fix tries again every day (PR #%s)"
-                                             % (info.get("autofix_commits", 0), info.get("branch"),
-                                                info.get("pr", "?")))
-            if set_state(e, state, reason.replace("the candidate", "the candidate %s" % info.get("branch"), 1),
-                         now, url) and state == "blocked" and notices is not None:
-                notices.append("**%s** %s → %s: %s" % (e["name"], e["from"], e["to"], e["reason"]))
+            set_state(e, state, reason.replace("the candidate", "the candidate %s" % info.get("branch"), 1), now, url)
             e["via"] = info.get("branch")
 
 
@@ -667,14 +644,10 @@ def _finished(day):
 
 
 def _housekeeping(day):
-    """7. What blocked is tied to main's commit of today; the retrying notes; old entries leave."""
-    entries, now, main_sha, seen, notices = day.entries, day.now, day.main_sha, day.seen, day.notices
+    """7. The retrying notes; old entries leave."""
+    entries, now, seen, notices = day.entries, day.now, day.seen, day.notices
     for key in list(entries):
         e = entries[key]
-        if e["state"] in ("blocked", "needs-person") and not e.get("basis"):
-            e["basis"] = main_sha
-        elif e["state"] not in ("blocked", "needs-person"):
-            e["basis"] = ""
         # "retrying": since when and for how many days; after RETRY_NOTE_DAYS one informational note
         if e["state"] == "retrying" and e.get("kind") not in WORK_KINDS:
             since = parse_time(e.get("retrying_since") or "")
@@ -710,7 +683,7 @@ def _md(text):
 
 # fields an entry can do without in the issue (the artifact keeps them): the
 # last resort of the size guard, before any open entry would be left out
-SPARE_FIELDS = ("history", "basis", "update_mode", "next_retry", "last_run", "lists", "samples")
+SPARE_FIELDS = ("history", "update_mode", "next_retry", "last_run", "lists", "samples")
 
 
 def _state_cell(e):
@@ -722,7 +695,7 @@ def render(ledger, inv=None, closed=()):
     """The issue body, at most MAX_BODY characters: first the history goes, then
     the oldest finished entries are folded into a count line, then the open
     entries lose their spare fields and the filter lists' rows of the table
-    become one line. An open, blocked or needs-person entry is never left out."""
+    become one line. An open or blocked entry is never left out."""
     text = _body(ledger, inv, closed)
     if len(text) <= MAX_BODY:
         return text
@@ -754,9 +727,9 @@ def _body(ledger, inv=None, closed=(), compact=False):
     entries = [e for e in entries if e not in lists]
     open_ = [e for e in entries if e["state"] != "passed"]
     done = [e for e in entries if e["state"] == "passed"]
-    people = sum(e["state"] in ("needs-person", "blocked") for e in entries)
+    blocked = sum(e["state"] == "blocked" for e in entries)
     out = ["Registro della manutenzione, scritto ogni giorno dal controllo dei componenti%s." % (
-        ": %d aggiornamenti aspettano una persona" % people if people else ""), "",
+        ": %d avvisi di sicurezza senza una versione corretta" % blocked if blocked else ""), "",
         "# %s" % TITLE, "",
         "Updated %s UTC by the daily check (`tools/maintenance-ledger.py`), main at `%s`. One entry per update of "
         "one component; the same update is never added twice. States: %s." % (
@@ -974,6 +947,35 @@ def open_reports(repo, api):
     return out
 
 
+def _autofix_commits(repo, sha, api):
+    """How many commits of the automatic fix the branch at sha carries over main (0 when not read)."""
+    try:
+        cmp = api("repos/%s/compare/main...%s" % (repo, sha))
+    except Exception:
+        return 0
+    return sum(1 for c in cmp.get("commits", [])
+               if (c.get("commit") or {}).get("message", "").startswith("autofix:"))
+
+
+MERGE_VERDICT = re.compile(r"<!-- automerge-verdict: ([0-9a-f]{40}) (person|security|retrying) -->")
+
+
+def _merge_verdict(repo, pr, api):
+    """tools/automerge.py's verdict in its one comment on the pull request ({} when none or not read):
+    a candidate it holds is shown as tried again, never as passed."""
+    try:
+        comments = api("repos/%s/issues/%s/comments?per_page=100" % (repo, pr)) if pr else []
+    except Exception:
+        return {}                              # not read: the checks' own verdict stands
+    out = {}
+    for c in comments:
+        m = MERGE_VERDICT.search(c.get("body") or "")
+        if m and (c.get("user") or {}).get("login") == BOT:
+            why = re.search(r"(?:da sola|entrata in `main`): (.*?)\.\n", c.get("body") or "")
+            out = {"sha": m.group(1), "verdict": m.group(2), "why": why.group(1)[:300] if why else ""}
+    return out
+
+
 def gather(repo, api=None, candidate_sha=None):
     """Everything the ledger and the candidate's report need from GitHub (GET only)."""
     api = api or gh_api
@@ -997,23 +999,8 @@ def gather(repo, api=None, candidate_sha=None):
         cand = {"sha": sha, "pr": prs[0]["number"] if prs else "", "url": prs[0].get("html_url", "") if prs else ""}
         cand["runs"] = {wf: run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "arch.yml", "security.yml")}
         cand["skips"] = commit_skips(repo, cand["runs"], api)
-        try:
-            cmp = api("repos/%s/compare/main...%s" % (repo, sha))
-            cand["autofix_commits"] = sum(1 for c in cmp.get("commits", [])
-                                          if (c.get("commit") or {}).get("message", "").startswith("autofix:"))
-        except Exception:
-            cand["autofix_commits"] = 0
-        # tools/automerge.py's verdict, in its one comment on the pull request (2026-11-22)
-        verdict = re.compile(r"<!-- automerge-verdict: ([0-9a-f]{40}) (person|security|retrying) -->")
-        try:
-            comments = api("repos/%s/issues/%s/comments?per_page=100" % (repo, cand["pr"])) if cand["pr"] else []
-        except Exception:
-            comments = []                     # not read: the checks' own verdict stands
-        for c in comments:
-            m = verdict.search(c.get("body") or "")
-            if m and (c.get("user") or {}).get("login") == BOT:
-                why = re.search(r"(?:da sola|entrata in `main`): (.*?)\.\n", c.get("body") or "")
-                cand["merge"] = {"sha": m.group(1), "verdict": m.group(2), "why": why.group(1)[:300] if why else ""}
+        cand["autofix_commits"] = _autofix_commits(repo, sha, api)
+        cand["merge"] = _merge_verdict(repo, cand["pr"], api)
         return cand
     safe("candidate", candidate)
     safe("arch_main", lambda: run_info(repo, "arch.yml", api, branch="main"))
@@ -1066,12 +1053,7 @@ def security_branches(repo, api):
             continue
         info = {"branch": ref, "pr": pr.get("number"), "url": pr.get("html_url", ""), "sha": sha,
                 "runs": {wf: run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "security.yml")}}
-        try:
-            cmp = api("repos/%s/compare/main...%s" % (repo, sha))
-            info["autofix_commits"] = sum(1 for c in cmp.get("commits", [])
-                                          if (c.get("commit") or {}).get("message", "").startswith("autofix:"))
-        except Exception:
-            info["autofix_commits"] = 0
+        info["autofix_commits"] = _autofix_commits(repo, sha, api)
         out[ref] = info
     return out
 
@@ -1082,7 +1064,6 @@ def update_branches(repo, api):
     runs of Tests, Arch Linux and Security there, its skipped tests, the automatic fix's commits and
     tools/automerge.py's verdict (GET only)."""
     out = {}
-    verdict = re.compile(r"<!-- automerge-verdict: ([0-9a-f]{40}) (person|security|retrying) -->")
     for pr in api("repos/%s/pulls?state=open&per_page=100" % repo):
         head = pr.get("head") or {}
         ref, sha = head.get("ref") or "", head.get("sha") or ""
@@ -1094,21 +1075,8 @@ def update_branches(repo, api):
         info = {"branch": ref, "sha": sha, "pr": pr.get("number"), "url": pr.get("html_url", ""),
                 "runs": {wf: run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "arch.yml", "security.yml")}}
         info["skips"] = commit_skips(repo, info["runs"], api)
-        try:
-            cmp = api("repos/%s/compare/main...%s" % (repo, sha))
-            info["autofix_commits"] = sum(1 for c in cmp.get("commits", [])
-                                          if (c.get("commit") or {}).get("message", "").startswith("autofix:"))
-        except Exception:
-            info["autofix_commits"] = 0
-        try:
-            comments = api("repos/%s/issues/%s/comments?per_page=100" % (repo, info["pr"]))
-        except Exception:
-            comments = []
-        for c in comments:
-            m = verdict.search(c.get("body") or "")
-            if m and (c.get("user") or {}).get("login") == BOT:
-                why = re.search(r"(?:da sola|entrata in `main`): (.*?)\.\n", c.get("body") or "")
-                info["merge"] = {"sha": m.group(1), "verdict": m.group(2), "why": why.group(1)[:300] if why else ""}
+        info["autofix_commits"] = _autofix_commits(repo, sha, api)
+        info["merge"] = _merge_verdict(repo, info["pr"], api)
         out[ref] = info
     return out
 
@@ -1150,9 +1118,9 @@ def write_ledger(repo, number, body, api):
 
 def notice_text(notices, owner):
     """The comment that tells the owner (an edited body notifies nobody; a comment naming the
-    owner is mailed): security findings that became blocked or need a person, each once."""
-    lines = ["@%s: nota dal registro della manutenzione. Un avviso di sicurezza senza correzione sicura resta "
-             "bloccato (chiedi a Claude); le righe che iniziano con \"nota informativa\" non chiedono niente: "
+    owner is mailed): security findings that became blocked or retrying, each once."""
+    lines = ["@%s: nota dal registro della manutenzione. Un avviso di sicurezza senza una versione corretta resta "
+             "bloccato finché non ne esce una (chiedi a Claude); le righe che iniziano con \"nota informativa\" non chiedono niente: "
              "AUTOMAT (la manutenzione automatica) continua a riprovare da solo." % owner, "",
              "What became blocked, or has been retrying for days (the ledger above has the details; nothing was "
              "ignored, nothing is given up, and nothing merges while a security finding is open):", ""]

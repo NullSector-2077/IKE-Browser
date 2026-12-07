@@ -615,23 +615,26 @@ def test_a_major_crate_is_taken_and_the_ai_adapts_the_wrapper(tmp_path, monkeypa
     assert kind == "person" and "simple chain did not write" in why
 
 
-# --- more attempts, other free providers, the cap ----------------------------------------------
+# --- more attempts, other free providers, no cap ----------------------------------------------
 
-def test_more_attempts_rotate_the_free_providers_and_stop_at_the_cap():
-    """Item 9: a configurable cap (tools/ai-providers.py), a fresh run per attempt starting with the
-    next free provider; at the cap the branch is kept and the owner told (the ledger: needs-person)."""
+MANY = 32                                  # far past any old cap: the attempts never end the work
+
+
+def test_more_attempts_rotate_the_free_providers_with_no_cap():
+    """Item 9: a fresh run per attempt starting with the next free provider; however many attempts,
+    the branch is kept and fixed again every day (no cap in the plan or the ledger, 2026-12-07)."""
     names = providers.all_names()
     assert [providers.first_provider(n) for n in range(1, len(names) + 2)] == list(names) + [names[0]]
-    assert providers.FIX_ATTEMPTS >= 3
     run = {"name": "Tests", "head_branch": "automation/update/darkreader", "conclusion": "failure",
            "head_sha": "b" * 40, "head_repository": {"full_name": REPO}, "_repo": REPO, "_tip": "b" * 40,
-           "_main_tip": "m" * 40, "_attempts": providers.FIX_ATTEMPTS}
+           "_main_tip": "m" * 40, "_attempts": MANY}
     # no cap a day since 2026-12-03 (the owner): past the old cap it goes on, another provider first
     p = plan_tool.decide(dict(run), [{"name": "tests", "conclusion": "failure",
                                                         "steps": [{"name": "Lint", "conclusion": "failure"}]}], "")
-    assert p["action"] == "fix" and p["attempt"] == str(providers.FIX_ATTEMPTS + 1)
-    assert plan_tool.first_provider(p, 1) == providers.first_provider(providers.FIX_ATTEMPTS + 2)
-    # the ledger at the cap: retrying (never needs-person), an informational note only after days
+    assert p["action"] == "fix" and p["attempt"] == str(MANY + 1)
+    assert plan_tool.first_provider(p, 1) == providers.first_provider(MANY + 2)
+    # the ledger past the cap: still fixed (no cap, 2026-12-07); "retrying" when the automatic fix could not
+    # today (its report), an informational note only after days
     inv = {"components": [{"id": "integrated:Dark Reader", "kind": "integrated", "name": "Dark Reader",
                            "installed": "4.9.1", "available": "4.9.2", "result": "update available",
                            "origin": ["ike/resources"]}], "findings": []}
@@ -639,19 +642,21 @@ def test_more_attempts_rotate_the_free_providers_and_stop_at_the_cap():
     failing = runs(unit_integration="failure")
     status = {"update_branches": {"automation/update/darkreader": {
         "branch": "automation/update/darkreader", "sha": "b" * 40, "pr": 50, "url": "u",
-        "autofix_commits": providers.FIX_ATTEMPTS, "runs": failing, "skips": EXPECTED}}}
+        "autofix_commits": MANY, "runs": failing, "skips": EXPECTED}}}
     told = []
     ledger = ledger_tool.update(ledger, inv, status, now=ledger_tool.parse_time("2026-11-23T08:00:00Z"),
                                 notices=told)
     entry = ledger["entries"]["integrated:Dark Reader@4.9.2"]
-    assert entry["state"] == "retrying" and "stays open" in entry["reason"] and told == []
+    assert entry["state"] == "fixing" and "%d fixes so far" % MANY in entry["reason"]
+    assert told == []
+    status["update_branches"]["automation/update/darkreader"]["autofix_issue"] = "#130"
     told2 = []
     days = ledger_tool.RETRY_NOTE_DAYS + 1
     for day in range(1, days + 2):
         ledger = ledger_tool.update(ledger, inv, status, notices=told2,
                                     now=ledger_tool.parse_time("2026-11-23T08:00:00Z") + dt.timedelta(days=day))
     entry = ledger["entries"]["integrated:Dark Reader@4.9.2"]
-    assert entry["state"] == "retrying" and entry["retries"] == days + 2
+    assert entry["state"] == "retrying" and entry["retries"] == days + 1
     assert len(told2) == 1 and "nota informativa" in told2[0]              # told once, and it asks nothing
     assert "retrying (%d)" % entry["retries"] in ledger_tool.render(ledger)
 

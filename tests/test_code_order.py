@@ -146,6 +146,7 @@ TWICE_ALLOWED = {
     frozenset({"tools.ai-review:", "tools.ai-work:", "tools.autofix-plan:", "tools.maintenance-ledger:",
                "tools.provider-check:", "tools.release-notice:", "tools.upstream-diff:"}),
     frozenset({"tools.fix-guard:", "tools.sign-light:"}),
+    frozenset({"tools.autofix-context:", "tools.autofix-reserve:"}),
     frozenset({"tools.autofix-plan:", "tools.inventory:"}),
     frozenset({"tools.inventory:", "tools.maintenance-report:"}),
     # tools/publish.py runs on the owner's computer to sign and publish: it loads no other tool
