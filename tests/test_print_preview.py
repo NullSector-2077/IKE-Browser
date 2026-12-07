@@ -8,7 +8,10 @@ user chose and nothing else. Without QtPdf (python-pyqt6-pdf, not yet installed)
 QPrintPreviewDialog, as before.
 """
 
+import json
+
 import pytest
+from panelparts import PARTS as PANEL_PARTS
 
 COMMON = r'''
 from PyQt6.QtCore import QUrl
@@ -169,3 +172,208 @@ def test_the_list_of_pages():
     assert parse_pages("a", 9) is None and parse_pages("", 9) is None
     r = page_ranges([1, 2, 3, 5]).toRangeList()
     assert [(x.from_, x.to) for x in r] == [(1, 3), (5, 5)]
+
+
+# QtPdf's two classes as the print window uses them, for where python-pyqt6-pdf is not installed: the
+# engine still makes the real PDF; its sheets are counted from it and shown nowhere
+STAND_INS = COMMON + PANEL_PARTS + r'''
+import re
+from types import SimpleNamespace
+from PyQt6.QtCore import QMargins, QObject, QPointF, pyqtSignal
+from PyQt6.QtWebEngineCore import QWebEngineSettings
+from PyQt6.QtWidgets import QAbstractScrollArea, QFileDialog, QLabel
+
+
+class Doc(QObject):
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.pages = 0
+
+    def load(self, buf):
+        self.pages = len(re.findall(rb"/Type\s*/Page[^s]", bytes(buf.data())))
+
+    def close(self):
+        self.pages = 0
+
+    def pageCount(self):
+        return self.pages
+
+
+class Navigator(QObject):
+    currentPageChanged = pyqtSignal(int)
+
+    def __init__(self):
+        super().__init__()
+        self.page = 0
+
+    def currentPage(self):
+        return self.page
+
+    def currentLocation(self):
+        return QPointF()
+
+    def jump(self, page, _where):
+        self.page = page
+        self.currentPageChanged.emit(page)
+
+
+class View(QAbstractScrollArea):
+    PageMode = SimpleNamespace(MultiPage="multi")
+    ZoomMode = SimpleNamespace(FitInView="page", FitToWidth="width", Custom="custom")
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.nav, self.zoom, self.factor, self.margins = Navigator(), None, 1.0, QMargins()
+
+    def setDocument(self, doc): pass
+    def setPageMode(self, mode): pass
+    def setPageSpacing(self, n): pass
+    def setZoomMode(self, mode): self.zoom = mode
+    def zoomFactor(self): return self.factor
+    def setZoomFactor(self, f): self.factor = f
+    def documentMargins(self): return self.margins
+    def setDocumentMargins(self, m): self.margins = m
+    def pageNavigator(self): return self.nav
+
+
+def tab_order(dlg):
+    out, w = [], dlg.nextInFocusChain()
+    while w is not None and w is not dlg and len(out) < 100:
+        if dlg.isAncestorOf(w) and w.focusPolicy() != w.focusPolicy().NoFocus and w.isVisibleTo(dlg):
+            out.append(type(w).__name__ + ":" + (getattr(w, "text", lambda: "")() or w.accessibleName()))
+        w = w.nextInFocusChain()
+    return out
+
+
+def steps(ike, qapp, out):
+    from PyQt6.QtPrintSupport import QPrinterInfo
+    from ike import printpreview
+    printpreview.QPdfDocument, printpreview.QPdfView = Doc, View
+    QPrinterInfo.availablePrinters = staticmethod(lambda: [])     # the same whatever printers are here
+    yield 300
+    win = ike.windows[0]
+    v = yield from load(win)
+    win.act_print.trigger()
+    dlg = None
+    for _ in range(150):
+        yield 100
+        dlg = getattr(win, "_print_preview", None)
+        if dlg is not None and dlg.doc.pageCount() > 0:
+            break
+    side = dlg.layout().itemAt(2).widget()
+    out["choices"] = parts(side.layout())
+    out["tab"] = tab_order(dlg)
+    out["sheets"] = [dlg.where.text(), dlg.prev.isEnabled(), dlg.next.isEnabled(), dlg.sheets_count.text(),
+                     dlg.sheets.zoom]
+    dlg.next.click()
+    dlg.fit_width.click()
+    out["next"] = [dlg.where.text(), dlg.prev.isEnabled(), dlg.sheets.zoom]
+    dlg.zoom_in.click()
+    out["zoom"] = [dlg.sheets.zoom, round(dlg.sheets.factor, 2)]
+    dlg.fit_page.click()
+    dlg.prev.click()
+    out["prev"] = [dlg.where.text(), dlg.sheets.zoom]
+    out["copies"] = [dlg.copies.minimum(), dlg.copies.maximum(), dlg.page_list.placeholderText()]
+    asked = []
+    v.page().printToPdf = lambda done, layout, *ranges: asked.append(
+        [layout.orientation().name, layout.pageSize().id().name, layout.margins().left()]) or done(dlg.pdf)
+    dlg.orientation.group.button(1).click()
+    yield 400
+    dlg.margins.group.button(1).click()
+    yield 400
+    dlg.paper.setCurrentIndex(dlg.paper.findData(dlg.paper.itemData(1)))
+    yield 400
+    dlg.orientation.group.button(0).click()
+    yield 50
+    dlg.margins.group.button(2).click()
+    yield 400                                     # choices made quickly: one new PDF
+    out["asked"] = list(asked)
+    dlg.sheets.pageNavigator().jump(2, None)      # the sheets scrolled in the view itself
+    out["scrolled"] = dlg.where.text()
+    copies = [w for w in side.findChildren(QLabel) if w.text() == "Copies"][0]
+    dlg.dest.addItem("A printer", "a printer")    # as with a printer: Print, copies, the system's window
+    dlg.dest.setCurrentIndex(dlg.dest.count() - 1)
+    dlg.copies.setValue(2)
+    out["printer_dest"] = [dlg.go.text(), dlg.copies.isEnabled(), copies.isEnabled(), dlg.more.isHidden(),
+                           dlg.sheets_count.text()]
+    dlg.dest.setCurrentIndex(0)
+    out["copies_heading"] = copies.isEnabled()
+    dlg.page_list.setText("2")
+    out["pdf_dest"] = [dlg.go.text(), dlg.copies.isEnabled(), dlg.more.isHidden(), dlg.some_pages.isChecked(),
+                       dlg.sheets_count.text()]
+    dlg.page_list.setText("2-1")
+    out["wrong"] = dlg.go.isEnabled()
+    dlg.page_list.setText("")                     # a list still written there is chosen again with new sheets
+    dlg.all_pages.setChecked(True)
+    out["all"] = [dlg.go.isEnabled(), dlg.sheets_count.text()]
+    bg = QWebEngineSettings.WebAttribute.PrintElementBackgrounds
+    before = v.page().settings().testAttribute(bg)
+    dlg.backgrounds.click()
+    out["backgrounds"] = v.page().settings().testAttribute(bg) is not before
+    QFileDialog.getSaveFileName = staticmethod(lambda *a, **k: (TARGET, "PDF (*.pdf)"))
+    dlg.go.click()                                # once the new preview of the backgrounds is made
+    for _ in range(50):
+        yield 100
+        if getattr(win, "_print_preview", None) is None:
+            break
+    out["saved"] = [getattr(win, "_print_preview", None) is None, open(TARGET, "rb").read() == dlg.pdf,
+                    v.page().settings().testAttribute(bg) is before]
+    win.print_page()                              # the tab closed: its print window goes with it
+    yield 500
+    gone = []
+    win._print_preview.finished.connect(lambda r: gone.append(r))
+    win.add_tab("about:blank")
+    yield 300
+    win.close_tab(v)
+    yield 500
+    out["tab_closed"] = [gone, getattr(win, "_print_preview", None) is None]
+'''
+
+
+def test_the_print_windows_choices_with_stand_ins_for_qtpdf(run_ike, tmp_path):
+    """The print window's choices in their order and the order of the keyboard's Tab, the sheets' own
+    buttons, the layout asked of the engine, the destination, the pages and Save, with QtPdf's view and
+    document stood in for (the Arch job runs the real ones above). 1.2.0: written before the window's
+    constructor was split."""
+    page = tmp_path / "long.html"
+    page.write_text(PAGE, "utf-8")
+    target = tmp_path / "saved.pdf"
+    out = run_ike("PAGE = %r\nTARGET = %r\n" % (str(page), str(target)) + STAND_INS, timeout=180)
+    sheets = "Sheets of paper: %d"
+    pages = int(out["sheets"][0].rpartition(" ")[2])
+    assert pages >= 2, out
+    assert out["choices"] == [
+        ["label", "Print", False], ["label", sheets % pages, False],
+        ["label", "Destination", False], ["choice", "", ["Save as PDF"]],
+        ["label", "Pages", False], ["QRadioButton", "All pages", "", ""],
+        [["QRadioButton", "Only pages:", "", ""], "QLineEdit"],
+        ["label", "Copies", False], "QSpinBox",
+        ["label", "Orientation", False], ["card", [["QToolButton", "Portrait", "", ""],
+                                                   ["QToolButton", "Landscape", "", ""]]],
+        ["label", "Paper size", False], ["choice", "", ["A4", "A3", "A5"]],
+        ["label", "Margins", False], ["card", [["QToolButton", "Normal", "", ""], ["QToolButton", "Narrow", "", ""],
+                                               ["QToolButton", "None", "", ""]]],
+        ["Switch", "Background colours and pictures", "", ""],
+        ["QPushButton", "More printer settings…", "", "", "hidden"],
+        [["QPushButton", "Cancel", "", ""], ["QPushButton", "Save", "", "", "default"]],
+    ], json.dumps(out["choices"])
+    assert out["tab"] == [
+        "View:", "QToolButton:", "QToolButton:", "QToolButton:Fit width", "QToolButton:Whole page", "QToolButton:−",
+        "QToolButton:+", "QComboBox:", "QRadioButton:All pages", "QRadioButton:Only pages:", "QLineEdit:",
+        "QSpinBox:1", "QLineEdit:1", "QToolButton:Portrait", "QToolButton:Landscape", "QComboBox:",
+        "QToolButton:Normal", "QToolButton:Narrow", "QToolButton:None", "Switch:Background colours and pictures",
+        "QPushButton:Cancel", "QPushButton:Save"], out["tab"]
+    where = "Page %d of " + str(pages)
+    assert out["sheets"] == [where % 1, False, True, sheets % pages, "page"]
+    assert out["next"] == [where % 2, True, "width"]
+    assert out["zoom"] == ["custom", 1.2] and out["prev"] == [where % 1, "page"]
+    assert out["copies"] == [1, 999, "for example 1-3, 5"]
+    assert out["asked"] == [["Landscape", "A4", 10.0], ["Landscape", "A4", 5.0], ["Landscape", "A3", 5.0],
+                            ["Portrait", "A3", 0.0]]          # the last two made quickly: one new PDF
+    assert out["scrolled"] == where % 3
+    assert out["printer_dest"] == ["Print", True, True, False, sheets % (2 * pages)]
+    assert out["copies_heading"] is False                    # one copy of a file
+    assert out["pdf_dest"] == ["Save", False, True, True, sheets % 1]
+    assert out["wrong"] is False and out["all"] == [True, sheets % pages]
+    assert out["backgrounds"] is True and out["saved"] == [True, True, True]    # the page's own setting is back
+    assert out["tab_closed"] == [[0], True]
