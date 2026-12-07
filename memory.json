@@ -1,5 +1,82 @@
 {
  "attempts": {
+  "automation/autofix-main@0066a86fead4c54f": [
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\; cmake -S \"$work/ct2\" -B \"$work/ct2-bui",
+    "date": "2026-12-07",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "edb3cd0c8931e8d7",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "CMake non supporta pi\u00f9 versioni precedenti alla 3.5 nelle vecchie dipendenze; ho aggiunto il flag -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ai comandi di configurazione CMake in tools/build-translate-runtime.sh. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correz"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "tests-failed",
+    "ph": "3b26c9e6ed64e7c4",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "La costruzione del motore di traduzione falliva perch\u00e9 CMake, aggiornato su Arch, rifiuta i progetti che dichiarano una versione minima vecchia (3.5). Ho aggiunto l'opzione che dice a CMake di accettare comunque quella versione minima, cos\u00ec lo script di costruzione riparte senza "
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\",
+    "date": "2026-12-07",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "tests-failed",
+    "ph": "e5d5a79cde17f1c7",
+    "provider": "Kilo",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime falliva perch\u00e9 oneDNN 3.1.1 dichiara una versione minima di CMake troppo vecchia per CMake 4. Ho aggiunto l'opzione -DCMAKE_POLICY_VERSION_MINIMUM=3.5 al configure di oneDNN, come suggerisce CMake, senza cambiare versioni o sorgenti. _(Una riserva (Kilo / ref"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\; -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\",
+    "date": "2026-12-07",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "seaglass-alpha-free",
+    "outcome": "tests-failed",
+    "ph": "cc4d709fba0a594e",
+    "provider": "OpenCode",
+    "sig": "0066a86fead4c54f",
+    "summary": "La preparazione del motore di traduzione si ferma perch\u00e9 la versione di CMake in uso rifiuta progetti con versione minima inferiore a 3.5. Ho aggiunto alle configurazioni di oneDNN e CTranslate2 l'opzione suggerita dall'errore, senza cambiare versioni, indirizzi o verifiche. Non "
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.10 \\",
+    "date": "2026-12-07",
+    "detail": "untested: no test named the error: the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/zai-org/glm-4.7-flash",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex e23f0b8..6294de6 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -34,7 +34,7 @@ jobs=$(nproc)\n mkdir -p \"$out\"\n \n git clone -q --depth 1 --branch \"v$ONEDNN_VERSION\" https://github.com/oneapi-src/oneDNN.git \"$work/onednn\"\n-cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release \\\n+cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.10 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \\\n   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \\\n   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE=\"CONVOLUTION;REORDER\" \\\n",
+    "ph": "8e74b2ee51232858",
+    "provider": "Cloudflare",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build fallisce perch\u00e9 la versione di CMake sul runner \u00e8 troppo nuova per oneDNN 3.1.1 (che richiede CMake 3.5). Ho aggiunto l'argomento -DCMAKE_POLICY_VERSION_MINIMUM=3.10 al comando cmake per oneDNN, permettendo a CMake di accettare il progetto non aggiornato. _(Una riserva ("
+   }
+  ],
   "automation/autofix-main@1c8c8ce5c5b72aba": [
    {
     "attempt": 2,
@@ -8796,11 +8873,11 @@
  "solved": {},
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-01T03:04:05Z",
-   "date": "2026-12-01",
-   "n": 1,
-   "sig": "b8e8931fedb8c938",
-   "since": "2026-12-01"
+   "at": "2026-12-07T18:42:26Z",
+   "date": "2026-12-07",
+   "n": 5,
+   "sig": "0066a86fead4c54f",
+   "since": "2026-12-07"
   },
   "automation/bench/python-p1": {
    "at": "2026-12-02T04:00:37Z",
