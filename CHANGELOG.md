@@ -37,6 +37,16 @@ or ends loading: what a window losing focus did by hand
   is beside the element, with Configure and Remove. Dropped by its place, an
   element goes back there and keeps its size.
 
+### Code that is easier to read and to change (nothing you see changes)
+
+The browser window and Settings, the two largest parts of I.K.E.'s code,
+are split into small modules: the window's parts in `ike/window*.py` (how it
+is built, menus, layout, tabs, navigation, panels, bookmarks and history,
+About, a site's data cleaned) and each page of Settings in its own
+`ike/settings*.py`. Every method kept its text: both classes, as Python
+sees them, were compared before and after the move and are the same
+(docs/review/code-order.md).
+
 ## 1.2.0
 
 ### Revoked certificates recognised
