@@ -187,7 +187,8 @@ KEPT = "prepared"            # in a store (keep): the copy's .autofix/ as its pr
 BASIS = "basis.json"         # in a store: what that preparation was made from (basis)
 
 
-def _digest(data):
+def digest(data):
+    """A short fingerprint of bytes or text (a preparation's basis)."""
     import hashlib
     return hashlib.sha256(data if isinstance(data, bytes) else str(data).encode("utf-8")).hexdigest()[:16]
 
@@ -203,9 +204,9 @@ def machine(root=ROOT):
     except (OSError, subprocess.TimeoutExpired):
         system = ""
     built = Path(root) / ENGINE_BUILT
-    return {"python": sys.version, "packages": _digest("\n".join(packages)), "system": _digest(system),
+    return {"python": sys.version, "packages": digest("\n".join(packages)), "system": digest(system),
             "image": "%s %s" % (os.environ.get("ImageOS", ""), os.environ.get("ImageVersion", "")),
-            "engine": _digest(built.read_bytes()) if built.is_file() else ""}
+            "engine": digest(built.read_bytes()) if built.is_file() else ""}
 
 
 def basis(workdir, inputs, root=ROOT):
