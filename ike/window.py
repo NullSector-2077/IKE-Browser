@@ -549,7 +549,17 @@ class BrowserWindow(WindowFeatures, QMainWindow):
     # construction
     # ------------------------------------------------------------------
     def _build_central(self):
+        """The window under its toolbar: the tabs, across or down the side, and the page's area."""
         self.stack = QStackedWidget(self)
+        self._build_tabbar()
+        self._build_tab_row()
+        self._build_vtabs()
+        self._build_vtab_panel()
+        right = self._build_page_area()
+        self._build_side_splitter(right)
+
+    def _build_tabbar(self):
+        """The tabs across the window: closed, moved, torn off and dropped here."""
         self.tabbar = TabBar(self, self.app.config)
         self.tabbar.setTabsClosable(True)
         self.tabbar.setMovable(True)
@@ -569,6 +579,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.tabbar.take_tab = self._take_tab
         self.tabbar.setAcceptDrops(True)
 
+    def _build_tab_row(self):
+        """The row of the tabs across: the workspaces' button, the tabs and New tab."""
         self.htab_row = QWidget(self)
         row = QHBoxLayout(self.htab_row)
         row.setContentsMargins(4, 2, 4, 0)
@@ -583,6 +595,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         plus.clicked.connect(lambda: self.add_tab())
         row.addWidget(plus)
 
+    def _build_vtabs(self):
+        """The tabs down the side, with their close and mute buttons."""
         self.vtabs = VTabList(self, self.app.config)
         self.vtabs.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         self.vtabs.setIconSize(QSize(16, 16))
@@ -608,6 +622,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.vtabs.picture = self._drag_picture
         self.vtabs.key = lambda r: self._tab_key(self.views[r])
 
+    def _build_vtab_panel(self):
+        """The side panel of the tabs: its head with its two buttons, New tab and the tabs."""
         self.vtab_panel = QWidget(self)
         vl = QVBoxLayout(self.vtab_panel)
         vl.setContentsMargins(0, 0, 0, 0)
@@ -640,6 +656,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         vl.addWidget(self.vtabs, 1)
         self.vtab_panel.setAutoFillBackground(True)
 
+    def _build_page_area(self):
+        """The page's area: the bars over the page, the page and its split view, the find bar, and what is drawn over the page."""
         self.findbar = FindBar(self)
         from .repair import RepairBar
         self.repair_bar = RepairBar(self)
@@ -668,7 +686,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.loading_line = LoadingLine(self.content)
         self.loading_line.config = self.app.config
         self.loading_line.quiet = self._own_page_loading
+        return right
 
+    def _build_side_splitter(self, right):
+        """The side panel of the tabs beside the page's area, at its width kept from before."""
         self.splitter = QSplitter(Qt.Orientation.Horizontal, self)
         self.splitter.addWidget(self.vtab_panel)
         self.splitter.addWidget(right)

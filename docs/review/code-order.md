@@ -370,6 +370,23 @@ to show that the comparison sees it. The comparisons run outside the repository.
    Cancel): every widget, the calls into the page, the file written and the window's state, all
    identical; two faults put in on purpose (a heading 1 pixel closer; a change of copies no longer
    counted) were seen.
+12. **`BrowserWindow._build_central`** (133 lines), the window under its toolbar. Its test first
+   (`tests/test_window_parts.py`): the tabs across and down the side, the side panel and the page's area,
+   each part's settings and order, what each button, signal and menu of the tabs asks of the window, and
+   what the window does itself (the current tab, a tab moved in either list, the panel's width kept, its
+   hiding); of 24 faults put in the old method on purpose, 22 are caught and 2 change nothing a user can
+   meet (the panel's narrowest width and its edge line are set again by the code that lays out the tabs).
+   Then the split: the tabs across, their row, the tabs down the side, their panel, the page's area and
+   the splitter between the panel and the page, each a method, called in the old order so that every
+   widget is made when it was before. Put back in place, the methods give the old method statement for
+   statement. The whole window of the real browser, old and new, was compared in six set-ups (tabs across,
+   down the side, with only their icons, hiding, the bookmarks bar always shown, the toolbar's buttons
+   moved): the first window, after the tabs are moved across or down, with the find bar open, a private
+   window and a second one, about 670 widgets and objects each (kind, name, parent, order, geometry,
+   font, colours, texts, layouts, timers) and the keyboard's Tab order: all 60 identical. Two runs of the
+   same code first showed what Qt settles on its own time (hidden scroll bars' sizes, the bookmark
+   folders' menus filled later, a single-shot timer's running flag), left out of the comparison; two bars
+   swapped on purpose were seen.
 
 ## Left for the owner
 
