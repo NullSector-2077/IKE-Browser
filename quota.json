@@ -1507,20 +1507,20 @@
        "tokens": 905141
       },
       "automation/update/drill-sistema": {
-       "requests": 18,
-       "tokens": 1393722
+       "requests": 20,
+       "tokens": 1560113
       }
      },
      "classes": {
       "4": {
-       "requests": 109,
-       "tokens": 5449558
+       "requests": 111,
+       "tokens": 5615949
       }
      },
      "observed": {},
-     "requests": 109,
+     "requests": 111,
      "spent": "",
-     "tokens": 5449558
+     "tokens": 5615949
     },
     "Cline": {
      "by": {
@@ -1882,13 +1882,14 @@
    }
   },
   "2026-12-07": {
-   "answered": 5,
+   "answered": 6,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-dark-gradient": 1,
     "automation/bench/real-worker-addresses": 1,
     "automation/bench/sistema-s1": 1,
-    "automation/bench/sistema-s4": 1
+    "automation/bench/sistema-s4": 1,
+    "automation/update/drill-sistema": 1
    },
    "no_provider": 0,
    "providers": {
@@ -1968,18 +1969,22 @@
       "automation/bench/sistema-s4": {
        "requests": 4,
        "tokens": 160029
+      },
+      "automation/update/drill-sistema": {
+       "requests": 1,
+       "tokens": 38220
       }
      },
      "classes": {
       "4": {
-       "requests": 16,
-       "tokens": 357602
+       "requests": 17,
+       "tokens": 395822
       }
      },
      "observed": {},
-     "requests": 16,
+     "requests": 17,
      "spent": "",
-     "tokens": 357602
+     "tokens": 395822
     },
     "OpenCode": {
      "by": {
@@ -2019,18 +2024,22 @@
       "automation/bench/sistema-s4": {
        "requests": 10,
        "tokens": 369057
+      },
+      "automation/update/drill-sistema": {
+       "requests": 4,
+       "tokens": 135766
       }
      },
      "classes": {
       "4": {
-       "requests": 21,
-       "tokens": 759603
+       "requests": 25,
+       "tokens": 895369
       }
      },
      "observed": {},
-     "requests": 21,
+     "requests": 25,
      "spent": "",
-     "tokens": 759603
+     "tokens": 895369
     },
     "Z.AI": {
      "by": {
@@ -2049,21 +2058,25 @@
       "automation/bench/sistema-s4": {
        "requests": 5,
        "tokens": 70628
+      },
+      "automation/update/drill-sistema": {
+       "requests": 4,
+       "tokens": 99196
       }
      },
      "classes": {
       "4": {
-       "requests": 20,
-       "tokens": 344537
+       "requests": 24,
+       "tokens": 443733
       }
      },
      "observed": {},
-     "requests": 20,
+     "requests": 24,
      "spent": "",
-     "tokens": 344537
+     "tokens": 443733
     }
    },
-   "runs": 5
+   "runs": 6
   }
  },
  "schema": 1
