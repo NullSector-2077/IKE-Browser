@@ -248,12 +248,9 @@ def test_the_workflows_are_wired():
     # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
     assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
     assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}" in am
+    # H1, H2 (the merge, the release notice, the hand-over on main): .github/actions/automat-dispatch
     tests = (WORKFLOWS / "tests.yml").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()
-    for text in (tests, sec):
-        assert "merge-ready:" in text and 'gh workflow run automerge.yml --ref main -f sha="$SHA"' in text
-    assert "gh workflow run release-ready.yml --ref main" in tests                    # H2
-    assert "github.ref_name == 'main')) ||" in tests                                  # H2: hand-over on main
     assert "A test that must fail still fails" in tests                               # H4
     assert "sandbox-issue:" in sec and "--label sandbox-failed" in sec                # H3
     af = (WORKFLOWS / "autofix.yml").read_text()
@@ -600,13 +597,7 @@ def test_after_a_merge_the_release_notice_starts(monkeypatch):
         assert "workflow run %s --repo o/r --ref main" % workflow in flat, flat
     # Arch Linux had run on the commit: not started again
     assert not any(c.startswith("workflow run arch.yml --repo o/r --ref " + CAND) for c in flat)
-    tests, sec = (WORKFLOWS / "tests.yml").read_text(), (WORKFLOWS / "security.yml").read_text()
-    for text in (tests, sec):
-        ready = text.split("\n  merge-ready:\n", 1)[1]
-        assert "github.ref_name == 'main'" in ready and "gh workflow run release-ready.yml --ref main" in ready
-        assert "github.ref_name == 'automation/daily-maintenance'" in ready
-        assert "startsWith(github.ref_name, 'automation/update/')" in ready
-        assert "startsWith(github.ref_name, 'automation/builder/')" in ready       # a builder's re-anchoring too
+    # (their merge-ready jobs: test_the_token_rights_are_the_least_needed; what they ask, test_automation.py)
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert "workflow_dispatch:" in rr and "tools/release-gate.py" in rr
 
@@ -703,18 +694,12 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
 def test_arch_linux_runs_on_the_candidate(monkeypatch):
     """Arch Linux must have passed on the commit: daily-maintenance.yml starts it on the candidate,
     tools/automerge.py on any branch of the automation where it has not run (Tests and Security too; a run
-    waiting for an approval is no run), and arch.yml asks for the merge (and hands a failure on the candidate
-    to the automatic fix)."""
+    waiting for an approval is no run; arch.yml's own merge-ready and hand-over:
+    test_the_token_rights_are_the_least_needed)."""
     daily = (WORKFLOWS / "daily-maintenance.yml").read_text()
     publish = daily.split("\n  publish-candidate:\n", 1)[1]
     assert publish.count("gh workflow run arch.yml --ref automation/daily-maintenance") == 2
     assert "actions/workflows/arch.yml/runs?head_sha=$published" in publish
-    arch = (WORKFLOWS / "arch.yml").read_text()
-    ready = arch.split("\n  merge-ready:\n", 1)[1]
-    assert "github.ref_name == 'automation/daily-maintenance'" in ready
-    assert "startsWith(github.ref_name, 'automation/update/')" in ready
-    hand = arch.split("\n  hand-over:\n", 1)[1].split("\n  merge-ready:\n", 1)[0]
-    assert "github.ref_name == 'automation/daily-maintenance'" in hand
     calls = []
     monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a))
     ran = {"tests.yml": [], "security.yml": [{"conclusion": "action_required"}], "arch.yml": [{"conclusion": None}]}
@@ -756,11 +741,20 @@ def test_the_token_rights_are_the_least_needed():
     assert am.count("contents: write") == 1
     assert "ref: main" in jobs[2] and "persist-credentials: false" in jobs[2]
     assert "python3 -I tools/automerge.py" in jobs[2] and "pull_request_target" not in am
-    for name in ("tests.yml", "security.yml", "arch.yml"):
-        job = (WORKFLOWS / name).read_text().split("\n  merge-ready:\n", 1)[1]
-        job = re.split(r"\n  [a-z-]+:\n", job, maxsplit=1)[0]
-        assert "permissions:\n      actions: write\n    steps:" in job, name
-        assert "github.actor == 'github-actions[bot]'" in job and "contents:" not in job, name
+    # hand-over and merge-ready of the three: one action decides which runs and branches ask (2026-12-07: three
+    # copies had drifted; test_automation.py runs it), with the right to start workflows and to read that action;
+    # a cancelled run is no failure (its gate runs and fails, and is not handed over)
+    for name, hand, ready in (("tests.yml", "tests", "tests"), ("arch.yml", "arch", "arch"),
+                              ("security.yml", "[sandbox, rust-advisories]", "sandbox")):
+        text = (WORKFLOWS / name).read_text()
+        for job, needs, cond, ask in (("hand-over", hand, "failure() && !cancelled()", "fix"),
+                                      ("merge-ready", ready, "success()", "merge")):
+            body = re.split(r"\n  [a-z-]+:\n", text.split("\n  %s:\n" % job, 1)[1], maxsplit=1)[0]
+            assert body.startswith("    needs: %s\n    if: %s\n" % (needs, cond)) and "${{" not in body, (name, job)
+            assert "permissions:\n      actions: write\n      contents: read " in body, (name, job)
+            assert "sparse-checkout: .github/actions/automat-dispatch\n" in body and "persist-credentials: false" in body
+            assert "uses: ./.github/actions/automat-dispatch\n        with:\n          ask: %s\n" % ask in body
+            assert ("every-run: true" in body) == ((name, job) == ("security.yml", "hand-over")), (name, job)
     assert "permissions: {}" in (WORKFLOWS / "release-ready.yml").read_text()
 
 

@@ -319,14 +319,16 @@ def test_the_days_use_is_recorded_by_a_job_without_keys_from_numbers_only():
     assert state["days"][TODAY]["no_provider"] == 1 and not state["days"][TODAY].get("answered")
     quota.ran(state, "answered", TODAY)
     assert state["days"][TODAY]["answered"] == 1
-    # the workflows: the steps with the keys write numbers; a job without keys writes the data branch
-    recorder = (WORKFLOWS / "automat-quota.yml").read_text("utf-8")
-    assert "secrets." not in recorder and "persist-credentials: false" in recorder and 'workflows: ["AI review"]' in recorder
+    # the workflows: the steps with the keys write numbers; a job without keys writes the data branch, in the review's
+    # own run (2026-12-07: a "workflow_run" of a review started with GITHUB_TOKEN never came; the keys and the right
+    # to write stay apart: test_full_auto.py)
+    review = jobs_of("ai-review.yml")
+    assert '--quota-state "$RUNNER_TEMP/quota.json"' in review["review"] and "usage.json" in review["review"]
+    recorder = review["record"]
+    assert recorder.startswith("    needs: review\n    if: always()\n") and "name: ai-review-result" in recorder
     assert "HEAD:refs/heads/automat/memory" in recorder and "refs/heads/main" not in recorder
-    assert "pull_request" not in recorder and "\npermissions: {}\n" in recorder
-    review = jobs_of("ai-review.yml")["review"]
-    assert '--quota-state "$RUNNER_TEMP/quota.json"' in review and "usage.json" in review
-    assert "contents: write" not in (WORKFLOWS / "ai-review.yml").read_text("utf-8")
+    assert "tools/ai-quota.py\" merge" in recorder and "concurrency:" not in recorder
+    assert not (WORKFLOWS / "automat-quota.yml").exists()
 
 
 PROMPT = "RULES"
@@ -713,7 +715,7 @@ def test_the_merge_reads_nothing_gets_worse_by_the_name_tests_yml_uses():
 def test_the_documents_say_what_was_built():
     doc = (ROOT / "docs/MAINTENANCE.md").read_text("utf-8")
     for word in ("tools/ai-quota.json", "tools/ai-quota.py", "tools/upstream-diff.py", "tools/autofix-inner.py",
-                 "tools/automat-route.py", "automat-quota.yml"):
+                 "tools/automat-route.py", "job `record` of `ai-review.yml`"):
         assert word in doc, word
     # the request for ChatGPT's help was removed (2026-12-07): from the code, and the history says so
     assert not (ROOT / "tools/automat-help.py").exists() and not (WORKFLOWS / "automat-help.yml").exists()

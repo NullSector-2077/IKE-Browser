@@ -1211,11 +1211,8 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
 
 def test_the_security_workflows_are_wired():
     sec = (WORKFLOWS / "security.yml").read_text()
-    hand = _jobs(sec)["hand-over"]
-    assert "needs: [sandbox, rust-advisories]" in hand and "failure()" in hand
-    assert "github.event_name != 'pull_request'" in hand and "startsWith(github.ref_name, 'automation/update/')" in hand
-    assert re.search(r"permissions:\n\s+actions: write\n\s+steps:", hand)
-    assert 'gh workflow run autofix.yml --ref main -f run_id="$RUN_ID"' in hand
+    # its hand-over (every run but a pull request's, on a security branch too): test_merge_and_mail.py and
+    # test_automation.py, through .github/actions/automat-dispatch
     assert "python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml" in _jobs(sec)["rust-advisories"]
     assert set(plan_tool.REPORTING_JOBS["Security"]) >= {"hand-over", "advisories-issue", "sandbox-issue"}
     autofix = (WORKFLOWS / "autofix.yml").read_text()
@@ -1239,11 +1236,6 @@ def test_the_security_workflows_are_wired():
     # the deterministic update writes its report (the old chain's publish job that wrote it for an AI's fix left
     # on 2026-12-03)
     assert "tools/security-fix.py report" in update
-    tests = (WORKFLOWS / "tests.yml").read_text()
-    # both hand-over clauses cover a security branch: the dispatch by its ref, a run
-    # started again by its pull request's own branch (the drill of 2026-11-23)
-    assert tests.count("startsWith(github.ref_name, 'automation/update/security-')") == 1
-    assert tests.count("startsWith((github.head_ref || github.ref_name), 'automation/update/security-')") == 1
 
 
 def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo, monkeypatch):

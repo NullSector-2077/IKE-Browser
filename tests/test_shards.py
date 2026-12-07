@@ -755,10 +755,8 @@ def test_the_gate_failing_alone_is_never_an_ais(tmp_path):
 
 
 def test_a_cancelled_run_is_not_handed_over_nor_planned():
-    """Finding 3: a cancelled run's gate runs (if: always()) and fails: no hand-over, no plan."""
-    for name, gate in (("tests.yml", "tests"), ("arch.yml", "arch")):
-        hand = _jobs((WORKFLOWS / name).read_text())["hand-over"]
-        assert "needs: %s" % gate in hand and "failure() && !cancelled() && (" in hand, name
+    """Finding 3: a cancelled run's gate runs (if: always()) and fails: no hand-over (its if:
+    test_merge_and_mail.py), no plan."""
     p = plan_tool.decide(dict(_run(), conclusion="cancelled", _parts={"tests shard 1/4": "cancelled"}),
                          [_job("tests", "Tests")], "")
     assert p["action"] == "skip" and p["reason"].startswith("cancelled"), p

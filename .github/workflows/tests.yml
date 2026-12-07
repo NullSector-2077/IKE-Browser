@@ -1016,41 +1016,27 @@ jobs:
   # GITHUB_TOKEN start nothing else. Found on 2026-11-19: a second automatic fix
   # never came, and a failing maintenance candidate never reached the automatic
   # fix. A dispatch is allowed: the failure is handed over here. Runs started by
-  # a person reach the automatic fix through workflow_run as before.
+  # a person reach the automatic fix through workflow_run as before. Which runs
+  # and branches: .github/actions/automat-dispatch, one rule for the three
+  # workflows (also a run the automatic fix started again, on main too).
+  # (a cancelled run is no failure: its gate runs and fails, and is not handed over)
   hand-over:
     needs: tests
-    # also a run the automatic fix started again (audit of #65: a test failed
-    # once is run again before any AI fix), on main too
-    # (a cancelled run is no failure: its gate runs and fails, and is not handed over)
-    if: >-
-      failure() && !cancelled() && (
-      (github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' &&
-      (github.ref_name == 'automation/autofix-main' || github.ref_name == 'automation/daily-maintenance' ||
-      startsWith(github.ref_name, 'automation/update/security-') ||
-      startsWith(github.ref_name, 'automation/update/') || startsWith(github.ref_name, 'automation/builder/') ||
-      github.ref_name == 'main')) ||
-      (github.run_attempt > 1 && github.triggering_actor == 'github-actions[bot]' &&
-      ((github.head_ref || github.ref_name) == 'main' || (github.head_ref || github.ref_name) == 'automation/autofix-main' ||
-      startsWith((github.head_ref || github.ref_name), 'automation/update/security-') ||
-      startsWith((github.head_ref || github.ref_name), 'automation/update/') || startsWith((github.head_ref || github.ref_name), 'automation/builder/') ||
-      (github.head_ref || github.ref_name) == 'automation/daily-maintenance')))
+    if: failure() && !cancelled()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read       # the dispatch's action, read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions/automat-dispatch
       - name: Hand the failure to the automatic fix
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        # asked again after a pause: a dropped hand-over loses the failure (audit of #65)
-        run: |
-          for pause in 15 30 0; do
-            if gh workflow run autofix.yml --ref main -f run_id="$RUN_ID"; then exit 0; fi
-            sleep "$pause"
-          done
-          exit 1
+        uses: ./.github/actions/automat-dispatch
+        with:
+          ask: fix
 
   # The automation's own tests passed (started with the workflow's token, so
   # GitHub sends no "workflow_run"): the merge is asked for with a dispatch
@@ -1062,29 +1048,18 @@ jobs:
   # way (H2).
   merge-ready:
     needs: tests
-    if: >-
-      success() && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' &&
-      (github.ref_name == 'automation/autofix-main' || github.ref_name == 'main' ||
-      github.ref_name == 'automation/daily-maintenance' || startsWith(github.ref_name, 'automation/update/') ||
-      startsWith(github.ref_name, 'automation/builder/'))
+    if: success()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       actions: write
+      contents: read       # the dispatch's action, read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions/automat-dispatch
       - name: Ask for the merge, or for the release notice
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          REF: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
-        run: |
-          for pause in 15 30 0; do
-            if [ "$REF" = main ]; then
-              gh workflow run release-ready.yml --ref main && exit 0
-            else
-              gh workflow run automerge.yml --ref main -f sha="$SHA" && exit 0
-            fi
-            sleep "$pause"
-          done
-          exit 1
+        uses: ./.github/actions/automat-dispatch
+        with:
+          ask: merge
