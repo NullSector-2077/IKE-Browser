@@ -13,7 +13,7 @@
 #          keys are in that one step; its only output is the patch.
 # check:   one job per provider, no key, a token that only reads: AUTOMAT's simple rules, ruff, the failing tests,
 #          I.K.E.'s start.
-# decide:  no AI, nothing an AI wrote runs here: every answer in AUTOMAT's memory; the first answer that passed is
+# decide:  no AI, nothing an AI wrote runs here: every answer in AUTOMAT's memory; the answer the proofs chose is
 #          committed ("autofix: attempt ..." with the line of the simple chain) and pushed to the branch by a step that
 #          only pushes (the owner's IKE_WORKFLOW_TOKEN there alone, and only for a workflow repaired: rule 10; a
 #          reserved workflow's repair, rule 11, is pushed as data with the workflow's own token), whose
@@ -673,6 +673,19 @@ jobs:
               security-fix.py maintenance-report.py test-categories.py; do
             cp "tools/$f" "$t/"
           done
+          # what the judge proved of it; an untested fix (no test named the error) gets the lines of the failed jobs
+          # it must make pass on its commit before the merge (tools/automat-rules.py PROOF_NEEDED, tools/automerge.py
+          # failed_job_unproven), read from main's workflows before the branch is checked out
+          proven=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("verdict", ""))' \
+              "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json")
+          : > "$RUNNER_TEMP/proof"
+          if [ "$proven" = untested ]; then
+            python3 -I -c 'import importlib.util,sys
+          s = importlib.util.spec_from_file_location("rules", sys.argv[1]); m = importlib.util.module_from_spec(s)
+          s.loader.exec_module(m)
+          print("\n".join(m.proof_lines(open(sys.argv[2], encoding="utf-8").read())))' "$t/automat-rules.py" \
+                "$RUNNER_TEMP/context/failure.md" > "$RUNNER_TEMP/proof" || : > "$RUNNER_TEMP/proof"
+          fi
           git checkout -q --detach "$CHECKOUT"
           # the same rules once more, on the very change that is committed (the check job already judged where
           # the error was, for YouTube's ad blocking, AUTOMAT's own tools and a workflow's own step: here only the
@@ -769,7 +782,7 @@ jobs:
           fi
           {
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
-            printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; every free AI at once, the first answer that passed)\n' "$ROUND"
+            printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; every free AI at once, the answer the proofs chose)\n' "$ROUND"
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
             [ -n "$own" ] && printf '%s\n' "$own"
             [ -n "$blind" ] && printf '%s\n' "$blind"
@@ -783,6 +796,7 @@ jobs:
                 *) printf "Tests adapted to GitHub's machines: %s\n" "$(paste -sd, "$RUNNER_TEMP/adapted")" ;;
               esac
             fi
+            if grep -q . "$RUNNER_TEMP/proof"; then cat "$RUNNER_TEMP/proof"; fi
             printf 'Run: %s\n' "$RUN_URL"
             printf 'Author: %s\n' "$used"
           } > "$RUNNER_TEMP/message"
@@ -801,6 +815,7 @@ jobs:
             echo "new=$new"
             echo "old=$old"
             echo "used=$(printf '%s' "$used" | tr -cd 'A-Za-z0-9._/:@ -' | cut -c1-120)"
+            echo "proven=$(printf '%s' "$proven" | tr -cd 'a-z-')"
             if [ -n "$workflow" ]; then echo "workflow=yes"; fi
           } >> "$GITHUB_OUTPUT"
       # the one step that may hold the owner's IKE_WORKFLOW_TOKEN, and only for a commit that changes a workflow
@@ -826,6 +841,7 @@ jobs:
           WORKFLOW_PUSH: ${{ steps.fix.outputs.workflow }}
           NEW: ${{ steps.fix.outputs.new }}
           USED: ${{ steps.fix.outputs.used }}
+          PROVEN: ${{ steps.fix.outputs.proven }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
           WORKFLOW: ${{ github.event.inputs.workflow }}
           KIND: ${{ github.event.inputs.kind }}
@@ -837,7 +853,7 @@ jobs:
           new="$NEW"
           body="$RUNNER_TEMP/body.md"
           {
-            echo "**Automatic fix, attempt $ATTEMPT** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), AUTOMAT's simple chain, round $ROUND: every free AI at once, the first answer that passed the failing tests and I.K.E.'s start ($USED)."
+            echo "**Automatic fix, attempt $ATTEMPT** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), AUTOMAT's simple chain, round $ROUND: every free AI at once, the answer the proofs chose ($USED, $PROVEN)."
             echo
             echo "The whole tests run on this branch now; when they are green and one other AI approved this commit, the verified merge takes it."
           } > "$body"

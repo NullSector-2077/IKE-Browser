@@ -320,6 +320,47 @@ def workflow_jobs(message):
                           message or "", re.M))
 
 
+# an answer to a failure that names no test (tools/automat-fix.py judge "untested": a build, a builder, a step) proves
+# nothing by the quick checks: the job that failed must pass on the fix's own commit before the merge (2026-12-07, PR
+# #540: a fix of the translation runtime's build would have merged on Tests alone, its build never made again). The
+# commit's line, written by automat-fix.yml (no AI), is only ever a further condition (tools/automerge.py
+# unproven_jobs). Only a workflow whose run on a branch of the automation is a rehearsal that publishes nothing
+# (daily-maintenance.yml: its candidates built, nothing pushed) is started there for it; a failure of any other
+# workflow has no proof before the merge, and its next run on main is the proof (docs/automat/JUDGE.md)
+PROOF_NEEDED = "Proof: the failed job must pass on this commit"
+REPLAYABLE = ("tests.yml", "arch.yml", "arch-testing.yml", "security.yml", "daily-maintenance.yml")
+_JOB = re.compile(r"^## Job `([\w .()/,:+-]{1,120})`", re.M)
+# the plan's failure ends where the notes AUTOMAT adds begin (tools/automat-memory.py signature): never read past it
+_NOTES = re.compile(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
+                    r"|The fix of this attempt's last round|Every error of these tests)")
+
+
+def failed_jobs(failure, workflows=Path(".github/workflows")):
+    """[(the workflow's file, its failed job)] the plan's failure names, the workflow found by its name; [] when
+    none (the jobs a fix's verification waits for, tools/automat-memory.py settle)."""
+    head = _NOTES.split(failure or "", 1)[0]
+    name = re.search(r"^- Workflow: (.{1,120})$", head, re.M)
+    if not name:
+        return []
+    for path in sorted(Path(workflows).glob("*.yml")):
+        own = re.search(r"^name: (.+)$", path.read_text("utf-8", "replace"), re.M)
+        if own and own.group(1).strip() == name.group(1).strip():
+            return [(path.name, job) for job in dict.fromkeys(_JOB.findall(head))]
+    return []
+
+
+def proof_lines(failure, workflows=Path(".github/workflows")):
+    """The commit's lines of an untested fix (PROOF_NEEDED): each failed job of a REPLAYABLE workflow."""
+    return ["%s: .github/workflows/%s, job %s" % (PROOF_NEEDED, name, job)
+            for name, job in failed_jobs(failure, workflows) if name in REPLAYABLE]
+
+
+def proof_jobs(message):
+    """{(the failed workflow, its job)} a commit's proof lines name (proof_lines)."""
+    return set(re.findall(r"^%s: (\.github/workflows/[a-z0-9-]+\.yml), job (.+)$" % re.escape(PROOF_NEEDED),
+                          message or "", re.M))
+
+
 def adapted_in(message):
     """The tests a commit of the simple chain says it adapted (ADAPTED, ADAPTED_ENV), as a set."""
     found = re.findall(r"^(?:%s|%s)(.+)$" % (re.escape(ADAPTED), re.escape(ADAPTED_ENV)), message or "", re.M)
