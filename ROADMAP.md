@@ -361,8 +361,8 @@ are agreed with the project owner; do not reopen them without asking.
 - One change at a time, each tried by the owner before release. Menus, settings
   and navigation are not reorganised, and YouTube ad blocking is not changed,
   without asking.
-- I.K.E. runs on old computers (about 10-15 years old, processors without AVX2) and any graphics
-  card; by default the web engine chooses the GPU path, no forced flags. Forced flags only when the
+- I.K.E. runs on any graphics card (processors without AVX2 are no longer a requirement: the owner,
+  2026-12-07, "per i PC vecchi ci guarderemo"; their check was removed); by default the web engine chooses the GPU path, no forced flags. Forced flags only when the
   user turns on "Use the graphics card for everything possible" (2026-12-05, the owner; off by
   default, it turns itself off after a start that did not end well; it takes in 1.1.16's video
   decoding choice).

@@ -27,9 +27,11 @@ decisions, status) and CHANGELOG.md.
   (windows/port, windows/engine, linux/packages, linux/flatpak,
   linux/distro-checks, automation/audit, docs/multiplatform-plan) are the
   archive: never delete them.
-- Priorities: simplicity, speed, protection, privacy. I.K.E. must run on old
-  PCs (about 10-15 years old, processors without AVX2) and on any graphics card (NVIDIA, AMD,
-  Intel, old and new). By default the web engine chooses the GPU path, no
+- Priorities: simplicity, speed, protection, privacy. I.K.E. runs on any
+  graphics card (NVIDIA, AMD, Intel, old and new). Processors without AVX2 are
+  no longer a requirement (the owner, 2026-12-07: "Lasciamo che sia adatto ad
+  AVX2, per i PC vecchi ci guarderemo"): no check holds an update back for
+  them, and none is added again without the owner's word. By default the web engine chooses the GPU path, no
   forced flags. Only the user's own switch "Use the graphics card for
   everything possible" (Settings, Appearance; off by default; the owner,
   2026-12-05) asks the engine for the card where it would not choose it by
