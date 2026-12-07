@@ -463,7 +463,7 @@ def changes_of(branch, show, failure=""):
         notes = drill.notes_for("automation/update/" + cid, data=drill.load_text(show(main, drill.DATA)))
         if sc and notes:
             # (its component's name as a NAME: "PyQt6 + Python" was refused below, and the drill "sistema" ran
-            # two days with no release notes for the AIs, 2026-12-07)
+            # a whole day with no release notes for the AIs, 2026-12-06)
             out.append({"name": re.sub(r"[^A-Za-z0-9_.]+", "-", sc.get("component") or name).strip("-"),
                         "old": sc.get("from_version", "0"),
                         "new": sc.get("to_version", "0"), "kind": "drill", "repo": "(simulated)",

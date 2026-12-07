@@ -298,7 +298,7 @@ def upstream(workdir, component, failure, root=ROOT):
     except Exception as e:                  # the network, a registry: the AIs work without it, as before
         print("::warning::what changed upstream could not be read: %s" % str(e)[:200].replace("::", ": "))
         return ""
-    if not text:                            # said aloud: the drill "sistema" ran two days without its notes
+    if not text:                            # said aloud: the drill "sistema" ran a whole day without its notes
         print("::warning::nothing was found about what changed upstream for %s: the AIs work without it" % component)
     return text
 
