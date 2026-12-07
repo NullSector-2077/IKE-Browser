@@ -220,7 +220,7 @@ and what happens now:
 | A second version raise, a CHANGELOG heading of another version | `main` merged in with "version as main's": the version files are `main`'s, the candidate's lines move under `main`'s unpublished version |
 | `main`'s version published and the branch does not raise it | a candidate the daily maintenance makes is made again (it raises the version); any other branch (the fix of `main`, a security update, a builder, Arch's testing) gets `main` merged in with "version raised": the version past `main`'s, as `tools/prepare-maintenance.py` raises it, the branch's lines under it, no AI (2026-12-07: the refusal went to the AIs, which may never change the version, round after round) |
 | Checks passed but a category not verified, or a check that did not pass | the daily check starts its Tests, Security and Arch Linux again, once (not while its AUTOMAT fix ran in the last 24 hours: that round runs them); the same verdict after that rerun, or a required test skipped (which a rerun does not change), goes to the automatic fix (`refused/<sha>`), retried every day until it passes (2026-12-07, the owner: an update AUTOMAT finds is integrated, and the AIs step in when its tests show errors) |
-| An update that renames or removes a file | merged as any change when the file, before and after, is one of the component's own files (its candidate's `files`, `tools/update-candidates.py` and `components.json`) or of an update's (`UPDATE_FILES`); anywhere else the candidate is made again from `main` (2026-12-07) |
+| An update that renames or removes a file | merged as any change when the file, before and after, is one of the component's own files (its candidate's `files`, `tools/update-candidates.py` and `components.json`) or a security update's (`UPDATE_COMMITS`), and the licence files (`tools/automerge.py update_files`); anywhere else the candidate is made again from `main` (2026-12-07) |
 | A file rule refusing an update's own commit on a branch nothing rebuilds (a security update) | the automatic fix tries from the reason, every day (2026-12-07) |
 | A builder that refused, a pin of the workflows that fails its tests, a dependency used but not declared | "retrying": the builder's repair every day, the next release of the pin, the PKGBUILD's candidate; no AI touches a workflow |
 | A lists finding no AI may fix (the engine itself) | as today the engine drops the rule; "retrying", it goes with a new engine |
@@ -237,7 +237,7 @@ looks"; what the update itself may have broken goes to an AI fix, retried every 
 
 | What failed | What happens (2026-12-07) |
 |---|---|
-| A step of GitHub's or the runner's, Arch's packages, the engine's crates' download, the gate of the tests alone (a part cancelled or out of time, results missing), git not reaching GitHub in the tests' bookkeeping | the run once more (`not_the_code_yet`); on a candidate's branch (`automation/update/*`, `automation/builder/*`, `automation/daily-maintenance`) once more again, then an AI fix on that branch, as the update may be what broke pip, pacman or a download; on `main` an informational issue, and its next run tries again |
+| A step of GitHub's or the runner's, Arch's packages, the engine's crates' download, the gate of the tests alone (a part cancelled or out of time, results missing), git not reaching GitHub in the tests' bookkeeping | the run once more (`not_the_code_yet`); on a candidate's branch (`automation/update/*`, `automation/builder/*`) once more again, then an AI fix on that branch, as the update may be what broke pip, pacman or a download; on `main` an informational issue, and its next run tries again |
 | A daily workflow's job (a candidate per component not made or published, the maintenance's engine step, the filter lists' check, the components issue) | its next daily run makes it again (`retry`, a newer run counts instead); the same jobs failing in the run before too is an AI fix of `main` where the log shows code to fix: a traceback in one of AUTOMAT's own tools (rule 7 of `tools/automat-rules.py`, never `OWN_NEVER`) or the engine's wrapper not compiling (`repeat_fix`) |
 | The failed run's logs cannot be read | read again tomorrow (`retry`: the ledger starts the plan again), never a fix that guesses |
 | A job of "Security" no rule names | the simple chain's AI fix on that branch (on `main` on `automation/update/security-<job>`); only an advisory with no fixed version anywhere stays blocked |
@@ -590,8 +590,8 @@ the danger checks judge every line of it as new, at the quick check and at the m
 
 **A failing test adapted to a real update** (the owner, 2026-12-05; rule 6). When a component's new version
 really changed what a test checks, no fix of I.K.E.'s code can make it pass, and the update waited for a person.
-Now, under four conditions: (1) only on the branch of an update (`ADAPT_ON`: the daily candidate, one
-component's update), never on a fix of `main`; (2) only the tests that fail there (`adaptable`; the round writes
+Now, under four conditions: (1) only on the branch of an update (`ADAPT_ON`: one component's
+update), never on a fix of `main`; (2) only the tests that fail there (`adaptable`; the round writes
 their list, `.autofix/adapt.txt`), never weakened (`tools/automat-rules.py weakened`: no skip, no
 assertion or test taken away, no assertion that cannot fail); (3) the workflow writes "Tests adapted to the
 update: ..." in the commit, the reviewing AI is told so and must approve that very change (`tools/ai-review.py
@@ -901,7 +901,7 @@ or `/`, and a real update's branch can never be made background):
 | Class | What | Branches |
 |---|---|---|
 | 1 | security fixes | `automation/update/security-*` |
-| 2 | updates of what ships to users: the engine and ad-blocking crates, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of `main`; anything unknown too (never starved; a trial started by hand has no prefix of its own and counts here) | every other `automation/update/*`, `automation/builder/*`, `automation/daily-maintenance`, `automation/autofix-main` |
+| 2 | updates of what ships to users: the engine and ad-blocking crates, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, a fix of `main`; anything unknown too (never starved; a trial started by hand has no prefix of its own and counts here) | every other `automation/update/*`, `automation/builder/*`, `automation/autofix-main` |
 | 3 | updates of the CI and the tools | `automation/update/ci-*` |
 | 4 | background: the AUTOMAT drill, the replay bench, self-evolution | `automation/update/drill-*`, `automation/bench/*`, `automation/evolve/*` |
 
@@ -927,7 +927,7 @@ order of the work: the daily check starts the work waiting in the ledger by clas
   keeps the time of its last failure, `at`) is left out of the priority: `closed` (run by `automerge.yml`
   on each of its runs) only marks the row, never deletes it, so the row of failures
   stays; a new failure clears the mark. The long-lived branches
-  (`automation/autofix-main`, `automation/daily-maintenance`, `automation/audit`) are never closed: a
+  (`automation/autofix-main`, `automation/audit`) are never closed: a
   broken `main` whose fix is retrying stays pending. The writers of the data branch (the automatic fix's
   record, the merge's) wait in no concurrency group (GitHub cancels a waiting job when a third arrives):
   each makes its record from the branch's newest commit, writes only what changed, makes it again when
@@ -1156,7 +1156,7 @@ mirror is never news.
 | Every day, 04:23 UTC, and on every PR and push to `main` | The security tests with the engine's sandbox really on (as a normal user), and the RustSec advisories of every crate of the AdBlock engine | `security.yml` | Checks on the PR; on `main` the issue "Rust advisories" when one is found; since 2026-11-22 a finding goes to an analysis and a fix on an isolated branch `automation/update/security-<id>`, never on `main`, or is blocked and the owner told (see "Security findings and vulnerability sources") |
 | Mondays, 07:41 UTC (the providers' check every day since 2026-12-07) | The automation itself: every scheduled check (also the Arch and security ones, 1.1.19), one tiny question to each reserve of the automatic fix, and (WP9) whether every AI provider, Gemini included, answers and is free | `health.yml` | Issue "Automation health" when something stopped, failed, waits too long, a reserve's key or model no longer works, or a provider is not free (marked unavailable: the automatic fix skips it); artifact `ai-providers` |
 | Once a month | New versions of the GitHub actions used (a double check: `tools/ci-pins.py` moves them the day a release is out) | Dependabot | One PR labelled `maintenance`, for a person |
-| When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's repair (`automation/builder/<id>`), the single combined candidate (`automation/daily-maintenance`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow AUTOMAT's simple rules (`tools/automat-rules.py`), or on a candidate of the engine the wrapper's danger checks, or on a builder's branch the repair rule. Tests, Security and Arch Linux are each started on the commit when they have not run there (`ensure_runs`; the daily check's judging reaches it too, so a branch left with no run is not stuck). A fix of ChatGPT (`chatgpt/...`) that passes the simple rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
+| When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's repair (`automation/builder/<id>`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow AUTOMAT's simple rules (`tools/automat-rules.py`), or on a candidate of the engine the wrapper's danger checks, or on a builder's branch the repair rule. Tests, Security and Arch Linux are each started on the commit when they have not run there (`ensure_runs`; the daily check's judging reaches it too, so a branch left with no run is not stuck). A fix of ChatGPT (`chatgpt/...`) that passes the simple rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
 | When the tests of `main` pass (after a merge by itself: when its Tests and Security pass), and every day at 08:13 UTC | A version in `main` that is not published yet, with `tests` and `sandbox` green on its last commit | `release-ready.yml` | An issue "LA RELEASE E' PRONTA DA FIRMARE: I.K.E. <version>" (until 2026-11-22: "C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"), its first line the same words and right under it the one command, in `bash -c '...'` so it is the same in fish, with the exact command, assigned to the owner and naming the owner (GitHub mails it), listing what was merged by itself since the last release (fully verified, so the owner knows what the signature covers); a reminder comment each week; closed by itself once the version is published; never opened again for a version whose notice the owner closed |
 
 ### The tests in parallel jobs (2026-11-24)
@@ -1936,8 +1936,8 @@ refused key or no key at all is still the owner's matter): the fix job says
 so (`deferred`), the report opens no issue and leaves the outcome as an
 artifact (`ai-work-outcome-*`). The next daily check (`tools/ai-work.py
 gather`, GET only) writes it in the ledger as **retrying**, with its
-branch and its attempts kept (`automation/autofix-main`,
-`automation/daily-maintenance`), and
+branch and its attempts kept (`automation/autofix-main` or a candidate's
+branch), and
 after `RETRY_HOURS` (24) the job `ai-work` starts it again
 (`autofix.yml -f run_id=<the failed run> -f work=run/<id>`). A started work that never reports back is counted as a try after
 `STUCK_HOURS`. It stays "retrying" and is started again as many times as it
@@ -2034,8 +2034,8 @@ passed: the verified merge takes it when it is fully verified; "retrying",
 and the owner told, while the automatic fix finds no safe fix yet, tried
 again every day under the security rules); an Arch package is "detected" (users get the
 fix with `pacman -Syu`, `arch.yml` verifies it); PyPI and npm are "detected"
-(the daily candidate takes the newer version: its own candidate per
-component); a GitHub Action and a program of the repository's own actions
+(its own candidate per component takes the newer version); a GitHub
+Action and a program of the repository's own actions
 (OpenCode's) are "detected" too (the pin moves by `tools/ci-pins.py`'s own
 candidate, no AI: an AI's workflow change is only a proposal). A failed sandbox test on `main` is the entry
 `security:sandbox@failing on main`. An advisory a source that answered no longer reports is
@@ -2093,7 +2093,11 @@ component**, or per small coherent group (`daily-maintenance.yml`,
    plan` decides each one: **make** (rebuilt from current `main` at today's
    version, whatever else is open), **builder** (the builders' path, above),
    **unreachable** (its source could not be read today: nothing made of that
-   component, tried again tomorrow; every other candidate goes on) or skip. The plan is in the run's summary and in the
+   component, tried again tomorrow; every other candidate goes on), skip, or
+   **superseded**: an open candidate whose update `main` already holds (no
+   update of it today although its source was read: another candidate brought
+   it), which the job **close-superseded** closes with one comment instead of
+   a rebuild asked every day that never comes. The plan is in the run's summary and in the
    artifact `component-report`. When `tools/ci-pins.py` itself fails, the
    other candidates are still made and the job fails at its end, so AUTOMAT's
    chain repairs the tool (2026-12-07: never the pins dropped in silence).
@@ -2347,7 +2351,7 @@ never touched.
    `hand-over` and `merge-ready` jobs of `tests.yml`, `arch.yml` and
    `security.yml` keep only the result in their `if` and ask through one
    action, `.github/actions/automat-dispatch`: one list of branches (`main`,
-   `automation/autofix-main`, `automation/daily-maintenance`,
+   `automation/autofix-main`,
    `automation/update/*`, `automation/builder/*`) and one rule of which runs
    ask, where three copies had drifted.) After two, or when nothing
    could be fixed, the issue **"ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (<workflow>)"** is opened (1.1.19: that title, in the owner's words, assigned to the owner and naming the owner, so GitHub mails it). Its
@@ -2393,7 +2397,7 @@ never touched.
    replaces it with the next, so a run for a real failure was dropped for a
    later run that only skipped (the tests of a pull request, say). The jobs
    fix, guard and publish wait for each other per branch they work on
-   (`automation/autofix-main` or `automation/daily-maintenance`), never
+   (`automation/autofix-main` or a candidate's branch), never
    cancelled. The fix job's own limit (70 minutes) is above its two long steps
    together (32 for Antigravity, 20 for the reserves) and the set-up.
    Final review of 1.1.18, two failures close together (the tests of `main`
@@ -2549,10 +2553,7 @@ only when ALL of this holds:
   (`automation/builder/<id>`: the automatic fix's change of that builder only
   as `tools/builder-anchor.py` allows, and the update it then accepts), a fix
   of Arch's next packages (`automation/update/arch-testing-<date>`, which also
-  needs "Arch Linux (testing)" green), `automation/daily-maintenance` (the update's
-  `maintenance:` commit, which may change only what an update changes, the
-  same list as `daily-maintenance.yml`'s check, and the version files only by
-  the version; plus the automatic fix's commits), `automation/autofix-main`
+  needs "Arch Linux (testing)" green), `automation/autofix-main`
   (only commits the automatic fix wrote) or `automation/update/...` (for a
   security update only `security: ... (cargo update, no AI)` commits that
   change `ike-adblock/Cargo.lock`, plus the automatic fix's), in this
@@ -2586,10 +2587,8 @@ only when ALL of this holds:
   automatic fix, which makes the test run (the IPv6 case of the home-network test, for one, runs on GitHub's
   runners and must not skip). The filter lists are checked on
   every commit (main's own engine passes at once: the daily check reads today's lists in it);
-- no test file changed or removed (a new file of the filter lists' recorded
-  evidence, `tests/data/lists-recorded/<name>.txt`, which the workflow writes
-  and the AI may not, is not a test change; a change, removal or rename of
-  one is) and no workflow (but the CI pins' verified edit); the AI's files
+- no test file changed or removed (but the simple chain's test adapted to an
+  update, rule 6) and no workflow (but the CI pins' verified edit); the AI's files
   follow AUTOMAT's simple rules (`tools/automat-rules.py`, the one list since
   2026-12-07); on a candidate of the engine (adblock, pyo3, a major crate)
   the automatic fix may also adapt the wrapper's Rust the update changed
@@ -2689,7 +2688,7 @@ the branch only if it still points at the commit that was judged; never an uncon
   (`automation/update/<id>`, `automation/builder/<id>`; never a drill's) of this repository, and only
   while its tip is still the merged commit (a branch that moved keeps its new commits). The workflow's
   own token, with the `contents: write` the merge already has. `automation/autofix-main` is the
-  automatic fix's long-lived branch and stays, as `automation/daily-maintenance`, `automat/memory` and
+  automatic fix's long-lived branch and stays, as `automat/memory` and
   everything else. Any error is caught: it never fails or undoes the merge, the steps after it (AUTOMAT's
   memory, the other pull requests judged again) always run, and the weekly sweep takes the branch later.
 - **Every week** (`branch-sweep.yml`, Sundays 03:17 UTC, or by hand; `contents: write` and
@@ -2698,7 +2697,7 @@ the branch only if it still points at the commit that was judged; never an uncon
   tip is fully contained in `main` (GitHub's compare: `ahead_by` is the integer 0), no pull request of it
   is open (from any repository) and none is based on it (the base of an open pull request stays), its
   tip is older than seven days, and it is not protected: `main`, `automat/memory`,
-  `automation/autofix-main`, `automation/daily-maintenance`, `automation/audit`, the multiplatform
+  `automation/autofix-main`, `automation/audit`, the multiplatform
   archive (`windows/port`, `windows/engine`, `linux/packages`, `linux/flatpak`,
   `linux/distro-checks`, `docs/multiplatform-plan`), `experiment/file-workers`, any branch GitHub
   itself protects. A `release/*` branch follows the same rule: it stays until its pull request is merged

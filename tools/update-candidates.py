@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """One isolated candidate per component (WP5 of the maintenance; no AI here).
 
-The daily maintenance (daily-maintenance.yml) no longer puts every update into
-one combined candidate: each component, or small coherent group, gets its own
-branch ``automation/update/<id>`` made from main, with its own tests, Arch run,
-automatic fix, ledger entry and verified merge (tools/automerge.py).
+The daily maintenance (daily-maintenance.yml) gives each component, or small
+coherent group, its own branch ``automation/update/<id>`` made from main, with
+its own tests, Arch run, automatic fix, ledger entry and verified merge
+(tools/automerge.py).
 
     id                 what it updates (tools/check-components.py --only ID --apply)
     adblock            the AdBlock engine library (exact pin, ENGINE_VERSION, Cargo.lock)
@@ -32,6 +32,10 @@ Rules (the plan below; the workflow follows them):
   change the same file (the engine's Cargo.lock, the test packages' pins). When one of them merges the
   other is behind main: tools/automerge.py merges main into it, and where that conflicts the daily
   maintenance makes it again from main;
+- an open candidate whose update main already holds (another candidate brought it, or its source, read
+  today, has nothing newer) is superseded: the daily maintenance closes its pull request with one comment
+  (nothing is lost: a newer version makes a new candidate from main), instead of a rebuild asked every day
+  that never comes;
 - a builder that refuses the new upstream version, any builder, starts the
   builder's own path instead (``automation/builder/<id>``): AUTOMAT's simple
   chain repairs the builder there (a Python builder as one of AUTOMAT's own
@@ -275,10 +279,29 @@ def plan(report, branches=None, builder_apply=()):
     action: make (rebuilt from main, pushed when it differs), builder (the builder refused: the builder's
     path), unreachable (its own source only: tried again tomorrow), tool-error (AUTOMAT's own tool failed on
     it: repaired by the simple chain, tried again tomorrow), skip (nothing newer, or the builder's repair
-    already goes on on its own branch). No candidate waits for another (2026-12-07)."""
+    already goes on on its own branch), superseded (an open candidate main already holds: superseded()).
+    No candidate waits for another (2026-12-07)."""
     branches = branches or {}
     cands = sorted((c for c in (report or {}).get("candidates") or () if spec(c.get("id"))), key=lambda c: c["id"])
-    return [plan_row(c, branches, builder_apply) for c in cands]
+    rows = [plan_row(c, branches, builder_apply) for c in cands]
+    return rows + superseded(report, branches, {r["id"] for r in rows})
+
+
+def superseded(report, branches, planned):
+    """The open pull requests of automation/update/<id> whose update main already holds: no candidate of
+    that id today (planned: the ids of today's rows) although its source was read today without an error
+    (report["checked"], gather). A source not read today (unreachable, a run of one builder, the pins' tool
+    failing), a security fix, a fix of Arch's next packages and a drill are never superseded."""
+    checked = set((report or {}).get("checked") or ())
+    rows = []
+    for ref, info in sorted(branches.items()):
+        cid = id_of_branch(ref) if ref.startswith(PREFIX) else ""
+        if not cid or cid in planned or (_tool("check-components").family_of(cid) or cid) not in checked:
+            continue
+        rows.append({"id": cid, "branch": ref, "pr": info.get("pr"), "from": "", "to": "", "action": "superseded",
+                     "reason": "main already holds its update (nothing newer today): PR #%s is closed"
+                     % info.get("pr", "?")})
+    return rows
 
 
 def plan_row(c, branches, builder_apply):
@@ -315,7 +338,8 @@ def plan_row(c, branches, builder_apply):
 
 def gather(report, pins=None, pkgbuild=None):
     """Every candidate of today: the components' (tools/check-components.py), the workflows' pins
-    (tools/ci-pins.py check) and the PKGBUILD's dependencies (tools/pkgbuild-sync.py plan)."""
+    (tools/ci-pins.py check) and the PKGBUILD's dependencies (tools/pkgbuild-sync.py plan); and "checked",
+    the sources read today without an error (a check of tools/check-components.py, a pin, "pkgbuild")."""
     cands = list((report or {}).get("candidates") or ())
     cands += [dict(c) for c in (pins or {}).get("candidates") or () if spec(c.get("id"))]
     p = pkgbuild or {}
@@ -327,7 +351,9 @@ def gather(report, pins=None, pkgbuild=None):
             if p.get("minima") else []
         cands.append({"id": "pkgbuild", "component": "PKGBUILD dependencies", "from": "the PKGBUILD of main",
                       "to": "; ".join(what), "note": "what the code needs (tools/inventory.py, # needs: markers)"})
-    return {"candidates": cands}
+    checked = [r["id"] for part in ((report or {}).get("components"), (pins or {}).get("pins")) for r in part or ()
+               if r.get("id") and not r.get("error")]
+    return {"candidates": cands, "checked": checked + (["pkgbuild"] if pkgbuild else [])}
 
 
 def bullet(cand):
@@ -508,7 +534,9 @@ def main(argv=None):
     if a.candidates_out:
         Path(a.candidates_out).write_text(json.dumps(everything, indent=1) + "\n", "utf-8")
     rows = plan(everything, branches, builder_apply=[a.builder_apply] if a.builder_apply else ())
-    Path(a.out).write_text(json.dumps({"rows": rows, "matrix": matrix(rows)}, indent=1) + "\n", "utf-8")
+    closing = [{"branch": r["branch"], "pr": r["pr"]} for r in rows if r["action"] == "superseded"]
+    Path(a.out).write_text(json.dumps({"rows": rows, "matrix": matrix(rows), "superseded": closing}, indent=1) + "\n",
+                           "utf-8")
     if a.markdown:
         Path(a.markdown).write_text(markdown(rows), "utf-8")
     print(markdown(rows), end="")

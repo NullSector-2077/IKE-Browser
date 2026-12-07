@@ -10,11 +10,10 @@ rules it is judged by, and no agent merges its own work.
 by itself when everything is green and verified, then the signing notice").
 Only the automation's own pull requests, and only when FULLY VERIFIED:
 
-- the daily maintenance candidate (automation/daily-maintenance: the update's
-  own "maintenance:" commit and the automatic fix's commits), an AutoFix fix
-  (automation/autofix-main: every commit one the fix wrote itself) or an
-  isolated update (automation/update/...: "security: ... (cargo update, no
-  AI)" commits and the automatic fix's), in this repository, into main;
+- an AutoFix fix (automation/autofix-main: every commit one the fix wrote
+  itself) or an isolated update (automation/update/...: a component's own
+  "update:" commit, "security: ... (cargo update, no AI)" commits and the
+  automatic fix's), in this repository, into main;
 - every check of its last commit ended and passed, and "tests", "sandbox",
   "rust-advisories" (Security) and "Arch Linux" are among them;
 - every category tools/test-categories.py requires (every one of its CATEGORIES, one rule for every change) passed on
@@ -24,7 +23,7 @@ Only the automation's own pull requests, and only when FULLY VERIFIED:
   (unexpected_skips);
 - no test file changed or removed (but the simple chain's one new test and a test it adapted to an update:
   ai_test) and no workflow; the update's commits change only what an
-  update may change (UPDATE_COMMITS, as daily-maintenance.yml checks), the
+  update may change (UPDATE_COMMITS; tools/update-candidates.py commit_problem), the
   version files only by the version; the AI's files follow AUTOMAT's simple
   rules (tools/automat-rules.py, the one list of what an AI may change);
 - security is judged on the pull request's own commit only (2026-12-07, the
@@ -239,7 +238,6 @@ def wrapper_problem(f):
 
 # --- the verified merge (2026-11-22) ------------------------------------------------
 
-CANDIDATE = "automation/daily-maintenance"
 FIX_MAIN = "automation/autofix-main"
 UPDATE_PREFIX = "automation/update/"
 BUILDER_PREFIX = "automation/builder/"
@@ -248,15 +246,10 @@ ARCH_TESTING_CHECK = "Arch Linux (testing)"
 # the owner's words: "tests, sandbox, Security, Arch Linux"
 VERIFIED_CHECKS = ("tests", "sandbox", "rust-advisories", "Arch Linux")
 RUNS = ("tests.yml", "security.yml", "arch.yml")       # the workflows that run them on a commit
-# what an update may change (the same list as daily-maintenance.yml's check of the candidate)
-UPDATE_FILES = ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "ike-adblock/src/lib.rs",
-                "ike/resources/ubo-scriptlets.json", "ike/resources/darkreader", "tools/test-requirements.txt",
-                "docs/THIRD-PARTY.md", "licenses/")
 VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
 # the commits the automation itself writes on its own branches: (first line, branches (a name, or a
 # prefix ending in "-"), what it may change, whether the version files may move)
 UPDATE_COMMITS = (
-    (re.compile(r"^maintenance: "), (CANDIDATE,), UPDATE_FILES, True),
     # since the full chain (item 5) a security update raises the version too when main's is published; since
     # 2026-12-07 it may raise a crate's requirement in Cargo.toml when cargo cannot take the fix otherwise
     (re.compile(r"^security: .+ \(cargo update, no AI\)$"), (UPDATE_PREFIX + "security-",),
@@ -272,7 +265,7 @@ VERDICT = "<!-- automerge-verdict: %s %s -->"     # read back by tools/maintenan
 
 def verified_branch(ref):
     """A branch of the automation whose fully verified pull request merges by itself."""
-    return ref in (CANDIDATE, FIX_MAIN) or (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX)) or \
+    return ref == FIX_MAIN or (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX)) or \
         (ref.startswith(BUILDER_PREFIX) and bool(_candidates().id_of_branch(ref)))
 
 
@@ -374,6 +367,16 @@ def origins(commits):
     return out
 
 
+def update_files(ref):
+    """What the update's own commits of the branch may change besides the version: its candidate's own files
+    (tools/update-candidates.py spec) or its UPDATE_COMMITS rule's, and the licence files; never another
+    component's."""
+    uc = _candidates()
+    s = uc.spec(candidate_id(ref))
+    rules = tuple(name for u in UPDATE_COMMITS if _on(ref, u[1]) for name in u[2])
+    return (s["files"] if s else ()) + rules + uc.LICENCE_FILES
+
+
 def verified_file_problem(f, by, repo, ref="", tags=None, sha_of=None):
     """Why a file of the candidate or of an update keeps it for a person, or ""."""
     name = f.get("filename", "")
@@ -381,11 +384,11 @@ def verified_file_problem(f, by, repo, ref="", tags=None, sha_of=None):
     if not by:
         return "%s: no commit of the branch accounts for it" % name
     if by == {"update"}:
-        own = _candidates().spec(cid)["files"] if cid and _candidates().spec(cid) else ()
+        own = update_files(ref)
         # 2026-12-07: an update may rename or remove its component's own files (an icon set renamed upstream);
         # anywhere else the candidate is made again from main
         moved = f.get("status") in ("renamed", "copied", "removed") or f.get("previous_filename")
-        if moved and not all(n.startswith(UPDATE_FILES + own) for n in (name, f.get("previous_filename")) if n):
+        if moved and not all(n.startswith(own) for n in (name, f.get("previous_filename")) if n):
             return "%s: %s outside the update's own files" % (name, f.get("status") or "renamed")
         if name == "PKGBUILD" and cid == "pkgbuild":
             # tools/pkgbuild-sync.py's rule: depends, optdepends and the version only
@@ -413,7 +416,7 @@ def verified_file_problem(f, by, repo, ref="", tags=None, sha_of=None):
                 return "%s: the whole manifest could not be read" % name
             why = mf.update_problem(cid, f["old_source"], f["new_source"], sha_of)
             return "%s: %s" % (name, why) if why else ""
-        if not name.startswith(UPDATE_FILES + own):
+        if not name.startswith(own):
             return "%s: not a file an update changes" % name
         return ""
     if by == {"autofix"}:
@@ -668,19 +671,6 @@ def refresh_problem(sha, ref, cwd=ROOT, main_ref="origin/main"):
         return "the refresh commit could not be read (%s)" % str(e)[:120]
 
 
-# the filter lists' recorded evidence the workflow itself writes (tools/filter-lists.py RECORDED_DIR;
-# never an AI: tools/automat-rules.py refuses tests/): a NEW file there is not a test change
-RECORDED_DIR = "tests/data/lists-recorded/"
-
-
-def recorded_evidence(f):
-    """A file the pull request adds under tests/data/lists-recorded/ (2026-11-22, #111); a change,
-    removal or rename there is still a test file changed, for a person."""
-    name = f.get("filename") or ""
-    return f.get("status") == "added" and not f.get("previous_filename") and name.startswith(RECORDED_DIR) \
-        and name.endswith(".txt") and "/../" not in "/" + name + "/" and name.count("/") == RECORDED_DIR.count("/")
-
-
 def target_version(files):
     """The version the pull request sets in ike/__init__.py, or "" when it does not move it."""
     for f in files:
@@ -789,8 +779,7 @@ def _messages_problem(ref, messages):
         return "no commits"
     if ref == FIX_MAIN and not all(AUTOFIX_COMMIT.match(m) for m in messages):
         return "a commit the automatic fix did not write (a trial?)"
-    if any(TRIAL.search(m.split("\n", 1)[0]) for m in messages) or \
-            (ref != CANDIDATE and any(m.startswith("maintenance:") for m in messages)):
+    if any(TRIAL.search(m.split("\n", 1)[0]) or m.startswith("maintenance:") for m in messages):
         return "a trial or a maintenance candidate"
     return ""
 
@@ -806,7 +795,7 @@ def _files_problem(files, commits, ref):
     """No test file changed or removed, no workflow (the owner's rule): why not, or ""."""
     for f in files:
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
-            if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_test(f, commits, ref):
+            if n and TEST_FILE.search(n) and not ai_test(f, commits, ref):
                 return "%s: a test file changed or removed" % n
             if n.startswith(".github/") and not _pins_only(n, commits, ref):
                 return "%s: a workflow" % n
@@ -830,8 +819,6 @@ def _fix_main_problem(files, repo, simple, published):
     """The automatic fix of main: its version lines, its AI's files from the simple chain only, and a version
     raised when main's is published; why not, or ""."""
     for f in files:
-        if recorded_evidence(f):
-            continue                         # the workflow's own recorded rules (a lists fix of main's branch)
         name = f.get("filename", "")
         if name in VERSION_LINES or name == "CHANGELOG.md":
             why = version_problem(name, f["patch"], repo) if f.get("patch") is not None \
@@ -858,8 +845,6 @@ def _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of, 
     for name in VERSION_FILES if raised else ():
         by.setdefault(name, {"update"})      # the refresh's raise: judged as the version moves (version_problem)
     for f in files:
-        if recorded_evidence(f) and by.get(f.get("filename", "")) == {"autofix"}:
-            continue                         # the recorded rules the workflow wrote with the AI's commit
         if _simple_file(f.get("filename", ""), simple, ref, by, commits):
             continue                         # the simple chain's own rules (simple_requirements)
         why = verified_file_problem(f, by.get(f.get("filename", "")), repo, ref, tags, sha_of)
@@ -1023,8 +1008,7 @@ def simple_requirements(ref, sha, commits, files, review):
     review of this commit by another provider than the author's. The rest was judged by the tests themselves
     (decide: every check and every category of the commit, "Nothing gets worse" included; no test changed)."""
     rules = _tool("automat-rules")
-    mine = [f for f in ai_files(ref, commits, files) if f.get("filename") not in VERSION_FILES
-            and not recorded_evidence(f)]
+    mine = [f for f in ai_files(ref, commits, files) if f.get("filename") not in VERSION_FILES]
     bad = []
     for f in mine:
         name = f.get("filename", "")
@@ -1121,10 +1105,9 @@ SKIPPED_WHY = "a required test was skipped"          # a rerun does not change i
 
 
 def rebuilt_daily(ref):
-    """The daily maintenance makes this branch again from main (a candidate per component, or the combined one)."""
-    return ref == CANDIDATE or (ref.startswith(UPDATE_PREFIX) and bool(candidate_id(ref))
-                                and not ref.startswith(ARCH_TESTING_PREFIX)
-                                and not _tool("automat-drill").is_drill_branch(ref))
+    """The daily maintenance makes this branch again from main (a component's candidate)."""
+    return ref.startswith(UPDATE_PREFIX) and bool(candidate_id(ref)) and not ref.startswith(ARCH_TESTING_PREFIX) \
+        and not _tool("automat-drill").is_drill_branch(ref)
 
 
 def next_step(why, ref, has_ai, again=False):
@@ -1484,7 +1467,7 @@ def merge_it(repo, pr, sha):
 def delete_head(repo, pr, sha, push=None):
     """The merged head branch deleted (2026-11-24): GitHub's "delete head branches" does not fire for a
     merge made by github-actions[bot]. Only an isolated candidate of the full chain (automation/update/<id>,
-    automation/builder/<id>) of this repository, never automation/autofix-main, automation/daily-maintenance,
+    automation/builder/<id>) of this repository, never automation/autofix-main,
     automat/memory or anything else, and only while its tip is still the merged commit: a compare-and-swap
     push with the workflow's token (tools/branch-sweep.py). A branch that could not be deleted stays for the
     weekly sweep; nothing here can stop the steps after the merge."""
@@ -1553,7 +1536,7 @@ def follow(repo, pr, sha, why, step, dry_run=False):
         if step == "refresh":
             why, step = "%s; the refresh stopped: %s" % (why, bad), "rebuild" if rebuilt_daily(ref) else "judge"
     if step == "rebuild":
-        start(repo, "daily-maintenance.yml", "main", *(["mode=combined"] if ref == CANDIDATE else []))
+        start(repo, "daily-maintenance.yml", "main")
     elif step == "fix":
         start(repo, "autofix.yml", "main", "run_id=%s" % (os.environ.get("GITHUB_RUN_ID") or "0"),
               "work=refused/%s" % sha)

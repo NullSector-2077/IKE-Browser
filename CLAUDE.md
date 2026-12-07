@@ -57,8 +57,8 @@ decisions, status) and CHANGELOG.md.
   vai avanti"); the other rules here still hold. ChatGPT merges only on the owner's explicit
   order, after green tests; people's PRs (ChatGPT's included) wait for the
   owner's order. The one exception, the verified merge (the owner's second decision of 2026-11-22):
-  the automation's own PRs (the daily candidate
-  `automation/daily-maintenance`, an AutoFix fix `automation/autofix-main` or
+  the automation's own PRs (a component's candidate
+  `automation/update/<id>`, an AutoFix fix `automation/autofix-main` or
   `automation/update/*`) are merged by the workflow's own code read from
   `main` (`tools/automerge.py`, `automerge.yml`), only when fully verified:
   every check of the last commit passed (tests, sandbox, Security, Arch

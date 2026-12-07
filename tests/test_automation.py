@@ -1168,7 +1168,7 @@ def _dispatch(tmp_path, ask, branch, event="workflow_dispatch", actor=BOT, again
 @pytest.mark.parametrize("ask, branch, kw, asked", [
     # a dispatch of the automation, on each of its branches and on main (review 2 of 1.1.19, H2)
     ("fix", "automation/autofix-main", {}, AUTOFIX),
-    ("fix", "automation/daily-maintenance", {}, AUTOFIX),
+    ("fix", "automation/daily-maintenance", {}, None),           # the combined candidate, gone on 2026-12-07
     ("fix", "automation/update/security-x", {}, AUTOFIX),
     ("fix", "automation/builder/ubo", {}, AUTOFIX),
     ("fix", "main", {}, AUTOFIX),
@@ -1190,7 +1190,7 @@ def _dispatch(tmp_path, ask, branch, event="workflow_dispatch", actor=BOT, again
     # a passed dispatch: the merge, on main the release notice; never a run started again (a pull request's
     # commit would be its merge commit)
     ("merge", "automation/builder/ubo", {}, "workflow run automerge.yml --ref main -f sha=abc"),
-    ("merge", "automation/daily-maintenance", {}, "workflow run automerge.yml --ref main -f sha=abc"),
+    ("merge", "automation/update/crates", {}, "workflow run automerge.yml --ref main -f sha=abc"),
     ("merge", "main", {}, "workflow run release-ready.yml --ref main"),
     ("merge", "7/merge", {"event": "pull_request", "head": "automation/update/x", "again": True}, None),
     ("merge", "automation/update/x", {"actor": "someone"}, None),

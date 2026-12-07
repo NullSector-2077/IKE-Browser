@@ -74,9 +74,9 @@ BUILDERS = {"tools/build-ubo-scriptlets.mjs": "ubo-scriptlets"}   # tools/builde
 YOUTUBE = ("ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js")
 BINARY = (".so", ".dll", ".exe", ".key", ".pem", ".zst", ".tar", ".gz", ".zip", ".png", ".jpg", ".ico", ".woff2")
 ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
-# rule 6: the branches where a component really changes (the daily candidate and one component's update), and the
+# rule 6: the branches where a component really changes (one component's update), and the
 # line of the commit that names the tests adapted there (written by automat-fix.yml, never by an AI)
-ADAPT_ON = ("automation/daily-maintenance", "automation/update/")
+ADAPT_ON = ("automation/update/",)
 ADAPTED = "Tests adapted to the update: "
 # the proofs of what judges the AIs and of the full chain: never adapted (the verified merge's own list until 2026-12-07)
 JUDGE_TESTS = frozenset("tests/%s.py" % name for name in (

@@ -400,11 +400,20 @@ SECURITY_GREEN = {"status": "completed", "conclusion": "success", "jobs": {
     "rust-advisories": {"status": "completed", "conclusion": "success", "steps": {}}}}
 
 
+CRATES_BRANCH = "automation/update/crates"
+
+
 def candidate(runs, skips=(), **kw):
     cand = {"sha": "c0ffee", "pr": 43, "url": "https://x/pull/43", "runs": runs, "skips": list(skips),
             "autofix_commits": 0, "autofix_issue": ""}
     cand.update(kw)
     return {"main_sha": "main1", "candidate": cand}
+
+
+def crates_branch(runs, **kw):
+    """The status of the crates' own candidate (tools/maintenance-ledger.py update_branches)."""
+    info = dict(candidate(runs, **kw)["candidate"], branch=CRATES_BRANCH)
+    return {"main_sha": "main1", "update_branches": {CRATES_BRANCH: info}}
 
 
 def test_an_update_is_detected_and_follows_the_candidate_flow(fixture_repo, tmp_path):
@@ -431,36 +440,33 @@ def test_an_update_is_detected_and_follows_the_candidate_flow(fixture_repo, tmp_
     assert "proposal" in e["github-action:actions/checkout"]["reason"]
     count = len(ledger["entries"])
 
-    # the candidate carries the crate; its tests run, fail, are fixed, pass
-    write(fixture_repo, "ike-adblock/Cargo.lock", lock(("adblock", "0.13.6"), ("serde_json", "1.0.2"),
-                                                       ("itoa", "1.0.0")))
-    cand_inv = inv_tool.inventory(fixture_repo, offline=True)
+    # the crates' own candidate (automation/update/crates) carries it; its tests run, fail, are fixed, pass
     running = {"tests.yml": {"status": "in_progress", "jobs": {"tests": {"status": "in_progress", "steps": {}}}}}
-    ledger = ledger_tool.update(ledger, inv, candidate({}), cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=1))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({}), now=DAY1 + dt.timedelta(hours=1))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "candidate"
-    ledger = ledger_tool.update(ledger, inv, candidate(running), cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=2))
+    ledger = ledger_tool.update(ledger, inv, crates_branch(running), now=DAY1 + dt.timedelta(hours=2))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "testing"
     failed = json.loads(json.dumps(ALL_GREEN))
     failed["jobs"]["tests"]["steps"]["Licences"] = "failure"
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": failed, "security.yml": SECURITY_GREEN}),
-                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=3))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({"tests.yml": failed, "security.yml": SECURITY_GREEN}),
+                                now=DAY1 + dt.timedelta(hours=3))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
     assert entry["state"] == "fixing" and "licences" in entry["reason"] and entry["last_run"] == "https://x/runs/7"
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": failed}, autofix_issue="#97"),
-                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=4))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({"tests.yml": failed}, autofix_issue="#97"),
+                                now=DAY1 + dt.timedelta(hours=4))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "retrying"     # fixed again every day
     # a person's fix: a new candidate, tested again (a new attempt)
-    ledger = ledger_tool.update(ledger, inv, candidate(running), cand_inv=cand_inv,
+    ledger = ledger_tool.update(ledger, inv, crates_branch(running),
                                 now=DAY1 + dt.timedelta(hours=4, minutes=30))
     assert ledger["entries"]["crate:serde_json@1.0.2"]["state"] == "testing"
     # green, but the security checks did not run on it: not verified, never passed
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN}),
-                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=5))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN}),
+                                now=DAY1 + dt.timedelta(hours=5))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
     assert entry["state"] == "retrying" and "not verified: sandbox" in entry["reason"] and "advisories" in entry["reason"]
-    ledger = ledger_tool.update(ledger, inv, candidate({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN,
-                                                        "security.yml": SECURITY_GREEN}),
-                                cand_inv=cand_inv, now=DAY1 + dt.timedelta(hours=6))
+    ledger = ledger_tool.update(ledger, inv, crates_branch({"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN,
+                                                            "security.yml": SECURITY_GREEN}),
+                                now=DAY1 + dt.timedelta(hours=6))
     entry = ledger["entries"]["crate:serde_json@1.0.2"]
     assert entry["state"] == "passed" and "the verified merge takes it" in entry["reason"]
     assert entry["attempts"] == 2                          # it went into a candidate again after failing
@@ -474,6 +480,8 @@ def test_an_update_is_detected_and_follows_the_candidate_flow(fixture_repo, tmp_
     assert ledger["entries"]["arch-package:qt6-webengine@6.141.0-1"]["state"] == "passed"
 
     # merged: main now has 1.0.2 and the tested Arch set has the new engine
+    write(fixture_repo, "ike-adblock/Cargo.lock", lock(("adblock", "0.13.6"), ("serde_json", "1.0.2"),
+                                                       ("itoa", "1.0.0")))
     tested = {"tested": {"packages": {"python": "3.14.10-1", "qt6-webengine": "6.141.0-1", "breeze": ""}}}
     merged = take(fixture_repo, up, arch_tested=tested)
     ledger = ledger_tool.update(ledger, merged, now=DAY2)
@@ -551,7 +559,7 @@ REPORT_97 = """**Tests** failed and could not be fixed automatically: ...
 ````text
 # Failure to fix
 - Workflow: Tests
-- Branch: automation/daily-maintenance
+- Branch: main
 - Commit: 97df120a222c9b6bc8cc6191d00a56a2ffe3ef23
 
 ## Job `tests` (failed step: Licences)
@@ -559,7 +567,7 @@ REPORT_97 = """**Tests** failed and could not be fixed automatically: ...
 The failed step's log:
 ````
 
-<!-- autofix-sha: 97df120a222c9b6bc8cc6191d00a56a2ffe3ef23 on automation/daily-maintenance -->
+<!-- autofix-sha: 97df120a222c9b6bc8cc6191d00a56a2ffe3ef23 on main -->
 """
 COMMENT_97 = REPORT_97.replace("Licences", "No tests lost").replace("97df120a222c9b6bc8cc6191d00a56a2ffe3ef23",
                                                                      "46f76be6b6aaf99662b5789d246566ad76df6fab")
@@ -574,9 +582,9 @@ def test_a_report_is_closed_when_a_later_run_passes_what_failed():
     steps = ledger_tool.report_steps([REPORT_97, COMMENT_97])
     assert steps == {"tests": ["Licences", "No tests lost"]}
     rep = {"number": 97, "workflow": "Tests", "steps": steps, "reported_at": "2026-11-22T06:28:59Z",
-           "marks": [("97df120a222c9b6bc8cc6191d00a56a2ffe3ef23", "automation/daily-maintenance"),
-                     ("46f76be6b6aaf99662b5789d246566ad76df6fab", "automation/daily-maintenance")]}
-    branch = "automation/daily-maintenance"
+           "marks": [("97df120a222c9b6bc8cc6191d00a56a2ffe3ef23", "main"),
+                     ("46f76be6b6aaf99662b5789d246566ad76df6fab", "main")]}
+    branch = "main"
 
     def close(run):
         return ledger_tool.finished_reports([rep], {"Tests": {branch: run}})
@@ -622,9 +630,9 @@ def test_gather_reads_github_with_get_only():
         if path.endswith("/commits/main"):
             return {"sha": "main1"}
         if "/pulls?" in path:
-            return [{"number": 43, "html_url": "https://x/pull/43", "head": {"sha": "c0ffee"}}]
+            return [{"number": 43, "html_url": "https://x/pull/43", "head": {"sha": "c0ffee12", "ref": CRATES_BRANCH}}]
         if "/runs?" in path:
-            return {"workflow_runs": [{"id": 1, "head_sha": "c0ffee", "head_branch": "automation/daily-maintenance",
+            return {"workflow_runs": [{"id": 1, "head_sha": "c0ffee12", "head_branch": CRATES_BRANCH,
                                        "status": "completed", "conclusion": "success", "created_at": "2026-11-22T07:00:00Z",
                                        "html_url": "https://x/runs/1"}]}
         if path.endswith("/jobs?per_page=100"):
@@ -634,14 +642,20 @@ def test_gather_reads_github_with_get_only():
             return {"artifacts": []}
         if "/compare/" in path:
             return {"commits": [{"commit": {"message": "autofix: attempt 1"}}, {"commit": {"message": "x"}}]}
-        if "/issues?" in path:
+        if "/issues?" in path:       # a report of the automatic fix about the candidate's own commit
+            return [{"number": 97, "title": plan_tool.ISSUE_TITLE % "Tests", "user": {"login": ledger_tool.BOT},
+                     "body": "<!-- autofix-sha: c0ffee1 on %s -->" % CRATES_BRANCH}]
+        if path.endswith("/issues/97/comments?per_page=100"):
             return []
         raise RuntimeError("HTTP 404")
-    status = ledger_tool.gather("o/r", api)
+    status = ledger_tool.gather("o/r", api, candidate_sha="c0ffee12")
     assert {m for m, _ in calls} == {"GET"}
-    assert status["main_sha"] == "main1" and status["candidate"]["pr"] == 43
-    assert status["candidate"]["autofix_commits"] == 1 and status["candidate"]["skips"] is None   # no artifact: not read
-    assert status["candidate"]["runs"]["tests.yml"]["jobs"]["tests"]["steps"]["Licences"] == "success"
+    cand = status["update_branches"][CRATES_BRANCH]
+    assert status["main_sha"] == "main1" and cand["pr"] == 43
+    assert cand["autofix_commits"] == 1 and cand["skips"] is None                       # no artifact: not read
+    assert cand["autofix_issue"] == "#97"                     # retried every day (_candidate_verdict)
+    assert cand["runs"]["tests.yml"]["jobs"]["tests"]["steps"]["Licences"] == "success"
+    assert status["candidate"]["runs"] == cand["runs"]       # a candidate being published: the runs of its commit
     assert ledger_tool.advisories_of({"security_main": {"url": "u", "jobs": {"rust-advisories": {
         "conclusion": "failure"}}}})["state"] == "found"
     assert ledger_tool.advisories_of({})["state"] == "unknown"
@@ -854,13 +868,13 @@ def test_the_daily_check_writes_the_ledger_with_the_least_rights():
     assert re.search(r"permissions:\n\s+actions: read .*\n\s+contents: read\n\s+issues: write .*\n"
                      r"\s+pull-requests: read .*\n\s+steps:", job)
     assert "write" not in job.split("permissions:", 1)[1].split("steps:", 1)[0].replace("issues: write", "")
-    assert "persist-credentials: false" in job and "ref: automation/daily-maintenance" in job
+    assert "persist-credentials: false" in job and "automation/daily-maintenance" not in job
     steps = job.split("      - ")
     with_token = [s.split("\n")[0] for s in steps if "GH_TOKEN" in s]
     assert with_token == ["name: GitHub's state of the candidate, of Arch and of the security checks (GET only)",
                           "name: The maintenance ledger"]
     inventory = next(s for s in steps if s.startswith("name: Inventory of the external components"))
-    assert "python3 tools/inventory.py --json inventory.json" in inventory and "--offline --root candidate" in inventory
+    assert "python3 tools/inventory.py --json inventory.json" in inventory and "--root candidate" not in inventory
     assert "tools/maintenance-ledger.py update" in job and "tools/maintenance-ledger.py gather" in job
     assert "needs: [check, lists]" in job and "!cancelled() && needs.check.outputs.updates != ''" in job
     assert "arch-tested.json" in _jobs(daily)["check"]
@@ -1038,7 +1052,7 @@ def test_an_advisory_of_each_kind_is_found_and_recorded_once(fixture_repo):
                         "github-action:actions/checkout@GHSA-chec-kout-0001", "arch-package:python@AVG-2801",
                         "arch-package:qt6-webengine@AVG-2802", "arch-package:qt6-base@AVG-2802"}   # one group, two packages
     assert sec["pypi-test:pytest@GHSA-pyte-st00-0001"]["state"] == "detected"
-    assert "the daily candidate takes the newer version" in sec["pypi-test:pytest@GHSA-pyte-st00-0001"]["reason"]
+    assert "its own candidate takes the newer version" in sec["pypi-test:pytest@GHSA-pyte-st00-0001"]["reason"]
     assert sec["arch-package:python@AVG-2801"]["state"] == "detected"
     assert "pacman -Syu" in sec["arch-package:python@AVG-2801"]["reason"]
     assert sec["arch-package:qt6-webengine@AVG-2802"]["state"] == "blocked"

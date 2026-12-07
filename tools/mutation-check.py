@@ -27,7 +27,7 @@ MUTATIONS = (
      'VERIFIED_CHECKS = ("tests", "sandbox", "rust-advisories")',
      ["tests/test_merge_and_mail.py"], "the verified merge no longer needs Arch Linux"),
     ("test-file-rule", "tools/automerge.py",
-     "            if n and TEST_FILE.search(n) and not recorded_evidence(f) and not ai_test(f, commits, ref):",
+     "            if n and TEST_FILE.search(n) and not ai_test(f, commits, ref):",
      "            if False:",
      ["tests/test_merge_and_mail.py"], "the verified merge takes a change of a test file"),
     ("guard-protected", "tools/fix-guard.py",

@@ -4,7 +4,7 @@
 # request of it is open and none has it as its base, its tip is older than seven days and it is not
 # protected. Protected, in one place
 # (tools/branch-sweep.py PROTECTED): main, automat/memory, automation/autofix-main,
-# automation/daily-maintenance, automation/audit, the multiplatform archive (windows/port,
+# automation/audit, the multiplatform archive (windows/port,
 # windows/engine, linux/packages, linux/flatpak, linux/distro-checks, docs/multiplatform-plan),
 # experiment/file-workers, any branch GitHub protects, and release/* until its pull request is merged.
 # A branch with commits that are not in main is never deleted. Every deletion is listed in the run's

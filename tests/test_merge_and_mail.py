@@ -296,11 +296,11 @@ def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, c
 
 # --- the verified merge (2026-11-22) --------------------------------------------------------------
 
-CAND = "automation/daily-maintenance"
+CAND = "automation/update/crates"
 LOCK = ('@@ -10,6 +10,6 @@\n [[package]]\n name = "smallvec"\n-version = "1.13.1"\n+version = "1.13.2"\n'
         ' source = "registry+https://github.com/rust-lang/crates.io-index"\n checksum = "y"\n dependencies = []')
 ENGINE_LOCK = LOCK.replace('"smallvec"', '"adblock"')
-MAINT = {"sha": "e" * 40, "commit": {"message": "maintenance: update bundled components for IKE 1.1.20"},
+MAINT = {"sha": "e" * 40, "commit": {"message": "update: crates 80 crates -> 81 crates (no AI)"},
          "files": ["ike-adblock/Cargo.lock", "ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md",
                    "licenses/smallvec-LICENSE", "docs/THIRD-PARTY.md"]}
 FIX = {"sha": "f" * 40, "commit": {"message": COMMITS[0]["commit"]["message"]}, "files": ["ike/window.py"]}
@@ -308,8 +308,8 @@ CAND_FILES = [f("ike-adblock/Cargo.lock", LOCK), f("licenses/smallvec-LICENSE", 
               f("docs/THIRD-PARTY.md", "@@ -1 +1 @@\n-smallvec 1.13.1\n+smallvec 1.13.2")] + VERSION + CODE
 
 
-def cand(commits=None, files=None, **kw):
-    return decide(pr(CAND), commits=commits or [MAINT, FIX], files=files or CAND_FILES, **kw)
+def cand(commits=None, files=None, ref=CAND, **kw):
+    return decide(pr(ref), commits=commits or [MAINT, FIX], files=files or CAND_FILES, **kw)
 
 
 def fix_touching(name, status="modified"):
@@ -325,7 +325,7 @@ SECURITY_COMMIT = {"sha": "9" * 40, "commit": {
 
 
 def test_a_fully_verified_candidate_merges():
-    """The owner's decision: the daily candidate (the update and the automatic fix it carries), an
+    """The owner's decision: a component's candidate (the update and the automatic fix it carries), an
     AutoFix fix and an isolated update go into main by themselves when fully verified."""
     assert cand() == ("merge", "")
     assert decide() == ("merge", "")                                         # an AutoFix fix of main
@@ -337,10 +337,10 @@ def test_a_fully_verified_candidate_merges():
         f("ike-adblock/Cargo.toml", '@@ -1 +1 @@\n-smallvec = "1.13"\n+smallvec = "2.0"'),
         f("ike-adblock/Cargo.lock", LOCK)]) == ("merge", "")
     # a candidate of the test packages only: no new version, nothing shipped, merged even when published
-    tools = {"sha": "1" * 40, "commit": {"message": "maintenance: update bundled components for IKE 1.1.19"},
+    tools = {"sha": "1" * 40, "commit": {"message": "update: test-tools ruff 0.9 -> 1.0 (no AI)"},
              "files": ["tools/test-requirements.txt"]}
     assert cand(commits=[tools], files=[f("tools/test-requirements.txt", "@@ -1 +1 @@\n-ruff==0.9\n+ruff==1.0")],
-                published=True) == ("merge", "")
+                ref="automation/update/test-tools", published=True) == ("merge", "")
     # a new engine, its filter lists checked on its own commit, merges by the same one rule
     assert cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:]) == ("merge", "")
 
@@ -392,7 +392,7 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("a module a person reads", lambda: fix_touching("ike/updater.py"), "person", "ike/updater.py"),
     ("the update's commit beyond the update", lambda: cand(commits=[dict(MAINT, files=MAINT["files"] +
                                                                               ["ike/updater.py"]), FIX]),
-     "person", "ike/updater.py: the update's commit may not change it"),
+     "person", "ike/updater.py: the update of crates may not change it"),
     ("a person's commit on the candidate", lambda: cand(commits=[MAINT, FIX, {"sha": "2" * 40, "files": [],
                                                                            "commit": {"message": "Fix by hand"}}]),
      "person", "a commit the automation did not write"),
@@ -410,7 +410,8 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     # main holding an unsigned 1.1.19, a candidate raising it once more to 1.1.20 waits for a person
     # (the id of the case is kept: its reason still ends with "(M9)")
     ("main holds an unsigned merge", lambda: cand(main_version="1.1.19"), "person", "(M9)"),
-    ("maintenance commit on an update branch", lambda: decide(pr(SECURITY_BRANCH), commits=[MAINT],
+    ("maintenance commit on an update branch", lambda: decide(pr(SECURITY_BRANCH), commits=[dict(
+        MAINT, commit={"message": "maintenance: update bundled components for IKE 1.1.20"})],
                                                               files=[f("ike-adblock/Cargo.lock", LOCK)]),
      "person", "a trial or a maintenance candidate"),
 ])
@@ -424,7 +425,7 @@ def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
     for ref in ("chatgpt/fix-1", "chatgpt/automation/daily-maintenance"):
         assert decide(pr(ref), commits=[{"commit": {"message": "Fix"}}], checks=gpt)[0] == "person"
     for ref in ("fix/1.1.22", "ui/1.1.22-desktops", "automation/verified-merge", "automation/update/",
-                "automation/autofix-main-2", "automation/daily-maintenance-x", "main"):
+                "automation/autofix-main-2", "automation/daily-maintenance", "main"):
         assert not merge.verified_branch(ref), ref
         assert decide(pr(ref), commits=[MAINT, FIX], files=CAND_FILES)[0] == "person", ref
     # a person's pull request (ChatGPT's too) is not even read: main() finds none of the automation
@@ -571,7 +572,7 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
     def api(path, method="GET", data=None, raw=False):
         assert method == "GET"
         if "/pulls?" in path:
-            return [{"number": 43, "html_url": "u", "head": {"sha": sha}}]
+            return [{"number": 43, "html_url": "u", "head": {"sha": sha, "ref": CAND}}]
         if "/runs?" in path:
             return {"workflow_runs": []}
         if "/compare/" in path:
@@ -581,7 +582,7 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
         if "/issues/43/comments" in path:
             return [{"user": {"login": ledger.BOT}, "body": body}]
         raise RuntimeError("HTTP 404")
-    cand_ = ledger.gather("o/r", api)["candidate"]
+    cand_ = ledger.gather("o/r", api)["update_branches"][CAND]
     assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"}
 
 
@@ -1158,29 +1159,6 @@ def test_only_one_release_notice_goes_out(tmp_path):
     assert len(s["issues"]) == 1 and not any(c.startswith(("issue comment", "issue edit")) for c in s["calls"])
     s = ready(published=True)                             # signed and published: closed by itself
     assert s["issues"][0]["state"] == "closed" and len(s["issues"]) == 1
-
-
-def test_the_filter_lists_recorded_evidence_is_not_a_test_change():
-    """#111 (2026-11-22): a new file under tests/data/lists-recorded/ is the evidence the workflow
-    recorded (the lists' AI analysis wrote them until 2026-12-07; the AI may not write there), not a test
-    changed. A change, removal or rename of one there, or anything else under tests/, still is."""
-    recorded = merge.RECORDED_DIR.rstrip("/")
-    assert recorded == "tests/data/lists-recorded"
-    name = recorded + "/2026-11-22-security-protection-dropped-network-filter-error-csp-with-c.txt"
-    ref = pr("automation/update/lists-2026-11-22")
-    test_file = "a test file changed or removed"
-
-    def why(*extra):
-        return decide(ref, files=CODE + list(extra))[1]
-    assert test_file not in why(f(name, "@@ -0,0 +1 @@\n+||x^$csp=y", "added"))
-    for changed in (f(name, "@@ -1 +1 @@\n-a\n+b"), f(name, "@@ -1 +0,0 @@\n-a", "removed"),
-                    dict(f(name, "@@ -1 +1 @@\n-a\n+b", "added"), previous_filename=recorded + "/old.txt"),
-                    dict(f(name, "@@ -0,0 +1 @@\n+a", "renamed"), previous_filename=recorded + "/old.txt")):
-        assert decide(ref, files=CODE + [changed])[0] == "person" and test_file in why(changed), changed
-    # only its own kind of file, directly in that folder
-    for other in (recorded + "/conftest.py", recorded + "/sub/x.txt",
-                  recorded + "/../test_x.txt", "tests/data/other/x.txt", "tests/test_new.py"):
-        assert test_file in why(f(other, "@@ -0,0 +1 @@\n+a", "added")), other
 
 
 def test_githubs_update_branch_is_accepted_like_the_refresh_and_a_disguised_one_refused(tmp_path):

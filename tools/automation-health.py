@@ -214,7 +214,7 @@ def main(argv=None):
                            lambda: api("repos/%s/issues?state=open&labels=autofix&per_page=100" % a.repo))
     maintenance_prs = fetch("the maintenance pull requests", [], lambda: [
         p for p in api("repos/%s/pulls?state=open&per_page=100" % a.repo)
-        if p.get("head", {}).get("ref") in ("automation/daily-maintenance", "automation/autofix-main")
+        if p.get("head", {}).get("ref") == "automation/autofix-main"
         or p.get("head", {}).get("ref", "").startswith("chatgpt/")      # a fix that waits blocks the next (H1)
         or any(lb.get("name") == "maintenance" for lb in p.get("labels", []))])
     protected = fetch("the protection of main", None,
