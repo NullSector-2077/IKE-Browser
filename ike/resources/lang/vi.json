@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Đang dùng Widevine %s do một phiên bản I.K.E. trước đây tải vào thư mục riêng của mình. I.K.E. không còn tải về hay cập nhật nó nữa: hãy cài gói hệ thống, được trình quản lý gói giữ luôn cập nhật.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s đến từ AUR, nơi Arch Linux không kiểm tra: hãy đọc tệp build của nó (PKGBUILD) khi trình trợ giúp AUR hiển thị.",
 "Press Enter to close this window.": "Nhấn Enter để đóng cửa sổ này.",
-"old copy, no longer updated": "bản sao cũ, không còn được cập nhật"
+"old copy, no longer updated": "bản sao cũ, không còn được cập nhật",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Chứng chỉ của %s đã bị cơ quan cấp nó thu hồi (có thể đã bị đánh cắp hoặc cấp nhầm): kết nối này có thể không riêng tư.",
+"Synchronization": "Đồng bộ",
+"Choose a folder…": "Chọn thư mục…",
+"Stop synchronizing": "Ngừng đồng bộ",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Giữ dấu trang, mật khẩu, cài đặt và lịch sử giống nhau trên các máy tính của bạn, thông qua một tệp được mã hóa trong thư mục mà chúng dùng chung (Nextcloud, Syncthing, ổ USB…).",
+"Wrong password for this sync file.": "Sai mật khẩu cho tệp đồng bộ này.",
+"The folder cannot be reached: %s": "Không thể truy cập thư mục: %s",
+"The folder could not be used: %s": "Không thể sử dụng thư mục: %s",
+"%d files of other computers could not be read.": "Không đọc được %d tệp của các máy tính khác.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Kho của một máy tính khác có mật khẩu chính khác: mật khẩu của máy đó không được đồng bộ.",
+"On: %s": "Bật: %s",
+"Last synchronized: %s": "Đồng bộ lần cuối: %s",
+"Passwords are synchronized while the password vault is open.": "Mật khẩu được đồng bộ khi kho mật khẩu đang mở.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Chọn mật khẩu cho tệp đồng bộ. Dùng cùng mật khẩu đó trên các máy tính khác của bạn: không thể khôi phục mật khẩu này.",
+"Password of the sync file in this folder:": "Mật khẩu của tệp đồng bộ trong thư mục này:",
+"The password must have at least 8 characters.": "Mật khẩu phải có ít nhất 8 ký tự.",
+"Repeat the password:": "Nhập lại mật khẩu:"
 }
 }

@@ -34,7 +34,7 @@ def _load_engine():
             import adblock as mod
             if getattr(mod, "MODERN", False):
                 return mod
-        except Exception:
+        except Exception:      # a native module can fail to load in any way: the installed engine is next
             pass
         finally:
             try:
@@ -47,6 +47,7 @@ def _load_engine():
         import adblock as mod
         return mod
     except Exception:  # pragma: no cover - optional dependency
+        # missing or broken in any way: the pure Python matcher blocks instead
         return None
 
 
@@ -153,7 +154,8 @@ def _install_redirect_resources(engine):
         try:
             engine.add_resource(name, mime, base64.b64encode(content).decode("ascii"), aliases)
         except Exception:
-            # A resource already supplied by a serialized engine is harmless.
+            # A resource already supplied by a serialized engine is harmless;
+            # whatever the native engine raises, the other resources still go in.
             continue
 
 
@@ -195,7 +197,7 @@ class _Downloader(QThread):
                     sub = r.read(MAX_LIST_BYTES + 1)
                 if 20 <= len(sub) <= MAX_LIST_BYTES and b"\x00" not in sub[:4096]:
                     parts.append(b"! --- included: " + name.encode() + b"\n" + sub)
-            except Exception:
+            except Exception:    # network, TLS or encrypted DNS: one missing sub-list never loses the list
                 continue
             if sum(len(x) for x in parts) > MAX_LIST_BYTES:
                 parts.pop()
@@ -235,7 +237,7 @@ class _Downloader(QThread):
                 tmp.write_bytes(data)
                 tmp.replace(list_path(url))
                 ok += 1
-            except Exception:
+            except Exception:    # network or disk, anything: counted, the next list is fetched, done comes back
                 failed += 1
         self.done.emit(ok, failed)
 
@@ -329,7 +331,7 @@ def _give_back_memory():
     try:
         import ctypes
         ctypes.CDLL("libc.so.6").malloc_trim(0)
-    except Exception:
+    except Exception:    # no glibc, or a native call that fails: there is nothing to give back
         pass
 
 
@@ -432,7 +434,7 @@ class Blocker(QObject):
             if cache.exists():
                 out.load(cache.read_text("utf-8"))
                 return out
-        except Exception:
+        except Exception:    # a cache damaged in any way is built again from the lists
             out.clear()
         read = {} if read is None else read
         for entry in snap["lists"]:
@@ -469,7 +471,7 @@ class Blocker(QObject):
                     eng = adblock.Engine(adblock.FilterSet())
                     eng.deserialize_from_file(str(cache))
                     engine = eng
-            except Exception:
+            except Exception:    # the native engine refuses a cache in its own ways: built again from the lists
                 engine = None
             if engine is None:
                 texts = self._texts(snap, read)
@@ -478,12 +480,12 @@ class Blocker(QObject):
                     for t in texts:
                         try:
                             fs.add_filter_list(t)
-                        except Exception as exc:        # one unreadable list: the others still count
+                        except Exception as exc:        # any engine error on one list: the others still count
                             self._engine_error("a filter list", "", exc)
                     try:
                         engine = adblock.Engine(fs)
                     except Exception as exc:
-                        # no engine this time: pages load unfiltered rather than not at all
+                        # any native engine error, no engine this time: pages load unfiltered rather than not at all
                         self._engine_error("building the engine", "", exc)
                         engine = None
                 if engine is not None:
@@ -491,7 +493,7 @@ class Blocker(QObject):
                         for old in CACHE_DIR.glob("engine-*.dat"):
                             old.unlink()
                         engine.serialize_to_file(str(cache))
-                    except Exception:
+                    except Exception:    # disk or native engine: without the cache it is built again next time
                         pass
             if engine is not None:
                 _install_redirect_resources(engine)
@@ -518,7 +520,7 @@ class Blocker(QObject):
             if self._pool is None:
                 self._pool = _BuildThread()
             self._first = (self._pool.submit(self._build, snap, signature), signature)
-        except Exception as exc:              # load() builds it as before
+        except Exception as exc:              # a thread or a snapshot failing in any way: load() builds it as before
             self._engine_error("preparing the engine", "", exc)
 
     def load(self):
@@ -537,7 +539,7 @@ class Blocker(QObject):
             self._first = None
             try:
                 result = first[0].result()
-            except Exception as exc:
+            except Exception as exc:          # the build thread's error, of any kind: built again below
                 self._engine_error("building the engine", "", exc)
                 result = None
             if result is not None:
@@ -562,7 +564,7 @@ class Blocker(QObject):
         thread per build left about 25 MB more after every list update)."""
         try:
             result = self._build(snap, signature)
-        except Exception as exc:              # the engine in use stays
+        except Exception as exc:              # any error: the engine in use stays, the signal still comes back
             self._engine_error("building the engine", "", exc)
             result = None
         self._built_sig.emit(result, signature)
@@ -695,7 +697,7 @@ class Blocker(QObject):
                 rewritten = getattr(result, "rewritten_url", None)
                 if rewritten and rewritten != url:
                     return "rewrite", str(rewritten)      # $removeparam rules
-            except Exception as exc:
+            except Exception as exc:          # on a page's request the native engine never stops the page
                 self._engine_error("request", url, exc)
                 return "allow", None
         elif self.fallback is not None and self.fallback.blocked(url, source, rtype):
@@ -720,7 +722,7 @@ class Blocker(QObject):
             return "", set(), False
         try:
             res = self.engine.url_cosmetic_resources(url)
-        except Exception as exc:
+        except Exception as exc:              # the native engine, on a page: the page shows unhidden
             self._engine_error("cosmetic filters", url, exc)
             return "", set(), False
         sels = list(res.hide_selectors)
@@ -734,7 +736,7 @@ class Blocker(QObject):
             return ""
         try:
             sels = self.engine.hidden_class_id_selectors(classes, ids, exceptions)
-        except Exception as exc:
+        except Exception as exc:              # the native engine, on a page: the page shows unhidden
             self._engine_error("generic cosmetic filters", "", exc)
             return ""
         return _hide_css(list(sels))

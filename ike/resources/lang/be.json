@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Выкарыстоўваецца Widevine %s, які ранейшая версія I.K.E. спампавала ва ўласную папку. I.K.E. больш не спампоўвае і не абнаўляе яго: усталюйце сістэмны пакет, які абнаўляе кіраўнік пакетаў.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "Пакет %s паходзіць з AUR, які Arch Linux не правярае: прачытайце яго файл зборкі (PKGBUILD), калі памочнік AUR яго пакажа.",
 "Press Enter to close this window.": "Націсніце Enter, каб закрыць гэта акно.",
-"old copy, no longer updated": "старая копія, больш не абнаўляецца"
+"old copy, no longer updated": "старая копія, больш не абнаўляецца",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Сертыфікат %s адкліканы ўстановай, якая яго выдала (ён мог быць скрадзены або выдадзены памылкова): гэта злучэнне можа быць не прыватным.",
+"Synchronization": "Сінхранізацыя",
+"Choose a folder…": "Выбраць папку…",
+"Stop synchronizing": "Спыніць сінхранізацыю",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Падтрымлівае аднолькавымі закладкі, паролі, налады і гісторыю на вашых камп’ютарах праз адзін зашыфраваны файл у агульнай для іх папцы (Nextcloud, Syncthing, USB-флэшка…).",
+"Wrong password for this sync file.": "Няправільны пароль для гэтага файла сінхранізацыі.",
+"The folder cannot be reached: %s": "Папка недаступная: %s",
+"The folder could not be used: %s": "Не ўдалося выкарыстаць папку: %s",
+"%d files of other computers could not be read.": "Не ўдалося прачытаць файлы іншых камп’ютараў: %d.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Сховішча іншага камп’ютара мае іншы галоўны пароль: яго паролі не сінхранізуюцца.",
+"On: %s": "Уключана: %s",
+"Last synchronized: %s": "Апошняя сінхранізацыя: %s",
+"Passwords are synchronized while the password vault is open.": "Паролі сінхранізуюцца, пакуль сховішча пароляў адкрыта.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Выберыце пароль для файла сінхранізацыі. Выкарыстоўвайце той самы пароль на іншых камп’ютарах: яго немагчыма аднавіць.",
+"Password of the sync file in this folder:": "Пароль файла сінхранізацыі ў гэтай папцы:",
+"The password must have at least 8 characters.": "Пароль павінен змяшчаць не менш за 8 сімвалаў.",
+"Repeat the password:": "Паўтарыце пароль:"
 }
 }

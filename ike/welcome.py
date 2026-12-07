@@ -53,6 +53,24 @@ class WelcomeDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 14)
         lay.setSpacing(10)
+        self._heading(lay)
+        self.pages = QStackedWidget(self)
+        lay.addWidget(self.pages, 1)
+        self._add_page(self._language_choice())
+        self._add_page(*self._level_rows())
+        self._add_page(self._engine_choice())
+        self.default = Switch()
+        self.default.setChecked(False)             # never ticked by itself
+        self._add_page(self.default)
+        self._buttons(lay)
+        self.chosen = False
+        self.retranslate()
+        self.go(0)
+        from .uistyle import fit_window
+        fit_window(self, 560, 400)
+
+    def _heading(self, lay):
+        """The title, the step's count and its question."""
         self.head = QLabel()
         f = self.head.font()
         f.setPointSizeF(f.pointSizeF() * 1.5)
@@ -68,13 +86,19 @@ class WelcomeDialog(QDialog):
         q.setPointSizeF(q.pointSizeF() * 1.15)
         self.question.setFont(q)
         lay.addWidget(self.question)
-        self.pages = QStackedWidget(self)
-        lay.addWidget(self.pages, 1)
 
-        # 1. language
+    def _add_page(self, *widgets):
+        """One step's page: its widgets from the top, in their order."""
         page = QWidget()
         pl = QVBoxLayout(page)
         pl.setContentsMargins(0, 0, 0, 0)
+        for w in widgets:
+            pl.addWidget(w)
+        pl.addStretch(1)
+        self.pages.addWidget(page)
+
+    def _language_choice(self):
+        """Step 1: the languages I.K.E. has, the one in use chosen."""
         self.language = QComboBox()
         self.language.addItem("English", "en")
         for code, name in i18n.installed_packs():
@@ -82,17 +106,14 @@ class WelcomeDialog(QDialog):
         self.language.setCurrentIndex(max(0, self.language.findData(i18n.current())))
         self._start_lang = i18n.current()
         self.language.currentIndexChanged.connect(self._language_changed)
-        pl.addWidget(self.language)
-        pl.addStretch(1)
-        self.pages.addWidget(page)
+        return self.language
 
-        # 2. protection
-        page = QWidget()
-        pl = QVBoxLayout(page)
-        pl.setContentsMargins(0, 0, 0, 0)
+    def _level_rows(self):
+        """Step 2: one choice a level, each with its plain line under it."""
         self.levels = QButtonGroup(self)
         self.level_rows = {}
         current = self.cfg["shield_level"] if self.cfg["shield_level"] in LEVELS else "balanced"
+        rows = []
         for lv in LEVELS:
             r = QRadioButton()
             r.setChecked(lv == current)
@@ -103,33 +124,19 @@ class WelcomeDialog(QDialog):
             line.setContentsMargins(26, 0, 0, 6)
             line.setBuddy(r)
             self.level_rows[lv] = (r, line)
-            pl.addWidget(r)
-            pl.addWidget(line)
-        pl.addStretch(1)
-        self.pages.addWidget(page)
+            rows += [r, line]
+        return rows
 
-        # 3. search engine
-        page = QWidget()
-        pl = QVBoxLayout(page)
-        pl.setContentsMargins(0, 0, 0, 0)
+    def _engine_choice(self):
+        """Step 3: the search engines, the one in use chosen."""
         self.engine = QComboBox()
         for e in self.cfg["search_engines"]:
-            self.engine.addItem(app.engine_icon(e), e["name"], e["name"])
+            self.engine.addItem(self.app.engine_icon(e), e["name"], e["name"])
         self.engine.setCurrentIndex(max(0, self.engine.findData(self.cfg.engine()["name"])))
-        pl.addWidget(self.engine)
-        pl.addStretch(1)
-        self.pages.addWidget(page)
+        return self.engine
 
-        # 4. default browser (never ticked by itself)
-        page = QWidget()
-        pl = QVBoxLayout(page)
-        pl.setContentsMargins(0, 0, 0, 0)
-        self.default = Switch()
-        self.default.setChecked(False)
-        pl.addWidget(self.default)
-        pl.addStretch(1)
-        self.pages.addWidget(page)
-
+    def _buttons(self, lay):
+        """The note under the steps, then Skip, Back and Next."""
         from .dialogs import Note
         self.later = Note("")                      # the quieter colour of a note, still readable
         lay.addWidget(self.later)
@@ -146,11 +153,6 @@ class WelcomeDialog(QDialog):
         row.addWidget(self.back)
         row.addWidget(self.next)
         lay.addLayout(row)
-        self.chosen = False
-        self.retranslate()
-        self.go(0)
-        from .uistyle import fit_window
-        fit_window(self, 560, 400)
 
     def retranslate(self):
         """Every text, in the language chosen at step 1."""
@@ -213,7 +215,7 @@ class WelcomeDialog(QDialog):
             from .handoff import set_default_browser
             try:
                 set_default_browser()
-            except Exception:
+            except (OSError, ValueError):     # ValueError: a list of default apps that is not UTF-8
                 QMessageBox.warning(self, "I.K.E.", T(
                     "Could not change the default browser. Set it in System Settings → Default Applications."))
         self.accept()

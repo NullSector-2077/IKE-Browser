@@ -625,6 +625,20 @@ def test_the_national_holidays_table():
     assert json.loads(greeting.page_data(lambda t: t, chosen=["civil"], country="IT"))["nat"] == {}
 
 
+def test_the_country_of_the_system_is_empty_without_qt_or_its_call(monkeypatch):
+    """The country comes from Qt's locale; without Qt, or with a Qt that has no
+    territoryToCode (before 6.2), there is none and no holiday is chosen."""
+    from PyQt6.QtCore import QLocale
+
+    from ike import greeting
+    assert re.fullmatch(r"[A-Z]{2}|", greeting.system_country())
+    monkeypatch.delattr(QLocale, "territoryToCode")
+    assert greeting.system_country() == ""
+    monkeypatch.undo()
+    monkeypatch.setitem(sys.modules, "PyQt6.QtCore", None)         # the import fails
+    assert greeting.system_country() == ""
+
+
 def test_the_national_holidays_in_the_page(run_ike):
     from ike import greeting
 

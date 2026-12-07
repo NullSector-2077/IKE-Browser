@@ -146,5 +146,15 @@ decisions, status) and CHANGELOG.md.
   this way from the first line, by every agent and every AI fix, so that the
   step-by-step tidy of AUTOMAT's tools (and the 1.2.0 tidy of `ike/`) never
   has to be done again.
+- **No duplicate tests** (the owner's order of 2026-12-07, for every change
+  and every agent: "non voglio 300000000 test per la stessa cosa"): one test
+  for one thing. Before adding a test, look for the one that already drives
+  the same path and extend it instead of writing another; put it in the
+  module's own test file, not in a new one when that file exists; cases that
+  differ only in their data are one parametrized test, not copies. When a new
+  test makes an older one redundant (it checks all of what the old one did),
+  the old one is removed in the same change. A test is never weakened to make
+  it shorter, and AUTOMAT's AIs still never remove a test (tier B): cutting
+  duplicates is the agents' work in their own pull requests.
 - Do not stop for small things; keep going. If the owner interrupts, stop and
   wait.

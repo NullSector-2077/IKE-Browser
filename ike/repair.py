@@ -190,7 +190,7 @@ class Repair(QObject):
         # alone first; if the page still does not work, the full search
         self.suggested = [k for k in suggested if k in self.candidates]
         # 1.1.34, one at a time: the diagnosis's guess first, then ONE_BY_ONE
-        order = [k for k in self.suggested] + [k for k in ONE_BY_ONE if k not in self.suggested]
+        order = list(self.suggested) + [k for k in ONE_BY_ONE if k not in self.suggested]
         self.singles = [k for k in order if k in self.candidates] + \
             [k for k in self.candidates if k not in order]
         self.single = None              # the one off in the current reload

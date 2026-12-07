@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "Se folosește Widevine %s, descărcat de o versiune anterioară a I.K.E. în dosarul propriu. I.K.E. nu îl mai descarcă și nu îl mai actualizează: instalați pachetul de sistem, pe care managerul de pachete îl menține actualizat.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s provine din AUR, pe care Arch Linux nu îl verifică: citiți fișierul său de construire (PKGBUILD) când asistentul AUR îl afișează.",
 "Press Enter to close this window.": "Apăsați Enter pentru a închide această fereastră.",
-"old copy, no longer updated": "copie veche, nu mai este actualizată"
+"old copy, no longer updated": "copie veche, nu mai este actualizată",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "Certificatul pentru %s a fost revocat de autoritatea care l-a emis (poate a fost furat sau emis din greșeală): această conexiune s-ar putea să nu fie privată.",
+"Synchronization": "Sincronizare",
+"Choose a folder…": "Alege un dosar…",
+"Stop synchronizing": "Oprește sincronizarea",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Păstrează la fel marcajele, parolele, setările și istoricul pe computerele dumneavoastră, printr-un singur fișier criptat într-un dosar pe care îl partajează (Nextcloud, Syncthing, un stick USB…).",
+"Wrong password for this sync file.": "Parolă greșită pentru acest fișier de sincronizare.",
+"The folder cannot be reached: %s": "Dosarul nu poate fi accesat: %s",
+"The folder could not be used: %s": "Dosarul nu a putut fi folosit: %s",
+"%d files of other computers could not be read.": "Nu s-au putut citi %d fișiere ale altor computere.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "Seiful altui computer are o parolă principală diferită: parolele lui nu sunt sincronizate.",
+"On: %s": "Activată: %s",
+"Last synchronized: %s": "Ultima sincronizare: %s",
+"Passwords are synchronized while the password vault is open.": "Parolele se sincronizează cât timp seiful de parole este deschis.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Alegeți o parolă pentru fișierul de sincronizare. Folosiți aceeași parolă pe celelalte computere: nu poate fi recuperată.",
+"Password of the sync file in this folder:": "Parola fișierului de sincronizare din acest dosar:",
+"The password must have at least 8 characters.": "Parola trebuie să aibă cel puțin 8 caractere.",
+"Repeat the password:": "Repetați parola:"
 }
 }

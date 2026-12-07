@@ -15,6 +15,7 @@ never written anywhere. Clearing the history (or all browsing data) clears
 the list too.
 """
 
+import sqlite3
 import time
 from urllib.parse import urlsplit
 
@@ -219,7 +220,7 @@ class DownloadList(QObject):
             return
         try:
             rows = self.storage.downloads(KEEP)
-        except Exception:
+        except sqlite3.Error:            # a damaged or closed database: the list starts empty
             return
         for name, path, url, size, state, when, host, note in rows:
             if state in LIVE:             # cut by the end of the last session
@@ -236,7 +237,7 @@ class DownloadList(QObject):
         rows = [e.row() for e in self.entries if not e.private][:KEEP]
         try:
             self.storage.set_downloads(rows)
-        except Exception:
+        except sqlite3.Error:            # a damaged or closed database: the list stays in memory
             pass
 
     def _changed(self, save=True):

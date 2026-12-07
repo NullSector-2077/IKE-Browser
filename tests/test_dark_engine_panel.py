@@ -9,6 +9,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from panelparts import PARTS as PANEL_PARTS
 from test_security import JS
 
 PAGE = ("<!doctype html><html><head><title>p</title><style>body{background:#ffffff;color:#222}"
@@ -125,3 +126,80 @@ def steps(ike, qapp, out):
                "dark_engine_look": {"style": "nope", "depth": 999}})
     assert out["engine"] == "ike" and out["flag"] == "gone", out
     assert out["look"]["style"] == "graphite" and out["look"]["depth"] == 100, out
+
+
+PARTS = JS + PANEL_PARTS + r'''
+SITE = "__SITE__"
+
+
+def steps(ike, qapp, out):
+    from ike import darkengine
+    win = ike.windows[0]
+    yield from load(win.current_view(), SITE + "/a")
+    win.show_dark_panel()
+    yield 400
+    panel = win.dark_panel
+    out["parts"] = parts(panel.layout())
+    out["site"] = [panel.site_label.text(), panel.site.isEnabled(), panel.site.isChecked()]
+    panel.site.click()
+    yield 300
+    out["site_on"] = [panel.site.isChecked(), ike.shields.dark_for("127.0.0.1")]
+    before = panel.detect.isChecked()
+    panel.detect.click()
+    yield 300
+    out["detect"] = [before, panel.detect.isChecked(), ike.config["dark_engine_look"]["detect"]]
+    told = []
+    every_page = ike.engine_look_changed
+    ike.engine_look_changed = lambda: told.append("every page") or every_page()
+    panel.sliders["text"].setValue(70)
+    yield 900                                     # moved with the keys: kept after a pause
+    out["text"] = [panel.values["text"].text(), ike.config["dark_engine_look"]["text"], list(told)]
+    panel.reset.click()
+    yield 300
+    out["reset"] = [ike.config["dark_engine_look"] == darkengine.LOOK, panel.values["text"].text()]
+    opened = []
+    win.open_dark_settings = lambda: opened.append("settings")
+    panel.settings.click()
+    yield 200
+    out["settings"] = [opened, win.dark_menu.isVisible()]
+    win.show_dark_panel()
+    yield 300
+    panel.master.click()
+    yield 800
+    out["master_off"] = [ike.config["dark_mode"], win.dark_panel.master.isChecked()]
+'''
+
+
+def test_the_panel_parts_and_what_each_one_does(run_ike, site):
+    """The panel's rows in their order, each control with its name for the screen reader; this
+    site, sites dark already, a slider moved with the keys, Reset, the Settings link and the
+    switch for every site. 1.2.0: written before the panel's constructor was split."""
+    out = run_ike(PARTS.replace("__SITE__", site), settings={"dark_mode": "on", "dark_engine": "ike"},
+                  timeout=120)
+    assert out["parts"] == [
+        [["label", "", False, "picture"], ["label", "I.K.E. Dark Engine", False], ["Switch", "", "On everywhere", "On everywhere"]],
+        ["label", "I.K.E.'s own dark mode: light and fast", False],
+        [["label", "This site: 127.0.0.1", "On for this site"], ["Switch", "", "On for this site", "On for this site"]],
+        "line",
+        ["label", "Style", "Style"],
+        "StyleCards",
+        [["label", "Background depth", "Background depth"], ["slider", 0, 100, 1, 10, "Background depth"],
+         ["label", "50%", False],
+         ["label", "Text brightness", "Text brightness"], ["slider", 0, 100, 1, 10, "Text brightness"],
+         ["label", "50%", False],
+         ["label", "Dim pictures", "Dim pictures"], ["slider", 0, 60, 1, 10, "Dim pictures"],
+         ["label", "0%", False]],
+        [["label", "Leave sites that are dark already as they are", "Leave sites that are dark already as they are"],
+         ["Switch", "", "", "Leave sites that are dark already as they are"]],
+        [["label", "The style is the I.K.E. Dark Engine's: Chromium's own dark mode has none", False, "hidden"],
+         ["QPushButton", "Reset", "Style, depth, text and pictures back to their defaults", ""]],
+        "line",
+        ["QPushButton", "Dark mode settings…", "", ""],
+    ], json.dumps(out["parts"])
+    assert out["site"] == ["This site: 127.0.0.1", True, True], out          # on everywhere: on here too
+    assert out["site_on"] == [False, False], out                             # this site alone off
+    assert out["detect"] == [True, False, False], out                       # left as they are: now not
+    assert out["text"] == ["70%", 70, ["every page"]], out
+    assert out["reset"][0] is True and out["reset"][1] != "70%", out
+    assert out["settings"] == [["settings"], False], out
+    assert out["master_off"] == ["off", False], out

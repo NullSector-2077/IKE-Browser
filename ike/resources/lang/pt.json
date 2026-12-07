@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "O Widevine %s, baixado por uma versão anterior do I.K.E. para a sua própria pasta, está em uso. O I.K.E. não o baixa nem o atualiza mais: instale o pacote do sistema, que o gestor de pacotes mantém atualizado.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s vem do AUR, que o Arch Linux não verifica: leia o arquivo de compilação dele (PKGBUILD) quando o assistente do AUR o mostrar.",
 "Press Enter to close this window.": "Pressione Enter para fechar esta janela.",
-"old copy, no longer updated": "cópia antiga, não é mais atualizada"
+"old copy, no longer updated": "cópia antiga, não é mais atualizada",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "O certificado de %s foi revogado pela autoridade que o emitiu (pode ter sido roubado ou emitido por engano): esta ligação pode não ser privada.",
+"Synchronization": "Sincronização",
+"Choose a folder…": "Escolher uma pasta…",
+"Stop synchronizing": "Parar de sincronizar",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "Mantém iguais os favoritos, as senhas, as configurações e o histórico nos seus computadores, por meio de um único arquivo criptografado em uma pasta que eles compartilham (Nextcloud, Syncthing, um pendrive USB…).",
+"Wrong password for this sync file.": "Senha incorreta para este arquivo de sincronização.",
+"The folder cannot be reached: %s": "Não é possível acessar a pasta: %s",
+"The folder could not be used: %s": "Não foi possível usar a pasta: %s",
+"%d files of other computers could not be read.": "Não foi possível ler %d arquivos de outros computadores.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "O cofre de outro computador tem uma senha mestra diferente: as senhas dele não são sincronizadas.",
+"On: %s": "Ativada: %s",
+"Last synchronized: %s": "Última sincronização: %s",
+"Passwords are synchronized while the password vault is open.": "As senhas são sincronizadas enquanto o cofre de senhas está aberto.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "Escolha uma senha para o arquivo de sincronização. Use a mesma nos seus outros computadores: ela não pode ser recuperada.",
+"Password of the sync file in this folder:": "Senha do arquivo de sincronização nesta pasta:",
+"The password must have at least 8 characters.": "A senha deve ter pelo menos 8 caracteres.",
+"Repeat the password:": "Repita a senha:"
 }
 }

@@ -6,6 +6,7 @@ menu), the command bar (F2) and I.K.E.'s pages for sites that cannot be
 reached. All on this computer."""
 
 import io
+import os
 import struct
 import threading
 import wave
@@ -326,3 +327,34 @@ def test_pages_for_sites_that_cannot_be_reached(run_ike):
     assert out["refused"]["go"] == target
     assert out["address"] == target                                 # the address stays the site's
     assert out["urlbar"] == target
+
+
+def test_the_command_bar_without_its_database(tmp_path):
+    """The bookmarks and history unreadable (the database closed, as before a backup's restore): the
+    command bar still lists and filters the rest. Its methods are called on a stand-in, without a window."""
+    from types import SimpleNamespace
+
+    from PyQt6.QtWidgets import QApplication, QListWidget
+
+    from ike.palette import CommandBar
+    from ike.storage import Storage
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")      # no screen on the test machines
+    _app = QApplication.instance() or QApplication(["palette-test"])   # kept alive for the list
+    storage = Storage(tmp_path / "ike.sqlite")
+    storage.add_bookmark("https://zebra.example/stripes", "Zebra stripes")
+    storage.add_visit("https://zebra.example/crossing", "Zebra crossing")
+    win = SimpleNamespace(app=SimpleNamespace(windows=[], storage=storage), private=False,
+                          menuBar=lambda: SimpleNamespace(actions=lambda: []), navigate=lambda url: None)
+    bar = SimpleNamespace(win=win, list=QListWidget())
+    bar._entries = [("Command", "Zebra mode", "Tools", None, lambda: None)]
+
+    def shown():
+        CommandBar._filter(bar, "zebra")
+        return [bar.list.item(i).text().split("\n")[1] for i in range(bar.list.count())]
+
+    assert "Bookmark" in [e[0] for e in CommandBar._collect(bar)]
+    assert shown() == ["Tools", "https://zebra.example/stripes", "https://zebra.example/crossing"]
+    storage.db.close()
+    kinds = [e[0] for e in CommandBar._collect(bar)]
+    assert "Bookmark" not in kinds and "Settings" in kinds
+    assert shown() == ["Tools"]

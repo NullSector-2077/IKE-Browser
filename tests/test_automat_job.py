@@ -96,6 +96,34 @@ def test_a_renamed_name_still_used_is_in_the_job_though_nothing_is_raised_there(
     assert CONTEXT.job(repo, failed + upstream.replace(CONTEXT.RENAMED, "Words")) is None
 
 
+def test_a_line_that_only_holds_the_same_letters_is_not_in_the_job(tmp_path):
+    """2026-12-07, the bench on the 1.2.0 code: `choice`, removed from `secrets`, named 134 lines of I.K.E. (a
+    variable, a word of a comment), and the job was 21,000 characters for one line to repair."""
+    repo = repo_with(tmp_path)
+    (repo / "ike" / "noise.py").write_text(FILLER + "OldPoint = 3      # a name of its own\n" + FILLER
+                                           + "for x in OldPoint, 1:      # OldPoint again\n    pass\n")
+    (repo / "ike" / "guarded.py").write_text(FILLER + 'if hasattr(Lib, "OldPoint"):\n    pass\n')
+    text, files = CONTEXT.job(repo, watch(MISSING) + UPSTREAM)
+    assert "ike/noise.py" not in files and "ike/noise.py" not in text
+    assert "- `ike/guarded.py`, line 41: uses `OldPoint`" in text         # a quoted name is a use (hasattr)
+
+
+def test_a_module_that_cannot_be_imported_gets_its_job_from_pytests_own_traceback(tmp_path):
+    """2026-12-07, the bench on the 1.2.0 code: a renamed name imported at the top of a module; the tests were not
+    collected, AUTOMAT's watch (which sees the tests run) named no line, and the AIs got logs and whole files."""
+    collecting = ("Tests failed.\n\nFAILED tests/test_urls.py::test_it\n\n```text\n"
+                  "____________________ ERROR collecting tests/test_urls.py ____________________\n"
+                  "ImportError while importing test module '/somewhere/tests/test_urls.py'.\nTraceback:\n"
+                  "tests/test_urls.py:10: in <module>\n    from ike import urls\nike/urls.py:1: in <module>\n"
+                  "    from lib import old_pairs\nE   ImportError: cannot import name 'old_pairs' from 'lib' (/x/lib.py)\n"
+                  "____________________ ERROR collecting tests/test_other.py ____________________\n"
+                  "E   ImportError: cannot import name 'old_pairs' from 'lib' (/x/lib.py)\n```\n")
+    text, files = CONTEXT.job(repo_with(tmp_path), collecting + UPSTREAM)
+    assert files[0] == "ike/urls.py" and text.startswith(CONTEXT.JOB)
+    assert "- `ike/urls.py`, line 1: ImportError: cannot import name 'old_pairs' from 'lib' (/x/lib.py)" in text
+    assert "tests/test_urls.py`, line" not in text       # the test's own import line is not the one to repair
+
+
 def test_the_reserve_sends_the_job_alone(tmp_path, monkeypatch):
     assert RESERVE.JOB == CONTEXT.JOB               # the reserve knows a job by its first line
     job, files = CONTEXT.job(repo_with(tmp_path), watch(MISSING) + UPSTREAM + MEMORY)

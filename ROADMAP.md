@@ -393,14 +393,14 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.1.47** is the last published release (2026-12-06): videos really
-  decoded by the card with the switch on, NVIDIA's cards included (CHANGELOG.md,
-  "1.1.47"). **1.1.48** is being prepared: every graphic effect on the card
-  wherever there is one (the Cyber Effects, four new, and the new tab page's
-  robot), NVIDIA's video decoding as its own experimental switch, renewed
-  themes and themes from a picture, Settings in four areas. **1.1.49** after
-  it: Widevine handed to the system's package manager (the owner's decision
-  of 2026-12-06). 1.1.46 put the
+- **1.2.0** is being prepared (2026-12-07): revoked certificates recognised
+  with Mozilla's CRLite lists, the synchronization through an encrypted file,
+  the toolbar's buttons no longer black after a Cyber Effect, the address
+  bar's lock always drawn, and I.K.E.'s own code tidied with no long function
+  left (CHANGELOG.md, "1.2.0"). **1.1.49** is the last published release
+  (2026-12-06): Widevine handed to the system's package manager. 1.1.48 put
+  every graphic effect on the card wherever there is one, 1.1.47 videos
+  decoded by the card, NVIDIA's cards included. 1.1.46 put the
   bars' lights on the card in every kind of OpenGL window, 1.1.44 redrew the Cyber
   Effects and gave I.K.E.'s photo and the address bar's lights to the card,
   1.1.43 brought the

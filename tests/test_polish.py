@@ -168,6 +168,27 @@ def steps(ike, qapp, out):
     # the style's, its own ground see-through (painted by I.K.E.), its edge lit at once (no glide)
     out["pill"] = [url.hasFrame(), url.palette().color(QPalette.ColorRole.Base).alpha(), url._pill]
     out["popup_base"] = url._completer.popup().palette().color(QPalette.ColorRole.Base).alpha()
+    # no style's focus frame round the field (Breeze puts a rounded rectangle round a text field reached
+    # with the keyboard): nothing drawn for it there, the style's own for another text field
+    from PyQt6.QtGui import QImage, QPainter
+    from PyQt6.QtWidgets import QFocusFrame, QLineEdit, QStyle, QStyleOption
+    other = QLineEdit(win)
+    drawn = []
+    for target in (url, other):
+        frame = QFocusFrame(win)
+        frame.setWidget(target)
+        img = QImage(40, 20, QImage.Format.Format_ARGB32)
+        img.fill(0)
+        p = QPainter(img)
+        opt = QStyleOption()
+        opt.initFrom(frame)
+        opt.rect = img.rect()
+        qapp.style().drawControl(QStyle.ControlElement.CE_FocusFrame, opt, p, frame)
+        p.end()
+        drawn.append(any(img.pixel(x, y) >> 24 for x in range(40) for y in range(20)))
+        frame.deleteLater()
+    other.deleteLater()
+    out["focus_frame"] = drawn
     QTest.mouseClick(url, Qt.MouseButton.LeftButton)
     yield 40
     out["focus_mid"] = [url.hasFocus()]
@@ -263,6 +284,7 @@ def test_address_field_toolbar_and_bars(run_ike, slow_site):  # noqa: F811
     out = run_ike(FIELD.replace("__SITE__", slow_site), env={"IKE_REDUCED_MOTION": "0"}, timeout=150)
     assert out["pill"] == [False, 0, None]
     assert out["popup_base"] == 255          # the suggestions keep an opaque ground
+    assert out["focus_frame"] == [False, True], out["focus_frame"]
     assert out["focus_mid"] == [True]
     assert out["popup"] == [True, "SuggestionDelegate"]
     assert out["row"] >= 30 and out["row_icon"] is True

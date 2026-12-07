@@ -192,23 +192,6 @@ ROOM = 10                # lines an old long function may still take before it m
 # the functions that were longer when the rule was written, with their length then: none may
 # grow past it by more than ROOM, none may be added, and one that is split leaves the list
 LONG_KNOWN = {
-    "ike.app:IkeApp.__init__": 111,
-    "ike.app:main": 161,
-    "ike.config:Config.load": 132,
-    "ike.contextmenu:build": 231,
-    "ike.darkenginepanel:EnginePanel.__init__": 119,
-    "ike.dialogs:SettingsDialog.apply": 164,
-    "ike.printpreview:PrintPreview.__init__": 205,
-    "ike.shieldpanel:ShieldPanel.__init__": 153,
-    "ike.shields:IkeSchemeHandler.requestStarted": 116,
-    "ike.shields:Interceptor._intercept": 220,
-    "ike.shields:Shields.apply_settings": 120,
-    "ike.translatepanel:TranslatePanel.__init__": 125,
-    "ike.uistyle:IkeStyle._own_menu_item": 117,
-    "ike.welcome:WelcomeDialog.__init__": 108,
-    "ike.window:BrowserWindow._build_central": 133,
-    "ike.window:BrowserWindow._build_menus": 235,
-    "ike.window:BrowserWindow._build_toolbar_buttons": 258,
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
     "tools.automation-health:main": 103,
     "tools.check-components:check_filter_lists": 101,

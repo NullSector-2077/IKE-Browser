@@ -110,3 +110,40 @@ def test_settings_write_the_weather_units(run_ike, tmp_path):
     assert out["p_data"] == ["auto", "hpa", "mbar", "inhg", "mmhg"]
     assert out["start"] == ["auto", "auto"]
     assert out["saved"] == ["kn", "mmhg", "celsius"] and out["again"] == ["kn", "mmhg"]
+
+
+def test_ok_brings_what_the_pages_changed(run_ike):
+    """OK for the choices that act beyond the settings: the hidden tiles shown again, dark mode
+    switched on (by the application, once the dialog is done), the Dark Engine's look, the
+    search engines' colours, and a photo that cannot be used, explained and not taken."""
+    out = run_ike("""
+        def steps(ike, qapp, out):
+            yield 600
+            told = []
+            ike.engine_look_changed = lambda: told.append("look")
+            ike.search_theme_changed = lambda: told.append("search theme")
+            ike.set_dark_mode = lambda choice, win, engine: told.append(["dark", choice, engine])
+            ike.config["newtab_tiles_hidden"] = ["https://a.example/"]
+            dlg = ike.show_settings(ike.windows[0])
+            yield 400
+            dlg.nt_unhide.click()
+            dlg.dark.setCurrentIndex(dlg.dark.findData("on"))
+            dlg.dark_engine.setCurrentIndex(dlg.dark_engine.findData("engine"))
+            dlg.de_style.setCurrentIndex((dlg.de_style.currentIndex() + 1) % dlg.de_style.count())
+            dlg.search_theme.setChecked(not dlg.search_theme.isChecked())
+            dlg._bg_choice = "/nonexistent/photo.jpg"
+            shown, photo = dlg.bg_info.text(), ike.config["newtab_bg"]
+            dlg.apply()
+            yield 200
+            out["told"] = told
+            out["hidden"] = ike.config["newtab_tiles_hidden"]
+            out["style"] = [ike.config["dark_engine_look"]["style"], dlg.de_style.currentData()]
+            out["problem"] = [shown, dlg.bg_info.text()]
+            out["bg"] = [photo, ike.config["newtab_bg"]]
+            dlg.close()
+    """, settings={"dark_mode": "off", "dark_engine": "ike"})
+    assert out["told"] == ["look", "search theme", ["dark", "on", "engine"]], out
+    assert out["hidden"] == [], out
+    assert out["style"][0] == out["style"][1], out
+    assert out["problem"][1] and out["problem"][1] != out["problem"][0], out
+    assert out["bg"][0] == out["bg"][1], out

@@ -22,6 +22,7 @@ from PyQt6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPolygonF
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QFocusFrame,
     QMenu,
     QProxyStyle,
     QStyle,
@@ -449,6 +450,20 @@ def _toggle(action):
     return action.isCheckable() and not (g is not None and g.isExclusive())
 
 
+def _draws_own_focus(frame):
+    """Is frame the focus frame a style puts round a widget that draws its own focus ring (the address
+    field, polish.paint_field)? Breeze puts its rounded rectangle round a text field reached with the
+    keyboard (Ctrl+L, F6, Tab): round the address field's cut corners it was an old rectangle that came
+    back now and then (the owner, 2026-12-06)."""
+    try:
+        if frame is None or not frame.inherits("QFocusFrame"):
+            return False
+        target = sip.cast(frame, QFocusFrame).widget()
+    except (AttributeError, RuntimeError, TypeError):
+        return False
+    return target is not None and bool(target.property("ike_own_focus"))
+
+
 def _real_widget(widget):
     """The widget a style method is asked about, as a menu when it is one.
     PyQt 6.12 can hand a style method the wrapper of a deleted object of
@@ -471,7 +486,7 @@ def _real_widget(widget):
             return widget
         real = sip.wrapinstance(address, QMenu)
         return real if isinstance(real, QMenu) else widget
-    except Exception:            # noqa: BLE001 (a style method must never raise)
+    except Exception:  # noqa: BLE001 sip on a stale wrapper fails in unlisted ways; a style method must never raise
         return widget
 
 
@@ -487,7 +502,7 @@ def _menu_option(opt):
         return opt
     try:
         return sip.cast(sip.cast(opt, QStyleOption), QStyleOptionMenuItem)
-    except Exception:            # noqa: BLE001 (a style method must never raise)
+    except Exception:  # noqa: BLE001 sip on a stale wrapper fails in unlisted ways; a style method must never raise
         return opt
 
 
@@ -589,6 +604,146 @@ def menu_text_offset(opt, menu):
     return MENU_PAD + (cw + MENU_GAP if cw else 0) + MENU_ICON + MENU_GAP
 
 
+class _MenuRow:
+    """A menu's row as IkeStyle._own_menu_item draws it: its option, rectangle, palette, direction,
+    whether it is enabled, its text's colour and where its text starts."""
+
+    def __init__(self, opt, menu):
+        self.opt, self.menu = opt, menu
+        self.r, self.pal = opt.rect, opt.palette
+        self.rtl = opt.direction == Qt.LayoutDirection.RightToLeft
+        A = Qt.AlignmentFlag
+        self.start = A.AlignAbsolute | (A.AlignRight if self.rtl else A.AlignLeft)
+        self.enabled = bool(opt.state & QStyle.StateFlag.State_Enabled)
+        group = QPalette.ColorGroup.Normal if self.enabled else QPalette.ColorGroup.Disabled
+        self.text_col = QColor(self.pal.color(group, QPalette.ColorRole.WindowText))
+        self.tx = self.r.left() + menu_text_offset(opt, menu)
+        self.cy = self.r.top() + self.r.height() / 2
+
+    def vis(self, rect):
+        """rect as it is drawn: mirrored in a right-to-left menu."""
+        return QStyle.visualRect(self.opt.direction, self.r, rect)
+
+    def separator(self, p):
+        """A section's name (small, dimmed, where the texts start), or a line."""
+        from . import polish
+        opt, r, pal = self.opt, self.r, self.pal
+        if opt.text:
+            hf = menu_header_font(opt.font)
+            hm = QFontMetrics(hf)
+            c = QColor(pal.color(QPalette.ColorRole.WindowText))
+            c.setAlphaF(MENU_HEADER_DIM)
+            p.setFont(hf)
+            p.setPen(c)
+            room = max(0, r.right() - MENU_PAD - self.tx + 1)
+            base = round(r.top() + 3 + (r.height() + 3) / 2 + hm.capHeight() / 2)
+            box = QRect(self.tx, base - hm.ascent(), room, hm.height())
+            p.drawText(self.vis(box), int(self.start | Qt.AlignmentFlag.AlignTop),
+                       hm.elidedText(opt.text, Qt.TextElideMode.ElideRight, room))
+        else:
+            p.setPen(QPen(polish.separator(pal), 1))
+            y = r.top() + r.height() // 2 + 0.5
+            p.drawLine(QPointF(r.left() + MENU_PAD, y), QPointF(r.right() - MENU_PAD + 1, y))
+
+    def highlight(self, p):
+        """The row under the pointer, enabled: the accent's outline, lightly filled."""
+        from . import polish
+        if self.opt.state & QStyle.StateFlag.State_Selected and self.enabled:
+            hl = QColor(self.pal.color(QPalette.ColorRole.Highlight))
+            fill = QColor(hl)
+            fill.setAlphaF(0.22)
+            p.setPen(QPen(hl, 1))
+            p.setBrush(fill)
+            p.drawRoundedRect(QRectF(self.r).adjusted(1.5, 0.5, -1.5, -0.5), polish.RADIUS - 1, polish.RADIUS - 1)
+
+    def check(self, p, x):
+        """A switch (several may be on) or a round mark (one of a group) in the check column, if the
+        menu has one; where the icon starts."""
+        opt, r, pal, enabled = self.opt, self.r, self.pal, self.enabled
+        cw = menu_check_width(opt, self.menu)
+        if not cw:
+            return x
+        if opt.checkType == QStyleOptionMenuItem.CheckType.NonExclusive:
+            sw, sh = menu_switch_size(opt.fontMetrics)
+            box = QRect(x, r.top() + (r.height() - sh) // 2, sw, sh)
+            paint_switch(p, self.vis(box), bool(opt.checked), pal, enabled=enabled, rtl=self.rtl)
+        elif opt.checkType == QStyleOptionMenuItem.CheckType.Exclusive:
+            box = self.vis(QRect(x + (cw - 14) // 2, r.top() + (r.height() - 14) // 2, 14, 14))
+            c = QRectF(box).adjusted(0.5, 0.5, -0.5, -0.5)
+            accent = QColor(pal.color(QPalette.ColorRole.Highlight))
+            ring = QColor(accent) if opt.checked else QColor(self.text_col)
+            if not opt.checked:
+                ring.setAlphaF(0.5)
+            if not enabled:
+                p.setOpacity(0.45)
+            p.setPen(QPen(ring, 1))
+            p.setBrush(pal.color(QPalette.ColorRole.Base))
+            p.drawEllipse(c)
+            if opt.checked:
+                p.setPen(Qt.PenStyle.NoPen)
+                p.setBrush(accent)
+                p.drawEllipse(c.center(), 3.5, 3.5)
+            p.setOpacity(1.0)
+        return x + cw + MENU_GAP
+
+    def icon(self, p, x):
+        """The row's icon at x, dimmed when the row is off."""
+        if not self.opt.icon.isNull():
+            r = self.r
+            box = self.vis(QRect(x, r.top() + (r.height() - MENU_ICON) // 2, MENU_ICON, MENU_ICON))
+            mode = QIcon.Mode.Normal if self.enabled else QIcon.Mode.Disabled
+            state = QIcon.State.On if self.opt.checked else QIcon.State.Off
+            self.opt.icon.paint(p, box, Qt.AlignmentFlag.AlignCenter, mode, state)
+
+    def texts(self, p, underline):
+        """The text, shortened to its room, and its shortcut, dimmed, its ink ending on one edge."""
+        opt, r = self.opt, self.r
+        A = Qt.AlignmentFlag
+        text, _tab, short = opt.text.partition("\t")
+        fm = QFontMetrics(opt.font)
+        right = r.right() - MENU_SHORT_END            # the shortcuts' one edge
+        base = round(self.cy + fm.capHeight() / 2)    # the capitals' middle on the row's
+        top = base - fm.ascent()
+        room = right - self.tx + 1
+        if short:
+            sw = fm.horizontalAdvance(short)
+            room -= sw + MENU_SHORT_GAP // 2
+            c = QColor(self.text_col)
+            c.setAlphaF(c.alphaF() * MENU_DIM)
+            p.setFont(opt.font)
+            p.setPen(c)
+            # the ink of every shortcut ends on one edge (not its advance: "1" and "T" differ)
+            ink = fm.tightBoundingRect(short)
+            left = A.AlignAbsolute | A.AlignLeft | A.AlignTop
+            x = (r.left() + r.right() - right - ink.left()) if self.rtl else (right - ink.right())
+            p.drawText(QRect(x, top, sw + 4, fm.height()), int(left), short)
+        p.setFont(opt.font)
+        p.setPen(self.text_col)
+        mnemonic = Qt.TextFlag.TextShowMnemonic if underline else Qt.TextFlag.TextHideMnemonic
+        flags = int(self.start | A.AlignTop | mnemonic)
+        plain = text.replace("&&", "\0").replace("&", "").replace("\0", "&")
+        if room > 0 and fm.horizontalAdvance(plain) > room:
+            text = fm.elidedText(plain, Qt.TextElideMode.ElideRight, room)
+            flags = int(self.start | A.AlignTop)
+        p.drawText(self.vis(QRect(self.tx, top, max(0, room), fm.height())), flags, text)
+
+    def arrow(self, p):
+        """A submenu's arrow, in the column of the arrows."""
+        r, cy = self.r, self.cy
+        c = QColor(self.text_col)
+        c.setAlphaF(c.alphaF() * 0.75)
+        pen = QPen(c, 1.3)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        p.setPen(pen)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        mid = r.right() - MENU_PAD - MENU_ARROW / 2 + 0.5
+        if self.rtl:
+            mid = r.left() + r.right() - mid + 1
+        d = -2.0 if self.rtl else 2.0
+        p.drawPolyline(QPolygonF([QPointF(mid - d, cy - 4), QPointF(mid + d, cy), QPointF(mid - d, cy + 4)]))
+
+
 class IkeStyle(QProxyStyle):
     """The desktop's style, with room around button texts, scrolling menus
     and a small switch in the menu entries turned on and off; where the style
@@ -629,121 +784,21 @@ class IkeStyle(QProxyStyle):
 
     # --- the drawing of a menu by I.K.E.
     def _own_menu_item(self, opt, p, menu):
-        from . import polish
-        MT = QStyleOptionMenuItem.MenuItemType
-        S = QStyle.StateFlag
-        A = Qt.AlignmentFlag
-        r = opt.rect
-        pal = opt.palette
-        rtl = opt.direction == Qt.LayoutDirection.RightToLeft
-        start = A.AlignAbsolute | (A.AlignRight if rtl else A.AlignLeft)
-
-        def vis(rect):
-            return QStyle.visualRect(opt.direction, r, rect)
-
-        enabled = bool(opt.state & S.State_Enabled)
-        group = QPalette.ColorGroup.Normal if enabled else QPalette.ColorGroup.Disabled
-        text_col = QColor(pal.color(group, QPalette.ColorRole.WindowText))
-        tx = r.left() + menu_text_offset(opt, menu)
+        """One row of a menu drawn by I.K.E.: a separator or a section's name, or the highlight, the
+        check or switch, the icon, the text with its shortcut and a submenu's arrow."""
+        row = _MenuRow(opt, menu)
         p.save()
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        if opt.menuItemType == MT.Separator:
-            if opt.text:              # a section's name: small, dimmed, where the texts start
-                hf = menu_header_font(opt.font)
-                hm = QFontMetrics(hf)
-                c = QColor(pal.color(QPalette.ColorRole.WindowText))
-                c.setAlphaF(MENU_HEADER_DIM)
-                p.setFont(hf)
-                p.setPen(c)
-                room = max(0, r.right() - MENU_PAD - tx + 1)
-                base = round(r.top() + 3 + (r.height() + 3) / 2 + hm.capHeight() / 2)
-                box = QRect(tx, base - hm.ascent(), room, hm.height())
-                p.drawText(vis(box), int(start | A.AlignTop), hm.elidedText(opt.text, Qt.TextElideMode.ElideRight, room))
-            else:
-                p.setPen(QPen(polish.separator(pal), 1))
-                y = r.top() + r.height() // 2 + 0.5
-                p.drawLine(QPointF(r.left() + MENU_PAD, y), QPointF(r.right() - MENU_PAD + 1, y))
+        if opt.menuItemType == QStyleOptionMenuItem.MenuItemType.Separator:
+            row.separator(p)
             p.restore()
             return
-        if opt.state & S.State_Selected and enabled:
-            hl = QColor(pal.color(QPalette.ColorRole.Highlight))
-            fill = QColor(hl)
-            fill.setAlphaF(0.22)
-            p.setPen(QPen(hl, 1))
-            p.setBrush(fill)
-            p.drawRoundedRect(QRectF(r).adjusted(1.5, 0.5, -1.5, -0.5), polish.RADIUS - 1, polish.RADIUS - 1)
-        cy = r.top() + r.height() / 2
-        x = r.left() + MENU_PAD
-        cw = menu_check_width(opt, menu)
-        if cw:
-            if opt.checkType == QStyleOptionMenuItem.CheckType.NonExclusive:
-                sw, sh = menu_switch_size(opt.fontMetrics)
-                box = QRect(x, r.top() + (r.height() - sh) // 2, sw, sh)
-                paint_switch(p, vis(box), bool(opt.checked), pal, enabled=enabled, rtl=rtl)
-            elif opt.checkType == QStyleOptionMenuItem.CheckType.Exclusive:
-                box = vis(QRect(x + (cw - 14) // 2, r.top() + (r.height() - 14) // 2, 14, 14))
-                c = QRectF(box).adjusted(0.5, 0.5, -0.5, -0.5)
-                accent = QColor(pal.color(QPalette.ColorRole.Highlight))
-                ring = QColor(accent) if opt.checked else QColor(text_col)
-                if not opt.checked:
-                    ring.setAlphaF(0.5)
-                if not enabled:
-                    p.setOpacity(0.45)
-                p.setPen(QPen(ring, 1))
-                p.setBrush(pal.color(QPalette.ColorRole.Base))
-                p.drawEllipse(c)
-                if opt.checked:
-                    p.setPen(Qt.PenStyle.NoPen)
-                    p.setBrush(accent)
-                    p.drawEllipse(c.center(), 3.5, 3.5)
-                p.setOpacity(1.0)
-            x += cw + MENU_GAP
-        if not opt.icon.isNull():
-            box = vis(QRect(x, r.top() + (r.height() - MENU_ICON) // 2, MENU_ICON, MENU_ICON))
-            mode = QIcon.Mode.Normal if enabled else QIcon.Mode.Disabled
-            state = QIcon.State.On if opt.checked else QIcon.State.Off
-            opt.icon.paint(p, box, A.AlignCenter, mode, state)
-        text, _tab, short = opt.text.partition("\t")
-        fm = QFontMetrics(opt.font)
-        right = r.right() - MENU_SHORT_END            # the shortcuts' one edge
-        base = round(cy + fm.capHeight() / 2)         # the capitals' middle on the row's
-        top = base - fm.ascent()
-        room = right - tx + 1
-        if short:
-            sw = fm.horizontalAdvance(short)
-            room -= sw + MENU_SHORT_GAP // 2
-            c = QColor(text_col)
-            c.setAlphaF(c.alphaF() * MENU_DIM)
-            p.setFont(opt.font)
-            p.setPen(c)
-            # the ink of every shortcut ends on one edge (not its advance: "1" and "T" differ)
-            ink = fm.tightBoundingRect(short)
-            left = A.AlignAbsolute | A.AlignLeft | A.AlignTop
-            x = (r.left() + r.right() - right - ink.left()) if rtl else (right - ink.right())
-            p.drawText(QRect(x, top, sw + 4, fm.height()), int(left), short)
-        p.setFont(opt.font)
-        p.setPen(text_col)
-        mnemonic = Qt.TextFlag.TextShowMnemonic if self.styleHint(
-            QStyle.StyleHint.SH_UnderlineShortcut, opt, menu) else Qt.TextFlag.TextHideMnemonic
-        flags = int(start | A.AlignTop | mnemonic)
-        plain = text.replace("&&", "\0").replace("&", "").replace("\0", "&")
-        if room > 0 and fm.horizontalAdvance(plain) > room:
-            text = fm.elidedText(plain, Qt.TextElideMode.ElideRight, room)
-            flags = int(start | A.AlignTop)
-        p.drawText(vis(QRect(tx, top, max(0, room), fm.height())), flags, text)
-        if opt.menuItemType == MT.SubMenu:
-            c = QColor(text_col)
-            c.setAlphaF(c.alphaF() * 0.75)
-            pen = QPen(c, 1.3)
-            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-            p.setPen(pen)
-            p.setBrush(Qt.BrushStyle.NoBrush)
-            mid = r.right() - MENU_PAD - MENU_ARROW / 2 + 0.5
-            if rtl:
-                mid = r.left() + r.right() - mid + 1
-            d = -2.0 if rtl else 2.0
-            p.drawPolyline(QPolygonF([QPointF(mid - d, cy - 4), QPointF(mid + d, cy), QPointF(mid - d, cy + 4)]))
+        row.highlight(p)
+        x = row.check(p, opt.rect.left() + MENU_PAD)
+        row.icon(p, x)
+        row.texts(p, self.styleHint(QStyle.StyleHint.SH_UnderlineShortcut, opt, menu))
+        if opt.menuItemType == QStyleOptionMenuItem.MenuItemType.SubMenu:
+            row.arrow(p)
         p.restore()
 
     def _own_menu_size(self, opt, size, menu):
@@ -775,6 +830,8 @@ class IkeStyle(QProxyStyle):
         return menu_switch_size(opt.fontMetrics)[0] + 6
 
     def drawControl(self, element, opt, p, widget=None):
+        if element == QStyle.ControlElement.CE_FocusFrame and _draws_own_focus(widget):
+            return
         widget = _real_widget(widget)
         if element == QStyle.ControlElement.CE_MenuItem:
             opt = _menu_option(opt)

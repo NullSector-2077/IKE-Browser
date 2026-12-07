@@ -1860,6 +1860,23 @@
 "Widevine %s, downloaded by an earlier I.K.E. into its own folder, is in use. I.K.E. no longer downloads or updates it: install the system package, which the package manager keeps up to date.": "I.K.E. இன் முந்தைய பதிப்பு தன் சொந்தக் கோப்புறையில் பதிவிறக்கிய Widevine %s பயன்பாட்டில் உள்ளது. I.K.E. இனி அதைப் பதிவிறக்குவதோ புதுப்பிப்பதோ இல்லை: கணினித் தொகுப்பை நிறுவுங்கள், அதைத் தொகுப்பு மேலாளர் புதுப்பித்த நிலையில் வைத்திருக்கும்.",
 "%s comes from the AUR, which Arch Linux does not check: read its build file (PKGBUILD) when the AUR helper shows it.": "%s AUR இலிருந்து வருகிறது, அதை Arch Linux சரிபார்ப்பதில்லை: AUR உதவியாளர் அதன் உருவாக்கக் கோப்பை (PKGBUILD) காட்டும்போது அதைப் படியுங்கள்.",
 "Press Enter to close this window.": "இந்தச் சாளரத்தை மூட Enter ஐ அழுத்துங்கள்.",
-"old copy, no longer updated": "பழைய நகல், இனி புதுப்பிக்கப்படாது"
+"old copy, no longer updated": "பழைய நகல், இனி புதுப்பிக்கப்படாது",
+"The certificate of %s was revoked by the authority that issued it (it may have been stolen or issued by mistake): this connection may not be private.": "%s இன் சான்றிதழை வழங்கிய அதிகார அமைப்பு அதைத் திரும்பப் பெற்றுவிட்டது (அது திருடப்பட்டிருக்கலாம் அல்லது தவறாக வழங்கப்பட்டிருக்கலாம்): இந்த இணைப்பு தனிப்பட்டதாக இல்லாமல் இருக்கலாம்.",
+"Synchronization": "ஒத்திசைவு",
+"Choose a folder…": "கோப்புறையைத் தேர்ந்தெடு…",
+"Stop synchronizing": "ஒத்திசைவை நிறுத்து",
+"Keeps bookmarks, passwords, settings and history the same on your computers, through one encrypted file in a folder they share (Nextcloud, Syncthing, a USB stick…).": "உங்கள் கணினிகள் பகிரும் ஒரு கோப்புறையில் (Nextcloud, Syncthing, ஒரு USB ஸ்டிக்…) உள்ள ஒரே மறையாக்கப்பட்ட கோப்பின் மூலம் புத்தகக்குறிகள், கடவுச்சொற்கள், அமைப்புகள், வரலாறு ஆகியவற்றை உங்கள் கணினிகளில் ஒரே மாதிரி வைத்திருக்கிறது.",
+"Wrong password for this sync file.": "இந்த ஒத்திசைவுக் கோப்புக்கான கடவுச்சொல் தவறு.",
+"The folder cannot be reached: %s": "கோப்புறையை அணுக முடியவில்லை: %s",
+"The folder could not be used: %s": "கோப்புறையைப் பயன்படுத்த முடியவில்லை: %s",
+"%d files of other computers could not be read.": "பிற கணினிகளின் %d கோப்புகளைப் படிக்க முடியவில்லை.",
+"Another computer's vault has a different master password: its passwords are not synchronized.": "வேறொரு கணினியின் பெட்டகத்துக்கு வேறு முதன்மைக் கடவுச்சொல் உள்ளது: அதன் கடவுச்சொற்கள் ஒத்திசைக்கப்படுவதில்லை.",
+"On: %s": "இயக்கத்தில்: %s",
+"Last synchronized: %s": "கடைசியாக ஒத்திசைத்தது: %s",
+"Passwords are synchronized while the password vault is open.": "கடவுச்சொல் பெட்டகம் திறந்திருக்கும்போது கடவுச்சொற்கள் ஒத்திசைக்கப்படும்.",
+"Choose a password for the sync file. Use the same one on your other computers: it cannot be recovered.": "ஒத்திசைவுக் கோப்புக்கு ஒரு கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும். உங்கள் பிற கணினிகளிலும் அதையே பயன்படுத்தவும்: அதை மீட்டெடுக்க முடியாது.",
+"Password of the sync file in this folder:": "இந்தக் கோப்புறையில் உள்ள ஒத்திசைவுக் கோப்பின் கடவுச்சொல்:",
+"The password must have at least 8 characters.": "கடவுச்சொல்லில் குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.",
+"Repeat the password:": "கடவுச்சொல்லை மீண்டும் உள்ளிடவும்:"
 }
 }
