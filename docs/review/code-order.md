@@ -439,6 +439,20 @@ to show that the comparison sees it. The comparisons run outside the repository.
    options among the sign-in sites, the sensitive services and others, the media sites, the languages):
    all 25,917 scripts (name, world, injection point, frames, source) and the engine settings identical; a
    site of a strong level put by mistake among the cookie notices' exceptions was seen.
+16. **`IkeApp.__init__`** (111 lines), the application object made at the start. Its test first
+   (`tests/test_app_setup.py`, started through a copy of the start that watches it): each part made in
+   its order with what it is given, the steps it calls (the protection prepared, the font check and the
+   battery saver started, the program's icon, the encrypted DNS, the profile, the extensions guarded),
+   the attributes in the order they are set, the protection's links (the diagnosis, the user's scripts,
+   the passwords' script), each part's owner, the icon of every size there is, the cookies refused on
+   I.K.E.'s own network access, each timer's interval and state, and each signal of a part reaching the
+   step that answers it (the new tab page's at the next turn of the event loop); of 44 faults put in the
+   old method on purpose, all are caught. Then the split: the protection, the user's own data and the
+   updater, the services (site icons, the store, the network, the weather), the icon, the profile, the
+   timers and the parts idle until used, in the old order. Put back in place, the steps give the old
+   method statement for statement, but for the three imports of the protection's step, now next to the
+   import of the effects, as the import order asks (the effects and the protection are already loaded by
+   then); the same test, old and new, gives the same parts, order and links.
 
 ## Left for the owner
 
