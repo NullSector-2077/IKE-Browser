@@ -46,7 +46,7 @@ MISSING = ("ike/view.py", 41, "<module>", "AttributeError: type object 'Lib' has
 
 def test_the_job_is_the_lines_and_what_the_update_says_of_their_names(tmp_path):
     text, files = CONTEXT.job(repo_with(tmp_path), watch(MISSING) + UPSTREAM + MEMORY)
-    assert text.startswith(CONTEXT.JOB) and files == ["ike/view.py", "ike/other.py"]
+    assert text.startswith(CONTEXT.JOB) and files == ["ike/view.py", "ike/urls.py", "ike/other.py"]
     # the line that raised, then every other line that uses the name: in the same file and in another
     assert "- `ike/view.py`, line 41: AttributeError: type object 'Lib' has no attribute 'OldPoint'" in text
     assert "- `ike/view.py`, line 82: uses `OldPoint`" in text and "- `ike/other.py`, line 41: uses `OldPoint`" in text
@@ -55,18 +55,18 @@ def test_the_job_is_the_lines_and_what_the_update_says_of_their_names(tmp_path):
     assert "Something else changed too." not in text
     # a few lines of code around each line, never the file
     assert "   41  point = Lib.OldPoint" in text and "   35  x34 = 34" in text and "   34  x33 = 33" not in text
-    assert text.count("### `") == 3 and "long output of the tests" not in text
+    assert text.count("### `") == 5 and "long output of the tests" not in text
     # the newest answers that failed, not the whole memory
     assert "FAILED (AI 2)" in text and "FAILED (AI 3)" not in text
 
 
 def test_no_job_when_the_update_does_not_speak_of_the_name(tmp_path):
-    repo = repo_with(tmp_path)
+    repo, prose = repo_with(tmp_path), UPSTREAM.replace(CONTEXT.RENAMED, "In words")      # no program's pairs
     assert CONTEXT.job(repo, watch(MISSING)) is None
-    assert CONTEXT.job(repo, watch(MISSING) + UPSTREAM.replace("OldPoint", "Another")) is None
+    assert CONTEXT.job(repo, watch(MISSING) + prose.replace("OldPoint", "Another")) is None
     # nor for an error that names no missing name, or one the watch marked normal
-    assert CONTEXT.job(repo, watch(("ike/view.py", 41, "f", "IndexError: list index out of range")) + UPSTREAM) is None
-    assert CONTEXT.job(repo, watch(MISSING[:3] + (MISSING[3] + "  (normal)",)) + UPSTREAM) is None
+    assert CONTEXT.job(repo, watch(("ike/view.py", 41, "f", "IndexError: list index out of range")) + prose) is None
+    assert CONTEXT.job(repo, watch(MISSING[:3] + (MISSING[3] + "  (normal)",)) + prose) is None
     # then the failure is prepared as before
     text, _related = CONTEXT.build(repo, watch(MISSING), recent=False)
     assert text.startswith("# Code at the failure")
@@ -75,8 +75,25 @@ def test_no_job_when_the_update_does_not_speak_of_the_name(tmp_path):
 def test_a_name_that_could_not_be_imported_breaks_where_it_is_imported(tmp_path):
     raised = ("ike/urls.py", 1, "<module>", "ImportError: cannot import name 'old_pairs' from 'lib' (/x/lib.py)")
     text, files = CONTEXT.job(repo_with(tmp_path), watch(raised) + UPSTREAM)
-    assert files == ["ike/urls.py"] and "line 1: ImportError" in text
-    assert "line 42" not in text                    # the call of the imported name needs no repair
+    assert files[0] == "ike/urls.py" and "- `ike/urls.py`, line 1: ImportError" in text
+    assert "`ike/urls.py`, line 42" not in text     # the call of the imported name needs no repair
+
+
+def test_a_renamed_name_still_used_is_in_the_job_though_nothing_is_raised_there(tmp_path):
+    """The drill "sistema", 2026-12-07: an earlier fix had hidden a renamed call behind hasattr(); no error was
+    raised there any more, the tests failed on what was then missing, and the AIs were never shown the line."""
+    repo = repo_with(tmp_path)
+    (repo / "ike" / "save.py").write_text(FILLER + 'if hasattr(item, "setOldName"):\n    item.setOldName(name)\n')
+    upstream = UPSTREAM.replace("old_pairs -> new_pairs", "old_pairs -> new_pairs; setOldName -> setName")
+    assert CONTEXT.RENAMED in upstream and CONTEXT.RENAMED in (ROOT / "tools/upstream-diff.py").read_text()
+    failed = "Tests failed.\n\nFAILED tests/test_save.py::test_it\n\n```text\nassert name == 'a.txt'\n```\n"
+    text, files = CONTEXT.job(repo, failed + upstream)
+    assert "- `ike/save.py`, line 41: uses `setOldName`" in text and "setOldName -> setName" in text
+    assert '   41  if hasattr(item, "setOldName"):' in text and "   42      item.setOldName(name)" in text
+    # with the other renamed names I.K.E. still uses, the most particular first (the name on three lines last)
+    assert files == ["ike/urls.py", "ike/save.py", "ike/other.py", "ike/view.py"]
+    # a pair in the update's prose is no program's finding, and with no renamed name in use there is no job
+    assert CONTEXT.job(repo, failed + upstream.replace(CONTEXT.RENAMED, "Words")) is None
 
 
 def test_the_reserve_sends_the_job_alone(tmp_path, monkeypatch):

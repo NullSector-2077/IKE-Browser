@@ -432,10 +432,11 @@ _NORMAL_LINE = re.compile(r'^\s*File "[^"]*", line \d+, in .*\(normal\)\s*$', re
 
 JOB = "# The lines to repair"       # the first line of a job (tools/autofix-reserve.py reads it; a test keeps both)
 JOB_AROUND = 6              # lines before and after a line of the job
-JOB_LINES = 16              # lines of the job at most
+JOB_LINES = 24              # lines of the job at most
 JOB_TRIED = 3               # the newest failed answers the job recalls
 JOB_WORDS = 300             # characters of one line of outside words (an error, a release note, an answer)
 _RAISED = re.compile(r'^\s*(File "[^"\n]+", line \d+), in [^:\n]+: (.+?)\s*$', re.M)
+RENAMED = "Renamed, as far as a program can tell"       # tools/upstream-diff.py's line of "old -> new" pairs
 
 
 def _section(failure, title):
@@ -444,11 +445,9 @@ def _section(failure, title):
     return [x.strip() for x in m.group(1).splitlines() if x.strip() and not x.startswith("```")] if m else []
 
 
-def job_lines(repo, failure):
-    """([(file, line, why)], names): the lines of I.K.E.'s own code where AUTOMAT's watch saw an error that says a
-    name is missing, when what changed upstream speaks of that very name, then every other line that uses one of
-    those names. Two things AUTOMAT already knows, and they agree: the update took the name away."""
-    said = "\n".join(_section(failure, "What changed upstream"))
+def _raised(repo, failure, said):
+    """([(file, line, error)], names, names that could not be imported): the lines of I.K.E.'s own code where
+    AUTOMAT's watch saw an error that says a name is missing, when what changed upstream speaks of that name."""
     lines, names, imported = [], [], set()
     for m in _RAISED.finditer(_NORMAL_LINE.sub("", failure)):
         missing = _MISSING.search(m.group(2))
@@ -458,21 +457,35 @@ def job_lines(repo, failure):
             lines.append(place[0] + (m.group(2)[:JOB_WORDS],))
             names += [name] if name not in names else []
             imported |= {name} if missing.group(3) else set()
+    return lines, names, imported
+
+
+def job_lines(repo, failure):
+    """([(file, line, why)], names): the lines of the job. First where an error says a name is missing and the
+    update speaks of that name: two things AUTOMAT knows, and they agree. Then every line of I.K.E. that uses one
+    of those names, or a name a program saw renamed upstream, raised or not (2026-12-07, the drill "sistema": an
+    earlier fix had put `hasattr(item, "setDownloadFileName")` around a renamed call, nothing was raised any
+    more, and round after round the AIs were never shown that line). The most particular names first."""
+    notes = _section(failure, "What changed upstream")
+    lines, names, imported = _raised(repo, failure, "\n".join(notes))
+    renamed = [n for x in notes if x.startswith(RENAMED) for n in re.findall(r"\b(\w+) -> \w", x)]
     # a name that could not be imported breaks where it is imported, not where the imported name is then called
-    lines += [(path, i, "uses `%s`" % n) for n in names for path, i, text in name_lines(repo, n)
-              if n not in imported or "import" in text]
+    uses = {n: [(path, i, "uses `%s`" % n) for path, i, text in name_lines(repo, n)
+                if n not in imported or "import" in text] for n in dict.fromkeys(names + renamed)}
+    for n in sorted(uses, key=lambda n: len(uses[n])):
+        lines += uses[n]
     kept = []
     for path, line, why in lines:           # a line already in view of another is not listed twice
         if len(kept) < JOB_LINES and not any(p == path and abs(n - line) <= JOB_AROUND for p, n, _ in kept):
             kept.append((path, line, why))
-    return kept, names
+    return kept, [n for n in uses if uses[n] or n in names]
 
 
 def job(repo, failure):
     """(text, files) of the precise job, or None when AUTOMAT cannot name it (the owner, 2026-12-07: "le ia devono
     lavorare come robot, avere un lavoro preciso da fare e automat deve isolare l'errore"; the drill "sistema" sent
     90,000 tokens of logs and whole files for one renamed name). The lines to repair, what the update's authors
-    wrote about the missing names, the code at each line, the newest answers that failed: nothing else."""
+    wrote about their names, the code at each line, the newest answers that failed: nothing else."""
     lines, names = job_lines(repo, failure)
     if not lines:
         return None
