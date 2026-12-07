@@ -74,7 +74,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success'
       && startsWith(github.event.workflow_run.head_branch, 'automation/'))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: write          # the merge of a fully verified pull request of the automation; its refresh (its own branch); its head branch deleted after the merge

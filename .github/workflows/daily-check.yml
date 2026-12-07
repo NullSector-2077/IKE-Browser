@@ -39,7 +39,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       actions: read         # GET: the versions the last green arch.yml run on main recorded (its artifact)
@@ -64,7 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/check-components.py --save-arch-tested arch-tested.json --repo "$GITHUB_REPOSITORY"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Check components
@@ -104,7 +104,7 @@ jobs:
   # issue, a list that cannot be downloaded is "unreachable": neither fails
   # this job. Only main's code runs here (no code of others is built).
   lists:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -158,7 +158,7 @@ jobs:
     needs: [check, lists]
     # the components' report even when the lists could not be checked, or AUTOMAT's own tool failed in a check
     if: ${{ !cancelled() && needs.check.outputs.updates != '' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       issues: write
@@ -232,7 +232,7 @@ jobs:
   ledger:
     needs: [check, lists]
     if: ${{ !cancelled() && needs.check.outputs.updates != '' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       actions: read         # GET: the runs of the candidates, of Arch and of the security checks
@@ -305,7 +305,7 @@ jobs:
   ai-work:
     needs: ledger
     if: ${{ !cancelled() && needs.ledger.result == 'success' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     continue-on-error: true
     permissions:
@@ -334,7 +334,7 @@ jobs:
   # days). The same files come back with a later expiry; other files are said (a new candidate is needed), never
   # looped. Nothing here publishes or deletes a release's files (the owner's request of 2026-12-03).
   translate-artifacts:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -354,7 +354,7 @@ jobs:
   start-arch:
     needs: check
     if: ${{ !cancelled() && (needs.check.outputs.arch == 'changed' || needs.check.outputs.arch == 'untested') }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write        # start arch.yml on main, nothing else
@@ -379,7 +379,7 @@ jobs:
   start-arch-testing:
     needs: check
     if: ${{ !cancelled() && needs.check.outputs.arch_testing == 'new' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write        # start arch-testing.yml on main, nothing else
@@ -407,7 +407,7 @@ jobs:
   judge-again:
     needs: ledger
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     continue-on-error: true
     permissions:

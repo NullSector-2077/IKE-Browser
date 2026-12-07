@@ -76,7 +76,7 @@ concurrency:
 jobs:
   resume:
     if: github.event_name == 'schedule'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -146,7 +146,7 @@ jobs:
 
   prep:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -305,7 +305,7 @@ jobs:
   ask:
     needs: prep
     if: needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -411,7 +411,7 @@ jobs:
     # not after a cancel (2026-12-05: a run stopped by hand still ran its check and decide, and decide could
     # start the next round; only a forced cancel stopped the chain). A failed ask is still judged
     if: (!cancelled()) && needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes' && needs.prep.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -471,7 +471,7 @@ jobs:
   decide:
     needs: [prep, check]
     if: (!cancelled()) && needs.prep.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     concurrency:
       group: autofix-publish-${{ github.event.inputs.push_branch }}
