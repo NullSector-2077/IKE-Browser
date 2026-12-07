@@ -1,5 +1,6 @@
 """Language packs and start-up in other languages."""
 
+import locale
 import re
 import subprocess
 import sys
@@ -71,6 +72,28 @@ def test_language_from_system(run_ike, env_lang, code):
     """, env={"LANG": env_lang})
     assert out["lang"] == code
     assert out["settings"] == EXPECTED[code][1]
+
+
+@pytest.mark.parametrize("refusal", [ValueError("unknown locale: xx"), locale.Error("refused")])
+def test_a_system_locale_that_cannot_be_read_gives_english(monkeypatch, refusal):
+    """No language in the environment and the C library's locale unreadable (an
+    unknown name, a refused query): the interface is in English; a readable one
+    is used."""
+    from ike import i18n
+    for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.delenv(name, raising=False)
+    try:
+        monkeypatch.setattr(locale, "getlocale", lambda *a: ("it_IT", "UTF-8"))
+        i18n.setup()
+        assert i18n.current() == "it"
+
+        def refuse(*a):
+            raise refusal
+        monkeypatch.setattr(locale, "getlocale", refuse)
+        i18n.setup()
+        assert i18n.current() == "en"
+    finally:
+        i18n.setup("en")
 
 
 def test_slavic_packs_are_complete_and_in_their_script():

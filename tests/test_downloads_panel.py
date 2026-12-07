@@ -145,6 +145,29 @@ def test_recent_history_cleared_takes_only_the_downloads_of_that_time(tmp_path):
     assert "old.txt" in names and "new.txt" not in names and "p.txt" not in names
 
 
+def test_a_damaged_downloads_table_leaves_an_empty_list(tmp_path):
+    """A database whose downloads table is not the one I.K.E. writes (damaged, or
+    from elsewhere): the list starts empty and saving it fails quietly; the closed
+    database of a session that ends does the same."""
+    import sqlite3
+
+    from ike.storage import Storage
+    db = sqlite3.connect(str(tmp_path / "ike.sqlite"))
+    db.execute("CREATE TABLE downloads(id INTEGER PRIMARY KEY)")
+    db.commit()
+    db.close()
+    log = DownloadList(Storage(tmp_path / "ike.sqlite"))
+    assert log.entries == []
+    log.entries.append(Entry("a.txt", "/d/a.txt", "https://a.example/a", 1, "done"))
+    log.save()
+    st = Storage(tmp_path / "other.sqlite")
+    st.db.close()
+    log = DownloadList(st)
+    assert log.entries == []
+    log.entries.append(Entry("b.txt"))
+    log.save()
+
+
 def test_clear_keeps_what_runs_and_the_private_ones():
     log = DownloadList(None)
     run, done, stop = (Entry("r", state="running"), Entry("d", state="done"), Entry("s", state="stopped"))

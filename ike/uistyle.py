@@ -486,7 +486,7 @@ def _real_widget(widget):
             return widget
         real = sip.wrapinstance(address, QMenu)
         return real if isinstance(real, QMenu) else widget
-    except Exception:            # noqa: BLE001 (a style method must never raise)
+    except Exception:  # noqa: BLE001 sip on a stale wrapper fails in unlisted ways; a style method must never raise
         return widget
 
 
@@ -502,7 +502,7 @@ def _menu_option(opt):
         return opt
     try:
         return sip.cast(sip.cast(opt, QStyleOption), QStyleOptionMenuItem)
-    except Exception:            # noqa: BLE001 (a style method must never raise)
+    except Exception:  # noqa: BLE001 sip on a stale wrapper fails in unlisted ways; a style method must never raise
         return opt
 
 

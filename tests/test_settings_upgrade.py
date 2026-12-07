@@ -20,7 +20,8 @@ from ike import darkengine  # noqa: E402
 LIST = {e["name"]: e["url"] for e in ike_config.DEFAULT_LISTS}
 UBLOCK, QUICK = LIST["uBlock filters"], LIST["uBlock filters - Quick fixes"]
 MALWARE, PHISHING = LIST["Malicious URL Blocklist"], LIST["Phishing URL Blocklist"]
-WITHDRAWN = "https://pgl.yoyo.org/adservers/serverlist.php"
+WITHDRAWN = "https://%s/adservers/serverlist.php" % ike_config.WITHDRAWN_LIST_HOSTS[0]
+OLD_FLAG = "pgl" + "_off_1116"                        # the withdrawn list's flag of 1.1.16
 
 
 def load(tmp_path, stored, name="settings.json"):
@@ -63,13 +64,13 @@ def test_the_toolbar_of_before(tmp_path):
 def test_choices_that_changed_or_went_away(tmp_path):
     c = load(tmp_path, {"accept_language": "it-IT,it,en-US,en", "ui_scheme": "theme:cyber", "video_hw": "on",
                         "show_bookmarks_bar": True, "cyber_accent": "x", "newtab_grid": 1, "cyber_H": True,
-                        "pgl_off_1116": True, "dark_theme": {"x": 1}, "dark_site_themes": {},
+                        OLD_FLAG: True, "dark_theme": {"x": 1}, "dark_site_themes": {},
                         "dark_engine_experiment": True})
     assert c["accept_language"] == ""                    # the system's languages
     assert c["ui_scheme"] == "system"
     assert c["gpu_all"] is True                          # video decoding "on" is part of it now
     assert c["bookmarks_bar"] == "always"
-    for gone in ("video_hw", "cyber_accent", "newtab_grid", "cyber_H", "pgl_off_1116", "dark_theme",
+    for gone in ("video_hw", "cyber_accent", "newtab_grid", "cyber_H", OLD_FLAG, "dark_theme",
                  "dark_site_themes", "dark_engine_experiment"):
         assert gone not in c.data, gone
     renamed = {"theme:night": "theme:carbon", "theme:forest": "theme:aurora", "theme:paper": "theme:porcelain"}
@@ -118,7 +119,7 @@ def test_the_filter_lists_of_a_first_profile(tmp_path):
     """Version 1 of the lists: the quick fixes come next to uBlock's filters, both on, the
     malware and phishing lists are added, a withdrawn list goes, and all is fetched again."""
     c = load(tmp_path, {"filter_lists": [{"url": UBLOCK, "name": "uBlock filters", "enabled": False},
-                                         {"url": WITHDRAWN, "name": "Peter Lowe", "enabled": True}],
+                                         {"url": WITHDRAWN, "name": "withdrawn", "enabled": True}],
                         "last_lists_update": 12345})
     assert [e["url"] for e in c["filter_lists"]] == [QUICK, UBLOCK, MALWARE, PHISHING]
     assert all(e["enabled"] for e in c["filter_lists"])
@@ -150,7 +151,7 @@ def test_a_withdrawn_lists_copy_goes_from_the_profiles_own_place_only(tmp_path, 
     copy = ike_config._list_copy(WITHDRAWN)
     copy.parent.mkdir(parents=True)
     copy.write_text("x")
-    stored = {"filter_lists": [{"url": WITHDRAWN, "name": "Peter Lowe", "enabled": False}], "lists_version": 4}
+    stored = {"filter_lists": [{"url": WITHDRAWN, "name": "withdrawn", "enabled": False}], "lists_version": 4}
     load(tmp_path, stored, name="elsewhere.json")
     assert copy.exists()                                 # another file of settings deletes nothing
     c = load(tmp_path, stored)

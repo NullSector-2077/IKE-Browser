@@ -50,12 +50,28 @@ class NoCookies(QNetworkCookieJar):
 class IkeApp(QObject):
     def __init__(self, qapp, config):
         super().__init__(qapp)
+        self.qapp = qapp
+        self.config = config
+        self._make_protection(config)
+        self._make_own_data(config)
+        self._make_services(config)
+        self._make_icon(qapp)
+        self.windows = []
+        self.downloads = []
+        self._dialogs = {}
+        self._private = None
+        self._quitting = False
+        self._make_profile()
+        self._start_timers()
+        self._make_helpers()
+        self._guard_extensions()
+
+    def _make_protection(self, config):
+        """The protection, the parts that check pages for it and the new tab page's requests it passes on."""
+        from . import effects
         from .blocker import Blocker
         from .shields import Shields
         from .storage import Storage
-        self.qapp = qapp
-        self.config = config
-        from . import effects
         effects.use_config(config)            # the switches follow "Interface effects" too (the effects study)
         from .motion import AppTouches
         self.touches = AppTouches(self)       # tooltips that fade, the keys of the buttons (1.1.24)
@@ -77,6 +93,9 @@ class IkeApp(QObject):
         self.shields.menu_requested.connect(self._menu_from_newtab, Qt.ConnectionType.QueuedConnection)
         self.shields.edit_mode.connect(self._edit_mode_from_newtab, Qt.ConnectionType.QueuedConnection)
         self.shields.engine_chosen.connect(self._engine_from_newtab, Qt.ConnectionType.QueuedConnection)
+
+    def _make_own_data(self, config):
+        """The user's own scripts and passwords (with their sync and breach check), and the updater."""
         from .userscripts import UserScripts
         self.userscripts = UserScripts(self)
         self.shields.user_scripts = self.userscripts
@@ -91,6 +110,9 @@ class IkeApp(QObject):
         self.updater = Updater(config, self)
         self.updater.finished.connect(self._app_update_done)
         self.updater.advisory.connect(self._engine_advisory)
+
+    def _make_services(self, config):
+        """Site icons, the extension store, I.K.E.'s own network access (no cookies) and the weather."""
         self._containers = {}
         from .favicons import Favicons
         self.favicons = Favicons(self)
@@ -107,6 +129,9 @@ class IkeApp(QObject):
         from .weather import Weather
         self.weather = Weather(config, self.network, self)
         self.weather.changed.connect(self._weather_changed)
+
+    def _make_icon(self, qapp):
+        """The program's icon, of every size, for its windows and the task bar."""
         # Built from our own files: a theme lookup can return an empty icon on
         # Plasma, which then also blanks the task-bar entry. The sizes up to 64
         # are supplied as dedicated artwork for panels and title bars.
@@ -119,11 +144,9 @@ class IkeApp(QObject):
         if self.icon.isNull():
             self.icon = QIcon(str(RES_DIR / "ike.svg"))
         qapp.setWindowIcon(self.icon)
-        self.windows = []
-        self.downloads = []
-        self._dialogs = {}
-        self._private = None
-        self._quitting = False
+
+    def _make_profile(self):
+        """The normal windows' profile, with the parts that follow it: bounce tracking, the battery saver."""
         self._apply_dns()
         self.profile = self.shields.make_profile(parent=self)
         self._wire_profile(self.profile)
@@ -134,6 +157,9 @@ class IkeApp(QObject):
         self.battery.changed.connect(self._stop_cyber_for_battery)
         self.battery.start()
         self.blocker.updated.connect(self._lists_updated)
+
+    def _start_timers(self):
+        """The hourly checks, the saves and sleeping tabs each minute, and the Downloads button's ring."""
         self._timer = QTimer(self)
         self._timer.setInterval(3600 * 1000)
         self._timer.timeout.connect(self.check_updates)
@@ -156,22 +182,25 @@ class IkeApp(QObject):
         self._dl_timer = QTimer(self)
         self._dl_timer.setInterval(400)
         self._dl_timer.timeout.connect(self._download_tick)
+
+    def _make_helpers(self):
+        """Parts idle until used: resources per site, watched pages, the desktop's own integration."""
         from .resources import Monitor
         self.resources = Monitor(self)       # per-site resources (idle unless used)
         from .watcher import Watcher
         self.watcher = Watcher(self)         # watched pages (idle unless there are some)
         from .plasma import DesktopIntegration
         self.desktop = DesktopIntegration(self)   # media keys, downloads, KRunner, KDE Connect
-        self._guard_extensions()
 
     # --- profiles ----------------------------------------------------
     def _wire_profile(self, profile):
         from .webview import notify
         # the profile says whether its downloads are a private window's (1.1.25: never written)
-        profile.downloadRequested.connect(lambda item, off=profile.isOffTheRecord(): self._download(item, off))
+        off = profile.isOffTheRecord()
+        profile.downloadRequested.connect(lambda item: self._download(item, off))
         try:
             profile.setNotificationPresenter(notify)
-        except Exception:
+        except Exception:  # the engine's notification call: a profile must work without desktop notices
             pass
 
     def private_profile(self):
@@ -204,7 +233,7 @@ class IkeApp(QObject):
     def extension_manager(self):
         try:
             return self.profile.extensionManager()
-        except Exception:
+        except Exception:  # the engine's extensions, absent or failing: the browser goes on without them
             return None
 
     def _guard_extensions(self):
@@ -762,7 +791,7 @@ class IkeApp(QObject):
         from . import desktopicons
         try:
             desktopicons.sync()
-        except Exception:
+        except Exception:  # the desktop's icon folder: on any failure the menu keeps its old icon
             pass
 
     def _update_dark_lists(self):
@@ -1531,7 +1560,7 @@ class IkeApp(QObject):
         try:
             self.storage.db.close()
             restore_backup(path)
-        except Exception as exc:
+        except Exception as exc:  # whatever goes wrong, the user is told and I.K.E. stays open
             QMessageBox.warning(win, "I.K.E.", T("Restore failed: %s") % exc)
             return
         self._restored = True
@@ -1588,7 +1617,7 @@ class IkeApp(QObject):
         before = (time.time() if now is None else now) - days * 86400
         try:
             urls = self.storage.expire_history(before)
-        except Exception:
+        except Exception:  # the history database: on any failure nothing goes now, it is tried again later
             return 0
         log = self.__dict__.get("_download_log")
         if log is not None:
@@ -1618,7 +1647,7 @@ class IkeApp(QObject):
                 for prof in self.all_profiles():
                     for p in prof.listAllPermissions():
                         p.reset()
-            except Exception:
+            except Exception:  # the engine's permissions: a failure must not stop the clearing chosen above
                 pass
 
 
@@ -2301,34 +2330,71 @@ def main(argv=None):
     tune_allocator()                     # before Qt and the engine allocate anything large (1.1.36)
     # Python's search for unreachable cycles waits until the application object is made (1.1.44):
     # the modules, classes and settings loaded until then stay for the whole session, and looking
-    # through all of them at every step of the start took about 10 ms of it (see below)
+    # through all of them at every step of the start took about 10 ms of it (see _make_application)
     import gc
     gc.disable()
+    args = _read_command_line(argv)
+    _wait_for_previous()
+    ensure_dirs()
+    from . import sitedata
+    sitedata.at_start()                  # site data the user asked to clear: before the engine opens it
+    if refuse_root():
+        return _refuse_as_root()
+    config = Config()
+    _prepare_engine(config)
+    qapp = _make_qapp()
+    urls = [_to_url(u) for u in args.urls]
+    # Single instance: hand the request to the running browser.
+    addresses = instance_addresses()
+    if not os.environ.get("IKE_NO_SINGLE") and _handed_over(addresses, urls, args.private):
+        return 0
+    _set_up_interface(qapp, config)
+    _keep_running_after_errors()
+    ike = _make_application(qapp, config)
+    server, server_name = _listen_for_others(qapp, addresses, ike)
+    _first_window(ike, config, urls, args.private)
+    _engine_notice(ike)
+    hook = os.environ.get("IKE_TEST_HOOK")
+    if hook:
+        import runpy
+        runpy.run_path(hook, init_globals={"ike": ike, "qapp": qapp})
+    _quit_on_signals(ike)
+    code = qapp.exec()
+    _after_the_end(ike, config)
+    if getattr(ike, "_restart", False):
+        _start_again(args, server, server_name)
+    return code
+
+
+def _read_command_line(argv):
+    """The arguments of the command line; an unknown option is said on stderr and goes no further."""
     args, unknown = parse_args(list(argv if argv is not None else sys.argv[1:]))
     if unknown:
         # not passed on to Qt: another program hands over its "address" as
         # an argument, and one that starts with "-" was read as an option of
         # Qt (review of 1.1.19, L11). The engine's switches never come this way.
         sys.stderr.write("I.K.E.: ignored: %s\n" % " ".join(unknown)[:300])
+    return args
 
-    _wait_for_previous()
-    ensure_dirs()
-    from . import sitedata
-    sitedata.at_start()                  # site data the user asked to clear: before the engine opens it
-    if refuse_root():
-        sys.stderr.write("I.K.E.: %s\n" % ROOT_MESSAGE)
-        if os.environ.get("QT_QPA_PLATFORM", "") == "offscreen" or not (
-                os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
-            return 1                      # no desktop to show the message on: the terminal has it
-        try:
-            box_app = QApplication([sys.argv[0]])
-            from PyQt6.QtWidgets import QMessageBox
-            QMessageBox.critical(None, APP_NAME, ROOT_MESSAGE)
-            del box_app
-        except Exception:
-            pass
-        return 1
-    config = Config()
+
+def _refuse_as_root():
+    """Started as root: said on the terminal, and in a message box where there is a desktop for it."""
+    sys.stderr.write("I.K.E.: %s\n" % ROOT_MESSAGE)
+    if os.environ.get("QT_QPA_PLATFORM", "") == "offscreen" or not (
+            os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        return 1                      # no desktop to show the message on: the terminal has it
+    try:
+        box_app = QApplication([sys.argv[0]])
+        from PyQt6.QtWidgets import QMessageBox
+        QMessageBox.critical(None, APP_NAME, ROOT_MESSAGE)
+        del box_app
+    except Exception:  # the message box is extra: the terminal already has the message
+        pass
+    return 1
+
+
+def _prepare_engine(config):
+    """What the engine reads as it starts, before Qt is made: its switches, the card, fonts, I.K.E.'s scheme."""
     _chromium_flags(config)
     from . import cardlight
     cardlight.everything = config["gpu_all"]          # as this run starts: it holds until a restart
@@ -2339,7 +2405,11 @@ def main(argv=None):
     from .shields import register_scheme
     register_scheme()
 
+
+def _make_qapp():
+    """Qt's application, with I.K.E.'s names (the profile's too) and the system's proxy."""
     qapp = QApplication([sys.argv[0]])
+    from . import fontallow
     fontallow.keep_for_interface()
     qapp.setApplicationName(APP_ID)
     qapp.setApplicationDisplayName(APP_NAME if PROFILE == "default"
@@ -2348,23 +2418,26 @@ def main(argv=None):
     qapp.setDesktopFileName(APP_ID)
     qapp.setQuitOnLastWindowClosed(True)
     QNetworkProxyFactory.setUseSystemConfiguration(True)
+    return qapp
 
-    urls = [_to_url(u) for u in args.urls]
 
-    # Single instance: hand the request to the running browser.
-    addresses = instance_addresses()
-    if not os.environ.get("IKE_NO_SINGLE"):
-        for address, ours in addresses:
-            if not ours:
-                continue                  # nothing there, or a socket of somebody else
-            sock = QLocalSocket()
-            sock.connectToServer(address)
-            if sock.waitForConnected(300):
-                sock.write(json.dumps({"urls": urls, "private": args.private}).encode())
-                sock.waitForBytesWritten(1000)
-                sock.disconnectFromServer()
-                return 0
+def _handed_over(addresses, urls, private):
+    """True when a running I.K.E. of this user took the addresses."""
+    for address, ours in addresses:
+        if not ours:
+            continue                  # nothing there, or a socket of somebody else
+        sock = QLocalSocket()
+        sock.connectToServer(address)
+        if sock.waitForConnected(300):
+            sock.write(json.dumps({"urls": urls, "private": private}).encode())
+            sock.waitForBytesWritten(1000)
+            sock.disconnectFromServer()
+            return True
+    return False
 
+
+def _set_up_interface(qapp, config):
+    """The interface's language and its direction, its style, icons and theme, and Qt's own texts."""
     from . import i18n
     i18n.setup(config["language"])
     if i18n.right_to_left():
@@ -2391,7 +2464,12 @@ def main(argv=None):
                    QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
             qapp.installTranslator(tr)
             qapp._translators.append(tr)
-    _keep_running_after_errors()
+
+
+def _make_application(qapp, config):
+    """The application object, made in the protected time zone; then Python's search for cycles again."""
+    import gc
+
     # the protected time zone (1.1.24): the engine starts with it, I.K.E. keeps its own
     from . import timezone
     timezone.apply(config)
@@ -2405,7 +2483,11 @@ def main(argv=None):
         # and are looked after as before.
         gc.freeze()
         gc.enable()
+    return ike
 
+
+def _listen_for_others(qapp, addresses, ike):
+    """(server, its address): later starts of this user hand their addresses over to it."""
     server = QLocalServer(qapp)
     server_name = ""
     if not os.environ.get("IKE_NO_SINGLE"):
@@ -2428,36 +2510,46 @@ def main(argv=None):
                     ike.open_urls(*request)
             conn.readyRead.connect(read)
         server.newConnection.connect(incoming)
+    return server, server_name
 
+
+def _first_window(ike, config, urls, private):
+    """The first window, or at a first start the welcome before it."""
     if not config["welcome_done"]:
         # the first start (1.1.24): a short welcome, then the first window
         from . import welcome
-        welcome.show_first(ike, lambda: ike.start(urls, args.private))
+        welcome.show_first(ike, lambda: ike.start(urls, private))
     else:
-        ike.start(urls, args.private)
+        ike.start(urls, private)
+
+
+def _engine_notice(ike):
+    """Protections of the engine changed by switches: said in a notice shortly after the start."""
+    from . import i18n
     notice = engine_safety_lines(i18n.T)
     if notice and not os.environ.get("IKE_TEST_NOASK"):
         # protections of the engine changed by switches: the user sees it at once
         QTimer.singleShot(1500, lambda: ike._notify(" · ".join(notice)))
-    hook = os.environ.get("IKE_TEST_HOOK")
-    if hook:
-        import runpy
-        runpy.run_path(hook, init_globals={"ike": ike, "qapp": qapp})
-    _quit_on_signals(ike)
-    code = qapp.exec()
+
+
+def _after_the_end(ike, config):
+    """What the end of a run leaves done: the filter engine, the graphics trial, downloads, site data."""
     ike.blocker.close()                  # a filter engine still being built finishes first
     _gpu_trial_done(CONFIG_DIR)            # a normal exit: the graphics card for everything did no harm
     background.let_go()          # a download still waiting for its server must not be destroyed
+    from . import sitedata
     if config["clear_on_exit"] and sitedata.asked() and not getattr(ike, "_restart", False):
         sitedata.remove()        # "clear when closed": now, and once more at the next start
-    if getattr(ike, "_restart", False):
-        import subprocess
-        server.close()
-        if server_name:
-            QLocalServer.removeServer(server_name)
-        boot = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ike_boot.py")
-        from .fontallow import child_env
-        env = dict(child_env(os.environ), IKE_WAIT_PID=str(os.getpid()))
-        cmd = [sys.executable, boot] + (["--profile", args.profile] if args.profile else [])
-        subprocess.Popen(cmd, env=env, start_new_session=True, stdin=subprocess.DEVNULL)
-    return code
+
+
+def _start_again(args, server, server_name):
+    """I.K.E. started again, with its profile, once this one has let go of its address."""
+    import subprocess
+    server.close()
+    if server_name:
+        QLocalServer.removeServer(server_name)
+    boot = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ike_boot.py")
+    from .fontallow import child_env
+    env = dict(child_env(os.environ), IKE_WAIT_PID=str(os.getpid()))
+    cmd = [sys.executable, boot] + (["--profile", args.profile] if args.profile else [])
+    subprocess.Popen(cmd, env=env, start_new_session=True, stdin=subprocess.DEVNULL)

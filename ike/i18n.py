@@ -105,7 +105,7 @@ def setup(choice="auto"):
     if not code:
         try:
             code = locale.getlocale()[0] or ""
-        except Exception:
+        except (ValueError, locale.Error):      # an unknown locale's name, or the query refused
             code = ""
     short = code.split(":")[0].split(".")[0].replace("-", "_").split("_")[0].lower()
     if short and short != "en" and _load_pack(short) is not None:

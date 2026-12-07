@@ -1807,7 +1807,7 @@ class WindowFeatures:
                     continue
                 mark = "✓" if perm.state() == P.State.Granted else "✗"
                 out.append("%s %s" % (T(_PERM_LABELS.get(perm.permissionType(), "other")), mark))
-        except Exception:
+        except Exception:      # the engine's store, asked for a tab that may be closing: its failures are unlisted
             pass
         return out
 
