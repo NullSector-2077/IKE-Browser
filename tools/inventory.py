@@ -146,7 +146,7 @@ UPDATE_MODES = {
     "translation-runtime": "candidate: tools/translate-update.py (daily; tools/build-translate-runtime.sh "
                            "pins the version): built, tried on the published models, published with the next "
                            "signed version; ike/resources/translate-catalog.json names the archive and its sha256",
-    "translation-model": "candidate: tools/translate-update.py (weekly, Mondays): only a model whose weights, "
+    "translation-model": "candidate: tools/translate-update.py (daily): only a model whose weights, "
                          "tokenizer or configuration changed upstream is converted again, tried and published "
                          "with the next signed version; the others keep their files",
     "build-tool": "system: its Arch package (makedepends)",

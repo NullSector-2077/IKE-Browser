@@ -1180,7 +1180,7 @@ group of them, `--only <id>`):
 | The packages of the automatic tests: Qt's wheels; pytest, ruff and theirs; the other libraries | `test-qt`, `test-tools`, `test-libs` | `tools/test-requirements.txt` | A newer package set on PyPI (no new version of I.K.E.: nothing ships) |
 | The workflows' pins: every GitHub Action, every cargo tool (cargo-deny), setup-python's and setup-node's versions, the Rust toolchain, GitHub's Ubuntu runner (to the one GitHub names `ubuntu-latest`) | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
 | The Translation Engine's runtime: CTranslate2 (without Intel MKL), oneDNN, SentencePiece (1.1.41) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json` | A newer stable CTranslate2 tag (with the oneDNN its own build script names) or a SentencePiece with a wheel for every Python the runtime ships for; checked every day. See "The Translation Engine" below |
-| The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.41) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read on Mondays only |
+| The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.41) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read every day |
 | The PKGBUILD's depends, optdepends and minima | `pkgbuild` | `PKGBUILD` (`tools/pkgbuild-sync.py`) | A module, Qt module or program the code uses and no package declares, a package needed at run time that is only optional, or a `# needs: <package> >= <version>` the code declares (see "Arch Linux's own packages") |
 
 The browser itself runs on Arch Linux's `qt6-webengine`, updated with the
@@ -1194,8 +1194,7 @@ lists into the bundled engine: see "The default filter lists" below).
 `tools/translate-update.py` is AUTOMAT's own tool for the runtime and the models of the Translation Engine; no
 AI, no person, the owner only signs:
 
-- **check** (`tools/check-components.py`, its checks `translate-runtime` every day and `translate-models` on
-  Mondays): CTranslate2's tags (`git ls-remote`), the oneDNN version CTranslate2's
+- **check** (`tools/check-components.py`, its checks `translate-runtime` and `translate-models` every day): CTranslate2's tags (`git ls-remote`), the oneDNN version CTranslate2's
   `python/tools/prepare_build_environment_linux.sh` names at the new tag, SentencePiece on PyPI (a wheel and its
   sha256 for every Python ABI the runtime ships for, else it waits), Arch Linux's Python (a new ABI is said: it
   needs the runtime built for it). For the models, Hugging Face's API (`/api/models/Helsinki-NLP/<repo>/revision/
