@@ -3,14 +3,17 @@
 import errno
 import fcntl
 import os
+import secrets
 import shutil
 import stat
 import tempfile
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 COPY_BLOCK = 1024 * 1024
+# open(2): the filesystem has no unnamed files (FAT, exFAT, NTFS), or the kernel lacks them
+NO_TMPFILE = (errno.EOPNOTSUPP, errno.EISDIR)
 
 
 @contextmanager
@@ -110,13 +113,16 @@ def copy_checked(source, fd, stamp, cancelled):
 class PreparedDownload:
     """Hold the exact verified bytes and destination directory through publication."""
 
-    def __init__(self, fd, parent, stamp):
-        self.fd = None
+    def __init__(self, fd, parent, stamp, hidden=""):
+        self.fd = None              # set last: close() runs from __del__ even when dup fails
         self.parent = os.dup(parent)
-        self.fd, self.stamp = fd, stamp
+        self.fd, self.stamp, self.hidden = fd, stamp, hidden
 
     def close(self):
         if self.fd is not None:
+            if self.hidden:         # a copy that was never published
+                with suppress(OSError):
+                    os.unlink(self.hidden, dir_fd=self.parent)
             os.close(self.fd)
             os.close(self.parent)
             self.fd = None
@@ -145,13 +151,26 @@ def prepare_file(source_path, expected, target, cancelled):
                 except OSError:
                     os.close(duplicate)
                     raise
-            copied = os.open(".", os.O_TMPFILE | os.O_RDWR, 0o600, dir_fd=parent)
+            copied, hidden = copy_target(parent)
             try:
                 copy_checked(source, copied, expected, cancelled)
-                return PreparedDownload(copied, parent, file_stamp(copied))
+                return PreparedDownload(copied, parent, file_stamp(copied), hidden)
             except BaseException:
                 os.close(copied)
+                if hidden:
+                    os.unlink(hidden, dir_fd=parent)
                 raise
+
+
+def copy_target(parent):
+    """An unnamed file, else a hidden one that is removed unless it is published."""
+    try:
+        return os.open(".", os.O_TMPFILE | os.O_RDWR, 0o600, dir_fd=parent), ""
+    except OSError as exc:
+        if exc.errno not in NO_TMPFILE:
+            raise
+    hidden = ".ike-%s.part" % secrets.token_hex(8)
+    return os.open(hidden, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=parent), hidden
 
 
 def public_name(name, index):
@@ -171,8 +190,23 @@ def publish_file(prepared, target):
     for index in range(100):
         name = public_name(target.name, index)
         try:
-            os.link("/proc/self/fd/%d" % prepared.fd, name, dst_dir_fd=prepared.parent, follow_symlinks=True)
+            place(prepared, name)
             return target.with_name(name)
         except FileExistsError:
             continue
     raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST))
+
+
+def place(prepared, name):
+    """Give the checked file its name, never in place of an existing entry."""
+    if not prepared.hidden:
+        os.link("/proc/self/fd/%d" % prepared.fd, name, dst_dir_fd=prepared.parent, follow_symlinks=True)
+        return
+    # Without hard links the name is first taken exclusively, so the rename can replace only that.
+    os.close(os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=prepared.parent))
+    try:
+        os.rename(prepared.hidden, name, src_dir_fd=prepared.parent, dst_dir_fd=prepared.parent)
+    except OSError:
+        os.unlink(name, dir_fd=prepared.parent)
+        raise
+    prepared.hidden = ""
