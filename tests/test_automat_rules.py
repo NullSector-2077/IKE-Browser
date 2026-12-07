@@ -562,6 +562,10 @@ def test_the_ai_reads_the_very_rules_the_checks_apply():
     text = prompt + reserve.simple_rules() + reserve.instructions()
     # 2026-12-05, the owner: no limit of size ("se risolvono va bene"); the Qt drill's fix was ten files
     assert "at most" not in reserve.simple_rules()
+    # 2026-12-07, the owner: the AIs write code as the clean-code rules say, from the first line
+    for rule in ("use the one that already does it", "leave\n  nothing unused", "a long function is never made longer",
+                 "tests/test_code_order.py"):
+        assert rule in reserve.instructions(), rule
     for path in rules.EDITABLE + rules.NEVER + rules.TRANSLATION + rules.FROM_OTHERS + rules.YOUTUBE:
         assert path in text, path
     for old in ("at most 5 files", "only under ike/, tests/", "not the ad blocker", "Change only `ike/`",
