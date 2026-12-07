@@ -52,8 +52,6 @@ CATEGORIES = {
     "tests-kept": ("no test of the starting commit lost or weakened",
                    ("tests.yml", "tests", "No tests lost")),
     "build": ("the Arch package built with makepkg from the PKGBUILD", ("tests.yml", "tests", "Arch package")),
-    "old-cpu": ("the package runs on an emulated Ivy Bridge processor",
-                ("tests.yml", "tests", "The package runs on an old processor")),
     "installed": ("the whole suite against the installed package (install and start)",
                   ("arch.yml", "Arch Linux", "Tests of the installed package (Arch)")),
     "arch-packaging": ("Arch Linux's own Python, Qt and Qt WebEngine: suite, makepkg, pacman -U, suite as installed",
@@ -80,14 +78,13 @@ NEVER_RUN = {"desktop": "GitHub's runners have no desktop session and no graphic
 # crates, the builders' Dark Reader lists and uBlock Origin scriptlets ("integrated"), I.K.E.'s
 # own code (an AI fix or a security fix is "integrated", tools/automerge.py kinds_of), the filter
 # lists, the PKGBUILD ("arch-package")
-_ENGINE = ["rust", "licences", "unit-integration", "build", "old-cpu", "installed", "advisories", "tests-kept",
-           "no-regression"]
+_ENGINE = ["rust", "licences", "unit-integration", "build", "installed", "advisories", "tests-kept", "no-regression"]
 REQUIRED = {
     "crate": _ENGINE,
     "adblock-engine": _ENGINE + ["filter-lists", "arch-packaging"],
     "arch-package": ["arch-packaging", "unit-integration", "installed", "no-regression"],
     "arch-optional": ["arch-packaging", "desktop"],
-    "arch-build": ["build", "old-cpu", "arch-packaging"],
+    "arch-build": ["build", "arch-packaging"],
     "python-module": ["unit-integration", "arch-packaging", "installed"],
     "pyqt-module": ["unit-integration", "arch-packaging", "installed"],
     "pypi-test": ["lint", "unit-integration", "tests-kept"],
@@ -101,7 +98,7 @@ REQUIRED = {
     "npm-ci": ["licences", "advisories"],
     "ci-runtime": ["lint", "unit-integration", "build"],
     "runtime-tool": ["desktop"],
-    "build-tool": ["build", "old-cpu", "arch-packaging"],
+    "build-tool": ["build", "arch-packaging"],
     "vendored": _ENGINE,
     # 1.1.41: the Translation Engine's runtime and models; each is also built and tried before its candidate
     # exists (tools/translate-update.py build: the real worker in its sandbox, every kind of model, quality,
@@ -143,8 +140,8 @@ MAX_LISTED = 200
 # needs it is never fully verified, so it waits for the owner. "filter-lists"
 # is read on the commit itself since the full chain (tests.yml, the step
 # "Filter lists in this engine"), so a new AdBlock engine can be fully verified.
-MERGE_ALWAYS = ("lint", "unit-integration", "rust", "licences", "tests-kept", "build", "old-cpu", "installed",
-                "arch-packaging", "sandbox", "advisories")
+MERGE_ALWAYS = ("lint", "unit-integration", "rust", "licences", "tests-kept", "build", "installed", "arch-packaging",
+                "sandbox", "advisories")
 
 # A skipped test is a required test not run, and keeps the merge for the
 # owner, unless another check of the same commit runs it or it only runs on

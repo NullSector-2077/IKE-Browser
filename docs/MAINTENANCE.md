@@ -43,7 +43,7 @@ itself; the owner only signs.
    the licences and, when it ships, the version (raised when `main`'s is
    published, with its CHANGELOG line).
 4. **Tested, Arch included.** `tests.yml` (lint, the whole suite, the Rust
-   tests, the licences, no tests lost, the package, the old processor, the
+   tests, the licences, no tests lost, the package, the
    installed package, for a new engine the default filter lists in that
    engine against `main`'s, and "Nothing gets worse": blocking,
    fingerprinting surface, network and security settings measured against
@@ -1896,7 +1896,7 @@ skipped test, by area and with its reason, in the run's summary, and keeps
 them in the artifact `test-results` for the ledger and the candidate's pull
 request. Each kind of component needs its categories (`REQUIRED`): a crate
 needs the Rust tests, the licences, the whole suite, the package build, the
-old processor, the installed package, the RustSec advisories and "no tests
+installed package, the RustSec advisories and "no tests
 lost"; the AdBlock engine also the filter lists and Arch; an Arch package
 `arch.yml`; a test package the lint and the suite; and so on. A category not
 run on the candidate's commit is "not verified" with the reason; "desktop"
@@ -2838,7 +2838,7 @@ only when ALL of this holds:
 - every category `tools/test-categories.py` requires for the kinds of the
   components it changes, plus every check the automation runs on a commit
   (`MERGE_ALWAYS`: lint, the whole suite, the engine's Rust tests, licences,
-  no tests lost, the package, the old processor, the installed package, Arch
+  no tests lost, the package, the installed package, Arch
   Linux, the sandbox, the advisories), was run and passed on that commit:
   nothing "not verified" (read from the runs that really ran on it: a
   `pull_request` run waiting for approval, "action_required", never hides

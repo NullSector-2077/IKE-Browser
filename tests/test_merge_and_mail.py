@@ -488,9 +488,9 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
      "person", "arch-packaging not verified (not run (yet) on this commit)"),
     ("a required category not run", lambda: cand(evidence={"runs": runs(**{"tests-kept": ""}), "skips": EXPECTED}),
      "person", "tests-kept not verified"),
-    ("a required category skipped", lambda: cand(evidence={"runs": runs(**{"old-cpu": "skipped"}),
+    ("a required category skipped", lambda: cand(evidence={"runs": runs(**{"build": "skipped"}),
                                                            "skips": EXPECTED}),
-     "person", "old-cpu not verified (the step was skipped)"),
+     "person", "build not verified (the step was skipped)"),
     ("licences not up to date", lambda: cand(evidence={"runs": runs(licences="failure"), "skips": EXPECTED}),
      "person", "licences failed"),
     ("the sandbox job not run", lambda: cand(evidence={"runs": runs(sandbox=None), "skips": EXPECTED}),
@@ -678,7 +678,7 @@ def test_the_one_comment_is_edited_not_repeated(monkeypatch):
     calls.clear()
     merge.tell_person("o/r", 7, "the check tests did not pass", "owner", "c" * 40)
     assert len(calls) == 1                                               # the same: nothing written
-    merge.tell_person("o/r", 7, "not fully verified: old-cpu failed", "owner", "d" * 40)
+    merge.tell_person("o/r", 7, "not fully verified: build failed", "owner", "d" * 40)
     assert calls[-1][:4] == ("api", "-X", "PATCH", "repos/o/r/issues/comments/55")
     assert merge.VERDICT % ("d" * 40, "retrying") in calls[-1][-1]
     assert not any(c[:2] == ("pr", "comment") for c in calls[1:])
@@ -690,17 +690,17 @@ def test_the_ledger_shows_why_it_waits():
     sha = "c" * 40
     base = {"sha": sha, "pr": 43, "runs": runs(), "skips": []}
     assert ledger._candidate_verdict({"candidate": base}, ["crate"])[0] == "passed"
-    held = dict(base, merge={"sha": sha, "verdict": "person", "why": "not fully verified: old-cpu failed"})
+    held = dict(base, merge={"sha": sha, "verdict": "person", "why": "not fully verified: build failed"})
     state, reason, _url = ledger._candidate_verdict({"candidate": held}, ["crate"])
-    assert state == "retrying" and "old-cpu failed" in reason and "#43" in reason
-    held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: old-cpu failed"})
+    assert state == "retrying" and "build failed" in reason and "#43" in reason
+    held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"})
     assert ledger._candidate_verdict({"candidate": held}, ["crate"])[0] == "retrying"
     blocked = dict(base, merge={"sha": sha, "verdict": "security", "why": "x"})
     assert ledger._candidate_verdict({"candidate": blocked}, ["crate"])[0] == "blocked"
     older = dict(base, merge={"sha": "d" * 40, "verdict": "person", "why": "x"})      # an older commit's verdict
     assert ledger._candidate_verdict({"candidate": older}, ["crate"])[0] == "passed"
     # read back from the one comment (GET calls only)
-    body = merge.person_text(43, "not fully verified: old-cpu failed", "o", sha)
+    body = merge.person_text(43, "not fully verified: build failed", "o", sha)
 
     def api(path, method="GET", data=None, raw=False):
         assert method == "GET"
@@ -717,7 +717,7 @@ def test_the_ledger_shows_why_it_waits():
             return []
         raise RuntimeError("HTTP 404")
     cand_ = ledger.gather("o/r", api)["candidate"]
-    assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: old-cpu failed"}
+    assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"}
 
 
 def test_arch_linux_runs_on_the_candidate(monkeypatch):
