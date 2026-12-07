@@ -29,7 +29,7 @@ def test_the_merge_job_starts_for_a_dispatch_or_an_automation_branch_only():
 
 
 def test_every_branch_that_merges_by_itself_passes_the_filter():
-    for ref in (am.CANDIDATE, am.FIX_MAIN, am.UPDATE_PREFIX + "adblock", am.UPDATE_PREFIX + "security-x"):
+    for ref in (am.FIX_MAIN, am.UPDATE_PREFIX + "adblock", am.UPDATE_PREFIX + "security-x"):
         assert am.verified_branch(ref) and ref.startswith(PREFIX), ref
     assert am.UPDATE_PREFIX.startswith(PREFIX) and am.BUILDER_PREFIX.startswith(PREFIX)
     for ref in ("main", "claude/x", "chatgpt/x", "ccr-1", "dependabot/github_actions/x", "automation"):

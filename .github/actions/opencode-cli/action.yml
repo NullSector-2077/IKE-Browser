@@ -1,8 +1,8 @@
 # OpenCode's own program, for the jobs that ask OpenCode's free models (tools/opencode-cli.py: they are served
 # to this program only). package-lock.json, next to this file, fixes its version and the checksum of every
 # package: `npm ci` installs exactly that or stops. Of the install scripts only the program's own is run (it
-# puts this machine's build in place). To move to a new version: change package.json, run
-# `npm install --package-lock-only --ignore-scripts` here, and read docs/automat/OPENCODE.md first.
+# puts this machine's build in place). A new version comes by its pin's candidate (tools/ci-pins.py: package.json,
+# then `npm install --package-lock-only --ignore-scripts` here; docs/automat/OPENCODE.md).
 name: OpenCode's program
 description: The OpenCode CLI at the version and checksums of package-lock.json, on the PATH
 runs:

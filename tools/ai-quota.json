@@ -1,10 +1,10 @@
 {
  "schema": 1,
- "about": "The free AI providers of AUTOMAT, as data (docs/MAINTENANCE.md, \"The free quotas\"). tools/ai-quota.py reads it; change a value here, never in code. Since 2026-12-02 (the owner's decision: ask, and believe the provider's answer) no daily limit is predicted: a provider is asked until it answers that its quota is over (the words below, its headers, a 402), and is then left alone until its own reset (\"reset\"). What stays here: the limits per minute (a request is fitted to them, and waited out), the words and headers that say what a 429 means, the reset of each provider's day, the classes of the work (\"priority\") and the starting order of the providers (\"routing\", tools/automat-route.py). \"verified\": false means a value could not be checked against the provider's documentation on the day it was written; the live rate-limit headers and 429 answers correct the limits per minute at run time. \"source_verified_on\" (2026-11-25) is the day a value was read on the provider's own page named in \"source_urls\": it is not a person's check.",
+ "about": "The free AI providers of AUTOMAT, as data (docs/MAINTENANCE.md, \"The free quotas\"). tools/ai-quota.py reads it; change a value here, never in code. Since 2026-12-02 (the owner's decision: ask, and believe the provider's answer) no daily limit is predicted: a provider is asked until it answers that its quota is over (the words below, its headers, a 402), and is then left alone until its own reset (\"reset\"). What stays here: the limits per minute (a request is fitted to them, and waited out), the words and headers that say what a 429 means, the reset of each provider's day and the classes of the work (\"priority\"). \"verified\": false means a value could not be checked against the provider's documentation on the day it was written; the live rate-limit headers and 429 answers correct the limits per minute at run time. \"source_verified_on\" (2026-11-25) is the day a value was read on the provider's own page named in \"source_urls\": it is not a person's check.",
  "checked": "2026-11-25",
  "chars_per_token": 3,
  "priority": {
-  "about": "The owner's decision of 2026-11-24 (real work first), simplified on 2026-12-02 (ask, and believe the provider's answer). tools/ai-quota.py priority_of() puts every piece of AI work in one of four classes by its branch: 1 security fixes, 2 updates of what ships to users (everything not named below: the engine and ad-blocking crates, Brave's debounce list, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of main), 3 updates of the CI and the tools, 4 background work (the AUTOMAT drill, the replay bench, self-evolution). Classes 1 and 2 may always ask a provider, limited only by the provider's own answers. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying (an open pull request whose latest checks are not green, or a row of failures in AUTOMAT's memory of the last pending_days days whose newest pull request was not closed after it; never a long-lived branch such as automation/autofix-main), while that list could not be read (fail closed), and while a release is in preparation or waits for its signature. Each provider's use is counted on its own day (the time and zone of its reset).",
+  "about": "The owner's decision of 2026-11-24 (real work first), simplified on 2026-12-02 (ask, and believe the provider's answer). tools/ai-quota.py priority_of() puts every piece of AI work in one of four classes by its branch: 1 security fixes, 2 updates of what ships to users (everything not named below: the engine and ad-blocking crates, Brave's debounce list, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of main), 3 updates of the CI and the tools, 4 background work (the AUTOMAT drill, the replay bench, self-evolution). Classes 1 and 2 may always ask a provider, limited only by the provider's own answers. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying (an open pull request whose latest checks are not green, or a row of failures in AUTOMAT's memory of the last pending_days days whose newest pull request was not closed after it; never a long-lived branch such as automation/autofix-main), while that list could not be read (fail closed), and while a release is in preparation or waits for its signature. Each provider's use is counted on its own day (the time and zone of its reset). The owner's decision of 2026-12-07: an update (class 2) whose row of failures in AUTOMAT's memory reached this many failed rounds asks a provider only while no other security fix or update is pending (tools/ai-quota.py long_retried, Budget.waits_behind); never starved, never closed, retried every day, and the owner is told once.",
   "security": [
    "automation/update/security-"
   ],
@@ -17,28 +17,8 @@
    "automation/evolve/"
   ],
   "pending_days": 2,
-  "source": "the owner's words of 2026-11-24 and 2026-12-02; 2 days is this repository's starting value"
- },
- "routing": {
-  "strong": [
-   "Antigravity",
-   "OpenRouter",
-   "Z.AI",
-   "Groq"
-  ],
-  "fast": [
-   "Antigravity",
-   "Groq",
-   "Z.AI",
-   "OpenRouter"
-  ],
-  "min_samples": 3,
-  "temperature": 0.1,
-  "answer_tokens": {
-   "simple": 2000,
-   "hard": 6000
-  },
-  "source": "a starting order only (strong: the agent that reads files and the largest context first; fast: the agent first too since 2026-11-28, then the quickest answers: from 2026-11-26 to 2026-11-28 the simple tasks started with Groq, the rotation then skipped Antigravity and Gemini was never asked, while the reserves, which see only a snapshot of the files, fixed nothing), unverified; tools/automat-route.py replaces it with the success rate AUTOMAT's memory records per provider and kind of task once a pair has min_samples attempts"
+  "many_failures": 20,
+  "source": "the owner's words of 2026-11-24, 2026-12-02 and 2026-12-07; 2 days and 20 rounds are this repository's starting values"
  },
  "providers": {
   "Antigravity": {

@@ -19,7 +19,11 @@ what would otherwise break in silence:
 - (WP9) an AI provider marked unavailable (not free: a billing error, a paid
   tier or a cost in its answer, an OpenRouter model that is not ":free" or is
   priced) or one whose key or model no longer works (PROVIDER_CHECK, written
-  by tools/provider-check.py).
+  by tools/provider-check.py);
+- (2026-12-07) what stops AUTOMAT, said plainly (key_problems, also every day
+  in the maintenance ledger, tools/maintenance-ledger.py): a provider's key or
+  IKE_WORKFLOW_TOKEN refused or expiring (the secret's name, never its value),
+  and fewer than FEW_PROVIDERS free providers that work.
 
 With problems it opens (or updates) the issue "Automation health"; without, it
 closes that issue. --dry-run only prints.
@@ -92,9 +96,9 @@ def token_problem(state, now):
         return ""
     status = str(state.get("status") or "")
     if status in ("401", "403"):
-        return ("GitHub refuses the repository secret `IKE_WORKFLOW_TOKEN` (HTTP %s): it has expired or was "
-                "revoked. Make a new one and save it under the same name (docs/MAINTENANCE.md, \"AUTOMAT, part 2\")."
-                % status)
+        return ("AUTOMAT is stopped: GitHub refuses the repository secret `IKE_WORKFLOW_TOKEN` (HTTP %s), it has "
+                "expired or was revoked, so the automation's pushes no longer start the checks. Make a new one and "
+                "save it under the same name (docs/MAINTENANCE.md, \"AUTOMAT, part 2\")." % status)
     when = token_expiry(state.get("expires"))
     if when is None:
         return ""
@@ -104,6 +108,37 @@ def token_problem(state, now):
                 "then and save it under the same name, or the automation's pushes stop starting the checks "
                 "(docs/MAINTENANCE.md, \"AUTOMAT, part 2\")." % (when.date(), max(left, 0)))
     return ""
+
+
+# AUTOMAT needs two free providers that work: one writes the fix, one of another provider reviews it
+# (tools/ai-review.py); fewer than this many is said while one can still be lost (the owner, 2026-12-07)
+FEW_PROVIDERS = 3
+WORKING = ("available", "busy")         # tools/provider-check.py: it answered, or only its quota of today is over
+REFUSED = "the key was refused"         # tools/provider-check.py's reason for an answer 401 or 403
+
+
+def refused(row):
+    """True for a row of tools/provider-check.py whose provider refused the key (HTTP 401 or 403)."""
+    return row.get("state") == "failing" and REFUSED in str(row.get("reason") or "")
+
+
+def key_problems(providers, token, now):
+    """What stops AUTOMAT, said plainly: each provider whose key is refused (the name of its secret, never its
+    value), IKE_WORKFLOW_TOKEN refused or expiring (token_problem), fewer than FEW_PROVIDERS free providers that
+    work. providers: tools/provider-check.py's rows (none: not checked, nothing said); token: what health.yml
+    read of IKE_WORKFLOW_TOKEN."""
+    keys = {str(r.get("provider")): str(r.get("secret") or "") for r in providers if refused(r)}
+    found = ["AUTOMAT does not ask %s: the provider refuses its key%s (expired or revoked). Make a new one and save "
+             "it under the same name." % (name, ", the repository secret `%s`" % secret if secret else "")
+             for name, secret in sorted(keys.items())]
+    found += [line for line in [token_problem(token, now)] if line]
+    working = sorted({str(r.get("provider")) for r in providers if r.get("state") in WORKING})
+    if providers and len(working) < FEW_PROVIDERS:
+        found.append("Only %d free AI provider(s) work now (%s), fewer than %d. The minimum is 2: one writes the "
+                     "fix, one of another provider reviews it%s. The key of another free provider keeps AUTOMAT "
+                     "going (docs/MAINTENANCE.md)." % (len(working), ", ".join(working) or "none", FEW_PROVIDERS,
+                                                        "; below it AUTOMAT's fixes stop" if len(working) < 2 else ""))
+    return found
 
 
 def problems(now, daily, main_tests, has_key, autofix_runs=(), reserve_keys=None, autofix_issues=(),
@@ -161,7 +196,7 @@ def problems(now, daily, main_tests, has_key, autofix_runs=(), reserve_keys=None
             found.append("The AI provider %s (%s) is marked unavailable: %s. The automatic fix does not ask it "
                          "until a weekly check finds it free again." % (row.get("provider"), row.get("model"),
                                                                           row.get("reason")))
-        elif row.get("state") == "failing":
+        elif row.get("state") == "failing" and not refused(row):        # a refused key: key_problems
             found.append("The AI provider %s (%s) does not answer: %s." % (row.get("provider"), row.get("model"),
                                                                            row.get("reason")))
     # AUTOMAT block 2 (tools/provider-check.py discover): a configured model its provider no longer lists
@@ -174,9 +209,7 @@ def problems(now, daily, main_tests, has_key, autofix_runs=(), reserve_keys=None
                             ("meanwhile AUTOMAT uses its new free model(s) %s." % ", ".join(
                                 "`%s`" % str(m)[:80] for m in new[:4])) if new else
                             "its other configured models go on meanwhile."))
-    line = token_problem(token, now)
-    if line:
-        found.append(line)
+    found += key_problems(providers, token, now)
     for what in unreadable:
         found.append("Could not check %s." % what)
     return found
@@ -214,7 +247,7 @@ def main(argv=None):
                            lambda: api("repos/%s/issues?state=open&labels=autofix&per_page=100" % a.repo))
     maintenance_prs = fetch("the maintenance pull requests", [], lambda: [
         p for p in api("repos/%s/pulls?state=open&per_page=100" % a.repo)
-        if p.get("head", {}).get("ref") in ("automation/daily-maintenance", "automation/autofix-main")
+        if p.get("head", {}).get("ref") == "automation/autofix-main"
         or p.get("head", {}).get("ref", "").startswith("chatgpt/")      # a fix that waits blocks the next (H1)
         or any(lb.get("name") == "maintenance" for lb in p.get("labels", []))])
     protected = fetch("the protection of main", None,

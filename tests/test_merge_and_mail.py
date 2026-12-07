@@ -3,9 +3,9 @@ with exact titles, that a release is ready to publish (with the command) and
 that a failure no AI may fix needs the owner. tools/automerge.py judges the automation's own
 pull requests and ChatGPT's: since 2026-11-22 (the verified merge, the owner's
 decision) only the automation's own pull request goes into main by itself, and
-only when it is fully verified (every check, every required category, no test
-or protected file, no security finding); ChatGPT's and people's wait for the
-owner's order."""
+only when it is fully verified (every check, its own security checks included,
+every required category, no test or protected file); ChatGPT's and people's
+wait for the owner's order."""
 
 import importlib.util
 import json
@@ -26,7 +26,6 @@ def load(name):
 
 
 merge = load("automerge")
-guard = load("check-autofix-patch")
 REPO = "NullSector-2077/IKE-Browser"
 
 
@@ -120,7 +119,7 @@ def with_no_regression(evidence, result="success"):
     """The evidence with the differential check's step ("Nothing gets worse", category no-regression)."""
     import copy
     out = copy.deepcopy(evidence)
-    workflow, job, step = merge.NO_REGRESSION_AT
+    workflow, job, step = tc.CATEGORIES[merge.NO_REGRESSION][1]
     out["runs"][workflow]["jobs"][job]["steps"][step] = result
     return out
 
@@ -231,21 +230,27 @@ def test_everything_else_waits_for_a_person():
     }
     wrong = {k: v for k, v in cases.items() if v[0] != "person"}
     assert not wrong, wrong
+    # 2026-12-07: a trial is the word, never a part of another ("industrial")
+    assert not merge.TRIAL.search("update: industrial-icons 2 -> 3") and merge.TRIAL.search("Trials 6")
+
+
+def test_a_pull_request_of_many_files_is_read_whole(monkeypatch):
+    """2026-12-07: an update that changes more than a hundred files is read page by page, never left waiting."""
+    sizes = {1: 100, 2: 100, 3: 5}
+    monkeypatch.setattr(merge, "api", lambda path: [{"filename": "f"}] * sizes[int(path.rsplit("=", 1)[1])])
+    assert len(merge.pages("repos/o/r/pulls/7/files")) == 205
 
 
 def test_the_workflows_are_wired():
     am = (WORKFLOWS / "automerge.yml").read_text()
-    assert 'workflows: ["Tests", "Security", "Arch Linux"]' in am
+    assert 'workflows: ["Tests", "Security", "Arch Linux", "Fingerprinting proof"]' in am     # rule 8: its own fix
     assert "ref: main" in am and "tools/automerge.py" in am and "persist-credentials: false" in am
     # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
     assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
     assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}" in am
+    # H1, H2 (the merge, the release notice, the hand-over on main): .github/actions/automat-dispatch
     tests = (WORKFLOWS / "tests.yml").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()
-    for text in (tests, sec):
-        assert "merge-ready:" in text and 'gh workflow run automerge.yml --ref main -f sha="$SHA"' in text
-    assert "gh workflow run release-ready.yml --ref main" in tests                    # H2
-    assert "github.ref_name == 'main')) ||" in tests                                  # H2: hand-over on main
     assert "A test that must fail still fails" in tests                               # H4
     assert "sandbox-issue:" in sec and "--label sandbox-failed" in sec                # H3
     af = (WORKFLOWS / "autofix.yml").read_text()
@@ -271,21 +276,12 @@ def test_the_workflows_are_wired():
 def test_every_notice_names_the_owner():
     """M7: with the recommended notification settings, GitHub mails only what
     assigns or names the owner."""
-    for name in ("daily-check.yml", "daily-maintenance.yml", "security.yml"):
+    for name in ("daily-check.yml", "security.yml"):
         text = (WORKFLOWS / name).read_text()
         assert '--assignee "$GITHUB_REPOSITORY_OWNER"' in text and "@$GITHUB_REPOSITORY_OWNER" in text, name
     assert '"--assignee", owner' in (ROOT / "tools" / "automation-health.py").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()
     assert "--label rust-advisories" in sec and "in:title" not in sec
-
-
-def test_the_guard_finds_the_test_run_by_other_names():
-    """H4: lines under ike/ that find pytest or the runner without naming it."""
-    for line in ('p = sys.modules.get("py" + "test")', "import importlib", "x = __import__('os')",
-                 "if os.environ.get('GITHUB_ACTIONS'):", "import atexit", "f = sys._getframe(1)",
-                 "inspect.stack()", "if os.environ.get('CI'):"):
-        assert guard.PRODUCT_TAMPERING.search(line), line
-    assert not guard.PRODUCT_TAMPERING.search("self.tabs.setCurrentIndex(i)")
 
 
 def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, capsys):
@@ -296,128 +292,15 @@ def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, c
     assert "no pull request of the automation has this commit" in capsys.readouterr().out
 
 
-def test_no_fix_can_change_the_rules_it_is_judged_by():
-    """An automatic or ChatGPT fix touching tools/automerge.py could change
-    the merge rules for the next ones: both tools are protected files."""
-    assert "tools/automerge.py" in guard.FORBIDDEN_FILES
-    assert decide(files=[f("tools/automerge.py")])[0] == "person"
-
-
-def _candidate_check():
-    text = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    step = text.split("- name: The candidate changes only what an update may change", 1)[1]
-    body = step.split("<<'PY'\n", 1)[1].split("\n          PY\n", 1)[0]
-    return "\n".join(line[10:] for line in body.splitlines()) + "\n"
-
-
-def test_the_maintenance_candidate_changes_only_update_files(tmp_path):
-    """H5, and review 4's N2: code of others runs while the candidate is made;
-    what it may leave is a fixed list of files in the update's own commit, the
-    version files with only the version, and automatic fixes only as the fix
-    job published them."""
-    import subprocess
-    import sys
-    script = tmp_path / "check.py"
-    script.write_text(_candidate_check())
-    repo = tmp_path / "r"
-    repo.mkdir()
-
-    def git(*a):
-        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True,
-                              capture_output=True, text=True).stdout
-
-    def write(name, text):
-        p = repo / name
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
-    git("init", "-q", "-b", "main")
-    write("ike/__init__.py", '__version__ = "1.1.20"\n__min_system__ = "1.0.1"\n')
-    write("PKGBUILD", "pkgname=ike-browser\npkgver=1.1.20\npkgrel=1\n")
-    write("ike/updater.py", "x = 1\n")
-    write("README.md", "x\n")
-    git("add", "-A")
-    git("commit", "-q", "-m", "start")
-    git("update-ref", "refs/remotes/origin/main", "main")
-
-    def candidate(changes, message="maintenance: update bundled components for IKE 1.1.21", carry=None):
-        git("checkout", "-q", "-B", "cand", "main")
-        for name, text in changes.items():
-            write(name, text)
-        git("add", "-A")
-        git("commit", "-q", "-m", message)
-        git("update-ref", "refs/ike/candidate", "cand")
-        return subprocess.run([sys.executable, "-I", str(script), str(ROOT), "o/r"], cwd=repo,
-                              capture_output=True, text=True)
-    version = {"ike/__init__.py": '__version__ = "1.1.21"\n__min_system__ = "1.0.1"\n',
-               "PKGBUILD": "pkgname=ike-browser\npkgver=1.1.21\npkgrel=1\n"}
-    ok = candidate(dict(version, **{"ike-adblock/Cargo.lock": "x\n", "ike/resources/darkreader-data.json": "x\n"}))
-    assert ok.returncode == 0, ok.stdout + ok.stderr
-    bad = candidate({"ike/resources/ubo-scriptlets.json": "x\n", "ike/updater.py": "evil\n"})
-    assert bad.returncode == 1 and "ike/updater.py" in bad.stdout, bad.stdout
-    code = candidate({"ike/__init__.py": '__version__ = "1.1.21"\nimport os; os.system("id")\n'})
-    assert code.returncode == 1 and "more than the version" in code.stdout, code.stdout
-    assert candidate({"README.md": "y\n"}, message="something else").returncode == 1
-    # an "autofix:" commit the fix job did not publish
-    forged = candidate({"ike/updater.py": "evil\n"}, message="autofix: attempt 1 after a failure of Tests")
-    assert forged.returncode == 1 and "not one the fix job published" in forged.stdout, forged.stdout
-    # the same change published on the candidate branch by the fix job: carried
-    git("checkout", "-q", "-B", "published", "main")
-    write("ike/updater.py", "fixed\n")
-    git("add", "-A")
-    git("commit", "-q", "-m", "autofix: attempt 1 after a failure of Tests")
-    git("update-ref", "refs/remotes/origin/automation/daily-maintenance", "published")
-    carried = candidate({"ike/updater.py": "fixed\n"}, message="autofix: attempt 1 after a failure of Tests")
-    assert carried.returncode == 0, carried.stdout + carried.stderr
-
-
-def test_a_real_maintenance_candidate_passes_the_check(tmp_path):
-    """The check must not stop the daily candidate itself: one made by
-    tools/prepare-maintenance.py (a new engine, the version raised, a new
-    CHANGELOG entry), and one that adds to a version not yet published."""
-    import json
-    import shutil
-    import subprocess
-    import sys
-    script = tmp_path / "check.py"
-    script.write_text(_candidate_check())
-    repo = tmp_path / "r"
-
-    def git(*a):
-        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True,
-                              capture_output=True, text=True).stdout
-    for rel in ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md"):
-        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / rel, repo / rel)
-    git("init", "-q", "-b", "main")
-    git("add", "-A")
-    git("commit", "-q", "-m", "start")
-    git("update-ref", "refs/remotes/origin/main", "main")
-    report = tmp_path / "report.json"
-    report.write_text(json.dumps({"errors": 0, "components": [{
-        "name": "AdBlock engine (adblock-rust)", "current": "0.10.0", "latest": "0.10.1",
-        "update": True, "note": "", "also": ""}]}))
-    version = re.search(r'__version__ = "([^"]+)"', (ROOT / "ike/__init__.py").read_text()).group(1)
-    for keep in ([], ["--keep-version"]):
-        git("checkout", "-q", "-B", "cand", "main")
-        subprocess.run([sys.executable, str(ROOT / "tools/prepare-maintenance.py"), "--root", str(repo),
-                        "--report", str(report), "--base-version", version, *keep], check=True)
-        (repo / "ike-adblock").mkdir(exist_ok=True)
-        (repo / "ike-adblock" / "Cargo.lock").write_text("new\n")
-        git("add", "-A")
-        git("commit", "-q", "-m", "maintenance: update bundled components")
-        git("update-ref", "refs/ike/candidate", "cand")
-        res = subprocess.run([sys.executable, "-I", str(script), str(ROOT), "NullSector-2077/IKE-Browser"],
-                             cwd=repo, capture_output=True, text=True)
-        assert res.returncode == 0, (keep, res.stdout + res.stderr)
 
 
 # --- the verified merge (2026-11-22) --------------------------------------------------------------
 
-CAND = "automation/daily-maintenance"
+CAND = "automation/update/crates"
 LOCK = ('@@ -10,6 +10,6 @@\n [[package]]\n name = "smallvec"\n-version = "1.13.1"\n+version = "1.13.2"\n'
         ' source = "registry+https://github.com/rust-lang/crates.io-index"\n checksum = "y"\n dependencies = []')
 ENGINE_LOCK = LOCK.replace('"smallvec"', '"adblock"')
-MAINT = {"sha": "e" * 40, "commit": {"message": "maintenance: update bundled components for IKE 1.1.20"},
+MAINT = {"sha": "e" * 40, "commit": {"message": "update: crates 80 crates -> 81 crates (no AI)"},
          "files": ["ike-adblock/Cargo.lock", "ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md",
                    "licenses/smallvec-LICENSE", "docs/THIRD-PARTY.md"]}
 FIX = {"sha": "f" * 40, "commit": {"message": COMMITS[0]["commit"]["message"]}, "files": ["ike/window.py"]}
@@ -425,14 +308,14 @@ CAND_FILES = [f("ike-adblock/Cargo.lock", LOCK), f("licenses/smallvec-LICENSE", 
               f("docs/THIRD-PARTY.md", "@@ -1 +1 @@\n-smallvec 1.13.1\n+smallvec 1.13.2")] + VERSION + CODE
 
 
-def cand(commits=None, files=None, **kw):
-    return decide(pr(CAND), commits=commits or [MAINT, FIX], files=files or CAND_FILES, **kw)
+def cand(commits=None, files=None, ref=CAND, **kw):
+    return decide(pr(ref), commits=commits or [MAINT, FIX], files=files or CAND_FILES, **kw)
 
 
 def fix_touching(name, status="modified"):
-    """The candidate whose automatic fix also changed this file."""
-    return cand(commits=[MAINT, dict(FIX, files=["ike/window.py", name])],
-                files=CAND_FILES + [f(name, status=status)])
+    """The candidate whose automatic fix also changed this file, judged whole (decide, then AUTOMAT's rules)."""
+    return merge.judge(REPO, pr(CAND), [MAINT, dict(FIX, files=["ike/window.py", name])],
+                       CAND_FILES + [f(name, status=status)], FULL_CHECKS, evidence=VERIFIED)
 
 
 SECURITY_BRANCH = "automation/update/security-rustsec-2026-0001"
@@ -442,23 +325,57 @@ SECURITY_COMMIT = {"sha": "9" * 40, "commit": {
 
 
 def test_a_fully_verified_candidate_merges():
-    """The owner's decision: the daily candidate (the update and the automatic fix it carries), an
+    """The owner's decision: a component's candidate (the update and the automatic fix it carries), an
     AutoFix fix and an isolated update go into main by themselves when fully verified."""
     assert cand() == ("merge", "")
     assert decide() == ("merge", "")                                         # an AutoFix fix of main
     assert decide(pr(SECURITY_BRANCH), commits=[SECURITY_COMMIT],
                   files=[f("ike-adblock/Cargo.lock", LOCK)]) == ("merge", "")
+    # cargo could take the fix only with the crate's requirement raised (2026-12-07)
+    raised = dict(SECURITY_COMMIT, files=["ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"])
+    assert decide(pr(SECURITY_BRANCH), commits=[raised], files=[
+        f("ike-adblock/Cargo.toml", '@@ -1 +1 @@\n-smallvec = "1.13"\n+smallvec = "2.0"'),
+        f("ike-adblock/Cargo.lock", LOCK)]) == ("merge", "")
     # a candidate of the test packages only: no new version, nothing shipped, merged even when published
-    tools = {"sha": "1" * 40, "commit": {"message": "maintenance: update bundled components for IKE 1.1.19"},
+    tools = {"sha": "1" * 40, "commit": {"message": "update: test-tools ruff 0.9 -> 1.0 (no AI)"},
              "files": ["tools/test-requirements.txt"]}
     assert cand(commits=[tools], files=[f("tools/test-requirements.txt", "@@ -1 +1 @@\n-ruff==0.9\n+ruff==1.0")],
-                published=True) == ("merge", "")
+                ref="automation/update/test-tools", published=True) == ("merge", "")
     # a new engine, its filter lists checked on its own commit, merges by the same one rule
     assert cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:]) == ("merge", "")
+    # the weekly fingerprinting proof holds only its own fix (tools/automat-rules.py rule 8): failing elsewhere, it
+    # informs; on that branch it passed and the repaired tool measures every key main's does
+    assert decide(checks=FULL_CHECKS + [PROOF_FAILED]) == ("merge", "")
+    assert proof_fix() == ("merge", "")
+    assert merge.runs_of(PROOF_FIX)[-1] == merge.PROOF_RUN and merge.PROOF_RUN not in merge.runs_of("automation/x")
 
 
 def _with(name, **change):
     return [dict(c, **change) if c["name"] == name else c for c in FULL_CHECKS]
+
+
+RULES = load("automat-rules")
+PROOF_FIX = RULES.PROOF_FIX
+PROOF_PASSED = {"name": merge.PROOF_CHECK, "status": "completed", "conclusion": "success"}
+PROOF_FAILED = dict(PROOF_PASSED, conclusion="failure")
+
+
+def proof_seen(result):
+    """VERIFIED with the proof's step that compares the keys of the commit's tool with main's."""
+    runs = dict(VERIFIED["runs"], **{merge.PROOF_RUN: {"jobs": {merge.PROOF_CHECK: {
+        "conclusion": "success", "steps": {merge.PROOF_SEES_ALL: result}}}}})
+    return dict(VERIFIED, runs=runs)
+
+
+PROOF_SEEN = proof_seen("success")
+
+
+def proof_fix(checks=FULL_CHECKS + [PROOF_PASSED], evidence=PROOF_SEEN):
+    """decide() on the proof's own fix: the simple chain's commit repairs tools/no-regression.py with the line the
+    workflow writes."""
+    said = dict(COMMITS[0], sha="3" * 40, files=[RULES.PROOF_TOOL],
+                commit={"message": COMMITS[0]["commit"]["message"] + RULES.PROOF_FOUND + "\n"})
+    return decide(pr(PROOF_FIX), commits=[said], files=[f(RULES.PROOF_TOOL)], checks=checks, evidence=evidence)
 
 
 SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop integration", "junit": "junit.xml",
@@ -469,8 +386,6 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("one check failing", lambda: cand(checks=_with("Arch Linux", conclusion="failure")),
      "person", "the check Arch Linux did not pass"),
     ("tests failing", lambda: cand(checks=_with("tests", conclusion="failure")), "person", "the check tests"),
-    ("security check failing", lambda: cand(checks=_with("rust-advisories", conclusion="failure")),
-     "person", "the check rust-advisories"),
     ("a check skipped", lambda: cand(checks=_with("sandbox", conclusion="skipped")),
      "person", "the check sandbox did not pass (skipped)"),
     ("Arch not run", lambda: cand(checks=[c for c in FULL_CHECKS if c["name"] != "Arch Linux"]),
@@ -501,15 +416,12 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("a test file changed", lambda: fix_touching("tests/test_window.py"), "person", "a test file changed or removed"),
     ("a test file removed", lambda: fix_touching("tests/test_tabs.py", "removed"), "person", "a test file"),
     ("a conftest", lambda: fix_touching("ike/conftest.py"), "person", "a test file"),
-    ("a protected file", lambda: fix_touching("tools/test-categories.py"), "person", "a protected file"),
-    ("the merge's own rules", lambda: fix_touching("tools/automerge.py"), "person", "a protected file"),
+    ("what judges the AIs", lambda: fix_touching("tools/test-categories.py"), "person", "never changed by an AI"),
     ("a workflow", lambda: fix_touching(".github/workflows/tests.yml"), "person", "a workflow"),
     ("a module a person reads", lambda: fix_touching("ike/updater.py"), "person", "ike/updater.py"),
-    ("an open security finding", lambda: cand(findings=["the sandbox tests failed on main (issue #5)"]),
-     "person", merge.SECURITY_WHY),
     ("the update's commit beyond the update", lambda: cand(commits=[dict(MAINT, files=MAINT["files"] +
                                                                               ["ike/updater.py"]), FIX]),
-     "person", "ike/updater.py: the update's commit may not change it"),
+     "person", "ike/updater.py: the update of crates may not change it"),
     ("a person's commit on the candidate", lambda: cand(commits=[MAINT, FIX, {"sha": "2" * 40, "files": [],
                                                                            "commit": {"message": "Fix by hand"}}]),
      "person", "a commit the automation did not write"),
@@ -527,30 +439,23 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     # main holding an unsigned 1.1.19, a candidate raising it once more to 1.1.20 waits for a person
     # (the id of the case is kept: its reason still ends with "(M9)")
     ("main holds an unsigned merge", lambda: cand(main_version="1.1.19"), "person", "(M9)"),
-    ("maintenance commit on an update branch", lambda: decide(pr(SECURITY_BRANCH), commits=[MAINT],
+    ("maintenance commit on an update branch", lambda: decide(pr(SECURITY_BRANCH), commits=[dict(
+        MAINT, commit={"message": "maintenance: update bundled components for IKE 1.1.20"})],
                                                               files=[f("ike-adblock/Cargo.lock", LOCK)]),
      "person", "a trial or a maintenance candidate"),
+    # rule 8: the proof's own fix waits for the proof, and never merges a tool that sees less than main's
+    ("the proof's fix, the proof not run", lambda: proof_fix(checks=FULL_CHECKS),
+     "wait", "the check fingerprinting proof has not run on this commit yet"),
+    ("the proof's fix, the proof failed", lambda: proof_fix(checks=FULL_CHECKS + [PROOF_FAILED]),
+     "person", "the check fingerprinting proof did not pass"),
+    ("the proof's fix sees less", lambda: proof_fix(evidence=proof_seen("failure")),
+     "person", "\"Nothing gets worse sees all main's\" failure on this commit"),
+    ("the proof's fix, its comparison not run", lambda: proof_fix(evidence=VERIFIED),
+     "person", "\"Nothing gets worse sees all main's\" has no result on this commit"),
 ])
 def test_each_missing_piece_keeps_it_from_main_with_a_reason(case, got, kind, why):
     out = got()
     assert out[0] == kind and why in out[1], (case, out)
-
-
-def test_open_security_findings():
-    sandbox = {"number": 5, "labels": [{"name": "sandbox-failed"}]}
-    rust = {"number": 6, "labels": [{"name": "rust-advisories"}]}
-    ledger = {"entries": {"pypi:x@GHSA-1": {"security": True, "state": "blocked", "source_host": "api.osv.dev"},
-                          "crate:y@RUSTSEC-1": {"security": True, "state": "detected", "source_host": "cargo-deny"},
-                          "crate:z@RUSTSEC-2": {"security": True, "state": "passed", "source_host": "cargo-deny"},
-                          "crate:w@1.2": {"state": "blocked"}}}
-    assert merge.open_findings([], None, True) == []
-    assert merge.open_findings([sandbox], None, True) == ["the sandbox tests failed on main (issue #5)"]
-    # the advisories of main: open unless this commit's own cargo-deny passed (it is free of them)
-    assert merge.open_findings([rust], None, False) == ["RustSec advisories (issue #6)"]
-    assert merge.open_findings([rust], None, True) == []
-    assert merge.open_findings([], ledger, True) == ["pypi:x@GHSA-1 (blocked in the maintenance ledger)"]
-    assert len(merge.open_findings([], ledger, False)) == 2
-    assert merge.open_findings([], "unreadable", True) == ["the maintenance ledger could not be read"]
 
 
 def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
@@ -558,7 +463,7 @@ def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
     for ref in ("chatgpt/fix-1", "chatgpt/automation/daily-maintenance"):
         assert decide(pr(ref), commits=[{"commit": {"message": "Fix"}}], checks=gpt)[0] == "person"
     for ref in ("fix/1.1.22", "ui/1.1.22-desktops", "automation/verified-merge", "automation/update/",
-                "automation/autofix-main-2", "automation/daily-maintenance-x", "main"):
+                "automation/autofix-main-2", "automation/daily-maintenance", "main"):
         assert not merge.verified_branch(ref), ref
         assert decide(pr(ref), commits=[MAINT, FIX], files=CAND_FILES)[0] == "person", ref
     # a person's pull request (ChatGPT's too) is not even read: main() finds none of the automation
@@ -571,24 +476,24 @@ def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
         assert "no pull request of the automation has this commit" in capsys.readouterr().out and not calls
 
 
-def _main_world(monkeypatch, p, commits, files, checks, arch_runs=1, behind=0):
+def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0):
     calls = []
 
     def api(path):
         calls.append(("api", path))
         if path.startswith("repos/o/r/pulls?"):
             return [p]
-        if path.endswith("/pulls/7/commits?per_page=100"):
+        if "/pulls/7/commits?" in path:
             return [{k: v for k, v in c.items() if k != "files"} for c in commits]
-        if path.endswith("/pulls/7/files?per_page=100"):
+        if "/pulls/7/files?" in path:
             return [dict(x) for x in files]
         for c in commits:
             if path == "repos/o/r/commits/%s" % c["sha"]:
                 return {"files": [{"filename": n} for n in c["files"]]}
         if "/check-runs" in path:
             return {"check_runs": checks}
-        if "actions/workflows/arch.yml/runs" in path:
-            return {"total_count": arch_runs}
+        if "/actions/workflows/" in path and "/runs?head_sha=" in path:
+            return {"workflow_runs": [{"conclusion": "success"}] * ran}       # each workflow ran on it, or none
         if path.startswith("repos/o/r/compare/main..."):
             return {"behind_by": behind}                  # the refresh: up to date with main unless said
         raise AssertionError(path)
@@ -599,8 +504,7 @@ def _main_world(monkeypatch, p, commits, files, checks, arch_runs=1, behind=0):
     # main's 1.1.19 is published and the candidate raises it to 1.1.20 (the version rule)
     monkeypatch.setattr(merge, "released", lambda *a: True)
     monkeypatch.setattr(merge, "version_of_main", lambda: "1.1.19")
-    monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha: with_no_regression(VERIFIED))
-    monkeypatch.setattr(merge, "gather_findings", lambda repo, passed: [])
+    monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha, ref="": with_no_regression(VERIFIED))
     # the full automation: the AI reviewer approved this commit (tools/ai-review.py)
     monkeypatch.setattr(merge, "gather_review", lambda repo, n, sha: approved(sha))
     return calls
@@ -609,7 +513,9 @@ def _main_world(monkeypatch, p, commits, files, checks, arch_runs=1, behind=0):
 def test_after_a_merge_the_release_notice_starts(monkeypatch):
     """A fully verified candidate, through main(): merged at exactly its commit with the workflow's
     token, then main's Tests, Security and Arch Linux start; their merge-ready jobs on main ask
-    release-ready.yml, which tells the owner a version is ready to sign."""
+    release-ready.yml, which tells the owner a version is ready to sign. Security is its own commit's
+    (2026-12-07): no issue or ledger about another component is read, so none holds it (_main_world's
+    api refuses any other path)."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
@@ -624,30 +530,41 @@ def test_after_a_merge_the_release_notice_starts(monkeypatch):
         assert "workflow run %s --repo o/r --ref main" % workflow in flat, flat
     # Arch Linux had run on the commit: not started again
     assert not any(c.startswith("workflow run arch.yml --repo o/r --ref " + CAND) for c in flat)
-    tests, sec = (WORKFLOWS / "tests.yml").read_text(), (WORKFLOWS / "security.yml").read_text()
-    for text in (tests, sec):
-        ready = text.split("\n  merge-ready:\n", 1)[1]
-        assert "github.ref_name == 'main'" in ready and "gh workflow run release-ready.yml --ref main" in ready
-        assert "github.ref_name == 'automation/daily-maintenance'" in ready
-        assert "startsWith(github.ref_name, 'automation/update/')" in ready
+    # (their merge-ready jobs: test_the_token_rights_are_the_least_needed; what they ask, test_automation.py)
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert "workflow_dispatch:" in rr and "tools/release-gate.py" in rr
 
 
-def test_a_candidate_short_of_verified_names_the_owner_once(monkeypatch):
+@pytest.mark.parametrize("check", ["rust-advisories", "sandbox"])
+def test_a_candidate_whose_own_security_check_failed_is_not_merged(monkeypatch, check):
+    """Its own commit's advisories or sandbox failed: not merged, one informational comment (no one
+    named), retrying, its checks started again by the daily check."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
-    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS, arch_runs=0)
-    monkeypatch.setattr(merge, "gather_findings", lambda repo, passed: ["RustSec advisories (issue #6)"])
+    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, _with(check, conclusion="failure"), ran=0)
     merge.main(["--repo", "o/r", "--sha", sha])
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     assert not any("/merge" in c for c in flat), flat
-    # Arch Linux had not run on the commit: started on its branch
-    assert "workflow run arch.yml --repo o/r --ref " + CAND in flat
+    # Tests, Security and Arch Linux had not run on the commit: started on its branch (2026-12-07: a lost event
+    # left a pull request waiting for its Tests for ever)
+    for workflow in merge.RUNS:
+        assert "workflow run %s --repo o/r --ref %s" % (workflow, CAND) in flat
     said = [c for c in flat if c.startswith("pr comment 7")]
-    assert len(said) == 1 and "@o:" in said[0] and merge.SECURITY_WHY in said[0]
-    assert merge.VERDICT % (sha, "security") in said[0]
+    assert len(said) == 1 and "@o" not in said[0] and "the check %s did not pass" % check in said[0]
+    assert merge.VERDICT % (sha, "retrying") in said[0] and merge.NEXT_MARK % "checks" in said[0]
+    # 2026-12-07: the daily check ran them again and the same failure is back: the AI fix, not a rerun for ever
+    note = {"id": 5, "body": merge.person_text("the check %s did not pass" % check, "o", sha, "checks"),
+            "updated_at": "2026-12-06T05:00:00Z"}
+    checks = [dict(c, started_at="2026-12-07T05:30:00Z") for c in _with(check, conclusion="failure")]
+    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, checks)
+    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(("gh",) + a) or (json.dumps([note]) if "--jq" in a
+                                                                              else "[]"))
+    monkeypatch.setenv("GITHUB_RUN_ID", "99")
+    merge.main(["--repo", "o/r", "--sha", sha])
+    flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
+    assert "workflow run autofix.yml --repo o/r --ref main -f run_id=99 -f work=refused/" + sha in flat
+    assert any(c.startswith("api -X PATCH repos/o/r/issues/comments/5") and merge.NEXT_MARK % "fix" in c for c in flat)
 
 
 def test_the_one_comment_is_edited_not_repeated(monkeypatch):
@@ -658,10 +575,9 @@ def test_the_one_comment_is_edited_not_repeated(monkeypatch):
         return json.dumps(said)
     monkeypatch.setattr(merge, "gh", gh)
     merge.tell_person("o/r", 7, "the check tests did not pass", "owner", "c" * 40)
-    # since the full automation the comment asks nothing of anyone; only a security finding names the owner
+    # since the full automation the comment asks nothing of anyone
     assert calls[-1][:2] == ("pr", "comment") and "Nota informativa, non serve fare niente" in calls[-1][-1]
     assert "@owner" not in calls[-1][-1] and merge.NEXT_MARK % "judge" in calls[-1][-1]
-    assert "@owner:" in merge.person_text(7, merge.SECURITY_WHY + ": x", "owner", "c" * 40)
     said.append({"id": 55, "body": calls[-1][-1]})
     calls.clear()
     merge.tell_person("o/r", 7, "the check tests did not pass", "owner", "c" * 40)
@@ -672,8 +588,9 @@ def test_the_one_comment_is_edited_not_repeated(monkeypatch):
     assert not any(c[:2] == ("pr", "comment") for c in calls[1:])
 
 
-def test_the_ledger_shows_why_it_waits():
-    """Short of fully verified: retrying in the ledger; an open security finding: blocked."""
+def test_the_ledger_shows_a_held_candidate_as_retrying():
+    """The ledger decides a candidate from the checks of its commit; when tools/automerge.py held that
+    very commit (its one comment says why) it is tried again, never "passed" and never blocked (2026-12-07)."""
     ledger = load("maintenance-ledger")
     sha = "c" * 40
     base = {"sha": sha, "pr": 43, "runs": runs(), "skips": []}
@@ -684,58 +601,49 @@ def test_the_ledger_shows_why_it_waits():
     held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"})
     assert ledger._candidate_verdict({"candidate": held})[0] == "retrying"
     blocked = dict(base, merge={"sha": sha, "verdict": "security", "why": "x"})
-    assert ledger._candidate_verdict({"candidate": blocked})[0] == "blocked"
+    assert ledger._candidate_verdict({"candidate": blocked})[0] == "retrying"
     older = dict(base, merge={"sha": "d" * 40, "verdict": "person", "why": "x"})      # an older commit's verdict
     assert ledger._candidate_verdict({"candidate": older})[0] == "passed"
     # read back from the one comment (GET calls only)
-    body = merge.person_text(43, "not fully verified: build failed", "o", sha)
+    body = merge.person_text("not fully verified: build failed", "o", sha)
 
     def api(path, method="GET", data=None, raw=False):
         assert method == "GET"
         if "/pulls?" in path:
-            return [{"number": 43, "html_url": "u", "head": {"sha": sha}}]
-        if path.endswith("/issues/43/comments?per_page=100"):
-            return [{"user": {"login": "someone"}, "body": merge.VERDICT % (sha, "security")},
-                    {"user": {"login": "github-actions[bot]"}, "body": body}]
+            return [{"number": 43, "html_url": "u", "head": {"sha": sha, "ref": CAND}}]
         if "/runs?" in path:
             return {"workflow_runs": []}
         if "/compare/" in path:
             return {"commits": []}
         if "/issues?" in path:
             return []
+        if "/issues/43/comments" in path:
+            return [{"user": {"login": ledger.BOT}, "body": body}]
         raise RuntimeError("HTTP 404")
-    cand_ = ledger.gather("o/r", api)["candidate"]
+    cand_ = ledger.gather("o/r", api)["update_branches"][CAND]
     assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"}
 
 
 def test_arch_linux_runs_on_the_candidate(monkeypatch):
     """Arch Linux must have passed on the commit: daily-maintenance.yml starts it on the candidate,
-    tools/automerge.py on any branch of the automation where it has not run, and arch.yml asks for
-    the merge (and hands a failure on the candidate to the automatic fix)."""
+    tools/automerge.py on any branch of the automation where it has not run (Tests and Security too; a run
+    waiting for an approval is no run; arch.yml's own merge-ready and hand-over:
+    test_the_token_rights_are_the_least_needed)."""
     daily = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    publish = daily.split("\n  publish-candidate:\n", 1)[1]
-    assert publish.count("gh workflow run arch.yml --ref automation/daily-maintenance") == 2
-    assert "actions/workflows/arch.yml/runs?head_sha=$published" in publish
-    arch = (WORKFLOWS / "arch.yml").read_text()
-    ready = arch.split("\n  merge-ready:\n", 1)[1]
-    assert "github.ref_name == 'automation/daily-maintenance'" in ready
-    assert "startsWith(github.ref_name, 'automation/update/')" in ready
-    hand = arch.split("\n  hand-over:\n", 1)[1].split("\n  merge-ready:\n", 1)[0]
-    assert "github.ref_name == 'automation/daily-maintenance'" in hand
+    publish = daily.split("\n  publish:\n", 1)[1]
+    assert publish.count('gh workflow run arch.yml --ref "$BRANCH"') == 1
     calls = []
     monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a))
-    monkeypatch.setattr(merge, "api", lambda path: {"total_count": 0})
-    assert merge.ensure_arch("o/r", CAND, "c" * 40) is True
-    assert calls == [("workflow", "run", "arch.yml", "--repo", "o/r", "--ref", CAND)]
-    monkeypatch.setattr(merge, "api", lambda path: {"total_count": 1})
-    assert merge.ensure_arch("o/r", CAND, "c" * 40) is False and len(calls) == 1
+    ran = {"tests.yml": [], "security.yml": [{"conclusion": "action_required"}], "arch.yml": [{"conclusion": None}]}
+    monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": ran[path.split("/")[5]]})
+    assert merge.ensure_runs("o/r", CAND, "c" * 40) == ["tests.yml", "security.yml"]
+    assert calls == [("workflow", "run", w, "--repo", "o/r", "--ref", CAND) for w in ("tests.yml", "security.yml")]
 
 
-def test_the_update_may_change_what_the_candidate_check_allows():
-    """tools/automerge.py and daily-maintenance.yml agree on what an update may change."""
-    allowed = re.search(r"ALLOWED = \((.*?)\)\n", _candidate_check(), re.S).group(1)
-    assert tuple(re.findall(r'"([^"]+)"', allowed)) == merge.UPDATE_FILES
-    assert merge.VERSION_FILES == ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
+def test_the_merge_and_the_candidates_agree_on_the_version_files():
+    """tools/automerge.py and tools/update-candidates.py agree on the files that carry the version."""
+    assert merge.VERSION_FILES == load("update-candidates").VERSION_FILES == (
+        "ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
 
 
 def test_what_a_merge_needs_from_the_test_categories():
@@ -764,11 +672,20 @@ def test_the_token_rights_are_the_least_needed():
     assert am.count("contents: write") == 1
     assert "ref: main" in jobs[2] and "persist-credentials: false" in jobs[2]
     assert "python3 -I tools/automerge.py" in jobs[2] and "pull_request_target" not in am
-    for name in ("tests.yml", "security.yml", "arch.yml"):
-        job = (WORKFLOWS / name).read_text().split("\n  merge-ready:\n", 1)[1]
-        job = re.split(r"\n  [a-z-]+:\n", job, maxsplit=1)[0]
-        assert "permissions:\n      actions: write\n    steps:" in job, name
-        assert "github.actor == 'github-actions[bot]'" in job and "contents:" not in job, name
+    # hand-over and merge-ready of the three: one action decides which runs and branches ask (2026-12-07: three
+    # copies had drifted; test_automation.py runs it), with the right to start workflows and to read that action;
+    # a cancelled run is no failure (its gate runs and fails, and is not handed over)
+    for name, hand, ready in (("tests.yml", "tests", "tests"), ("arch.yml", "arch", "arch"),
+                              ("security.yml", "[sandbox, rust-advisories]", "sandbox")):
+        text = (WORKFLOWS / name).read_text()
+        for job, needs, cond, ask in (("hand-over", hand, "failure() && !cancelled()", "fix"),
+                                      ("merge-ready", ready, "success()", "merge")):
+            body = re.split(r"\n  [a-z-]+:\n", text.split("\n  %s:\n" % job, 1)[1], maxsplit=1)[0]
+            assert body.startswith("    needs: %s\n    if: %s\n" % (needs, cond)) and "${{" not in body, (name, job)
+            assert "permissions:\n      actions: write\n      contents: read " in body, (name, job)
+            assert "sparse-checkout: .github/actions/automat-dispatch\n" in body and "persist-credentials: false" in body
+            assert "uses: ./.github/actions/automat-dispatch\n        with:\n          ask: %s\n" % ask in body
+            assert ("every-run: true" in body) == ((name, job) == ("security.yml", "hand-over")), (name, job)
     assert "permissions: {}" in (WORKFLOWS / "release-ready.yml").read_text()
 
 
@@ -827,6 +744,14 @@ def test_several_verified_merges_go_into_one_unpublished_version():
                       published=published, main_version="1.1.23") == ("merge", "")
     # main's version published: the first candidate raises it to the next one
     assert dark([DARK_DATA] + raise_to("1.1.22", "1.1.23"), published=True, main_version="1.1.22") == ("merge", "")
+    # made while main's version was not published (kept), then main's was signed: the refresh raises it (no AI may),
+    # and the version files only it wrote are judged as the version moves
+    kept = dict(DARK_COMMIT, files=["ike/resources/darkreader-data.json", "CHANGELOG.md"])
+    raised = refresh_commit()
+    raised["commit"] = {"message": raised["commit"]["message"].replace(" (tools/", ", version raised (tools/")}
+    files = [DARK_DATA] + raise_to("1.1.23", "1.1.24")
+    assert dark(files, commits=[kept, raised], published=True) == ("merge", "")
+    assert "no commit of the branch accounts for it" in dark(files, commits=[kept, refresh_commit()], published=True)[1]
 
 
 def test_a_second_version_raise_is_refused():
@@ -990,6 +915,18 @@ def test_a_conflict_beyond_changelog_and_version_goes_to_a_person(tmp_path, monk
     assert "## 1.1.24" not in log and log.count("## 1.1.23") == 1 and "- x" in log and "- Other" in log
     git("update-ref", "refs/remotes/origin/main", main3)
     assert merge.refresh_problem(moved, DARK, cwd=repo) == ""
+    # main's 1.1.23 published: the version raised past it as tools/prepare-maintenance.py raises it, the candidate's
+    # lines under the new version, no AI (2026-12-07: the AIs may never change the version)
+    up, why = merge.make_refresh(DARK, second, main3, cwd=repo, raised=True)
+    assert why == "" and "version raised" in git("log", "-1", "--format=%s", up)
+    assert merge.version_in(git("show", "%s:ike/__init__.py" % up)) == "1.1.24"
+    assert "pkgver=1.1.24" in git("show", "%s:PKGBUILD" % up) and "**Version 1.1.24**" in git("show", "%s:README.md" % up)
+    log = git("show", "%s:CHANGELOG.md" % up)
+    assert log.startswith("# Changelog\n\n## 1.1.24\n\n- x\n\n## 1.1.23\n") and log.count("- x") == 1
+    assert merge.refresh_problem(up, DARK, cwd=repo) == ""
+    # a branch that added no line of its own gets the raise's own line
+    plain = merge.make_refresh(DARK, main3, main3, cwd=repo, raised=True)[0]
+    assert merge.RAISED_LINE in git("show", "%s:CHANGELOG.md" % plain)
     # through main(): one informational comment with the reason (the ledger reads its mark), the candidate is
     # rebuilt from main by the daily maintenance; no merge, nobody asked
     p = dict(pr("automation/update/ubo-scriptlets"),
@@ -1260,29 +1197,6 @@ def test_only_one_release_notice_goes_out(tmp_path):
     assert len(s["issues"]) == 1 and not any(c.startswith(("issue comment", "issue edit")) for c in s["calls"])
     s = ready(published=True)                             # signed and published: closed by itself
     assert s["issues"][0]["state"] == "closed" and len(s["issues"]) == 1
-
-
-def test_the_filter_lists_recorded_evidence_is_not_a_test_change():
-    """#111 (2026-11-22): a new file under tests/data/lists-recorded/ is the evidence the workflow
-    itself records (tools/filter-lists.py RECORDED_DIR; the AI may not write there), not a test
-    changed. A change, removal or rename of one there, or anything else under tests/, still is."""
-    lists = load("filter-lists")
-    assert merge.RECORDED_DIR == lists.RECORDED_DIR + "/"
-    name = lists.RECORDED_DIR + "/2026-11-22-security-protection-dropped-network-filter-error-csp-with-c.txt"
-    ref = pr("automation/update/lists-2026-11-22")
-    test_file = "a test file changed or removed"
-
-    def why(*extra):
-        return decide(ref, files=CODE + list(extra))[1]
-    assert test_file not in why(f(name, "@@ -0,0 +1 @@\n+||x^$csp=y", "added"))
-    for changed in (f(name, "@@ -1 +1 @@\n-a\n+b"), f(name, "@@ -1 +0,0 @@\n-a", "removed"),
-                    dict(f(name, "@@ -1 +1 @@\n-a\n+b", "added"), previous_filename=lists.RECORDED_DIR + "/old.txt"),
-                    dict(f(name, "@@ -0,0 +1 @@\n+a", "renamed"), previous_filename=lists.RECORDED_DIR + "/old.txt")):
-        assert decide(ref, files=CODE + [changed])[0] == "person" and test_file in why(changed), changed
-    # only its own kind of file, directly in that folder
-    for other in (lists.RECORDED_DIR + "/conftest.py", lists.RECORDED_DIR + "/sub/x.txt",
-                  lists.RECORDED_DIR + "/../test_x.txt", "tests/data/other/x.txt", "tests/test_new.py"):
-        assert test_file in why(f(other, "@@ -0,0 +1 @@\n+a", "added")), other
 
 
 def test_githubs_update_branch_is_accepted_like_the_refresh_and_a_disguised_one_refused(tmp_path):

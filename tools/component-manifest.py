@@ -30,11 +30,6 @@ entry's own version is downloaded again and must give exactly the bytes the repo
 sha256 of each file). An upstream that does not reproduce the file makes no candidate. Hosts are
 limited to ALLOWED_HOSTS, over HTTPS.
 
-An entry the automatic fix adds (the inventory guard told it which file has none) is a data change
-judged by ai_entry_problems(): only new entries, a plain download (never a build command), the
-allowed hosts, files that exist with the sha256 it declares, no file another entry has, a licence
-file, and every default test category. It then goes through the whole verification like any fix.
-
     component-manifest.py check [--root DIR]        validates components.json
     component-manifest.py list  [--root DIR]        ids and files
 """
@@ -189,7 +184,7 @@ def spec(cid, root=ROOT):
     e = components(root).get(cid)
     if not e:
         return None
-    out = {"files": tuple(e["files"]) + ((FILE,) if e.get("download") else ()), "serial": "", "ships": True,
+    out = {"files": tuple(e["files"]) + ((FILE,) if e.get("download") else ()), "ships": True,
            "wrapper": False, "kinds": tuple(e.get("kinds") or DEFAULT_KINDS), "manifest": True,
            "tests": tuple(e.get("tests") or DEFAULT_TESTS)}
     if e.get("build"):
@@ -352,41 +347,6 @@ def update_problem(cid, old_text, new_text, sha_of):
         if sha_of(d["file"]) != d["sha256"]:
             return "%s is not the file whose sha256 the manifest records" % d["file"]
     return ""
-
-
-def ai_entry_problems(old_text, new_text, sha_of):
-    """Why an AI's change of the manifest is refused (a list; empty: accepted): only new entries, each
-    a plain download from an allowed host of files that exist with the sha256 it declares."""
-    old, new = _parse(old_text), _parse(new_text)
-    if old is None:
-        return ["%s: the manifest before the change does not parse" % FILE]
-    if new is None:
-        try:
-            bad = problems(json.loads(new_text))
-        except (TypeError, ValueError):
-            bad = ["it does not parse"]
-        return ["%s: %s" % (FILE, b) for b in bad[:6]]
-    if {k: v for k, v in old.items() if k != "components"} != {k: v for k, v in new.items() if k != "components"}:
-        return ["%s: only entries may be added" % FILE]
-    out = []
-    for cid, e in old["components"].items():
-        if new["components"].get(cid) != e:
-            out.append("%s: the entry %s is changed or removed (an AI may only add a missing entry)" % (FILE, cid))
-    added = [c for c in new["components"] if c not in old["components"]]
-    if not added and not out:
-        out.append("%s: nothing added" % FILE)
-    for cid in added:
-        e = new["components"][cid]
-        if e.get("build") or not e.get("download"):
-            out.append("%s: %s: an AI's entry is a plain download, never a build command" % (FILE, cid))
-            continue
-        for d in e["download"]:
-            if not sha_of or sha_of(d["file"]) != d["sha256"]:
-                out.append("%s: %s: %s does not exist in the repository with the sha256 the entry declares (an "
-                           "entry describes a file that is already there)" % (FILE, cid, d["file"]))
-        if not sha_of or not sha_of(e["licence"]):
-            out.append("%s: %s: the licence file %s does not exist" % (FILE, cid, e["licence"]))
-    return out
 
 
 def main(argv=None):

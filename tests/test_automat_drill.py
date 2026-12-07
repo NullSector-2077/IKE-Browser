@@ -48,7 +48,6 @@ plan_tool = load("autofix-plan")
 notice = load("release-notice")
 ledger = load("maintenance-ledger")
 upstream = load("upstream-diff")
-guard = load("check-autofix-patch")
 REPO = mm.REPO
 BRANCH = "automation/update/drill-qt"
 # main's copy of the scenarios (on a drill's branch this file holds only the breaks: see the test below)
@@ -117,9 +116,9 @@ def test_the_scenario_is_a_real_emergency_with_its_expected_solutions():
 def test_the_drill_is_a_candidate_of_the_full_chain_never_planned_daily():
     assert uc.id_of_branch(BRANCH) == "drill-qt" and uc.spec("drill-qt")["drill"] is True
     s = uc.spec("drill-qt")
-    assert s["serial"] == "" and s["ships"] is False and s["wrapper"] is False
+    assert s["ships"] is False and s["wrapper"] is False
     assert s["files"] == (drill.MARKER, drill.DATA)
-    assert plan_tool.isolated(BRANCH) and plan_tool.fixable("Tests", BRANCH)
+    assert plan_tool.isolated(BRANCH) and plan_tool.fixable(BRANCH)
     # the daily plan never makes it: no report of the components ever holds a drill
     report = {"candidates": [{"id": "test-qt", "from": "1", "to": "2"}]}
     rows = uc.plan(report, {BRANCH: {"pr": 9, "sha": "a" * 40}})
@@ -362,9 +361,9 @@ def test_a_drill_is_judged_like_any_other_but_never_merged():
     assert merge.next_step(why, BRANCH, True) == "checks"
     # nothing about a drill is rebuilt by the daily maintenance, and no comment names the owner
     assert merge.rebuilt_daily(BRANCH) is False and merge.rebuilt_daily("automation/update/test-qt") is True
-    for why in (merge.SECURITY_WHY + ": RUSTSEC-1", merge.TOKEN_WHY + " (x)", "the check tests did not pass"):
-        assert "@NullSector-2077" not in merge.person_text(7, why, "NullSector-2077", "a" * 40, drill_pr=True)
-    assert "@NullSector-2077" in merge.person_text(7, merge.SECURITY_WHY + ": x", "NullSector-2077", "a" * 40)
+    for why in (merge.TOKEN_WHY + " (x)", "the check tests did not pass"):
+        assert "@NullSector-2077" not in merge.person_text(why, "NullSector-2077", "a" * 40, drill_pr=True)
+    assert "@NullSector-2077" in merge.person_text(merge.TOKEN_WHY + " (x)", "NullSector-2077", "a" * 40)
 
 
 def test_a_drill_after_a_signature_is_complete_only_with_every_check_passed():
@@ -390,7 +389,7 @@ def test_a_drill_after_a_signature_is_complete_only_with_every_check_passed():
 
 def test_merge_it_refuses_a_drill_before_any_call_that_writes(monkeypatch):
     calls = []
-    monkeypatch.setattr(merge, "api", lambda path: DRILL_FILES if path.endswith("/files?per_page=100") else {})
+    monkeypatch.setattr(merge, "api", lambda path: DRILL_FILES if "/files?" in path else {})
     monkeypatch.setattr(merge, "gh", lambda *a, **k: calls.append(a) or "")
     for p in (drill_pr(), dict(mm.pr("automation/update/test-qt"), title="x")):
         with pytest.raises(RuntimeError, match="AUTOMAT drill"):
@@ -479,7 +478,7 @@ def job(name, steps=("Tests",)):
 
 
 def test_the_plan_fixes_a_drill_like_a_candidate_and_tells_nobody():
-    cap = drill.attempts_for(BRANCH, plan_tool.ISOLATED_ATTEMPTS)
+    cap = drill.attempts_for(BRANCH, 4)
     if not ON_DRILL_BRANCH:                         # (a drill's branch holds the breaks only; main plans it)
         assert cap == MAIN_DATA["scenarios"]["qt"]["attempts_per_day"]
     assert drill.attempts_for("automation/update/test-qt", 4) == 4 and drill.attempts_for("main", 2) == 2

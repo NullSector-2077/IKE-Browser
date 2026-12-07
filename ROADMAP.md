@@ -74,6 +74,56 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **A very large update waits behind the others; a refused key and
+  too few providers are said plainly** (the owner's decisions of that day,
+  points 2, 4 and 5). An update whose row of failures reached many failed
+  rounds (`many_failures`, 20, data in `tools/ai-quota.json`) asks the free
+  providers only while no other security fix or update is pending; it is
+  never starved, never closed, retried every day, and the owner is told once.
+  The daily maintenance ledger says which key stops AUTOMAT (a provider's or
+  `IKE_WORKFLOW_TOKEN`, by the secret's name, never its value), and the
+  weekly and daily notices say when fewer than three free providers work
+  (the minimum is two: one writes the fix, one of another provider reviews
+  it).
+- 2026-12-07, **A test broken by GitHub's machines is adapted, with the
+  proof** (the owner: "PROCEDI CON TUTTE LE PROPOSTE"). On any of AUTOMAT's
+  fix branches, `automation/autofix-main` included, an AI may adapt a failing
+  test as rule 6 allows on an update's branch, only when GitHub's own runs
+  prove it is the machines: the same test fails now on main's last commit
+  whose tests had passed there, the same code (`tools/automerge.py
+  environment_tests`, read again at the merge). Unread, the test is not
+  adaptable and the AI fixes the code. Never a protection's test (the ad
+  blocking with YouTube's, the security and privacy with the sandbox and the
+  fingerprinting, the signed updates, "Nothing gets worse", what judges the
+  AIs and the tests of the tools no AI changes); never weakened; the
+  reviewer of another provider approves that very change and the signing
+  notice shows it first (`tools/automat-rules.py` rule 9). Workflows stay
+  outside what an AI may change.
+- 2026-12-07, **The fingerprinting proof runs once a week, and "Nothing gets
+  worse" may be repaired to see more** (the owner: "CONFERMO PUNTI 1, 2, 3").
+  The proof that `tools/no-regression.py` catches every kind of weakened
+  `fingerprint.js` keeps one case per kind (8 of 18) and runs only in its own
+  workflow (`fingerprint-proof.yml`: weekly, and when the page scripts or the
+  tool change), never in the shards; it never blocks anything, a failure on
+  `main` is one informational issue. When it finds the tool blind, AUTOMAT's
+  simple chain repairs `tools/no-regression.py` on `automation/autofix-proof`
+  (rule 8 of `tools/automat-rules.py`, the one exception to "the AIs never
+  change what judges them"); the conditions are in docs/MAINTENANCE.md. A
+  worse fingerprinting result on an update's branch already goes to the AI
+  fix there.
+- 2026-12-07, **Every update found is integrated; nothing waits** (the owner's
+  orders of that day: "Quando Automat trova degli aggiornamenti devono essere
+  integrati nel browser. Punto.", "niente deve fermare gli aggiornamenti dei
+  componenti/librerie", "deve riprovare tutti i giorni finché non lo trova").
+  Every component written in this repository has a candidate made the day its
+  version is found (no weekly read, no queue behind another candidate,
+  OpenCode's program included); a failure goes to AUTOMAT's AI fix, retried
+  every day with no cap; no state waits for a person. Only a security
+  advisory with no fixed version anywhere stays blocked, and the owner is told.
+  Speed and memory are measured and reported, never a failure. The rules that
+  held updates back for no reason of security, privacy or correctness were
+  removed, and AIs' records caused only by AUTOMAT's own errors were cleared
+  from its memory.
 - 2026-12-07, **AUTOMAT no longer asks for ChatGPT's intervention** (the owner's
   decision): the notice "DEVI AIUTARCI CON CHATGPT", its repository variable
   `AUTOMAT_CHATGPT_AFTER`, `tools/automat-help.py` and `automat-help.yml` were
@@ -338,8 +388,8 @@ are agreed with the project owner; do not reopen them without asking.
   category of tools/test-categories.py passed (one rule for every change since 2026-12-07; nothing "not verified", no required
   test skipped), no test file changed or removed, no protected file or
   workflow touched, licences up to date and no open security finding.
-  Anything less stays a PR, one comment naming the owner, needs-person or
-  blocked in the ledger. ChatGPT's and people's PRs keep waiting for the
+  Anything less stays a PR, one comment naming the owner, "retrying" in the
+  ledger (2026-12-07: retried every day, never blocked). ChatGPT's and people's PRs keep waiting for the
   owner's order. The owner's standing order to Claude: Claude merges the PRs
   the owner asked for when all checks are green.
 - 2026-11-21, for 1.1.21 (obsolete since Dark Reader's engine left I.K.E.;

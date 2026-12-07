@@ -9,6 +9,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "automat-fix.yml"
 
@@ -75,25 +77,24 @@ def test_the_merge_judges_a_simple_chain_fix_by_the_simple_rules_and_one_review(
     files = [{"filename": "ike/app.py", "status": "modified", "changes": 12, "old_source": "x = 1\n",
               "new_source": "x = 2\n"}]
     commits = [_commit(SIMPLE, ["ike/app.py"])]
-    evidence = {"checks": {}}
-    got = merge.ai_requirements(pr, commits, files, evidence, None)
+    got = merge.ai_requirements(pr, commits, files, None)
     assert got[0] in ("wait", "person") and "simple rules" not in got[1]         # ike/app.py: allowed
     danger = [dict(files[0], new_source="import socket\nx = 2\n")]
-    got = merge.ai_requirements(pr, commits, danger, evidence, None)
+    got = merge.ai_requirements(pr, commits, danger, None)
     assert got[0] == "person" and "import socket" in got[1]                      # the danger, as the quick check
     unread = [{"filename": "ike/app.py", "status": "modified", "changes": 12}]
-    assert "could not be read" in merge.ai_requirements(pr, commits, unread, evidence, None)[1]
+    assert "could not be read" in merge.ai_requirements(pr, commits, unread, None)[1]
     bad = [{"filename": "tests/test_a.py", "status": "modified", "changes": 2}]
-    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], bad, evidence, None)
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], bad, None)
     assert got[0] == "person" and "simple rules" in got[1]
     new = [{"filename": "ike/titles.py", "status": "added", "changes": 3, "new_source": "X = 1\n"}]    # rule 5
-    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])], new, evidence, None)
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])], new, None)
     assert "simple rules" not in got[1]
     got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/titles.py"])],
-                                [dict(new[0], new_source="import socket\n")], evidence, None)
+                                [dict(new[0], new_source="import socket\n")], None)
     assert got[0] == "person" and "import socket" in got[1]                      # the whole new file is judged
     got = merge.ai_requirements(pr, [_commit(SIMPLE, ["ike/new/a.py"])],
-                                [dict(new[0], filename="ike/new/a.py")], evidence, None)
+                                [dict(new[0], filename="ike/new/a.py")], None)
     assert got[0] == "person" and "a new file may only be" in got[1]
     assert merge.SIMPLE_CHAIN in SIMPLE and review.SIMPLE_CHAIN == merge.SIMPLE_CHAIN
 
@@ -102,7 +103,6 @@ def test_one_approving_review_is_enough_for_the_simple_chain():
     sha = "b" * 40
     result = {"sha": sha, "verdict": "approve", "author": "Groq", "reviews": [{"provider": "Z.AI", "verdict": "approve"}]}
     assert review.problem(result, sha, "Groq", 1, floor=1) == ""
-    assert review.problem(result, sha, "Groq") != ""                                 # the old chain: two
     assert review.problem(dict(result, reviews=[{"provider": "Groq", "verdict": "approve"}]), sha, "Groq", 1,
                           floor=1) != ""                                             # never the author
 
@@ -311,7 +311,41 @@ def test_nothing_ends_a_branchs_rounds_but_a_fix_or_a_newer_failure():
     assert '"$ROUND" -gt %d' % fix.MAX_ROUND in jobs["prep"]
     # the resume sees the rounds only, as far back as their waiting inputs are kept
     assert "event=workflow_dispatch" in jobs["resume"] and "-14 days" in jobs["resume"]
+    # every page of them, until a short one (2026-12-07: only the first hundred were read)
+    assert "per_page=100&page=$page&" in jobs["resume"] and "jq length)\" -lt 100 ] && break" in jobs["resume"]
+    # and the failure they start from is kept as long (until 2026-12-07 the plan's artifact went after 7 days)
+    plan = (ROOT / ".github/workflows/autofix.yml").read_text().split("name: autofix-failure", 1)[1]
+    assert "retention-days: 90" in plan.split("\n      - ", 1)[0]
     assert re.search(r"name: automat-waiting\n(?:.*\n){1,5}?\s+retention-days: 14\n", jobs["decide"])
+    # 2026-12-07 (the owner: "non si deve arrendere"): a round stopped short of a fix leaves the next one waiting too,
+    # in every round: the branch not brought up to date, the failed run not started again, the answer refused by
+    # the last check of AUTOMAT's rules (until then each ended with nothing pending)
+    decide = jobs["decide"]
+    for stop in ('wait_round "${refreshed:-not brought up to date}"\n            exit 0',
+                 'wait_round "the failing tests pass here and the failed run could not start again"',
+                 'wait_round "the chosen answer does not keep to AUTOMAT\'s rules"\n            exit 1',
+                 'wait_round "nobody could be asked now'):
+        assert stop in decide, stop
+    assert '[ "$ROUND" = "1" ]' not in decide and "sys.exit(0 if commit else 1)" in decide
+
+
+def test_the_waiting_round_holds_what_the_resume_starts_again(tmp_path):
+    """The waiting artifact one function writes for every stop of decide: the round's inputs, the next round."""
+    import os
+    import subprocess
+    import textwrap
+    body = re.search(r"\n( +wait_round\(\) \{\n.*?\n +\}\n)", _jobs(WORKFLOW.read_text())["decide"], re.S).group(1)
+    env = dict(os.environ, RUNNER_TEMP=str(tmp_path), GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), SOURCE="1",
+               FAILED="2", CHECKOUT="c" * 40, PUSH_BRANCH="automation/update/x", PUSH_TIP="", WORKFLOW="Tests",
+               KIND="update", ATTEMPT="3", ROUND="4")
+    subprocess.run(["bash", "-ec", textwrap.dedent(body) + 'wait_round "stopped"'], env=env, check=True,
+                   capture_output=True)
+    row = json.loads((tmp_path / "waiting" / "automat-waiting.json").read_text())
+    assert row == {"source_run": "1", "failed_run": "2", "checkout": "c" * 40, "push_branch": "automation/update/x",
+                   "push_tip": "", "workflow": "Tests", "kind": "update", "attempt": "3", "round": "5"}
+    assert fix.resume([_run(10, "automation/update/x", "2026-12-02T05:37:00Z")], {"10": row},
+                      {"automation/update/x": "c" * 40}, "2026-12-02T08:29:00") == [row]
+    assert "stopped: the next round waits" in (tmp_path / "summary").read_text()
 
 
 def test_the_resume_has_four_chances_an_hour_and_waits_its_hour():
@@ -335,6 +369,10 @@ def test_the_weekly_check_of_the_providers_reaches_the_simple_chain():
     jobs = _jobs(WORKFLOW.read_text())
     assert "provider-check.py unavailable" in jobs["prep"] and "provider-check.py discovered" in jobs["prep"]
     assert "AUTOFIX_DISCOVERED" in jobs["ask"]
+    # the replay bench too (2026-12-07): a provider found not free is never asked there, by hand neither
+    pick = _jobs((ROOT / ".github" / "workflows" / "automat-bench.yml").read_text())["pick"]
+    who = pick.split("- name: Who is asked\n", 1)[1]
+    assert "provider-check.py unavailable" in who and "n not in gone" in who.split('names=",$WANT"', 1)[1]
 
 
 def test_a_round_after_a_refusal_records_it_and_a_real_fix_is_never_called_merged(tmp_path):
@@ -366,13 +404,24 @@ class _Bench:
         return out
 
 
-def test_an_ais_new_test_must_fail_without_its_fix():
+def test_an_ais_new_test_must_fail_without_its_fix(tmp_path):
     proves = fix._added_test_proves(ROOT, "fix.patch", "tests/test_ai_x.py", _Bench(passes_without_fix=False))
     assert proves == ""
     bench = _Bench(passes_without_fix=True)
     assert "proves nothing" in fix._added_test_proves(ROOT, "fix.patch", "tests/test_ai_x.py", bench)
     assert "-R" in bench.calls[0] and "-R" not in bench.calls[1]          # the fix taken away, then put back
     assert all("--exclude=tests/test_ai_x.py" in c for c in bench.calls)
+    # one that proves nothing is dropped, and the rest of the answer judged (2026-12-07: until then all of it was
+    # refused); the patch written back is the one the workflow commits
+    code = "diff --git a/ike/x.py b/ike/x.py\n--- a/ike/x.py\n+++ b/ike/x.py\n@@ -1 +1 @@\n-a\n+b\n"
+    test = ("diff --git a/tests/test_ai_x.py b/tests/test_ai_x.py\nnew file mode 100644\n--- /dev/null\n"
+            "+++ b/tests/test_ai_x.py\n@@ -0,0 +1 @@\n+x\n")
+    patch = tmp_path / "fix.patch"
+    patch.write_text(test + code)
+    bench = _Bench(passes_without_fix=True)
+    assert fix._drop_test(tmp_path, patch, "tests/test_ai_x.py", bench, patch.read_text()) == code == patch.read_text()
+    assert "-R" in bench.calls[0] and "--include=tests/test_ai_x.py" in bench.calls[0]   # its file taken away
+    assert '"$RUNNER_TEMP/verdicts/verdict-$winner/fix.patch"' in (ROOT / ".github/workflows/automat-fix.yml").read_text()
 
 
 def test_the_merge_takes_an_ais_new_test_only_from_the_simple_chain():
@@ -395,7 +444,7 @@ def test_the_merge_takes_a_test_adapted_to_an_update_only_from_the_simple_chain_
     said = SIMPLE + "Tests adapted to the update: tests/test_a.py,tests/test_b.py\n"
     update = "automation/update/qt"
     assert merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py", "ike/a.py"])], update)
-    assert merge.ai_test(f, [_commit(said, ["tests/test_a.py"])], "automation/daily-maintenance")
+    assert merge.ai_test(f, [_commit(said, ["tests/test_a.py"])], update)
     assert not merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py"])], "automation/autofix-main")
     assert not merge.ai_adapted_test(f, [_commit(SIMPLE, ["tests/test_a.py"])], update)          # not named
     assert not merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py"]),
@@ -403,11 +452,80 @@ def test_the_merge_takes_a_test_adapted_to_an_update_only_from_the_simple_chain_
     assert not merge.ai_adapted_test(dict(f, status="removed"), [_commit(said, ["tests/test_a.py"])], update)
     assert not merge.ai_adapted_test(dict(f, filename="tests/conftest.py"),
                                      [_commit(said.replace("test_a.py", "conftest.py"), ["tests/conftest.py"])], update)
+    # rule 9: on a fix branch, only with its tests GitHub's machines broke read again here, and the workflow's line
+    machines = SIMPLE + "Tests adapted to GitHub's machines: tests/test_a.py\n"
+    proven = dict(f, environment=["tests/test_a.py::test_a"])
+    for ref in ("automation/autofix-main", "automation/builder/ubo-scriptlets"):
+        assert merge.ai_adapted_test(proven, [_commit(machines, ["tests/test_a.py"])], ref), ref
+    assert not merge.ai_adapted_test(f, [_commit(machines, ["tests/test_a.py"])], "automation/autofix-main")
+    assert not merge.ai_adapted_test(proven, [_commit(SIMPLE, ["tests/test_a.py"])], "automation/autofix-main")
+    sandbox = dict(f, filename="tests/test_sandbox.py", environment=["tests/test_sandbox.py::t"])
+    assert not merge.ai_adapted_test(sandbox, [_commit(machines.replace("test_a", "test_sandbox"),
+                                                       ["tests/test_sandbox.py"])], "automation/autofix-main")
     pr = {"head": {"ref": update, "sha": "a" * 40}}
-    got = merge.ai_requirements(pr, [_commit(said, ["tests/test_a.py"])], [f], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(said, ["tests/test_a.py"])], [f], None)
     assert "simple rules" not in got[1]                                   # the review and the tests decide
-    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], [f], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, ["tests/test_a.py"])], [f], None)
     assert got[0] == "person" and "simple rules" in got[1]
+
+
+def _tests_run(sha, conclusion, n=0):
+    return {"id": n, "head_sha": sha, "conclusion": conclusion}
+
+
+@pytest.mark.parametrize("runs, earlier, proof", [
+    (["g failure 2", "g success 1"], {}, 2),                       # passed there, fails now
+    (["g failure 1"], {1: ["success"]}, 1),                        # its first attempt passed, the second fails
+    (["m failure 3", "g failure 2", "g success 1"], {}, 2),        # main moved on: its last green commit counts
+    (["g success 2", "g failure 1"], {}, None),                    # it passes again now
+    (["g failure 2", "f success 1"], {}, None),                    # another commit passed, not this one
+    (["g failure 1"], {}, None),                                   # it never passed
+    ([], {}, None),
+])
+def test_the_tests_githubs_machines_broke_are_read_on_mains_last_green_commit(runs, earlier, proof):
+    """tools/automat-rules.py rule 9 (the owner, 2026-12-07): the proof is the newest run of the tests on main's
+    last green commit failing where a run or an attempt of that very commit, so of the same code, passed."""
+    runs = [_tests_run(sha, conclusion, n=int(n)) for sha, conclusion, n in (r.split() for r in runs)]
+    got = merge.broken_on_green(runs, lambda r: [r["conclusion"]] + earlier.get(r["id"], []))
+    assert (got or {}).get("id") == proof
+
+
+def test_the_tests_githubs_machines_broke_are_their_failed_ids_and_none_when_unread(monkeypatch):
+    runs = {"workflow_runs": [dict(_tests_run("g", "failure", n=1), run_attempt=2)]}    # its first attempt passed
+    jobs = {"jobs": [{"id": 7, "conclusion": "failure"}, {"id": 8, "conclusion": "success"}]}
+    answers = {"/workflows/": runs, "/attempts/1": {"conclusion": "success"}, "/jobs?": jobs}
+    monkeypatch.setattr(merge, "api", lambda path: next(v for k, v in answers.items() if k in path))
+    log = ("2026-12-07T10:00:00.1Z FAILED tests/test_a.py::test_a[1] - assert 2 == 3\n"
+           "2026-12-07T10:00:00.2Z ERROR tests/test_b.py::test_b\nFAILED ike/x.py::t\n")
+    monkeypatch.setattr(merge, "gh", lambda *args: log if args[-1].endswith("/jobs/7/logs") else "")
+    assert merge.environment_tests("o/r") == {"tests/test_a.py::test_a[1]", "tests/test_b.py::test_b"}
+
+    def unread(path):
+        raise RuntimeError("HTTP 502")
+    monkeypatch.setattr(merge, "api", unread)
+    assert merge.environment_tests("o/r") == set()                        # fail closed: no test is adaptable
+
+
+@pytest.mark.parametrize("runs, started", [
+    (["m failure 3", "g success 2"], 2),                                    # started: same commit, same code
+    (["m failure 3", "g success 2", "f success 1 recent"], None),          # a run started again in the last 24h
+    (["m failure 3", "g failure 2"], None),                                 # no green run
+    (["g failure 3", "g success 2"], None),                                 # a newer run of that commit: read it
+    (None, None),                                                           # the runs could not be read
+])
+def test_the_proof_of_githubs_machines_is_asked_for_once_a_day(monkeypatch, runs, started):
+    """tools/automat-rules.py rule 9: main's last green run of Tests started once more, at most once in 24 hours, so
+    that a later round reads whether the machines broke a test there."""
+    import datetime
+    now = datetime.datetime(2026, 12, 7, 12, tzinfo=datetime.timezone.utc)
+    if runs is not None:
+        runs = [dict(_tests_run(sha, conclusion, n=int(n)), run_started_at="2026-12-07T%s:00:00Z" % (
+            "06" if rest else "01"), run_attempt=2 if rest else 1) for sha, conclusion, n, *rest in (
+            r.split() for r in runs)]
+    posted = []
+    monkeypatch.setattr(merge, "gh", lambda *args: posted.append(args[-1]) or "")
+    assert merge.ask_proof("o/r", runs, now) == started
+    assert posted == (["repos/o/r/actions/runs/%s/rerun" % started] if started else [])
 
 
 def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_what_judges():
@@ -419,16 +537,25 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
             "new_source": "x = 2\n"}
     said = SIMPLE + rules.OWN_FOUND + "\n"
     pr = {"head": {"ref": "automation/autofix-main", "sha": "a" * 40}}
-    got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])], [tool], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])], [tool], None)
     assert "simple rules" not in got[1]                                   # the review and the tests decide
-    got = merge.ai_requirements(pr, [_commit(SIMPLE, [tool["filename"]])], [tool], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(SIMPLE, [tool["filename"]])], [tool], None)
     assert got[0] == "person" and "only when AUTOMAT found the error there" in got[1]
     got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])],
-                                [dict(tool, new_source="import socket\nx = 2\n")], {"checks": {}}, None)
+                                [dict(tool, new_source="import socket\nx = 2\n")], None)
     assert got[0] == "person" and "import socket" in got[1]               # the danger checks, as for the browser
     judge = dict(tool, filename="tools/automerge.py")
-    got = merge.ai_requirements(pr, [_commit(said, [judge["filename"]])], [judge], {"checks": {}}, None)
+    got = merge.ai_requirements(pr, [_commit(said, [judge["filename"]])], [judge], None)
     assert got[0] == "person" and "never changed by an AI" in got[1]
+    # rule 8 (2026-12-07): "Nothing gets worse" only on the weekly proof's own fix branch, with the workflow's line
+    blind, seer = SIMPLE + rules.PROOF_FOUND + "\n", dict(tool, filename=rules.PROOF_TOOL)
+    proof = {"head": {"ref": rules.PROOF_FIX, "sha": "a" * 40}}
+    got = merge.ai_requirements(proof, [_commit(blind, [seer["filename"]])], [seer], None)
+    assert "simple rules" not in got[1]                                   # the review, the tests and the proof decide
+    for where, line in ((pr, blind), (proof, SIMPLE), (proof, said)):
+        got = merge.ai_requirements(where, [_commit(line, [seer["filename"]])], [seer], None)
+        assert got[0] == "person" and "simple rules" in got[1], (where, line)
+    assert merge.found_mark(rules.PROOF_TOOL) == rules.PROOF_FOUND
     assert merge.found_mark(tool["filename"]) == rules.OWN_FOUND and merge.found_mark("tools/automerge.py") == ""
     assert merge.found_mark("ike/resources/videoads.js") == merge.SIMPLE_YOUTUBE and merge.found_mark("ike/a.py") == ""
     assert merge.found_there(tool["filename"], [_commit(said, [tool["filename"]])])
@@ -438,8 +565,32 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     # the workflow writes the line from what is committed, and passes where the error was found to the reserves
     text = WORKFLOW.read_text()
     assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.py$'" in text
-    assert 'automat-bench.py found --workdir "$RUNNER_TEMP/copy" > "$RUNNER_TEMP/found"' in text
-    assert "--simple $found --lint" in text and "--youtube --own \\\n" in text
+    assert 'automat-bench.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"' in text
+    assert "--simple $found --lint" in text and "--youtube --own $proof \\\n" in text
+    # rule 8: the proof's own branch gives --proof (the check job's judge reads the branch too), and the line
+    assert 'if [ "$PUSH_BRANCH" = %s ]; then proof="--proof"; fi' % rules.PROOF_FIX in text
+    assert 'blind="%s"' % rules.PROOF_FOUND in text and "grep -qx 'tools/no-regression.py'" in text
+    assert text.count('--component "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"') == 1
+
+
+@pytest.mark.parametrize("name, line", [
+    ("tools/autofix-context.py", "AUTOMAT's own tools: AUTOMAT found the error there"),          # rule 7
+    ("ike/resources/videoads.js", "YouTube: AUTOMAT found the error there"),                       # rule 2
+    ("tests/test_a.py", "Tests adapted to GitHub's machines: tests/test_a.py"),                   # rule 9
+])
+def test_the_merge_reads_each_commits_files_on_the_fix_of_main_too(monkeypatch, name, line):
+    """2026-12-07: on automation/autofix-main the merge did not read each commit's files, so a file that may change
+    only where AUTOMAT found the error, or a test it adapted, never passed the merge there."""
+    pr = {"number": 5, "head": {"ref": "automation/autofix-main", "sha": "a" * 40}, "base": {"sha": "b" * 40}}
+    listed = {"/commits": [{"sha": "c" * 40, "commit": {"message": SIMPLE + line + "\n"}}],
+              "/files": [{"filename": name, "status": "modified", "changes": 2}]}
+    monkeypatch.setattr(merge, "pages", lambda path: listed[path[path.rindex("/"):]])
+    monkeypatch.setattr(merge, "api", lambda path: {"files": [{"filename": name}]})
+    monkeypatch.setattr(merge, "file_at", lambda repo, path, ref: "x = %d;\n" % (ref == "a" * 40))
+    monkeypatch.setattr(merge, "environment_tests", lambda repo: {"tests/test_a.py::test_a"})
+    commits, files = merge._pr_contents("o/r", pr, "a" * 40)
+    assert commits[0]["files"] == [name]
+    assert "simple rules" not in merge.ai_requirements(pr, commits, files, None)[1]
 
 
 def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
@@ -448,10 +599,21 @@ def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
     assert fix._rules().listed(tmp_path / ".autofix" / fix.ADAPT_LIST) == ["tests/test_a.py"]
     jobs = _jobs(WORKFLOW.read_text())
     assert '--adapt "$copy/.autofix/adapt.txt"' in jobs["ask"]            # the AIs' own checks read the same list
-    assert '--adapt "$RUNNER_TEMP/adapted"' in jobs["decide"] and "check-autofix-patch.py" in jobs["decide"]
-    # the commit says "Tests adapted" only when one was: the list of none is one empty line, not an empty file
-    assert 'grep -q . "$RUNNER_TEMP/adapted" && printf \'Tests adapted to the update: ' in jobs["decide"]
-    assert "'Tests adapted to the update: %s\\n'" in jobs["decide"]
+    assert '--adapt "$RUNNER_TEMP/adapted"' in jobs["decide"]
+    # the commit says "Tests adapted" only when one was: the list of none is one empty line, not an empty file;
+    # to the update on its branch (rule 6), to GitHub's machines elsewhere (rule 9)
+    assert 'if grep -q . "$RUNNER_TEMP/adapted"; then' in jobs["decide"]
+    rules = fix._rules()
+    for line in (rules.ADAPTED, rules.ADAPTED_ENV):
+        assert line + "%s\\n" in jobs["decide"], line
+    # rule 9: decide asks for the proof (main's tools/automerge.py ask_proof) with github.token, no AI key there
+    assert "merge.ask_proof(sys.argv[3], merge.main_runs(sys.argv[3]), now)" in jobs["decide"]
+    assert "API_KEY" not in jobs["decide"] and "actions: write" in jobs["decide"]
+    # rule 9: the job prep reads the tests GitHub's machines broke (main's tools/automerge.py) beside the failure,
+    # where prepare reads them for the list (none when they could not be read)
+    assert 'm.environment_tests(sys.argv[1])' in jobs["prep"]
+    assert '"$RUNNER_TEMP/context/%s"' % fix.ENV_LIST in jobs["prep"] and "--failure \"$RUNNER_TEMP/context/failure.md\"" \
+        in jobs["ask"]
 
 
 def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(tmp_path):
@@ -627,7 +789,17 @@ def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
     text = (ROOT / "tools" / "automat-fix.py").read_text()
     assert '(workdir / t.split("::", 1)[0]).is_file()' in text
     out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
-    assert out["tests"] == ["tests/test_here.py::test_a"]                    # (it passes here: flaky, no AI)
+    assert out["tests"] == ["tests/test_here.py::test_a"] and out["flaky"]   # it passes here: flaky, no AI
+    # but a failure on Arch Linux's own packages, which this machine has not, is no chance (2026-12-07): the AIs
+    # get it as Arch's log says it; so do they a failure that came back when its run was started again: it fails
+    # only in the whole run, and another run again would loop with no AI ever asked
+    for head in ("- Workflow: Arch Linux\n", "- Workflow: Tests\n- Run attempt: 2\n"):
+        (tmp_path / "f.md").write_text(head + "\nFAILED tests/test_here.py::test_a - ImportError: qt\n")
+        out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
+        assert out["untested"] and not out["flaky"] and out["ok"], out
+        assert "ImportError: qt" in (tmp_path / ".autofix" / "failure.md").read_text()
+    (tmp_path / "f.md").write_text("- Workflow: Tests\n- Run attempt: 1\n\nFAILED tests/test_here.py::test_a\n")
+    assert fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})["flaky"]
 
 
 def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):
@@ -804,7 +976,7 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
         OUTPUT_TAIL = 4000
         def _run(self, cmd, cwd):
             return 0, ""
-        def found_in(self, workdir):
+        def found_in(self, workdir, branch=""):
             return []
         def _last(self, text):
             return text[-80:]
@@ -861,7 +1033,7 @@ def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_pa
     class Bench:
         def _run(self, cmd, cwd):
             return 0, ""
-        def found_in(self, workdir):
+        def found_in(self, workdir, branch=""):
             return []
         def _last(self, out):
             return out[-80:]
@@ -896,8 +1068,10 @@ def test_the_ais_read_what_changed_upstream_on_an_update_branch(monkeypatch):
     assert fix.upstream(ROOT, "automation/update/broken", "x") == ""           # it cannot be read: the AIs go on
     assert asked == ["automation/update/drill-rust", "automation/update/broken"]
     # both ways of preparing a round add it to what the AIs read
-    prepare = (ROOT / "tools" / "automat-fix.py").read_text().split("def prepare(", 1)[1].split("\ndef ", 1)[0]
-    assert prepare.count("upstream(workdir, component,") == 2
+    text = (ROOT / "tools" / "automat-fix.py").read_text()
+    prepare, logged = (text.split("def %s(" % f, 1)[1].split("\ndef ", 1)[0] for f in ("prepare", "_as_logged"))
+    assert "upstream(workdir, component," in prepare and "upstream(workdir, component," in logged
+    assert "_as_logged(" in prepare
 
 
 def test_a_pushed_fix_starts_every_check_its_branch_needs():

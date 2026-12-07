@@ -118,7 +118,7 @@ def light(css):
     return (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255
 
 
-def test_palette_of_variables(run_ike, site):
+def test_palette_of_variables(run_ike, site, slower):
     out = run_ike(STEPS.replace("__SITE__", site),
                   settings={"dark_mode": "on", "dark_engine": "ike"}, timeout=240)
     p = out["dark"]
@@ -139,4 +139,4 @@ def test_palette_of_variables(run_ike, site):
     assert st["bulk"] >= 40, st
     # 40 rules of 400 colours (1,200 declarations each once mapped): the single writes took
     # seconds, the rules made again a small part of it
-    assert st["ms"] < 1500, st
+    slower("40 rules of 400 colours, ms", st["ms"], 1500)

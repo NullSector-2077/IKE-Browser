@@ -9,7 +9,7 @@ branches stayed. Two parts, one rule of what is protected, kept here in one plac
   merged goes, only an isolated candidate of the full chain (automation/update/<id>,
   automation/builder/<id>; never an AUTOMAT drill's), and only while its tip is still the commit that
   was merged. automation/autofix-main is the automatic fix's long-lived branch and stays, as
-  automation/daily-maintenance, automat/memory and everything else;
+  automat/memory and everything else;
 - **the weekly sweep** (branch-sweep.yml, sweep): a branch goes only when a pull request of it was
   merged into the default branch with exactly its tip (head.ref, head.sha and base all match), its tip
   is fully contained in main (no commit of it is missing from main), no pull request of it is open and
@@ -43,7 +43,7 @@ import tempfile
 # (windows/port, windows/engine, linux/packages, linux/flatpak, linux/distro-checks, docs/multiplatform-plan,
 # automation/audit) is the owner's decision of 2026-11-20 (CLAUDE.md)
 PROTECTED = frozenset((
-    "main", "automat/memory", "automation/autofix-main", "automation/daily-maintenance", "automation/audit",
+    "main", "automat/memory", "automation/autofix-main", "automation/audit",
     "windows/port", "windows/engine", "linux/packages", "linux/flatpak", "linux/distro-checks",
     "docs/multiplatform-plan", "experiment/file-workers",
 ))
