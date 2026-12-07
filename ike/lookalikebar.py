@@ -24,7 +24,7 @@ def check_view(config, view):
     view.lookalike_closed = False
     try:
         view.lookalike = lookalike.check(host, allowed=set(config["lookalike_ok"] or []))
-    except Exception:
+    except Exception:   # the names' file read at first use and the list from the settings can each be damaged
         view.lookalike = None          # never in the way of browsing
 
 
