@@ -74,6 +74,19 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **Every update found is integrated; nothing waits** (the owner's
+  orders of that day: "Quando Automat trova degli aggiornamenti devono essere
+  integrati nel browser. Punto.", "niente deve fermare gli aggiornamenti dei
+  componenti/librerie", "deve riprovare tutti i giorni finché non lo trova").
+  Every component written in this repository has a candidate made the day its
+  version is found (no weekly read, no queue behind another candidate,
+  OpenCode's program included); a failure goes to AUTOMAT's AI fix, retried
+  every day with no cap; no state waits for a person. Only a security
+  advisory with no fixed version anywhere stays blocked, and the owner is told.
+  Speed and memory are measured and reported, never a failure. The rules that
+  held updates back for no reason of security, privacy or correctness were
+  removed, and AIs' records caused only by AUTOMAT's own errors were cleared
+  from its memory.
 - 2026-12-07, **AUTOMAT no longer asks for ChatGPT's intervention** (the owner's
   decision): the notice "DEVI AIUTARCI CON CHATGPT", its repository variable
   `AUTOMAT_CHATGPT_AFTER`, `tools/automat-help.py` and `automat-help.yml` were
