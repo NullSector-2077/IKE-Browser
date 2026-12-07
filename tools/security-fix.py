@@ -361,7 +361,7 @@ def report(findings=(), result=None, branch="", run_url="", autofix_of="", summa
         out += ["### Summary of the agent", "", summary.strip(), ""]
     if guard.strip():
         out += ["### Automatic checks", "", guard.strip(), ""]
-    body = _tool("maintenance-report").compose({"components": comps}, "", None, commits, "", None, "", pushed=True)
+    body = _tool("maintenance-report").compose({"components": comps}, None, commits, pushed=True)
     return "\n".join(out) + "\n" + body
 
 

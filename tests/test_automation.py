@@ -3,8 +3,8 @@
 - tools/autofix-plan.py: which failures are fixed, where the fix goes, the
   limit of attempts, forks and the standby branches left alone;
 - tools/automation-health.py: the problems the weekly check reports;
-- tools/prepare-maintenance.py: no new version for the test packages alone, a
-  CHANGELOG line of an automatic fix, a version not yet released kept;
+- tools/prepare-maintenance.py: a CHANGELOG line of an automatic fix, a
+  version not yet released kept;
 - the workflows: the agent's job has no write permission and is the only one
   with the API key, nothing runs code of forks, the tools come from main.
 """
@@ -345,9 +345,7 @@ def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
     assert p["action"] == "fix" and p["kind"] == "main"
     p = plan_tool.decide(failed_run(branch="automation/daily-maintenance"), [job("tests")], "")
     assert p["action"] == "fix" and p["kind"] == "maintenance"
-    workflow = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    for step in (plan_tool.SOURCES_STEP, plan_tool.ENGINE_STEP):
-        assert "- name: " + step in workflow, step
+    assert "- name: " + plan_tool.SOURCES_STEP in (WORKFLOWS / "daily-maintenance.yml").read_text()
     # the same failure again: an AI fix of main only where the log shows code an AI may repair
     retry = plan_tool.decide(failed_run(name=name, _again=True), [engine], "")
     for log, run, fixed in ((TOOL_TRACEBACK % "check-components", {}, True),
@@ -479,18 +477,6 @@ def version(root):
     return re.search(r'__version__ = "([^"]+)"', (root / "ike/__init__.py").read_text()).group(1)
 
 
-def test_test_packages_alone_make_no_release(tmp_path):
-    report = tmp_path / "report.json"
-    report.write_text(json.dumps({"errors": 0, "components": [{
-        "name": "Qt WebEngine / PyQt6 (tests)", "current": "6.12.0", "latest": "6.12.1",
-        "update": True, "note": "", "also": ""}]}))
-    root = prepare(tmp_path)
-    before = version(root)
-    prepare(tmp_path, "--report", str(report), "--base-version", before)
-    assert version(root) == before
-    assert (root / "CHANGELOG.md").read_text().count("##") == 1
-
-
 def test_automatic_fix_line_and_unreleased_version(tmp_path):
     root = prepare(tmp_path, "--base-version", "1.0.0", "--bullet", "- Automatic fix after a failure.")
     assert version(root) == "1.0.1"
@@ -548,8 +534,8 @@ def test_no_workflow_publishes_merges_or_runs_forks():
                                                              "automat-bench.yml", "automat-fix.yml"), path.name
     maintenance = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert "git add -u" in maintenance                      # Dark Reader files too
-    assert "git checkout -B automation/daily-maintenance origin/main" in maintenance
-    assert "gh workflow run tests.yml --ref automation/daily-maintenance" in maintenance
+    assert 'git checkout -q -B candidate "$start"' in maintenance and "start=origin/main" in maintenance
+    assert 'gh workflow run tests.yml --ref "$BRANCH"' in maintenance
     assert "GH_REPO: ${{ github.repository }}" in (WORKFLOWS / "daily-check.yml").read_text()
 
 
@@ -932,15 +918,6 @@ def test_job_logs_are_read_with_their_colour_codes(monkeypatch):
 
 
 # --- 1.1.16: the engine update, one rule for everyone, the chain ----------------
-
-LOCK = '''version = 4
-
-[[package]]
-name = "adblock"
-version = "%s"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-'''
-
 
 WRAPPER_PATHS = ["ike-adblock/src/lib.rs", "vendor/adblock/__init__.py", "ike/blocker.py", "ike/scriptlets.py"]
 NEVER_PATHS = ["ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "ike-adblock/build.rs",
@@ -1482,80 +1459,6 @@ def test_no_openrouter_list_means_the_chain_simply_goes_on():
     assert reserve.free_models("k", odd) == []
 
 
-# --- final review of 1.1.18: a new engine that does not build reaches its branch ----
-
-def _engine_step(tmp_path, fetch, build, candidate, main):
-    """The real shell of daily-maintenance.yml's engine step, with a fake cargo,
-    in a repository whose origin/main has Cargo.lock `main`."""
-    import os
-    work = tmp_path / "work"
-    (work / "ike-adblock").mkdir(parents=True)
-    (work / "ike-adblock/Cargo.lock").write_text(main)
-    git(tmp_path, "init", "-q", str(work))
-    git(work, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
-    git(work, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "main")
-    git(work, "update-ref", "refs/remotes/origin/main", "HEAD")
-    (work / "ike-adblock/Cargo.lock").write_text(candidate)
-    (work / "component-report.md").write_text("# Components\n")
-    bin_ = tmp_path / "bin"
-    bin_.mkdir()
-    (bin_ / "cargo").write_text('#!/bin/sh\ncase "$1" in fetch) exit %d;; build) exit %d;; esac\nexit 9\n'
-                                % (fetch, build))
-    (bin_ / "cargo").chmod(0o755)
-    out = tmp_path / "out"
-    env = dict(os.environ, GITHUB_OUTPUT=str(out), PATH="%s:%s" % (bin_, os.environ["PATH"]))
-    script = step_script("Build AdBlock engine of the candidate", "daily-maintenance.yml")
-    run = subprocess.run(["bash", "-e", "-c", script], cwd=work, env=env, capture_output=True, text=True, timeout=60)
-    outputs = dict(ln.split("=", 1) for ln in out.read_text().splitlines()) if out.exists() else {}
-    return run, outputs, (work / "component-report.md").read_text()
-
-
-@pytest.mark.parametrize("fetch, build, candidate, ok, engine", [
-    (0, 0, "0.13.7", True, "builds"),       # builds: as before
-    (0, 1, "0.13.7", True, "broken"),       # a new engine that does not build: published, marked
-    (0, 1, "0.13.6", False, None),          # the same engine does not build: stop, a person looks
-    (1, 0, "0.13.7", False, None),          # its crates cannot be downloaded: GitHub's or crates.io's matter
-])
-def test_a_new_engine_that_does_not_build_still_reaches_its_branch(tmp_path, fetch, build, candidate, ok, engine):
-    """Until the final review of 1.1.18 the daily maintenance stopped at the
-    engine's build and the candidate never reached its branch, where the fix
-    may change I.K.E.'s wrapper. Now it reaches it, marked."""
-    run, outputs, report = _engine_step(tmp_path, fetch, build, LOCK % candidate, LOCK % "0.13.6")
-    assert (run.returncode == 0) is ok, run.stdout + run.stderr
-    assert outputs.get("engine") == engine, outputs
-    if engine == "broken":
-        assert "::warning::the new AdBlock engine (adblock 0.13.6 -> 0.13.7) does not build" in run.stdout
-        assert "does not build with I.K.E.'s wrapper yet" in report and "never `Cargo.toml`" in report
-    else:
-        assert "does not build" not in report
-    if fetch:
-        assert "could not be downloaded" in run.stdout
-
-
-def test_the_marked_candidate_is_fixed_on_its_branch():
-    text = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    prepare = jobs_of(text)["prepare"]
-    # built after the automatic fixes carried over; bundled before the build,
-    # whose crates run code of others (review 2 of 1.1.19, H5)
-    assert prepare.index("git cherry-pick -x") < prepare.index("git bundle create") \
-        < prepare.index("name: Build AdBlock engine of the candidate")
-    assert "The candidate changes only what an update may change" in jobs_of(text)["publish-candidate"]
-    assert "engine: ${{ steps.engine.outputs.engine }}" in prepare
-    publish = jobs_of(text)["publish-candidate"]
-    assert "ENGINE: ${{ needs.prepare.outputs.engine }}" in publish
-    assert '"$ENGINE" = "broken"' in publish and "(the new AdBlock engine does not build yet)" in publish
-    # its tests fail there, and the candidate is fixed there (AUTOMAT's rules: the wrapper, never the engine)
-    plan = plan_tool.decide(failed_run(branch="automation/daily-maintenance"),
-                            [{"name": "tests", "conclusion": "failure",
-                              "steps": [{"name": "AdBlock engine (Rust tests)", "conclusion": "failure"}]}], "")
-    assert plan["action"] == "fix" and plan["kind"] == "maintenance"
-    # the step that still stops the daily run is an issue, never a fix of main
-    stopped = {"name": "prepare", "conclusion": "failure",
-               "steps": [{"name": "Build AdBlock engine of the candidate", "conclusion": "failure"}]}
-    p = plan_tool.decide(failed_run(name="Daily maintenance candidate"), [stopped], "")
-    assert p["action"] == "retry" and "does not change does not build" in p["reason"]
-
-
 # --- final review of 1.1.18: error simulations --------------------------------------
 
 class _Cut:
@@ -1818,33 +1721,32 @@ def test_a_published_candidate_is_always_tested(tmp_path, push, runs, pushed, di
     and its tests never ran. Also L4: the candidate was pushed with --force and
     no lease, over an automatic fix pushed meanwhile."""
     import os
-    script = step_script("Push candidate, update draft PR and start the tests", "daily-maintenance.yml")
+    script = step_script("Push the candidate, open its draft PR and start the tests", "daily-maintenance.yml")
     temp = tmp_path / "runner"
-    (temp / "maintenance-candidate").mkdir(parents=True)
-    (temp / "maintenance-candidate" / "component-report.md").write_text("# Components\n")
+    (temp / "candidate").mkdir(parents=True)
+    (temp / "candidate" / "meta.json").write_text(json.dumps({"message": "m", "push": push == "true",
+                                                              "seen": "seen123"}))
     bin_ = tmp_path / "bin"
     bin_.mkdir()
     calls = tmp_path / "calls"
-    (bin_ / "git").write_text('#!/bin/sh\necho "git $*" >> "%s"\ncase "$*" in *"show "*) '
-                              'echo \'__version__ = "1.1.19"\';; esac\nexit 0\n' % calls)
+    (bin_ / "git").write_text('#!/bin/sh\necho "git $*" >> "%s"\nexit 0\n' % calls)
     (bin_ / "gh").write_text('#!/bin/sh\necho "gh $*" >> "%s"\ncase "$*" in "api "*) echo "$FAKE_RUNS";; '
                              '"pr list"*) echo 43;; esac\nexit 0\n' % calls)
     for f in ("git", "gh"):
         (bin_ / f).chmod(0o755)
     env = dict(os.environ, RUNNER_TEMP=str(temp), PATH="%s:%s" % (bin_, os.environ["PATH"]), GH_TOKEN="x",
-               PUSH=push, ENGINE="builds", SEEN="seen123", FAKE_RUNS=runs, GITHUB_REPOSITORY="o/r")
-    run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=60)
+               WORKFLOW_TOKEN="", ID="crates", FROM="a", TO="b", BRANCH="automation/update/crates", FAKE_RUNS=runs,
+               GITHUB_REPOSITORY="o/r")
+    run = subprocess.run(["bash", "-e", "-c", script], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout + run.stderr
     log = calls.read_text()
     assert (" push " in log) is pushed
     if pushed:
-        assert "--force-with-lease=refs/heads/automation/daily-maintenance:seen123" in log
+        assert "--force-with-lease=refs/heads/automation/update/crates:seen123" in log
         assert "push --force origin" not in log
-    assert ("workflow run tests.yml --ref automation/daily-maintenance" in log) is dispatched, log
+    assert ("workflow run tests.yml --ref automation/update/crates" in log) is dispatched, log
     if push == "false":
         assert "runs?head_sha=seen123" in log
-    prepare = jobs_of((WORKFLOWS / "daily-maintenance.yml").read_text())["prepare"]
-    assert "seen: ${{ steps.compare.outputs.seen }}" in prepare
 
 
 @pytest.mark.parametrize("steps, attempt, event, actor, action", [
@@ -2434,8 +2336,8 @@ def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_made_a
     finding: when it fails (main's engine did not build), its next daily run makes it
     again (2026-12-07: until then a person looked); its Rust set-up failing is GitHub's."""
     name = "Daily maintenance candidate"
-    step = "Check and apply component updates (an unreachable source or a refused builder keeps only its component)"
-    p = plan_tool.decide(failed_run(name=name), [_with_steps("prepare", step)], "")
+    step = MAINTENANCE_STEP
+    p = plan_tool.decide(failed_run(name=name), [_with_steps("plan-candidates", step)], "")
     assert (p["action"], p["kind"]) == ("retry", "infra"), p
     assert "could not be checked" in p["reason"] and "components issue" in p["reason"]
     workflow = (WORKFLOWS / "daily-maintenance.yml").read_text()
@@ -2454,7 +2356,7 @@ def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_made_a
 
 # --- the trials of the four component paths (2026-11-22) ------------------------
 
-MAINTENANCE_STEP = "Check and apply component updates (an unreachable source or a refused builder keeps only its component)"
+MAINTENANCE_STEP = "Check and apply component updates (one candidate per component)"
 
 
 @pytest.mark.parametrize("name, branch, failed, action, kind", [
@@ -2466,7 +2368,8 @@ MAINTENANCE_STEP = "Check and apply component updates (an unreachable source or 
     ("Daily maintenance candidate", "automation/component-tests",
      [_with_steps("prepare", "Prepare the IKE patch release candidate")], "skip", ""),
     # an unreachable source waits for the next daily run, GitHub's own failure runs once more, wherever it happened
-    ("Daily maintenance candidate", "trial/components-c", [_with_steps("prepare", MAINTENANCE_STEP)], "retry", "infra"),
+    ("Daily maintenance candidate", "trial/components-c", [_with_steps("plan-candidates", MAINTENANCE_STEP)], "retry",
+     "infra"),
     ("Daily component check", "trial/components-d", [_with_steps("check", "Set up job")], "rerun", "infra"),
 ])
 def test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main(name, branch, failed, action, kind):
@@ -2481,42 +2384,21 @@ def test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main(name,
         assert "not on main" in p["reason"] and branch in p["reason"]
 
 
-def test_the_maintenance_rehearses_on_another_branch_and_publishes_nothing(tmp_path):
+def test_the_maintenance_rehearses_on_another_branch_and_publishes_nothing():
     """Started by hand on another branch than main, the daily maintenance builds
-    the candidate from that branch's commit (its tools: a builder adapted by a
-    person, or a trial's fault) and publishes nothing: the candidate's branch,
-    its pull request and its tests belong to the real run on main."""
-    import os
+    the candidates from that branch's commit (its tools: a builder adapted by a
+    person, or a trial's fault) and publishes nothing: the candidates' branches,
+    their pull requests and their tests belong to the real run on main."""
     text = (WORKFLOWS / "daily-maintenance.yml").read_text()
     jobs = jobs_of(text)
-    assert "if: needs.prepare.outputs.changed == 'true' && github.ref == 'refs/heads/main'\n" \
-        in jobs["publish-candidate"]
-    prepare = jobs["prepare"]
-    assert "ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" in prepare
+    assert "if: always() && needs.plan-candidates.outputs.any == 'true' && github.ref == 'refs/heads/main'\n" \
+        in jobs["publish"]
+    assert "(github.ref == 'refs/heads/main' && 'main') || github.sha }}" in jobs["plan-candidates"]
+    assert "ref: ${{ github.ref == 'refs/heads/main' && 'main' || github.sha }}" in jobs["candidate"]
     # the real run keeps its queue; a rehearsal has its own
     assert "group: daily-maintenance${{ github.ref != 'refs/heads/main' && format('-rehearsal-{0}', " \
            "github.ref_name) || '' }}" in text
+    make = step_script("Make the candidate (no credentials)", "daily-maintenance.yml")
+    assert 'if [ "$GITHUB_REF" != "refs/heads/main" ]; then start="$GITHUB_SHA"; fi' in make
     # the automatic fixes of the real candidate are carried over only by the real run
-    assert prepare.index('[ "$GITHUB_REF" = "refs/heads/main" ] && \\') < prepare.index("git cherry-pick -x")
-    assert "if: always() && github.ref != 'refs/heads/main'" in prepare.split("- name: A rehearsal publishes nothing")[1]
-    # the real shell of the first step, on main and on a branch
-    work = tmp_path / "work"
-    work.mkdir()
-    git(work, "init", "-q")
-    for msg in ("main", "trial"):
-        (work / "f.txt").write_text(msg)
-        git(work, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
-        git(work, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", msg)
-        if msg == "main":
-            git(work, "update-ref", "refs/remotes/origin/main", "HEAD")
-    trial = git(work, "rev-parse", "HEAD").strip()
-    main = git(work, "rev-parse", "origin/main").strip()
-    script = step_script("Start the candidate from current main", "daily-maintenance.yml")
-    for ref, start in (("refs/heads/main", main), ("refs/heads/trial/components-d", trial)):
-        env = dict(os.environ, GITHUB_REF=ref, GITHUB_REF_NAME=ref[len("refs/heads/"):], GITHUB_SHA=trial)
-        run = subprocess.run(["bash", "-e", "-c", script], cwd=work, env=env, capture_output=True, text=True,
-                             timeout=60)
-        assert run.returncode == 0, run.stdout + run.stderr
-        assert git(work, "rev-parse", "HEAD").strip() == start, ref
-        assert git(work, "rev-parse", "--abbrev-ref", "HEAD").strip() == "automation/daily-maintenance"
-        assert ("a rehearsal on trial/components-d" in run.stdout) is (start == trial)
+    assert make.index('[ "$GITHUB_REF" = "refs/heads/main" ]; then') < make.index("git cherry-pick -x")

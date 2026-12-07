@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Prepare a versioned IKE maintenance candidate from check-components.json."""
+"""Raise IKE's version for a candidate that ships to users and write its CHANGELOG lines (--bullet).
+
+Used by daily-maintenance.yml (one candidate per component), the security fix (autofix.yml) and AUTOMAT's
+simple chain (automat-fix.yml)."""
 import argparse
-import json
 import re
 from pathlib import Path
 
@@ -14,16 +16,10 @@ def replace_one(path, pattern, replacement, flags=0):
     path.write_text(changed, "utf-8")
 
 
-# Components that only the automatic tests use: a new version of them is tested
-# and merged, but it changes nothing for the users, so it makes no release.
-TEST_ONLY = ("Qt WebEngine / PyQt6 (tests)",)
-
-
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--report", help="check-components.py --json report")
     ap.add_argument("--bullet", action="append", default=[],
-                    help="a CHANGELOG line of its own (automatic fixes); repeatable")
+                    help="a CHANGELOG line of the candidate; repeatable")
     ap.add_argument("--root", default=".")
     ap.add_argument("--base-version",
                     help="version from main; daily updates reuse the same candidate version")
@@ -31,17 +27,8 @@ def main():
                     help="the base version is not released yet: add to it instead of raising it")
     args = ap.parse_args()
     root = Path(args.root).resolve()
-    changed = []
-    if args.report:
-        # a component whose source could not be read today has no update here: it waits for tomorrow alone
-        # (the owner, 2026-12-07), the others make the candidate
-        report = json.loads(Path(args.report).read_text("utf-8"))
-        changed = [c for c in report["components"] if c.get("update") or c.get("also")]
-    if not changed and not args.bullet:
-        print("No component changes; no candidate version needed.")
-        return 0
-    if args.report and not args.bullet and all(c["name"] in TEST_ONLY for c in changed):
-        print("Only the packages of the automatic tests changed: no new I.K.E. version.")
+    if not args.bullet:
+        print("No CHANGELOG line; no candidate version needed.")
         return 0
 
     init = root / "ike" / "__init__.py"
@@ -69,11 +56,6 @@ def main():
                 "ike-browser-%s-1-x86_64.pkg.tar.zst" % version)
 
     bullets = list(args.bullet)
-    for component in changed:
-        bullets.append("- %s: %s -> %s%s" % (
-            component["name"], component.get("current") or "current",
-            component.get("latest") or "updated",
-            (" (" + component["note"] + ")") if component.get("note") else ""))
 
     changelog = root / "CHANGELOG.md"
     old_log = changelog.read_text("utf-8")
@@ -91,7 +73,7 @@ def main():
         rest = heading + "\n" + "\n".join(bullets) + "\n\n" + rest
     changelog.write_text("# Changelog\n\n" + rest, "utf-8")
 
-    print("Prepared I.K.E. %s from component changes:" % version)
+    print("Prepared I.K.E. %s:" % version)
     for bullet in bullets:
         print(bullet)
     return 0

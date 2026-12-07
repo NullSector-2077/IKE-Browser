@@ -24,13 +24,14 @@ automatic fix, ledger entry and verified merge (tools/automerge.py).
 
 Rules (the plan below; the workflow follows them):
 
-- idempotent: an open candidate is rebuilt from main and pushed only when its
-  files differ from the published branch, so the same update is never opened
-  twice and a candidate whose update is already open is not duplicated;
-- serialised: candidates that change the same file one at a time (SERIAL: the
-  engine's Cargo.lock, with a security fix's branch on the day its pull request
-  opened; the test packages' pins): while one of a group is open the others wait ("queued"), the first
-  by PRIORITY goes first;
+- idempotent: an open candidate is rebuilt from main, at the newest version found today, and pushed only
+  when its files differ from the published branch, so the same update is never opened twice and a
+  candidate whose update is already open is not duplicated;
+- nothing waits for another candidate (the owner, 2026-12-07: no rule keeps an update out): every
+  candidate is made from main and published the day it is found, on its own branch, even when two
+  change the same file (the engine's Cargo.lock, the test packages' pins). When one of them merges the
+  other is behind main: tools/automerge.py merges main into it, and where that conflicts the daily
+  maintenance makes it again from main;
 - a builder that refuses the new upstream version, any builder, starts the
   builder's own path instead (``automation/builder/<id>``): AUTOMAT's simple
   chain repairs the builder there (a Python builder as one of AUTOMAT's own
@@ -61,7 +62,6 @@ before it pushes and what tools/automerge.py checks before it merges.
 """
 
 import argparse
-import datetime as dt
 import functools
 import json
 import re
@@ -72,58 +72,50 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "automation/update/"
 BUILDER_PREFIX = "automation/builder/"
-SECURITY_PREFIX = PREFIX + "security-"
 ID = re.compile(r"^(adblock|crates|pyo3|crate-major-[a-z0-9_-]{1,40}|ubo-scriptlets|darkreader|test-qt|test-tools"
                 r"|test-libs|pkgbuild|ci-[a-z0-9-]{1,60}|arch-testing-\d{4}-\d\d-\d\d|drill-[a-z0-9]{1,30}"
                 r"|translate-runtime|translate-models)$")
 ENGINE_FILES = ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock")
 LICENCE_FILES = ("docs/THIRD-PARTY.md", "licenses/")
 VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
-# id (or prefix ending in "-") -> what its own commit may change, its serial group, whether it
-# ships to users (then the version is raised), and whether the automatic fix may adapt I.K.E.'s
-# wrapper of the engine on its branch (wrapper_allowed, read by the verified merge)
+# id (or prefix ending in "-") -> what its own commit may change, whether it ships to users (then the version
+# is raised), and whether the automatic fix may adapt I.K.E.'s wrapper of the engine on its branch
+# (wrapper_allowed, read by the verified merge)
 SPECS = {
-    "adblock": {"files": ENGINE_FILES + ("ike-adblock/src/lib.rs",), "serial": "cargo", "ships": True,
-                "wrapper": True, "kinds": ("adblock-engine", "crate")},
-    "crates": {"files": ("ike-adblock/Cargo.lock",), "serial": "cargo", "ships": True, "wrapper": True,
-               "kinds": ("crate",)},
-    "pyo3": {"files": ENGINE_FILES, "serial": "cargo", "ships": True, "wrapper": True,
-             "kinds": ("adblock-engine", "crate")},
-    "crate-major-": {"files": ENGINE_FILES, "serial": "cargo", "ships": True, "wrapper": True,
-                     "kinds": ("adblock-engine", "crate")},
+    "adblock": {"files": ENGINE_FILES + ("ike-adblock/src/lib.rs",), "ships": True, "wrapper": True,
+                "kinds": ("adblock-engine", "crate")},
+    "crates": {"files": ("ike-adblock/Cargo.lock",), "ships": True, "wrapper": True, "kinds": ("crate",)},
+    "pyo3": {"files": ENGINE_FILES, "ships": True, "wrapper": True, "kinds": ("adblock-engine", "crate")},
+    "crate-major-": {"files": ENGINE_FILES, "ships": True, "wrapper": True, "kinds": ("adblock-engine", "crate")},
     # Dark Reader, uBlock Origin's scriptlets and every component added later: components.json, the
     # component manifest (tools/component-manifest.py); see spec() and manifest_specs() below
-    "test-qt": {"files": ("tools/test-requirements.txt",), "serial": "test-requirements", "ships": False,
-                "wrapper": False, "kinds": ("pypi-test",)},
-    "test-tools": {"files": ("tools/test-requirements.txt",), "serial": "test-requirements", "ships": False,
-                   "wrapper": False, "kinds": ("pypi-test",)},
-    "test-libs": {"files": ("tools/test-requirements.txt",), "serial": "test-requirements", "ships": False,
-                  "wrapper": False, "kinds": ("pypi-test",)},
-    "pkgbuild": {"files": (), "serial": "", "ships": True, "wrapper": False, "kinds": ("arch-package",)},
+    "test-qt": {"files": ("tools/test-requirements.txt",), "ships": False, "wrapper": False, "kinds": ("pypi-test",)},
+    "test-tools": {"files": ("tools/test-requirements.txt",), "ships": False, "wrapper": False,
+                   "kinds": ("pypi-test",)},
+    "test-libs": {"files": ("tools/test-requirements.txt",), "ships": False, "wrapper": False,
+                  "kinds": ("pypi-test",)},
+    "pkgbuild": {"files": (), "ships": True, "wrapper": False, "kinds": ("arch-package",)},
     # 1.1.41: the Translation Engine (tools/translate-update.py): its pins, and the catalog its build writes
     # (only what changed is built; the files go with the next signed version, tools/publish.py)
     "translate-runtime": {"files": ("tools/build-translate-runtime.sh", "tools/translate-models.py",
-                                    "ike/resources/translate-catalog.json"), "serial": "translate", "ships": True,
-                          "wrapper": False, "kinds": ("translation-runtime",)},
+                                    "ike/resources/translate-catalog.json"), "ships": True, "wrapper": False,
+                          "kinds": ("translation-runtime",)},
     "translate-models": {"files": ("tools/translate-models.py", "ike/resources/translate-catalog.json"),
-                         "serial": "translate", "ships": True, "wrapper": False, "kinds": ("translation-model",)},
-    "ci-": {"files": (".github/workflows/", ".github/actions/"), "serial": "", "ships": False, "wrapper": False,
+                         "ships": True, "wrapper": False, "kinds": ("translation-model",)},
+    "ci-": {"files": (".github/workflows/", ".github/actions/"), "ships": False, "wrapper": False,
             "kinds": ("github-action",)},
     # WP10 (b): a fix of main's code for Arch's next packages (only the automatic fix's commits)
-    "arch-testing-": {"files": (), "serial": "", "ships": True, "wrapper": False, "kinds": ("arch-package",)},
+    "arch-testing-": {"files": (), "ships": True, "wrapper": False, "kinds": ("arch-package",)},
     # the Rust drill (2026-12-03): its commit also writes the simulated release of the engine's crate and asks
     # for it (tools/automat-drill.py crate_release); the AI may adapt the engine's wrapper, as on a new engine
     "drill-rust": {"files": ("tools/automat-drill.active", "tools/automat-drill.json", "tools/automat-drill-crates/",
-                             "ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"), "serial": "", "ships": False,
+                             "ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"), "ships": False,
                    "wrapper": True, "kinds": ("pypi-test",), "drill": True},
     # an AUTOMAT drill (tools/automat-drill.py): its own commit only adds the drill's marker and writes the
-    # scenario's breaks; no serial group (it never holds back a real candidate); tools/automerge.py never merges it
-    "drill-": {"files": ("tools/automat-drill.active", "tools/automat-drill.json"), "serial": "", "ships": False,
+    # scenario's breaks; tools/automerge.py never merges it
+    "drill-": {"files": ("tools/automat-drill.active", "tools/automat-drill.json"), "ships": False,
                "wrapper": False, "kinds": ("pypi-test",), "drill": True},
 }
-# the order in which candidates of one serial group go (a security fix's branch holds "cargo" on its first day)
-PRIORITY = ("adblock", "pyo3", "crates", "crate-major-", "test-qt", "test-tools", "test-libs", "translate-runtime",
-            "translate-models")
 # 1.1.30: Dark Reader's lists are fetched by the browser itself once a day (ike/darklists.py), so a change of
 # them makes no candidate (tools/check-components.py check_darkreader: "update" is always False, the change
 # only noted). The copy I.K.E. comes with (for a new profile, or one that could not fetch them) is only the
@@ -234,13 +226,6 @@ def ci_pin(kind, name):
     return "ci-" + _tool("ci-pins").slug(key) if key else ""
 
 
-def priority(cid):
-    for n, key in enumerate(PRIORITY):
-        if cid == key or (key.endswith("-") and cid.startswith(key)):
-            return n
-    return len(PRIORITY)
-
-
 def wrapper_allowed(ref):
     """The automatic fix may adapt I.K.E.'s wrapper of the engine on this branch (a new engine, a new
     pyo3, a new major crate: the owner's rule of 2026-11-22, item 2)."""
@@ -282,82 +267,50 @@ TOOL_ERROR = ("AUTOMAT's own tool failed while checking it (the daily component 
               "simple chain repairs the tool; tried again tomorrow, the other candidates go on)")
 
 
-def plan(report, branches=None, builder_apply=(), today=None):
+def plan(report, branches=None, builder_apply=()):
     """What today's run does with each candidate (pure): [{"id", "action", "branch", "reason", ...}].
 
-    report: tools/check-components.py --json (its "candidates"); branches: {branch: {"pr", "sha", "title",
-    "created"}} of the open pull requests of automation/update/* and automation/builder/*; today: the UTC date
-    (YYYY-MM-DD), now by default.
-    action: make (rebuilt from main, pushed when it differs), queued (another candidate of its serial
-    group is open), builder (the builder refused: the builder's path), unreachable (its own source only:
-    tried again tomorrow), tool-error (AUTOMAT's own tool failed on it: repaired by the simple chain, tried
-    again tomorrow), skip."""
+    report: tools/check-components.py --json (its "candidates"); branches: {branch: {"pr", "sha", "title"}} of
+    the open pull requests of automation/update/* and automation/builder/*.
+    action: make (rebuilt from main, pushed when it differs), builder (the builder refused: the builder's
+    path), unreachable (its own source only: tried again tomorrow), tool-error (AUTOMAT's own tool failed on
+    it: repaired by the simple chain, tried again tomorrow), skip (nothing newer, or the builder's repair
+    already goes on on its own branch). No candidate waits for another (2026-12-07)."""
     branches = branches or {}
-    today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
-    out, taken = [], {}
-    open_serial = {}
-    for ref, info in branches.items():
-        cid = id_of_branch(ref)
-        s = spec(cid)
-        if ref.startswith(SECURITY_PREFIX):
-            # a security fix holds Cargo.lock only on the day it opened (the owner, 2026-12-07: a stuck one never
-            # keeps adblock, pyo3 and the crates queued; they rebase on main when it merges)
-            if str((info or {}).get("created") or "") >= today:
-                open_serial.setdefault("cargo", ref)
-        elif s and s["serial"] and ref.startswith(PREFIX):
-            open_serial.setdefault(s["serial"], ref)
-    cands = sorted((c for c in (report or {}).get("candidates") or () if spec(c.get("id"))),
-                   key=lambda c: (priority(c["id"]), c["id"]))
-    for c in cands:
-        cid, s = c["id"], spec(c["id"])
-        row = {"id": cid, "branch": branch_for(cid), "from": c.get("from", ""), "to": c.get("to", ""),
-               "component": c.get("component", ""), "wrapper": s["wrapper"], "ships": s["ships"],
-               "sha": c.get("sha", ""), "base": "main"}
-        on_builder = cid in (builder_apply or ()) and bool(s.get("builder"))
-        if c.get("error"):
-            out.append(dict(row, action="tool-error" if c.get("tool_error") else "unreachable",
-                            reason="%s: %s" % (TOOL_ERROR if c.get("tool_error") else UNREACHABLE, c["error"][:200])))
-            continue
-        if on_builder and not c.get("refused") and c.get("to"):
-            # WP11: the re-anchored builder accepts the new version: the update goes onto its branch
-            b = builder_branch(cid)
-            out.append(dict(row, action="make", branch=b, base=b, message=message(c),
-                            reason="the re-anchored builder on %s accepts the new version: the update is applied "
-                                   "there" % b))
-            continue
-        if c.get("refused"):
-            # every builder (the owner, 2026-12-07: an update found is integrated): its repair goes to AUTOMAT's
-            # simple chain on its own branch, and today's refusal starts it again until the builder accepts it
-            b = builder_branch(cid)
-            if b in branches and not on_builder:
-                out.append(dict(row, action="skip", branch=b, reason="the builder's repair already goes on on "
-                                "%s (PR #%s, its own runs)" % (b, branches[b].get("pr", "?"))))
-            else:
-                out.append(dict(row, action="builder", branch=b, reason="the builder refused the new version "
-                                "(%s): AUTOMAT's simple chain repairs the builder on %s" % (c.get("step", "?"), b)))
-            continue
-        if not c.get("to"):
-            out.append(dict(row, action="skip", reason="nothing newer"))
-            continue
-        group = s["serial"]
-        mine = row["branch"]
-        holder = open_serial.get(group) if group else None
-        what = "the engine's Cargo.lock" if group == "cargo" else "the test packages' pins"
-        if group and holder and holder != mine:
-            out.append(dict(row, action="queued", reason="waits for %s (one change of %s at a time)" % (
-                holder, what)))
-            continue
-        if group and taken.get(group) and taken[group] != mine:
-            out.append(dict(row, action="queued", reason="waits for %s, made first today (one change of %s at "
-                            "a time)" % (taken[group], what)))
-            continue
-        if group:
-            taken[group] = mine
-        known = branches.get(mine) or {}
-        why = "rebuilt from main; pushed only when it differs from the open candidate (PR #%s)" % known["pr"] \
-            if known else "a new candidate from main"
-        out.append(dict(row, action="make", reason=why, message=message(c)))
-    return out
+    cands = sorted((c for c in (report or {}).get("candidates") or () if spec(c.get("id"))), key=lambda c: c["id"])
+    return [plan_row(c, branches, builder_apply) for c in cands]
+
+
+def plan_row(c, branches, builder_apply):
+    """Today's action of one candidate (plan)."""
+    cid, s = c["id"], spec(c["id"])
+    row = {"id": cid, "branch": branch_for(cid), "from": c.get("from", ""), "to": c.get("to", ""),
+           "component": c.get("component", ""), "wrapper": s["wrapper"], "ships": s["ships"],
+           "sha": c.get("sha", ""), "base": "main"}
+    on_builder = cid in (builder_apply or ()) and bool(s.get("builder"))
+    if c.get("error"):
+        return dict(row, action="tool-error" if c.get("tool_error") else "unreachable",
+                    reason="%s: %s" % (TOOL_ERROR if c.get("tool_error") else UNREACHABLE, c["error"][:200]))
+    if on_builder and not c.get("refused") and c.get("to"):
+        # WP11: the re-anchored builder accepts the new version: the update goes onto its branch
+        b = builder_branch(cid)
+        return dict(row, action="make", branch=b, base=b, message=message(c),
+                    reason="the re-anchored builder on %s accepts the new version: the update is applied there" % b)
+    if c.get("refused"):
+        # every builder (the owner, 2026-12-07: an update found is integrated): its repair goes to AUTOMAT's
+        # simple chain on its own branch, and today's refusal starts it again until the builder accepts it
+        b = builder_branch(cid)
+        if b in branches and not on_builder:
+            return dict(row, action="skip", branch=b, reason="the builder's repair already goes on on %s (PR #%s, "
+                        "its own runs)" % (b, branches[b].get("pr", "?")))
+        return dict(row, action="builder", branch=b, reason="the builder refused the new version (%s): AUTOMAT's "
+                    "simple chain repairs the builder on %s" % (c.get("step", "?"), b))
+    if not c.get("to"):
+        return dict(row, action="skip", reason="nothing newer")
+    known = branches.get(row["branch"]) or {}
+    why = "rebuilt from main at today's version; pushed only when it differs from the open candidate (PR #%s)" \
+        % known["pr"] if known else "a new candidate from main"
+    return dict(row, action="make", reason=why, message=message(c))
 
 
 def gather(report, pins=None, pkgbuild=None):
@@ -476,16 +429,15 @@ def gh_api(path):
 
 
 def open_branches(repo, api=gh_api):
-    """{branch: {"pr", "sha", "title", "created"}} of the open pull requests of this repository's own
-    automation/update/* and automation/builder/* branches (GET only); created: the UTC day it opened."""
+    """{branch: {"pr", "sha", "title"}} of the open pull requests of this repository's own
+    automation/update/* and automation/builder/* branches (GET only)."""
     out = {}
     for pr in api("repos/%s/pulls?state=open&per_page=100" % repo) or []:
         head = pr.get("head") or {}
         ref = head.get("ref") or ""
         if (head.get("repo") or {}).get("full_name") != repo or not ref.startswith((PREFIX, BUILDER_PREFIX)):
             continue
-        out[ref] = {"pr": pr.get("number"), "sha": head.get("sha", ""), "title": pr.get("title", "")[:200],
-                    "created": str(pr.get("created_at") or "")[:10]}
+        out[ref] = {"pr": pr.get("number"), "sha": head.get("sha", ""), "title": pr.get("title", "")[:200]}
     return out
 
 

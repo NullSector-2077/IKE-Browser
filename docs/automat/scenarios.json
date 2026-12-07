@@ -380,7 +380,7 @@
    "impact": 2,
    "score": 6,
    "signal": "queued runs, cache evictions, timeouts",
-   "today": "serial groups for candidates touching the same files; classes 3-4 wait",
+   "today": "every candidate is made the day it is found (2026-12-07: no serial groups); the matrix makes three at a time",
    "gap": "no concurrency budget",
    "prepared_response": "a cap of simultaneous candidates per class (data), shards scaled down for background work",
    "tier": "Claude",

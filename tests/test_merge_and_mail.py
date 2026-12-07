@@ -276,7 +276,7 @@ def test_the_workflows_are_wired():
 def test_every_notice_names_the_owner():
     """M7: with the recommended notification settings, GitHub mails only what
     assigns or names the owner."""
-    for name in ("daily-check.yml", "daily-maintenance.yml", "security.yml"):
+    for name in ("daily-check.yml", "security.yml"):
         text = (WORKFLOWS / name).read_text()
         assert '--assignee "$GITHUB_REPOSITORY_OWNER"' in text and "@$GITHUB_REPOSITORY_OWNER" in text, name
     assert '"--assignee", owner' in (ROOT / "tools" / "automation-health.py").read_text()
@@ -292,112 +292,6 @@ def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, c
     assert "no pull request of the automation has this commit" in capsys.readouterr().out
 
 
-def _candidate_check():
-    text = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    step = text.split("- name: The candidate changes only what an update may change", 1)[1]
-    body = step.split("<<'PY'\n", 1)[1].split("\n          PY\n", 1)[0]
-    return "\n".join(line[10:] for line in body.splitlines()) + "\n"
-
-
-def test_the_maintenance_candidate_changes_only_update_files(tmp_path):
-    """H5, and review 4's N2: code of others runs while the candidate is made;
-    what it may leave is a fixed list of files in the update's own commit, the
-    version files with only the version, and automatic fixes only as the fix
-    job published them."""
-    import subprocess
-    import sys
-    script = tmp_path / "check.py"
-    script.write_text(_candidate_check())
-    repo = tmp_path / "r"
-    repo.mkdir()
-
-    def git(*a):
-        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True,
-                              capture_output=True, text=True).stdout
-
-    def write(name, text):
-        p = repo / name
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
-    git("init", "-q", "-b", "main")
-    write("ike/__init__.py", '__version__ = "1.1.20"\n__min_system__ = "1.0.1"\n')
-    write("PKGBUILD", "pkgname=ike-browser\npkgver=1.1.20\npkgrel=1\n")
-    write("ike/updater.py", "x = 1\n")
-    write("README.md", "x\n")
-    git("add", "-A")
-    git("commit", "-q", "-m", "start")
-    git("update-ref", "refs/remotes/origin/main", "main")
-
-    def candidate(changes, message="maintenance: update bundled components for IKE 1.1.21", carry=None):
-        git("checkout", "-q", "-B", "cand", "main")
-        for name, text in changes.items():
-            write(name, text)
-        git("add", "-A")
-        git("commit", "-q", "-m", message)
-        git("update-ref", "refs/ike/candidate", "cand")
-        return subprocess.run([sys.executable, "-I", str(script), str(ROOT), "o/r"], cwd=repo,
-                              capture_output=True, text=True)
-    version = {"ike/__init__.py": '__version__ = "1.1.21"\n__min_system__ = "1.0.1"\n',
-               "PKGBUILD": "pkgname=ike-browser\npkgver=1.1.21\npkgrel=1\n"}
-    ok = candidate(dict(version, **{"ike-adblock/Cargo.lock": "x\n", "ike/resources/darkreader-data.json": "x\n"}))
-    assert ok.returncode == 0, ok.stdout + ok.stderr
-    bad = candidate({"ike/resources/ubo-scriptlets.json": "x\n", "ike/updater.py": "evil\n"})
-    assert bad.returncode == 1 and "ike/updater.py" in bad.stdout, bad.stdout
-    code = candidate({"ike/__init__.py": '__version__ = "1.1.21"\nimport os; os.system("id")\n'})
-    assert code.returncode == 1 and "more than the version" in code.stdout, code.stdout
-    assert candidate({"README.md": "y\n"}, message="something else").returncode == 1
-    # an "autofix:" commit the fix job did not publish
-    forged = candidate({"ike/updater.py": "evil\n"}, message="autofix: attempt 1 after a failure of Tests")
-    assert forged.returncode == 1 and "not one the fix job published" in forged.stdout, forged.stdout
-    # the same change published on the candidate branch by the fix job: carried
-    git("checkout", "-q", "-B", "published", "main")
-    write("ike/updater.py", "fixed\n")
-    git("add", "-A")
-    git("commit", "-q", "-m", "autofix: attempt 1 after a failure of Tests")
-    git("update-ref", "refs/remotes/origin/automation/daily-maintenance", "published")
-    carried = candidate({"ike/updater.py": "fixed\n"}, message="autofix: attempt 1 after a failure of Tests")
-    assert carried.returncode == 0, carried.stdout + carried.stderr
-
-
-def test_a_real_maintenance_candidate_passes_the_check(tmp_path):
-    """The check must not stop the daily candidate itself: one made by
-    tools/prepare-maintenance.py (a new engine, the version raised, a new
-    CHANGELOG entry), and one that adds to a version not yet published."""
-    import json
-    import shutil
-    import subprocess
-    import sys
-    script = tmp_path / "check.py"
-    script.write_text(_candidate_check())
-    repo = tmp_path / "r"
-
-    def git(*a):
-        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=repo, check=True,
-                              capture_output=True, text=True).stdout
-    for rel in ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md"):
-        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / rel, repo / rel)
-    git("init", "-q", "-b", "main")
-    git("add", "-A")
-    git("commit", "-q", "-m", "start")
-    git("update-ref", "refs/remotes/origin/main", "main")
-    report = tmp_path / "report.json"
-    report.write_text(json.dumps({"errors": 0, "components": [{
-        "name": "AdBlock engine (adblock-rust)", "current": "0.10.0", "latest": "0.10.1",
-        "update": True, "note": "", "also": ""}]}))
-    version = re.search(r'__version__ = "([^"]+)"', (ROOT / "ike/__init__.py").read_text()).group(1)
-    for keep in ([], ["--keep-version"]):
-        git("checkout", "-q", "-B", "cand", "main")
-        subprocess.run([sys.executable, str(ROOT / "tools/prepare-maintenance.py"), "--root", str(repo),
-                        "--report", str(report), "--base-version", version, *keep], check=True)
-        (repo / "ike-adblock").mkdir(exist_ok=True)
-        (repo / "ike-adblock" / "Cargo.lock").write_text("new\n")
-        git("add", "-A")
-        git("commit", "-q", "-m", "maintenance: update bundled components")
-        git("update-ref", "refs/ike/candidate", "cand")
-        res = subprocess.run([sys.executable, "-I", str(script), str(ROOT), "NullSector-2077/IKE-Browser"],
-                             cwd=repo, capture_output=True, text=True)
-        assert res.returncode == 0, (keep, res.stdout + res.stderr)
 
 
 # --- the verified merge (2026-11-22) --------------------------------------------------------------
@@ -697,9 +591,8 @@ def test_arch_linux_runs_on_the_candidate(monkeypatch):
     waiting for an approval is no run; arch.yml's own merge-ready and hand-over:
     test_the_token_rights_are_the_least_needed)."""
     daily = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    publish = daily.split("\n  publish-candidate:\n", 1)[1]
-    assert publish.count("gh workflow run arch.yml --ref automation/daily-maintenance") == 2
-    assert "actions/workflows/arch.yml/runs?head_sha=$published" in publish
+    publish = daily.split("\n  publish:\n", 1)[1]
+    assert publish.count('gh workflow run arch.yml --ref "$BRANCH"') == 1
     calls = []
     monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a))
     ran = {"tests.yml": [], "security.yml": [{"conclusion": "action_required"}], "arch.yml": [{"conclusion": None}]}
@@ -708,11 +601,10 @@ def test_arch_linux_runs_on_the_candidate(monkeypatch):
     assert calls == [("workflow", "run", w, "--repo", "o/r", "--ref", CAND) for w in ("tests.yml", "security.yml")]
 
 
-def test_the_update_may_change_what_the_candidate_check_allows():
-    """tools/automerge.py and daily-maintenance.yml agree on what an update may change."""
-    allowed = re.search(r"ALLOWED = \((.*?)\)\n", _candidate_check(), re.S).group(1)
-    assert tuple(re.findall(r'"([^"]+)"', allowed)) == merge.UPDATE_FILES
-    assert merge.VERSION_FILES == ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
+def test_the_merge_and_the_candidates_agree_on_the_version_files():
+    """tools/automerge.py and tools/update-candidates.py agree on the files that carry the version."""
+    assert merge.VERSION_FILES == load("update-candidates").VERSION_FILES == (
+        "ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
 
 
 def test_what_a_merge_needs_from_the_test_categories():

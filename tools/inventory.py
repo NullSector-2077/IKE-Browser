@@ -126,8 +126,9 @@ UPDATE_MODES = {
     "arch-build": "system: the owner's makepkg uses the installed one",
     "python-module": "through its Arch package (pacman -Syu)",
     "pyqt-module": "through its Arch packages (pacman -Syu)",
-    "crate": "candidate: tools/check-components.py --apply (cargo update) on automation/daily-maintenance",
-    "adblock-engine": "candidate: tools/check-components.py --apply on automation/daily-maintenance",
+    "crate": "candidate: tools/check-components.py --apply (cargo update; automation/update/crates, pyo3, "
+             "crate-major-<name>)",
+    "adblock-engine": "candidate: tools/check-components.py --apply (automation/update/adblock)",
     "vendored": "rebuilt from ike-adblock/ (crates) in every build and in the signed self-update",
     "pypi-test": "candidate: tools/check-components.py --apply (tools/test-requirements.txt)",
     "pypi-ci": "follows tools/test-requirements.txt",

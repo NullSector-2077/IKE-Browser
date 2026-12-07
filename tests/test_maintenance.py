@@ -744,29 +744,26 @@ COMPONENTS = {"components": [
 
 
 def test_the_candidate_report_lists_what_the_owner_needs():
-    body = report_tool.compose(COMPONENTS, "### the component report\n", candidate(
+    body = report_tool.compose(COMPONENTS, candidate(
         {"tests.yml": ALL_GREEN, "arch.yml": ARCH_GREEN, "security.yml": SECURITY_GREEN},
         skips=[{"test": "tests/test_plasma.py::test_video", "area": "desktop integration",
                 "reason": "ffmpeg not installed", "junit": "junit.xml"}]),
-        autofix="abc1234 autofix: attempt 1 (Tests)\n", licences="ok\nexit 0\n",
-        lists={"state": "findings", "findings": ["scriptlet `x` unknown"]}, engine="builds")
+        autofix="abc1234 autofix: attempt 1 (Tests)\n")
     for section in ("## What this candidate changes", "## Changes of the automatic fix (AutoFix)",
                     "## Problems found", "## Tests on this commit", "## Security checks", "## Licences",
-                    "## Limits", "<details><summary>The component report</summary>"):
+                    "## Limits"):
         assert section in body, section
     assert "| Rust crates of the AdBlock engine | pyo3 0.30.1, 88 crates |" in body and "serde_json 1.0.1 -> 1.0.2" in body
     assert "`abc1234 autofix: attempt 1 (Tests)`" in body
     assert "I.K.E.'s builder refused 4.9.136" in body and "uBlock Origin scriptlets**: not checked" in body
-    assert "filter lists: scriptlet `x` unknown" in body
-    assert "| licences | passed |" in body and "third-party.py --check` when the candidate was made: **passed**" in body
+    assert "| licences | passed |" in body and "the \"Licences\" step on this commit: **passed**" in body
     assert "Skipped tests: not verified (1)" in body and "ffmpeg not installed" in body
     assert "RustSec advisories of every crate (cargo-deny): **passed**" in body
     assert "Verdict: **passed** (1 skipped tests not verified" in body   # a skipped test is never hidden
     # a candidate pushed now: everything not verified, said plainly
-    fresh = report_tool.compose(COMPONENTS, "", candidate({"tests.yml": ALL_GREEN}), pushed=True)
+    fresh = report_tool.compose(COMPONENTS, candidate({"tests.yml": ALL_GREEN}), pushed=True)
     assert "Until then everything is **not verified**" in fresh and "| licences | **not verified** |" in fresh
     assert "| licences | passed |" not in fresh
-    assert "**not verified** (not run)" in fresh                       # no licence check given
 
 
 # --- the plan: git failing to reach GitHub in a bookkeeping step (run 44990600858) -------------------
@@ -888,14 +885,11 @@ def test_the_tests_report_what_they_did_not_verify():
 def test_the_candidate_pull_request_carries_the_report():
     workflow = (WORKFLOWS / "daily-maintenance.yml").read_text()
     jobs = _jobs(workflow)
-    publish = jobs["publish-candidate"]
-    assert "python3 tools/maintenance-report.py --components" in publish
+    publish = jobs["publish"]
+    assert 'python3 tools/maintenance-report.py --components "$cand/component.json"' in publish
     assert "tools/maintenance-ledger.py gather" in publish and '--candidate-sha "$sha"' in publish
     assert "--grep '^autofix:'" in publish
-    assert "gh workflow run security.yml --ref automation/daily-maintenance" in publish
-    prepare = jobs["prepare"]
-    assert "python3 tools/third-party.py --check > licences.txt" in prepare
-    assert "for f in component-report.json filter-lists.json licences.txt" in prepare
+    assert 'gh workflow run security.yml --ref "$BRANCH"' in publish
 
 
 def test_the_maintenance_is_documented():

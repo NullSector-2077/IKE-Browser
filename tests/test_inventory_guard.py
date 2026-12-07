@@ -64,8 +64,8 @@ def test_dark_reader_and_ublock_origin_moved_into_the_manifest_unchanged():
     dark, ubo = candidates.spec("darkreader"), candidates.spec("ubo-scriptlets")
     # 1.1.30: Dark Reader's engine left I.K.E.; the entry keeps only its lists
     assert dark["files"] == ("ike/resources/darkreader-data.json",)
-    assert (dark["builder"], dark["kinds"], dark["ships"], dark["wrapper"], dark["serial"]) == (
-        "tools/build-darkreader-lists.py", ("integrated",), True, False, "")
+    assert (dark["builder"], dark["kinds"], dark["ships"], dark["wrapper"]) == (
+        "tools/build-darkreader-lists.py", ("integrated",), True, False)
     assert manifest.components(ROOT)["darkreader"]["upstream"] == {"git": "https://github.com/darkreader/darkreader"}
     assert ubo["files"] == ("ike/resources/ubo-scriptlets.json",) and ubo["builder"] == "tools/build-ubo-scriptlets.mjs"
     assert ubo["kinds"] == ("integrated",)

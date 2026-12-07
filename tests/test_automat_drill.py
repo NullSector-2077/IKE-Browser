@@ -116,7 +116,7 @@ def test_the_scenario_is_a_real_emergency_with_its_expected_solutions():
 def test_the_drill_is_a_candidate_of_the_full_chain_never_planned_daily():
     assert uc.id_of_branch(BRANCH) == "drill-qt" and uc.spec("drill-qt")["drill"] is True
     s = uc.spec("drill-qt")
-    assert s["serial"] == "" and s["ships"] is False and s["wrapper"] is False
+    assert s["ships"] is False and s["wrapper"] is False
     assert s["files"] == (drill.MARKER, drill.DATA)
     assert plan_tool.isolated(BRANCH) and plan_tool.fixable(BRANCH)
     # the daily plan never makes it: no report of the components ever holds a drill

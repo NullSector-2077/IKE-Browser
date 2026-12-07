@@ -832,7 +832,7 @@ under today's Qt (checked before the drill was published).
    with one commit `update: drill-<name> <from> -> <to> (no AI)` that only adds the marker
    `tools/automat-drill.active` and writes the scenario's breaks into `tools/automat-drill.json`
    (a candidate of the full chain: `tools/update-candidates.py` knows the ids `drill-*`, never in a
-   daily plan and in no serial group, so it holds back no real candidate). It opens the draft pull
+   daily plan, so it holds back no real candidate). It opens the draft pull
    request "DRILL: ..." with the label `automat-drill`, starts its Tests, Security and Arch Linux,
    and opens one issue "DRILL: esercitazione di AUTOMAT in corso" (nobody named or assigned).
 2. In the drill's own test runs (Tests, the Security tests, the automatic fix's job `try`) the
@@ -1650,7 +1650,7 @@ history. The states:
 | State | When |
 |---|---|
 | detected | a newer version (or a new dependency) was found |
-| candidate | its own candidate carries it (`automation/update/<id>`, or the combined one); its tests have not run |
+| candidate | its own candidate carries it (`automation/update/<id>`); its tests have not run |
 | testing | the candidate's checks, or `arch.yml` on `main` for an Arch package, are running |
 | fixing | they failed: the automatic fix works on it, on the candidate's own branch |
 | passed | every required check passed (the verified merge takes it), or it is in `main` |
@@ -2100,32 +2100,38 @@ update does.
 essere integrati nel browser. Punto."). Every kind of component whose version is written in the repository has a
 candidate that rewrites it (`candidate_for` of `tools/update-candidates.py`: the engine and its crates, the
 components of `components.json`, the test packages, every pin of the workflows, the Translation Engine, the
-PKGBUILD), made the day its new version is found; the AIs step in only when its tests fail. Only the serial
-groups wait (one change of the same file at a time), and a major version of a crate only adblock brings comes
-with a new adblock. A source unreachable today stops only its own component. What has no version here has no
+PKGBUILD), made the day its new version is found; the AIs step in only when its tests fail. **Nothing
+waits for another candidate** (the owner, 2026-12-07: "niente deve fermare gli aggiornamenti dei
+componenti/librerie... automat deve integrarli sempre e tentare e ritentare con le ai se trova degli errori"):
+two candidates that change the same file (the engine's `Cargo.lock`, the test packages' pins), or one beside an
+open security fix, are both made the same day, each on its own branch. When one merges the other is behind
+`main`: `tools/automerge.py` merges `main` into it, and where that conflicts the daily maintenance makes it again
+from `main`. What still holds an update is only what may: security, privacy, the protections' integrity,
+compatibility, a wrong result, a crash or a hang, a lost feature, damaged data; and that goes to the AI fix,
+tried again every day. Speed and memory never hold it. A major version of a crate only adblock brings comes with
+a new adblock (Cargo cannot take it otherwise: adblock's own requirement decides). A source unreachable today
+stops only its own component. What has no version here has no
 candidate: Arch's packages (users get them with `pacman -Syu`, `arch.yml` tests them), the lists the browser
 fetches itself (Dark Reader's, Brave's debounce list, the filter lists), the runner's apt packages, a container
 at its tag `latest`. Until 2026-12-07 the low-risk candidates (`crates`, `test-tools`, `test-libs`, every
 `ci-*` pin) waited for Monday: no more.
 
 Since 2026-11-22 (WP5) the daily maintenance makes **one isolated candidate per
-component**, or per small coherent group, instead of one combined candidate
-(`daily-maintenance.yml`, `tools/update-candidates.py`):
+component**, or per small coherent group (`daily-maintenance.yml`,
+`tools/update-candidates.py`); the single combined candidate
+(`automation/daily-maintenance`, mode "combined") was removed on 2026-12-07:
 
 1. **plan-candidates** (no credentials but a read-only token for the list of
    open pull requests): `tools/check-components.py --json` finds every
    component's candidates, `tools/ci-pins.py check` the workflows' pins,
    `tools/pkgbuild-sync.py plan` the PKGBUILD's; `tools/update-candidates.py
-   plan` decides each one: **make** (rebuilt from current `main`), **queued**
-   (candidates that change the same file go one at a time: the engine's
-   `Cargo.lock`, shared with a security fix's branch on the day its pull
-   request opened only (2026-12-07: a stuck one never keeps `adblock`,
-   `pyo3` and the crates queued; they rebase on `main` when it merges), and the test
-   packages' pins; the first by priority goes first, the others wait until
-   it is merged or closed), **builder** (the builders' path, above),
+   plan` decides each one: **make** (rebuilt from current `main` at today's
+   version, whatever else is open), **builder** (the builders' path, above),
    **unreachable** (its source could not be read today: nothing made of that
    component, tried again tomorrow; every other candidate goes on) or skip. The plan is in the run's summary and in the
-   artifact `component-report`.
+   artifact `component-report`. When `tools/ci-pins.py` itself fails, the
+   other candidates are still made and the job fails at its end, so AUTOMAT's
+   chain repairs the tool (2026-12-07: never the pins dropped in silence).
 2. **candidate (<id>)**, one job per candidate (at most three at a time), with
    **no credentials** (the code of others runs here: the builders, `cargo
    update`, `pip`): from `main`, `tools/check-components.py --only <id>
@@ -2134,7 +2140,8 @@ component**, or per small coherent group, instead of one combined candidate
    `tools/prepare-maintenance.py` when the candidate ships (with its CHANGELOG
    line; never for the test packages or the workflows' pins), and its own
    commit, `update: <id> <from> -> <to> (no AI)` (`ci: ...`, `pkgbuild: ...`).
-   The automatic fixes of the open candidate of the same update (commits
+   An update the plan found that changes nothing fails its job (never a
+   silent green; the next daily run makes it again). The automatic fixes of the open candidate of the same update (commits
    `autofix: ...`) are carried over. The bundle and whether it differs from
    the published branch go to the publish job.
 3. **publish (<id>)**, only on `main`: the candidate's commits are checked with
@@ -2166,80 +2173,34 @@ commit, against `main`'s engine on the same lists (`tests.yml`, the step
 "Filter lists in this engine", `tools/filter-lists.py compare`): an engine
 that reads them worse fails; a list not downloaded leaves it not verified.
 
-The first scheduled run on `main` closes the combined candidate's open pull
-request with a comment (job `retire-combined`; its branch stays, every update it
-carried is made again per component).
-
-### The single combined candidate (mode "combined")
-
-Kept, and started by hand: Actions → "Daily maintenance candidate" → Run
-workflow with mode `combined` (or `gh workflow run daily-maintenance.yml -f
-mode=combined`). It works as before 2026-11-22:
-
-1. `daily-maintenance.yml` starts `automation/daily-maintenance` from the
-   current `main` every time and applies the component updates
-   (`--apply`; a component whose source cannot be reached today, or whose
-   builder refuses the new version, stays as it is and the others are
-   applied: see "When a builder refuses a new upstream version").
-   When the candidate's engine builds, today's default filter lists are
-   checked against it and the result is added to the pull request.
-2. `tools/prepare-maintenance.py` raises the patch version (1.1.10 → 1.1.11, or
-   adds to a version of `main` that is not released yet), the package version,
-   README and CHANGELOG. A new AdBlock engine travels in the signed
-   self-update (1.1.12), so it never needs a new package. **Packages used only by the tests make no new version**: that pull
-   request is merged and needs no release.
-3. Automatic fixes of the previous candidate (commits `autofix: ...`) are carried
-   over. The candidate is pushed only when it differs from the one already
-   published, and the tests are started on it.
-4. The AdBlock engine of the candidate is built after those fixes are carried
-   over (step "Build AdBlock engine of the candidate"). Since the final review
-   of 1.1.18 a **new engine that does not build with I.K.E.'s wrapper still
-   reaches `automation/daily-maintenance`**, clearly marked: a warning in the
-   run, the pull request's title ends with "(the new AdBlock engine does not
-   build yet)" and its text says why and not to merge before the checks are
-   green. Its tests fail there (`cargo test` of the engine), and the automatic
-   fix of the candidate may change I.K.E.'s wrapper only (`ike-adblock/src/`,
-   `vendor/adblock/__init__.py`, `ike/blocker.py`, `ike/scriptlets.py`; never
-   `Cargo.toml` or `Cargo.lock`), because the candidate's `Cargo.lock` builds
-   another `adblock` than `main`. The
-   step still stops the run, for a person, in two cases only: the engine's
-   crates cannot be downloaded (`cargo fetch` fails: GitHub's or crates.io's
-   matter), or the engine does not build although the candidate does not
-   change it (not a matter for the wrapper).
-
 The licence files (`docs/THIRD-PARTY.md`, `licenses/RUST-CRATES.txt`,
 `licenses/NOTICE.ubo-scriptlets`) are written again by `tools/third-party.py`
-once, after every component is applied (`refresh_licences`). Until the
+after the candidate's component is applied (`refresh_licences`). Until the
 trials of 2026-11-22 it ran only with the crates' update, before uBlock
 Origin's scriptlets were copied: candidate `97df120` kept the old commit in
 `NOTICE.ubo-scriptlets` and failed at "Licences" (issue #97).
 
 The candidate's pull request (since 2026-11-22, `tools/maintenance-report.py`)
-lists, above the component report: the components old → new and why; the
-automatic fix's commits it carries; the problems found (a builder that
-refused, a source unreachable, a new engine that does not build, filter-list
-findings); the tests of its commit by category with their results and what
-is **not verified** (a category not run yet, a skipped test with its reason,
-what GitHub cannot run); the security checks (the sandbox and the RustSec
-advisories: `security.yml` is now started on the candidate with its tests);
-the licences (`tools/third-party.py --check` when the candidate was made,
-and the "Licences" step); and the limits of what was checked. A candidate
-pushed in this run has no results yet; the next daily run, which edits the
-pull request again, writes them.
+lists: the component old → new and why; the automatic fix's commits it
+carries; the problems found (a builder that refused, a source unreachable);
+the tests of its commit by category with their results and what is **not
+verified** (a category not run yet, a skipped test with its reason, what
+GitHub cannot run); the security checks (the sandbox and the RustSec
+advisories); the licences (the "Licences" step); and the limits of what was
+checked. A candidate pushed in this run has no results yet; the next daily
+run, which edits the pull request again, writes them.
 
 ### Rehearsing the maintenance on a branch
 
 Started by hand on another branch than `main` (Actions → "Daily maintenance
 candidate" → Run workflow → that branch, or `gh workflow run
-daily-maintenance.yml --ref <branch>`; the candidates per component by
-default, the combined one with mode `combined`), the daily maintenance is a
-**rehearsal** (trials of 2026-11-22): the candidate is built from that
+daily-maintenance.yml --ref <branch>`), the daily maintenance is a
+**rehearsal** (trials of 2026-11-22): the candidates are built from that
 branch's commit, with that branch's tools, and **nothing is published**: no
-push to `automation/daily-maintenance`, no pull request, no tests started, no
-automatic fixes of the real candidate carried over. The run's summary ("A
-rehearsal publishes nothing") lists the files the candidate would change and
-the component report; the artifacts `maintenance-candidate` (the bundle) and
-`component-report` hold the rest. Uses: a builder adapted on a branch (see
+push, no pull request, no tests started, no automatic fixes of the real
+candidates carried over (the job `publish` runs only on `main`). The run's
+summary shows the plan; the artifacts `component-report` and
+`candidate-<id>` (each bundle) hold the rest. Uses: a builder adapted on a branch (see
 "When a builder refuses a new upstream version") is seen, before merging, to
 apply the component;
 a trial injects a fault on a `trial/...` branch (an unreachable source, a
