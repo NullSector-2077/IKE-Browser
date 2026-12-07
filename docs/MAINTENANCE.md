@@ -261,22 +261,20 @@ those words (since 2026-12-05; twenty before): who answered, the files, the
 first words of what the patch added (the approach in its own code: the
 summaries said the error again first) and of how it ended; a rule's reason
 stays whole. An answer equal to any of the hundred is refused before its
-tests;
+tests, and the next model is asked (never the attempt stopped, 2026-12-07);
 lines that look like instructions are left out. The reviewers get it with the
-failure, and the rotation prefers a provider that has not failed that error.
-Since part 2 each record also keeps the kind of task and the fingerprint of
-its patch, the memory keeps the row of failures per branch and error (for the
-priority of the free quotas), and the solved hint keeps the merged
-fix's patch (at most 6,000 characters, dropped first when the file is full)
-for the recipe that applies it again.
+failure. Since part 2 each record also keeps the fingerprint of its patch,
+and the memory keeps the row of failures per branch and error (for the
+priority of the free quotas). (The kind of task, the success rates, the
+provider order from the memory, "one problem per attempt" and the merged
+fix's patch for the recipes were no longer used and were removed on 2026-12-07.)
 
 **Helping the free models** (they are weak: Gemini Flash through Antigravity,
 Groq, Z.AI, OpenRouter's `:free` models). What the workflow's own code does
 for them, never an AI: the failed step's log trimmed to its error and the
 places the tracebacks name with the lines around them (`tools/autofix-plan.py`,
-`tools/autofix-context.py`, since 1.1.16), with the first paragraph of the module docstring of each file the failure names; **one problem per attempt**: when
-the tests fail for several different errors the failure description asks for
-the first group only (`focus_section`); AUTOMAT's memory as hints; a strict
+`tools/autofix-context.py`, since 1.1.16), with the first paragraph of the module docstring of each file the failure names;
+AUTOMAT's memory as hints; a strict
 answer format with a quick informed retry when it cannot be applied, AUTOMAT's
 simple rules (`tools/automat-rules.py`) and the lint run on each fix before any
 test (`tools/autofix-reserve.py`); a low temperature, a token cap per call and a
@@ -698,7 +696,7 @@ attempt an hour, in minutes (`automat-bench.yml`, `tools/automat-bench.py`):
    with today's (Arch runs it), and I.K.E.'s start.
 3. **record** (no AI): the attempt in AUTOMAT's memory (`automat/memory`, never `main`) under
    `automation/bench/<case>`: who, which files, how it ended and why (the error itself, not the harness's
-   lines), the AI's own summary and the patch's fingerprint (the same patch twice stops an attempt). The
+   lines), the AI's own summary and the patch's fingerprint (the same patch twice is not kept: the next model is asked). The
    next attempt reads it as data: what already failed is not to be repeated. A solved case is "merged" in
    the memory: its fix becomes a hint for the same error anywhere. The issue "AUTOMAT: banco di prova"
    (label `automat-bench`) shows the scoreboard.
