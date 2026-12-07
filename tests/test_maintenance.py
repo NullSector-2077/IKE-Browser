@@ -564,21 +564,30 @@ def test_the_ledger_issue_body_round_trips_and_is_checked(fixture_repo):
      ["AUTOMAT does not ask Groq", "`GROQ_API_KEY`", "`IKE_WORKFLOW_TOKEN`", "Only 1 free AI provider(s)"]),
 ])
 def test_what_stops_automat_is_in_the_body_and_a_long_retried_update_is_told_once(fixture_repo, health, said):
+    """The body says what stops AUTOMAT and, rule 11, the reserved repairs ready (tools/automerge.py
+    reserved_ready); an update retried long and a reserved repair ready are each told once."""
     inv = take(fixture_repo)
     told = []
-    status = {"health": health, "long_retried": ["automation/update/big"]}
+    ready = [{"n": 41, "part": "tools/automerge.py"}]
+    status = {"health": health, "long_retried": ["automation/update/big"], "reserved_ready": ready}
     ledger = ledger_tool.update(None, inv, status, now=DAY1, notices=told)
     body = ledger_tool.render(ledger, inv)
     assert ("## What stops AUTOMAT" in body) is bool(said) and all(x in body for x in said)
+    assert "1 reserved repairs ready, they wait for your signature: #41 tools/automerge.py" in body
     assert ledger_tool.parse_body(body) == ledger
-    assert told == [ledger_tool.LONG_RETRIED % "automation/update/big"]
+    assert told == [ledger_tool.LONG_RETRIED % "automation/update/big",
+                    ledger_tool.RESERVED_TOLD % (41, "tools/automerge.py")]
     assert "many attempts without a fix" in told[0] and "still retried every day" in told[0]
     # once: not again the next day, nor when the memory could not be read; told again after its row ended
-    for long_retried, again in ((["automation/update/big"], []), (None, []), ([], []),
-                                (["automation/update/big"], [told[0]])):
+    for key, value, again in (("long_retried", ["automation/update/big"], []), ("long_retried", None, []),
+                              ("long_retried", [], []), ("long_retried", ["automation/update/big"], [told[0]]),
+                              ("reserved_ready", None, []), ("reserved_ready", [], []),
+                              ("reserved_ready", ready, [told[1]])):
         later = []
-        ledger = ledger_tool.update(ledger, inv, dict(status, long_retried=long_retried), now=DAY2, notices=later)
-        assert later == again
+        ledger = ledger_tool.update(ledger, inv, dict(status, **{key: value}), now=DAY2, notices=later)
+        assert later == again, (key, value)
+        if key == "reserved_ready":                                    # unread (None): kept as it was
+            assert ("reserved repairs ready" in ledger_tool.render(ledger, inv)) is (value != []), value
 
 
 # --- closing the automatic fix's reports whose failure is gone (issue #97) ------------------------

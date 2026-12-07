@@ -100,7 +100,14 @@ decide(), and for a pull request with a commit an AI wrote (ai_requirements):
 - a workflow an AI repaired where AUTOMAT found the error in its own steps (tools/automat-rules.py rule 10, the owner,
   2026-12-07, option A): every commit that touches it carries the workflow's line (ai_workflow), two reviewers of two
   other providers approved it (tools/ai-review.py WORKFLOW_REVIEWS), and the job that failed passed on this very
-  commit, its workflow started on the branch when it had not run there (failed_job_unproven, runs_of, ensure_runs).
+  commit, its workflow started on the branch when it had not run there (failed_job_unproven, runs_of, ensure_runs);
+- a reserved part an AI repaired on its own branch (tools/automat-rules.py rule 11, the owner, 2026-12-07: a tool of
+  OWN_NEVER, a workflow of WORKFLOW_NEVER): every commit that touches it is the simple chain's with its line
+  (reserved_there), within the limits no AI passes (fix-guard's danger checks), two reviewers of two other
+  providers approved it; a workflow or an action only as data (its proposal under .automat/reserved/, judged against
+  main's file), never a file under .github/ (_files_problem: nothing of it runs before the owner approves it). Then judge() says "reserved" and it is never merged here, nor by merge_it: it stays open
+  with the label automat-reserved and one note, is never retried once ready, and the owner approves and merges it
+  while signing (tools/publish.py, reserved_ready; the signing notice lists it first).
 
 Nothing waits for a person any more, and nothing is closed or dropped: a pull request that is not
 merged gets one informational comment (no action asked) saying why and what happens next
@@ -267,18 +274,24 @@ UPDATE_COMMITS = (
 # commit changes no Python file of the wrapper: tools/update-candidates.py SPECS)
 WRAPPER_RS = re.compile(r"^ike-adblock/src/[A-Za-z0-9_/]+\.rs$")
 TEST_FILE = re.compile(r"(^|/)(tests?/|conftest\.py$|test_[^/]*\.py$|[^/]*_test\.py$)")
-NOT_SHIPPED = ("tools/", "tests/", "docs/", ".github/")
+NOT_SHIPPED = ("tools/", "tests/", "docs/", ".github/", ".automat/")
 VERDICT = "<!-- automerge-verdict: %s %s -->"     # read back by tools/maintenance-ledger.py
 
 
 def verified_branch(ref):
-    """A branch of the automation whose fully verified pull request merges by itself."""
-    return ref == FIX_MAIN or proof_fix(ref) or (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX)) or \
+    """A branch of the automation whose fully verified pull request merges by itself (a reserved part's repair:
+    judged the same way, merged only by the owner)."""
+    return ref == FIX_MAIN or proof_fix(ref) or reserved_ref(ref) or (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX)) or \
         (ref.startswith(BUILDER_PREFIX) and bool(_candidates().id_of_branch(ref)))
 
 
 def _candidates():
     return _tool("update-candidates")
+
+
+def reserved_ref(ref):
+    """Whether this is a reserved part's own repair branch (tools/automat-rules.py rule 11)."""
+    return bool(_tool("automat-rules").reserved_part(ref))
 
 
 def candidate_id(ref):
@@ -797,8 +810,10 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     simple = bool(ai_commits(commits)) and all(
         SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits))
     why = _files_problem(files, commits, ref)
-    if not why and ref == FIX_MAIN:
-        why = _fix_main_problem(files, repo, simple, published)
+    if not why and (ref == FIX_MAIN or reserved_ref(ref)):
+        # a reserved part's repair (rule 11) is a fix of main too; the version only when it changes what ships
+        why = _fix_main_problem(files, repo, simple, published and (ref == FIX_MAIN or any(
+            not f.get("filename", "").startswith(NOT_SHIPPED) for f in files)))
     elif not why:
         why = _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of, raised)
     if not why and main_version is not None:
@@ -832,7 +847,7 @@ def _messages_problem(ref, messages):
     """Why these commits are not the automation's own (none, a trial, a commit the fix did not write), or ""."""
     if not messages:
         return "no commits"
-    if ref == FIX_MAIN and not all(AUTOFIX_COMMIT.match(m) for m in messages):
+    if (ref == FIX_MAIN or reserved_ref(ref)) and not all(AUTOFIX_COMMIT.match(m) for m in messages):
         return "a commit the automatic fix did not write (a trial?)"
     if any(TRIAL.search(m.split("\n", 1)[0]) or m.startswith("maintenance:") for m in messages):
         return "a trial or a maintenance candidate"
@@ -864,6 +879,17 @@ def ai_workflow(name, commits):
     touching = [(c.get("commit") or {}).get("message") or "" for c in commits if name in (c.get("files") or ())]
     return _tool("automat-rules").own_workflow(name) and bool(touching) and found_there(name, commits) and \
         all(SIMPLE_CHAIN in m for m in touching)
+
+
+def reserved_there(ref, commits):
+    """The reserved part of this branch (rule 11) when every commit that touches its file (reserved_file: the part,
+    or its proposal for a workflow) is the simple chain's with the line that names it (RESERVED_FOUND: automat-fix.yml writes it from main's plan, never an AI), one at least;
+    else ""."""
+    rules = _tool("automat-rules")
+    part = rules.reserved_part(ref)
+    said = [(c.get("commit") or {}).get("message") or "" for c in commits
+            if part and rules.reserved_file(part) in (c.get("files") or ())]
+    return part if said and all(SIMPLE_CHAIN in m and part in rules.reserved_in(m) for m in said) else ""
 
 
 def _pins_only(name, commits, ref):
@@ -1163,17 +1189,20 @@ def ai_test(f, commits, ref):
 
 def simple_requirements(ref, sha, commits, files, review):
     """The simple chain's gate: AUTOMAT's simple rules on the AI's files (tools/automat-rules.py), one approving
-    review of this commit by another provider than the author's (two of two providers for a workflow, rule 10). The rest was judged by the tests themselves
-    (decide: every check and every category of the commit, "Nothing gets worse" included; no test changed)."""
+    review of this commit by another provider than the author's (two of two providers for a workflow, rule 10, and
+    for a reserved part's repair, rule 11). The rest was judged by the tests themselves (decide: every check and
+    every category of the commit, "Nothing gets worse" included; no test changed)."""
     rules = _tool("automat-rules")
     mine = [f for f in ai_files(ref, commits, files) if f.get("filename") not in VERSION_FILES]
+    part = reserved_there(ref, ai_commits(commits))
     bad = []
     for f in mine:
         name = f.get("filename", "")
         added = ai_added(f, commits)
         there = found_there(name, ai_commits(commits))
         why = rules.allowed_path(name, youtube=there, own=there, proof=there and proof_fix(ref), new=added,
-                                 adapt=(name,) if ai_adapted_test(f, commits, ref) else (), workflow=there)
+                                 adapt=(name,) if ai_adapted_test(f, commits, ref) else (), workflow=there,
+                                 reserved=part)
         if why:
             bad.append("%s: %s" % (name, why))
         elif f.get("status") not in (None, "", "modified") and not added:
@@ -1188,7 +1217,9 @@ def simple_requirements(ref, sha, commits, files, review):
                 why = _tool("builder-anchor").problem(rules.BUILDERS[name], f.get("old_source", ""), f["new_source"])
                 bad += ["%s: %s" % (name, why)] if why else []
             else:
-                bad += _fix_guard().danger_problems(name, f.get("old_source", ""), f["new_source"])
+                # a reserved workflow's proposal is judged as the file it would replace (old_source: main's)
+                bad += _fix_guard().danger_problems(rules.proposed_part(name) or name, f.get("old_source", ""),
+                                                    f["new_source"], reserved=name == rules.reserved_file(part))
     if bad:
         return "person", "AUTOMAT's simple rules refuse the AI's change: %s" % bad[0]
     if review is None or not isinstance(review.get("result"), dict) or review["result"].get("sha") != sha:
@@ -1201,8 +1232,9 @@ def simple_requirements(ref, sha, commits, files, review):
     if result.get("verdict") != "approve":
         return "wait", "%s (%s): asked again later" % (NO_ANSWER, str(result.get("why"))[:200])
     rv = _tool("ai-review")
-    # a workflow repaired (rule 10): two reviewers of two providers, neither the author's
-    needed = rv.WORKFLOW_REVIEWS if any(rules.own_workflow(f.get("filename", "")) for f in mine) else SIMPLE_REVIEWS
+    # a workflow (rule 10) or a reserved part (rule 11) repaired: two reviewers of two providers, neither the author's
+    needed = rv.WORKFLOW_REVIEWS if reserved_ref(ref) or any(rules.own_workflow(f.get("filename", "")) for f in mine) \
+        else SIMPLE_REVIEWS
     why = rv.problem(result, sha, rv.authors(commits)[0], needed, floor=needed)
     if why:
         return "person", "the AI review of this commit does not count: %s" % why
@@ -1212,6 +1244,9 @@ def simple_requirements(ref, sha, commits, files, review):
 
 
 DRILL_WHY = "an AUTOMAT drill: everything holds and it would merge, but a drill never does"
+# rule 11: a reserved part's repair that would merge waits for the owner, who approves it while signing
+RESERVED_WHY = "reserved: waits for the owner's signature"
+RESERVED_LABEL = "automat-reserved"
 
 
 def drill(pr, files=()):
@@ -1221,7 +1256,7 @@ def drill(pr, files=()):
 
 def judge(repo, pr, commits, files, checks, review=None, **kw):
     """The verdict main() acts on: decide(), then what a commit of an AI needs (ai_requirements). A
-    drill that would merge is "drill" instead: it never merges."""
+    drill that would merge is "drill" instead, a reserved part's repair "reserved" (rule 11): neither merges here."""
     kind, why = decide(repo, pr, commits, files, checks, **kw)
     if why.startswith(RAISE_WHY) and drill(pr, files):
         # a drill held only by main's published version: a real fix raises it, a drill never merges, and the
@@ -1233,6 +1268,8 @@ def judge(repo, pr, commits, files, checks, review=None, **kw):
         kind, why = ai_requirements(pr, commits, files, review)
     if kind == "merge" and drill(pr, files):
         return "drill", DRILL_WHY
+    if kind == "merge" and reserved_ref((pr.get("head") or {}).get("ref", "")):
+        return "reserved", RESERVED_WHY
     return kind, why
 
 
@@ -1411,6 +1448,11 @@ def person_text(why, owner, sha, step="judge", drill_pr=False):
     (token_text). A drill's pull request never names the owner."""
     if why.startswith(TOKEN_WHY) and not drill_pr:
         return token_text(owner, sha)
+    if step == "reserved":
+        return ("%s\n**Nota informativa.** Questa riparazione di una parte riservata è pronta: tutti i controlli "
+                "sono verdi e due revisori AI di altri fornitori l'hanno approvata. Non entra in `main` da sola: "
+                "aspetta la firma (`python3 tools/publish.py` la mostra e chiede prima di firmare). Finché è pronta "
+                "AUTOMAT non la riprova.\n%s" % (MARK, VERDICT % (sha or "-", "reserved")))
     return ("%s\n**Nota informativa, non serve fare niente.** Questa pull request non è ancora entrata in `main`: "
             "%s.\n\nCosa succede adesso: %s. Niente viene chiuso o abbandonato: AUTOMAT (la manutenzione "
             "automatica) riprova finché passa.\n%s\n%s" % (MARK, why, NEXT.get(step, NEXT["judge"]), NEXT_MARK % step,
@@ -1581,6 +1623,41 @@ def redispatch_others(repo, n):
     return asked
 
 
+def reserved_ready(repo, read=None):
+    """The reserved parts' repairs ready for the owner's signature (rule 11): the open pull requests of this
+    repository on a reserved part's branch, with the label automat-reserved, whose last commit has every check the
+    merge needs passed and two approving reviews of other providers than the author's. read: a GET of GitHub's API
+    (gh, the workflow's token; tools/publish.py passes the owner's own). [{"n", "title", "ref", "sha", "draft", "part",
+    "data", "why", "reviews", "diffstat"}], data: the proposal a workflow's repair is kept in ("" for a tool);
+    RuntimeError or ValueError when GitHub could not be read."""
+    read, rules, rv = read or api, _tool("automat-rules"), _tool("ai-review")
+    out = []
+    for p in read("repos/%s/pulls?state=open&per_page=100" % repo) or ():
+        head = p.get("head") or {}
+        ref, sha, n = head.get("ref", ""), head.get("sha") or "", p.get("number")
+        part = rules.reserved_part(ref)
+        if not part or (head.get("repo") or {}).get("full_name") != repo or not re.fullmatch(r"[0-9a-f]{40}", sha) \
+                or RESERVED_LABEL not in [x.get("name") for x in p.get("labels") or ()]:
+            continue
+        if _checks_verdict(read("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", []),
+                           ref) is not None:
+            continue
+        commits = read("repos/%s/pulls/%d/commits?per_page=100" % (repo, n))
+        result = rv.result_in(read("repos/%s/issues/%d/comments?per_page=100" % (repo, n)), sha)
+        if rv.problem(result, sha, rv.authors(commits)[0], rv.WORKFLOW_REVIEWS, floor=rv.WORKFLOW_REVIEWS):
+            continue
+        whys = [rules.reserved_in((c.get("commit") or {}).get("message") or "").get(part) for c in commits]
+        files = read("repos/%s/pulls/%d/files?per_page=100" % (repo, n))
+        data = rules.reserved_proposal(part)
+        out.append({"n": n, "title": p.get("title") or "", "ref": ref, "sha": sha, "draft": bool(p.get("draft")),
+                    "part": part, "data": data if data in [f.get("filename") for f in files] else "",
+                    "why": ([w for w in whys if w] or ["?"])[-1],
+                    "reviews": ", ".join("%s: %s" % (r.get("provider"), r.get("verdict")) for r in result["reviews"]),
+                    "diffstat": ", ".join("%s +%s -%s" % (f.get("filename"), f.get("additions", 0),
+                                                         f.get("deletions", 0)) for f in files)})
+    return out
+
+
 def merge_token(files):
     """The token of the merge: the workflow's own, or for a pull request that changes the workflows (the
     CI pins' candidate, already verified line by line; a workflow an AI repaired, rule 10) the repository secret
@@ -1601,6 +1678,8 @@ def merge_it(repo, pr, sha):
         files = []
     if drill(pr, files):
         raise RuntimeError("#%d is an AUTOMAT drill: never merged" % n)
+    if reserved_ref(pr.get("head", {}).get("ref", "")):
+        raise RuntimeError("#%d is a reserved part's repair: only the owner merges it, while signing" % n)
     if pr.get("draft"):
         gh("pr", "ready", str(n), "--repo", repo)
     token = merge_token(files)
@@ -1758,8 +1837,11 @@ def daily(repo, dry_run=False):
             said = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
         except (RuntimeError, ValueError):
             said = []
-        step, when = recorded_step([c for c in said if (c.get("user") or {}).get("login") == BOT
-                                    and MARK in (c.get("body") or "")], sha)
+        mine = [c for c in said if (c.get("user") or {}).get("login") == BOT and MARK in (c.get("body") or "")]
+        if any(VERDICT % (sha, "reserved") in (c.get("body") or "") for c in mine):
+            done.append((p["number"], ref, "reserved"))    # ready: it waits for the owner, never retried (rule 11)
+            continue
+        step, when = recorded_step(mine, sha)
         if checked_again(repo, sha, step, when):
             step = "judge"                     # judged again: the same verdict now goes to the AI fix
         review = rv.result_in(said, sha)
@@ -1830,9 +1912,14 @@ def main(argv=None):
         return 0
     kind, why = verdict
     print("#%d (%s): %s" % (n, ref, {"merge": "fully verified: merge", "wait": "waiting: ", "person": "not merged: ",
-                                     "drill": "not merged: "}[kind] + why))
+                                     "drill": "not merged: ", "reserved": "ready, not merged: "}[kind] + why))
     if kind == "drill":
         drill_complete(a.repo, pr, a.sha, a.dry_run)
+        return 0
+    if kind == "reserved":
+        if not a.dry_run:
+            gh("api", "-X", "POST", "repos/%s/issues/%d/labels" % (a.repo, n), "-f", "labels[]=" + RESERVED_LABEL)
+            tell_person(a.repo, n, why, a.repo.split("/")[0], a.sha, "reserved")
         return 0
     if a.dry_run or kind == "wait":
         return 0
@@ -1863,16 +1950,17 @@ def _pr_contents(repo, pr, sha):
     commits = commit_files(repo, pages("repos/%s/pulls/%d/commits" % (repo, n)))
     files = pages("repos/%s/pulls/%d/files" % (repo, n))
     base = (pr.get("base") or {}).get("sha", "")
-    fg = _fix_guard()
+    fg, rules = _fix_guard(), _tool("automat-rules")
     for f in files:                       # the whole files, before and after (N1)
         name = f.get("filename", "")
+        part = rules.proposed_part(name)  # rule 11: a reserved workflow's proposal, judged against main's file
         whole = name.endswith((".py", ".rs", ".sh")) or name == "PKGBUILD" or name.startswith((".github/", "tools/build-")) \
-            or fg.tier(name) == "A" \
+            or fg.tier(name) == "A" or part \
             or name.startswith(("ike/", "launcher/", "ike_boot.py", "vendor/"))  # the danger checks
         if whole and f.get("status") in ("modified", "added"):
             try:
-                if f.get("status") == "modified":
-                    f["old_source"] = file_at(repo, name, base)
+                if f.get("status") == "modified" or part:
+                    f["old_source"] = file_at(repo, part or name, base)
                 f["new_source"] = file_at(repo, name, sha)
             except (RuntimeError, ValueError, KeyError):
                 pass

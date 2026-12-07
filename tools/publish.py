@@ -15,6 +15,11 @@ It stops, changing nothing on GitHub, at the first thing that is not right:
 3. the automatic tests ("tests"), the security tests ("sandbox") and Arch Linux passed on exactly
    that commit on GitHub, the last finished run of each (tools/release-gate.py, the release
    notice's rule too);
+   then each reserved part's repair that is ready (tools/automat-rules.py rule 11: every check
+   green, two AI reviewers approved it) is shown with its diff and merged into main only when the
+   owner answers yes, at exactly the commit shown (a workflow's repair, kept as data on its branch
+   so that nothing of it runs before, first put in its file's place by the owner's own gh login);
+   a no leaves it open, and GitHub not answering never stops the signature (reserved_repairs);
 4. the package is built (`makepkg -Csf`);
 5. the update files are signed by tools/make-release.py, which asks the
    passphrase of the private key (the key never leaves this computer); the
@@ -30,6 +35,8 @@ It stops, changing nothing on GitHub, at the first thing that is not right:
 """
 
 import argparse
+import base64
+import difflib
 import hashlib
 import importlib.util
 import json
@@ -55,8 +62,8 @@ class Stop(Exception):
     """A reason not to go on, shown to the owner."""
 
 
-def run(cmd, capture=True, check=True, cwd=ROOT):
-    out = subprocess.run(cmd, cwd=cwd, capture_output=capture, text=True, check=False)
+def run(cmd, capture=True, check=True, cwd=ROOT, stdin=None):
+    out = subprocess.run(cmd, cwd=cwd, capture_output=capture, text=True, check=False, input=stdin)
     if check and out.returncode:
         detail = (out.stderr or out.stdout or "").strip() if capture else ""
         raise Stop("%s non è riuscito%s" % (" ".join(cmd[:3]), (":\n" + detail[-800:]) if detail else ""))
@@ -67,8 +74,9 @@ def say(text):
     print("\033[1;36m==>\033[0m " + text, flush=True)
 
 
-def load_make_release():
-    spec = importlib.util.spec_from_file_location("make_release", ROOT / "tools" / "make-release.py")
+def _tool(name):
+    """A tool next to this one (tools/<name>.py), loaded by its path."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), ROOT / "tools" / (name + ".py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -124,10 +132,7 @@ def release_notes(changelog_text, version):
 
 def _gate():
     """tools/release-gate.py: the one rule of "ready to sign", the release notice's too (2026-11-29)."""
-    spec = importlib.util.spec_from_file_location("release_gate", ROOT / "tools" / "release-gate.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _tool("release-gate")
 
 
 def check_runs_path(sha, name):
@@ -269,6 +274,117 @@ def engine_files(tag, work):
     return check_engine_files(files, wanted)
 
 
+def check_tests(sha):
+    """The tests, the security tests with the sandbox on (review 2 of 1.1.19, H3) and, since 2026-11-29, Arch Linux
+    (tools/release-gate.py, the release notice's rule too) passed on this commit, or Stop. Each asked by its name: a
+    commit of main carries more than 100 checks, and the first page of all of them may not hold "tests" at all
+    (1.1.23: "not started" although it passed); the last finished run of each counts."""
+    what_of = {CHECK_NAME: "i test", "sandbox": "i test di sicurezza (sandbox)", "Arch Linux": "i test su Arch Linux"}
+    for name in _gate().REQUIRED:
+        what = what_of.get(name, "il controllo \"%s\"" % name)
+        checks = json.loads(run(["gh", "api", check_runs_path(sha, name)]))
+        state = tests_passed(checks.get("check_runs", []), name)
+        if state != "ok":
+            raise Stop({"missing": "%s non sono ancora partiti su questo commit" % what,
+                        "running": "%s sono ancora in corso: riprova quando finiscono" % what,
+                        "failed": "%s sono falliti su questo commit" % what}[state])
+
+
+YES = ("s", "si", "sì", "y", "yes")
+
+
+def reserved_repairs(dry_run, ask=input):
+    """Rule 11 of tools/automat-rules.py (the owner, 2026-12-07: nothing of AUTOMAT waits for a person but the
+    signature): each reserved part's repair that is ready (tools/automerge.py reserved_ready, read with the owner's
+    own gh login) is shown, its diffstat and its whole diff, and merged into main through GitHub's API only on the
+    owner's yes, at exactly the commit shown; a no leaves it open. None ready: nothing is said. Nothing here stops the
+    signature: what GitHub does not answer is said and the signing goes on. Returns the numbers merged."""
+    try:
+        ready = _tool("automerge").reserved_ready(REPO, read=lambda path: json.loads(run(["gh", "api", path])))
+    except Exception as e:                       # the signature never waits for it
+        say("Riparazioni riservate pronte: non lette (%s); firmo lo stesso" % str(e)[:200])
+        return []
+    merged = []
+    for r in ready:
+        say("Riparazione riservata #%d pronta, aspetta la tua firma: %s" % (r["n"], r["part"]))
+        print("    Perché AUTOMAT ha trovato l'errore lì: %s\n    Revisori: %s\n    Modifiche: %s\n" % (
+            r["why"], r["reviews"], r["diffstat"]))
+        try:
+            text = _proposal(r)
+            print(_shown(r, text))
+            yes = ask("Approvi e unisci #%d in main? [s/N] " % r["n"]).strip().lower() in YES
+        except (Stop, EOFError, KeyError, ValueError) as e:
+            say("#%d: differenze o risposta non lette (%s); resta aperta" % (r["n"], str(e)[:200]))
+            continue
+        if not yes or dry_run:
+            say("#%d resta aperta%s" % (r["n"], " (prova a vuoto: niente unito)" if yes else ""))
+            continue
+        if _merge_reserved(r, text):
+            merged.append(r["n"])
+            say("#%d unita in main" % r["n"])
+    return merged
+
+
+def _proposal(r):
+    """Rule 11: the new content of a reserved workflow or action, kept as data on its branch (tools/automat-rules.py
+    reserved_proposal), read at exactly the commit shown; None for a tool, repaired in place."""
+    if not r.get("data"):
+        return None
+    got = json.loads(run(["gh", "api", "repos/%s/contents/%s?ref=%s" % (REPO, r["data"], r["sha"])]))
+    return base64.b64decode(got["content"]).decode("utf-8")
+
+
+def _shown(r, text):
+    """What the owner reads before answering: the pull request's diff, or a proposal as the change of its file."""
+    if text is None:
+        return run(["gh", "pr", "diff", str(r["n"]), "--repo", REPO])
+    old = (ROOT / r["part"]).read_text("utf-8")
+    return "".join(difflib.unified_diff(old.splitlines(True), text.splitlines(True), "a/" + r["part"],
+                                        "b/" + r["part"]))
+
+
+def _github(method, path, body):
+    return json.loads(run(["gh", "api", "-X", method, path, "--input", "-"], stdin=json.dumps(body)) or "{}")
+
+
+def _put_in_place(r, text):
+    """The owner's yes on a reserved workflow's repair: one commit on exactly the commit shown, with the owner's own
+    gh login (GitHub asks it for the workflow scope), that puts the proposal in its file's place and removes the
+    proposal; the branch moves to it only if it is still where it was shown. Returns that commit."""
+    tree = json.loads(run(["gh", "api", "repos/%s/git/commits/%s" % (REPO, r["sha"])]))["tree"]["sha"]
+    tree = _github("POST", "repos/%s/git/trees" % REPO, {"base_tree": tree, "tree": [
+        {"path": r["part"], "mode": "100644", "type": "blob", "content": text},
+        {"path": r["data"], "mode": "100644", "type": "blob", "sha": None}]})["sha"]
+    commit = _github("POST", "repos/%s/git/commits" % REPO, {"tree": tree, "parents": [r["sha"]], "message":
+                     "%s approved while signing (tools/automat-rules.py rule 11)" % r["part"]})["sha"]
+    _github("PATCH", "repos/%s/git/refs/heads/%s" % (REPO, r["ref"]), {"sha": commit, "force": False})
+    return commit
+
+
+def _merge_reserved(r, text):
+    """Merges a reserved repair the owner approved, pinned to the commit shown (or to the one that put its proposal
+    in place); anything refused is said, the branch put back as it was shown, and the signing goes on."""
+    sha = r["sha"]
+    try:
+        if r.get("draft"):
+            run(["gh", "pr", "ready", str(r["n"]), "--repo", REPO])
+        if text is not None:
+            sha = _put_in_place(r, text)
+        run(["gh", "api", "-X", "PUT", "repos/%s/pulls/%d/merge" % (REPO, r["n"]), "-f", "merge_method=merge",
+             "-f", "sha=" + sha, "-f", "commit_title=Merge pull request #%d: %s (approved while signing)"
+             % (r["n"], r["title"][:120])])
+        return True
+    except (Stop, KeyError, ValueError) as e:
+        say("#%d non unita (%s%s): resta aperta; firmo lo stesso" % (r["n"], str(e)[:200], "; per un workflow "
+            "serve il permesso: gh auth refresh -s workflow" if text is not None else ""))
+    if sha != r["sha"]:
+        try:
+            _github("PATCH", "repos/%s/git/refs/heads/%s" % (REPO, r["ref"]), {"sha": r["sha"], "force": True})
+        except (Stop, ValueError) as e:
+            say("#%d: ramo non rimesso com'era (%s)" % (r["n"], str(e)[:200]))
+    return False
+
+
 def fetch(url, tries=6):
     for i in range(tries):
         try:
@@ -323,19 +439,8 @@ def publish(a):
     say("Versione %s, pacchetto %s, commit %s" % (version, pkgrel, sha[:10]))
 
     say("Controllo che i test di GitHub siano passati su questo commit")
-    # the tests, the security tests with the sandbox on (review 2 of 1.1.19, H3) and, since 2026-11-29,
-    # Arch Linux (tools/release-gate.py, the release notice's rule too); each asked by its name: a commit
-    # of main carries more than 100 checks, and the first page of all of them may not hold "tests" at all
-    # (1.1.23: "not started" although it passed); the last finished run of each counts
-    what_of = {CHECK_NAME: "i test", "sandbox": "i test di sicurezza (sandbox)", "Arch Linux": "i test su Arch Linux"}
-    for name in _gate().REQUIRED:
-        what = what_of.get(name, "il controllo \"%s\"" % name)
-        checks = json.loads(run(["gh", "api", check_runs_path(sha, name)]))
-        state = tests_passed(checks.get("check_runs", []), name)
-        if state != "ok":
-            raise Stop({"missing": "%s non sono ancora partiti su questo commit" % what,
-                        "running": "%s sono ancora in corso: riprova quando finiscono" % what,
-                        "failed": "%s sono falliti su questo commit" % what}[state])
+    check_tests(sha)
+    reserved_repairs(a.dry_run)
 
     notes = release_notes((ROOT / "CHANGELOG.md").read_text("utf-8"), version)
 
@@ -407,7 +512,7 @@ def publish(a):
             capture=False)
 
         say("Verifico quello che GitHub offre agli utenti")
-        mr = load_make_release()
+        mr = _tool("make-release")
         pubkey = json.loads((ROOT / "data" / "update.json").read_text("utf-8"))["pubkey"]
         base = "https://github.com/%s/releases/latest/download/" % REPO
         for i in range(6):

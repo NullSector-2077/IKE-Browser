@@ -369,9 +369,10 @@ def found_in(workdir, branch=""):
     blocking, rule 2), --own (one of AUTOMAT's own tools an AI may repair, rule 7) and --workflow (a workflow whose
     own step the plan found at fault, rule 10), when one of them is among the first files involved
     (.autofix/related.txt); --proof on the weekly fingerprinting proof's own fix branch (rule 8: the plan sends only
-    the proof's failure there)."""
+    the proof's failure there); --reserved and its part on a reserved part's own branch (rule 11)."""
     rules = _tool("automat-rules")
-    proof = ["--proof"] if branch == rules.PROOF_FIX else []
+    part = rules.reserved_part(branch)
+    proof = (["--proof"] if branch == rules.PROOF_FIX else []) + (["--reserved", part] if part else [])
     try:
         first = (Path(workdir) / ".autofix" / "related.txt").read_text("utf-8").split()[:3]
     except OSError:
