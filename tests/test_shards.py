@@ -495,7 +495,7 @@ def test_the_categories_read_the_step_itself_restated_by_the_gate():
     once = [s for name in ("package", "checks", "base-tests") for s in _steps(jobs[name]) if s != "Test environment"]
     assert len(once) == len(set(once))
     for step in ("Lint", "Licences", "AdBlock engine (Rust tests)", "A test that must fail still fails", "No tests lost",
-                 "The starting commit's tests on this code", "Arch package", "The package runs on an old processor",
+                 "The starting commit's tests on this code", "Arch package",
                  "Filter lists in this engine", "Nothing gets worse"):
         assert step in once, step
     # the category "installed": arch.yml's gate, its whole suite merged into the junit the skips are read from

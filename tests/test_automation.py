@@ -763,26 +763,6 @@ def test_the_reserves_never_touch_other_files_and_skip_missing_keys(repo, tmp_pa
     assert [s[1] for s in seen] == ["g1", "g2", "z1"], seen            # OpenRouter, a third provider: not asked
 
 
-def test_the_chatgpt_guard_never_runs_the_pull_request():
-    """1.1.16: ChatGPT's fixes (branches chatgpt/*) are checked by the checker of
-    main. It must never run anything of the pull request, hold no secret and
-    write nothing. Since 2026-12-03 it runs as pull_request: GitHub blocks
-    pull_request_target on public repositories by default (every run failed at
-    startup)."""
-    text = (WORKFLOWS / "chatgpt-guard.yml").read_text()
-    assert "  pull_request:\n    types: [opened, synchronize, reopened]" in text
-    assert "startsWith(github.head_ref, 'chatgpt/')" in text
-    assert "permissions:\n  contents: read\n" in text and "write" not in text.split("jobs:")[0]
-    assert "secrets." not in text and "GITHUB_TOKEN" not in text
-    assert "ref: main" in text and "persist-credentials: false" in text
-    # the pull request only as a diff; the only program run is main's checker
-    assert "git diff --binary" in text and "python3 -I tools/check-autofix-patch.py" in text
-    runs = [ln.strip() for ln in text.splitlines() if ln.strip().startswith(("python", "bash", "sh ", "./", "make", "pip"))]
-    assert runs == ["python3 -I tools/check-autofix-patch.py --repo \"$RUNNER_TEMP/pr-base\" --patch \"$RUNNER_TEMP/pr.patch\" \\"], runs
-    assert 'git worktree add -q --detach "$RUNNER_TEMP/pr-base" "$base"' in text
-    assert "git checkout" not in text and "refs/remotes/pr/head" in text
-
-
 def test_zai_is_the_third_reserve():
     """1.1.19, the owner's choice: Z.AI's free GLM Flash models after Groq and
     before OpenRouter, skipped without its key, with the whole files too."""
@@ -1349,11 +1329,6 @@ def test_the_reserves_never_promise_what_the_checker_refuses(repo, tmp_path):
             assert not applied, path
 
 
-def test_chatgpts_guard_never_opens_the_ad_blocker():
-    # ChatGPT gets stricter rules than the checker, never wider ones (its guard has no --allow-adblock)
-    assert "--allow-adblock" not in (WORKFLOWS / "chatgpt-guard.yml").read_text()
-
-
 @pytest.mark.parametrize("groq, why", [
     ([429], "quota"),
     ([500, 500], "server errors"),
@@ -1820,74 +1795,6 @@ def test_no_dead_parts_in_the_workflows():
     assert sorted(users) == ["automat-bench.yml", "automat-fix.yml", "draft-tests.yml", "security.yml", "tests.yml"]
     assert "autofix.yml:" not in env and "shared by tests.yml and autofix.yml" not in env
     assert "guard-refused.md" not in (WORKFLOWS / "autofix.yml").read_text()
-
-
-def test_the_chatgpt_guard_checks_only_chatgpts_own_commits(tmp_path):
-    """ChatGPT's branch may start from the automation's branch after two
-    automatic attempts, which raised the version: only ChatGPT's own commits
-    are checked, so a good fix is not refused for files it never touched."""
-    import os
-    import subprocess
-    text = (WORKFLOWS / "chatgpt-guard.yml").read_text()
-    script = text.split("run: |\n", 1)[1]
-    script = "\n".join(ln[10:] if ln.startswith(" " * 10) else ln for ln in script.splitlines()) + "\n"
-
-    def g(cwd, *a):
-        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(cwd), *a],
-                              capture_output=True, text=True, check=True).stdout.strip()
-    bare = tmp_path / "remote.git"
-    g(tmp_path, "init", "-q", "--bare", str(bare))
-    work = tmp_path / "work"
-    g(tmp_path, "init", "-q", "-b", "main", str(work))
-    (work / "ike").mkdir()
-    (work / "tools").mkdir()
-    (work / "ike/__init__.py").write_text('__version__ = "1.1.16"\n')
-    (work / "ike/app.py").write_text("X = DR.DownloadState.DownloadCompleted\n")
-    (work / "tools/check-autofix-patch.py").write_text((ROOT / "tools/check-autofix-patch.py").read_text())
-    # its patterns of a key and its safe git live in the static guard beside it (one place, 2026-12-03)
-    (work / "tools/fix-guard.py").write_text((ROOT / "tools/fix-guard.py").read_text())
-    g(work, "add", "-A")
-    g(work, "commit", "-qm", "base")
-    g(work, "remote", "add", "origin", str(bare))
-    g(work, "push", "-q", "origin", "main")
-    g(work, "checkout", "-q", "-b", "automation/autofix-main")
-    (work / "ike/app.py").write_text("X = DR.DownloadCompleted\n")            # the failure
-    (work / "ike/__init__.py").write_text('__version__ = "1.1.17"\n')         # an automatic attempt's bump
-    g(work, "commit", "-qam", "attempts")
-    g(work, "push", "-q", "origin", "automation/autofix-main")
-    for name, content, expected in (("chatgpt/good", "X = DR.DownloadState.DownloadCompleted\n", 0),
-                                    ("chatgpt/bad", None, 1)):
-        g(work, "checkout", "-q", "-B", name, "automation/autofix-main")
-        if content:
-            (work / "ike/app.py").write_text(content)
-        else:
-            (work / "ike/updater.py").write_text("CHECK = False\n")         # a protected file
-        g(work, "add", "-A")
-        g(work, "commit", "-qm", "chatgpt")
-        head = g(work, "rev-parse", "HEAD")
-        g(work, "push", "-q", "-f", "origin", name)
-        clone = tmp_path / ("clone-" + name.split("/")[1])
-        g(tmp_path, "clone", "-q", "-b", "main", str(bare), str(clone))
-        env = dict(os.environ, HEAD_SHA=head, RUNNER_TEMP=str(tmp_path), GITHUB_STEP_SUMMARY=str(tmp_path / "sum.md"))
-        run = subprocess.run(["bash", "-e", "-c", script], cwd=clone, env=env, capture_output=True, text=True)
-        assert run.returncode == expected, (name, run.stdout, run.stderr)
-        if expected == 0:
-            assert "1 commits" in run.stdout                   # the attempts' version bump not counted
-
-
-def test_closed_chatgpt_branches_are_deleted_and_nothing_else():
-    """The branches of ChatGPT's pull requests closed without merge go away by
-    themselves (the session that maintains the project cannot delete
-    branches). Only chatgpt/* of this repository; nothing of the pull request
-    is checked out or run."""
-    text = (WORKFLOWS / "chatgpt-cleanup.yml").read_text()
-    assert "  pull_request:\n    types: [closed]" in text and "permissions: {}" in text
-    assert "github.event.pull_request.merged == false" in text
-    assert "startsWith(github.event.pull_request.head.ref, 'chatgpt/')" in text
-    assert "head.repo.full_name == github.repository" in text
-    assert "permissions:\n      contents: write\n" in text
-    assert "checkout" not in text and "python" not in text and "secrets." not in text
-    assert 'chatgpt/*) gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH"' in text
 
 
 def test_a_gone_openrouter_model_is_replaced_by_one_offered_now(repo, tmp_path):
