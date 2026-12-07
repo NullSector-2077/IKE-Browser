@@ -753,13 +753,13 @@ def prepared(a, root=ROOT):
     bench, mem = _bench(root), _tool("automat-memory", root)
     wide = a.round > 1
 
-    def digest(path):
+    def of(path):                     # a file's digest; "" when there is none
         try:
-            return bench._digest(Path(path).read_bytes()) if path else ""
-        except OSError:
+            return bench.digest(Path(path).read_bytes())
+        except (OSError, TypeError):
             return ""
-    inputs = {"failure": digest(a.failure), "listed": digest(Path(a.failure).with_name(ENV_LIST)),
-              "memory": digest(a.memory), "component": a.component, "wide": wide}
+    inputs = {"failure": of(a.failure), "listed": of(Path(a.failure).with_name(ENV_LIST)), "memory": of(a.memory),
+              "component": a.component, "wide": wide}
     now = bench.basis(a.workdir, inputs, root)
     info = bench.reuse(a.reuse, a.workdir, now, same_machine=not a.shown) if a.reuse else None
     if info is not None:
