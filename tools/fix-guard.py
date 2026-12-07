@@ -14,8 +14,11 @@ makes, one place for every tool that needs them:
 - **the danger checks** (danger_problems), with tools/automat-rules.py the one rule set of AUTOMAT's
   simple chain (the quick check and the verified merge alike): nothing new that reaches the network, the
   system, files or other code (Python: capabilities, read on the syntax trees; page scripts and Rust: a
-  new line of JS_RISKY or RUST_RISKY), no new address or host, no weak randomness, and the protection
-  table only grows (json_superset).
+  new line of JS_RISKY or RUST_RISKY), no new address or host, no weak randomness, the protection
+  table only grows (json_superset), a build script under tools/ (rule 7, 2026-12-07) changes how it builds,
+  never what it downloads or trusts (shell_problems: SHELL_TRUST, a changed, added or removed command), and a
+  workflow (rule 10, 2026-12-07) only the run and with of the steps it has (workflow_problems: WORKFLOW_TRUST), the
+  reserved workflow rule 11 repairs never past the limits no AI passes (reserved_workflow_problems: RESERVED_TRUST).
 - **a key or token** (SECRET) and **git run on a tree an AI wrote** (SAFE_GIT, safe_git_env).
 - **what only the measuring tools say** (MEASUREMENT, for tools/ai-review.py) and **the values a change's
   new conditions in a page script compare the users' configurations with** (axis_literals, on the
@@ -307,6 +310,19 @@ JS_RISKY = re.compile(r"\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBe
 RUST_RISKY = re.compile(r"\bunsafe\b|std::(process|net|fs|env|os|ffi|ptr|mem::transmute)|\bCommand\b"
                         r"|include_(bytes|str)!|\benv!|option_env!|\basm!|global_asm!|\bextern\b|#\s*\[\s*link"
                         r"|#\s*\[\s*no_mangle|\blibc\b|\bTcp|\bUdp|\bFile::|\bOpenOptions\b")
+# a build script of AUTOMAT's (tools/*.sh, rule 7 since 2026-12-07) makes what ships to users (the translation
+# engine's runtime): an AI may change how it builds (options, flags, exports, build steps), never what it downloads or
+# trusts. A command changed, added or removed that touches one of these (or an address, a host) is refused
+FETCH = (re.compile(r"\bgit\b.*\b(?:clone|fetch|pull|submodule|remote)\b|\b(?:curl|wget|npm|npx|yarn|pnpm)\b"
+                   r"|\bpip3?\b|\bcargo\s+install\b"), "a download")
+SHELL_TRUST = (
+    FETCH,
+    (re.compile(r"\bapt(?:-get)?\s+install\b|\bpacman\s+-S"), "a download"),
+    (re.compile(r"\b\w*_(?:VERSION|COMMIT|SHA256|SHA|URL)\b", re.I), "a pinned version, commit, hash or address"),
+    (re.compile(r"\b(?:[0-9a-f]{40}|[0-9a-f]{64})\b", re.I), "a commit or a hash"),
+    (re.compile(r"\bsha\d*sum\b|\bgpg\b|\brev-parse\b"), "a check of what is downloaded"),
+    (re.compile(r"(?:^|[;&|({]\s*)(?:eval|source|\.)\s"), "code read and run (eval, source, .)"),
+    (re.compile(r"^set\s+[-+]"), "the stop on an error (set -e)"))
 # a key or token in a change (one place for every checker: tools/automat-rules.py, tools/autofix-reserve.py)
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
                     r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
@@ -900,6 +916,381 @@ def _js_code(line):
                   lambda m: m.group(0) if m.group(1) else "''", line)
 
 
+def _shell_commands(text):
+    """A shell script's commands, each continued line joined to it, without blank lines and comments."""
+    return {ln.strip() for ln in re.sub(r"\\\n", " ", text or "").split("\n")
+            if ln.strip() and not ln.strip().startswith("#")}
+
+
+def shell_problems(name, old, new, trust=SHELL_TRUST):
+    """What a change of a build script touches of what it downloads or trusts (SHELL_TRUST, an address or a host):
+    every command changed, added or removed, with its reasons. trust: the patterns refused (a workflow's step:
+    WORKFLOW_TRUST)."""
+    out = []
+    for cmd in sorted(_shell_commands(old) ^ _shell_commands(new)):
+        why = [what for rx, what in trust if rx.search(cmd)] + sorted(hosts_in(cmd))
+        if why:
+            out.append("%s: a changed line touches what it downloads or trusts, %s (%s)" % (name, "; ".join(why),
+                                                                                             cmd[:70]))
+    return out
+
+
+# --- a workflow's own step (rule 10 of tools/automat-rules.py, the owner, 2026-12-07) ---------------------------
+
+# a step of a workflow may change how it installs or runs a command (a package's name, an option, an action's input);
+# never what it downloads (but the runner's own packages, the owner's example: "Unable to locate package"), trusts or
+# reads, a write to GitHub, a key or a token, nor what the later steps of its job run
+TOKEN_REF = re.compile(r"\bsecrets\b|GITHUB_TOKEN|github\.token|\bGH_TOKEN\b|ACTIONS_\w*")
+WORKFLOW_TRUST = (FETCH,) + SHELL_TRUST[2:] + (
+    (TOKEN_REF, "a key or a token"),
+    # gh writes with the step's own token by itself (an issue, a comment, gh api -f), git with the checkout's
+    (re.compile(r"\bgh\b|\bgit\b.*\b(?:push|config|credential|tag)\b"), "a call or a write to GitHub"),
+    (re.compile(r"add-apt-repository|apt-key|sources\.list|/etc/apt/|pacman-key|pacman\.conf|allow-unauthenticated"
+                r"|nogpgcheck|\[trusted=yes\]"), "a source of packages"),
+    (re.compile(r"GITHUB_ENV|GITHUB_PATH|BASH_ENV|LD_PRELOAD|sitecustomize|usercustomize|\.pth\b|PYTHONSTARTUP"
+                r"|PYTHONPATH|printenv|/proc/|\benviron\b"), "what the later steps run, or the environment read"),
+    (re.compile(r"\b(?:urllib|requests|socket|http\.client|ssh|scp|rsync|nc|ncat|telnet)\b"), "a reach out"))
+WORKFLOW_PATH = re.compile(r"^\.github/(?:workflows/[^/]+\.ya?ml|actions/[^/]+/action\.ya?ml)$")
+# the inputs of a step that say where it checks out, with which token and whether it keeps it: never changed
+WITH_KEPT = frozenset(("persist-credentials", "token", "github-token", "ssh-key", "repository", "ref"))
+EXPRESSION = re.compile(r"\$\{\{.*?\}\}", re.S)
+
+
+# the block YAML of a workflow or an action, read here without a library (PyYAML is on no runner's tests): mappings,
+# sequences, block scalars (| and >) and each value's own text (no types, flow collections and comments after a value
+# kept as written). What it does not read (a tab, an anchor, a tag, a complex key, a key twice) is a ValueError:
+# refused, never guessed
+_KEY = re.compile(r"^((?![-?#&*!|>'\"{\[])[^:#]*?|\"[^\"]*\"|'[^']*'):(?:[ ]+(.*))?$")
+_BLOCK_SCALAR = re.compile(r"^[|>][+-]?[1-9]?(?:\s+#.*)?$")
+
+
+def read_yaml(text):
+    """A workflow's or an action's text as dicts, lists and texts (see _KEY above), or ValueError."""
+    if "\t" in text:
+        raise ValueError("a tab")
+    rows = text.split("\n")
+    i = _holding(rows, 0)
+    value, i = _node(rows, i) if i < len(rows) else (None, i)
+    if _holding(rows, i) < len(rows):
+        raise ValueError("a row out of place: %s" % rows[_holding(rows, i)].strip()[:60])
+    return value
+
+
+def _holding(rows, i):
+    """The next row that holds something: not blank, not a comment, not a document's start."""
+    while i < len(rows) and (not rows[i].strip() or rows[i].lstrip().startswith("#") or rows[i].strip() == "---"):
+        i += 1
+    return i
+
+
+def _at(row):
+    return len(row) - len(row.lstrip(" "))
+
+
+def _node(rows, i):
+    """(the value that starts at rows[i], the row after it): a sequence, a mapping or a text on its own row."""
+    at, body = _at(rows[i]), rows[i].strip()
+    if body == "-" or body.startswith("- "):
+        return _sequence(rows, i, at)
+    if _KEY.match(body):
+        return _mapping(rows, i, at)
+    if body[0] in "&*!?|>":
+        raise ValueError("not read here: %s" % body[:60])
+    text, i = _deeper(rows, i + 1, at)
+    return "\n".join([body] + text), i
+
+
+def _sequence(rows, i, at):
+    out = []
+    while i < len(rows) and _at(rows[i]) == at and (rows[i].strip() == "-" or rows[i].strip().startswith("- ")):
+        rest = rows[i][at + 1:]
+        if rest.strip():                        # "- key: value": the item's first row, at its own column
+            rows[i] = " " * (at + 1 + _at(rest)) + rest.strip()
+            value, i = _node(rows, i)
+        else:
+            j = _holding(rows, i + 1)
+            value, i = _node(rows, j) if j < len(rows) and _at(rows[j]) > at else (None, i + 1)
+        out.append(value)
+        i = _holding(rows, i)
+    return out, i
+
+
+def _mapping(rows, i, at):
+    out = {}
+    while i < len(rows) and _at(rows[i]) == at and not rows[i].strip().startswith("- "):
+        m = _KEY.match(rows[i].strip())
+        if not m:
+            raise ValueError("not a key: %s" % rows[i].strip()[:60])
+        key, rest = m.group(1).strip().strip("'\""), (m.group(2) or "").strip()
+        if key in out or rest[:1] in ("&", "*", "!"):
+            raise ValueError("a key twice, an anchor or a tag: %s" % key)
+        if _BLOCK_SCALAR.match(rest):
+            text, i = _deeper(rows, i + 1, at)
+            cut = min((_at(r) for r in text if r.strip()), default=0)
+            out[key] = "\n".join(r[cut:] for r in text)
+        elif rest and not rest.startswith("#"):
+            text, i = _deeper(rows, i + 1, at)            # a text that goes on in the rows below
+            out[key] = "\n".join([rest] + [r.strip() for r in text])
+        else:
+            j = _holding(rows, i + 1)
+            nested = j < len(rows) and (_at(rows[j]) > at or rows[j].strip().startswith("- ") and _at(rows[j]) == at)
+            out[key], i = _node(rows, j) if nested else (None, i + 1)
+        i = _holding(rows, i)
+        if i < len(rows) and _at(rows[i]) > at:
+            raise ValueError("a row out of place: %s" % rows[i].strip()[:60])
+    return out, i
+
+
+def _deeper(rows, i, at):
+    """(the rows below a key that are indented deeper than it, blank ones inside included; the row after them)."""
+    text = []
+    while i < len(rows) and (not rows[i].strip() or _at(rows[i]) > at):
+        text.append(rows[i])
+        i += 1
+    while text and not text[-1].strip():
+        text.pop()
+    return text, i
+
+
+def _step_lists(doc):
+    """{job id (or "runs" for a composite action): its steps} of a workflow or an action read by YAML."""
+    jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
+    lists = {key: job.get("steps") for key, job in jobs.items() if isinstance(job, dict)}
+    if isinstance(doc.get("runs"), dict):
+        lists["runs"] = doc["runs"].get("steps")
+    return {key: steps for key, steps in lists.items() if isinstance(steps, list)}
+
+
+def _skeleton(doc):
+    """The workflow with what rule 10 lets an AI change taken out: each step's run, and its with but WITH_KEPT."""
+    import copy
+    doc = copy.deepcopy(doc)
+    for steps in _step_lists(doc).values():
+        for step in steps:
+            if isinstance(step, dict):
+                step["run"] = "run" in step
+                given = step.get("with") if isinstance(step.get("with"), dict) else {}
+                step["with"] = {k: v for k, v in given.items() if k in WITH_KEPT or _inputs_kept(step.get("uses"))}
+    return doc
+
+
+def _inputs_kept(uses):
+    """Whether every input of a step is kept: it hands a result on (an artifact) or runs an action no AI changes
+    (WORKFLOW_NEVER: which tests run, what a result says)."""
+    uses = str(uses or "")
+    local = uses[2:].rstrip("/") + "/action.yml" if uses.startswith("./") else ""
+    return bool(re.match(r"actions/(?:upload|download)-artifact@", uses)) or local in _rules().WORKFLOW_NEVER
+
+
+def _changed_values(before, after):
+    """(where, old, new) of each run or with value that differs, the steps paired by their job and place."""
+    out, old_lists = [], _step_lists(before)
+    for job, steps in _step_lists(after).items():
+        for n, (was, now) in enumerate(zip(old_lists.get(job) or (), steps)):
+            if not isinstance(was, dict) or not isinstance(now, dict):
+                continue                        # the same text on both sides: _skeleton compared it
+            old_with = was.get("with") if isinstance(was.get("with"), dict) else {}
+            new_with = now.get("with") if isinstance(now.get("with"), dict) else {}
+            pairs = [("run", was.get("run"), now.get("run"))] + [
+                ("with." + k, old_with.get(k), new_with.get(k)) for k in sorted(set(old_with) | set(new_with))]
+            out += [("%s step %d %s" % (job, n + 1, key), _text(a), _text(b)) for key, a, b in pairs if a != b]
+    return out
+
+
+def _text(value):
+    return "" if value is None else str(value)
+
+
+def _judges(text):
+    """Whether a step's run or input runs the tests or a tool of OWN_NEVER (what judges an AI's change)."""
+    never = "|".join(re.escape(Path(t).stem) for t in sorted(_rules().OWN_NEVER))
+    return bool(re.search(r"\bpytest\b|\btests/|\btools/(?:%s)\.py\b" % never, text))
+
+
+def workflow_problems(name, old, new):
+    """Why a change of a workflow or a local action is not one rule 10 allows: anything but the values of run and with
+    of the steps that are there (the same jobs, steps, names, ids, actions, conditions, environment, permissions and
+    triggers; WITH_KEPT), a new expression (a key, a token or a text of the event read), a changed command that
+    reaches out, trusts, reads or writes what WORKFLOW_TRUST names or a host, and a step that judges. A list."""
+    try:
+        before, after = read_yaml(old or ""), read_yaml(new or "")
+    except ValueError as e:                     # refused, never guessed
+        return ["%s: the workflow cannot be read (%s)" % (name, str(e)[:120])]
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return ["%s: not a workflow that is there (a new one, or one emptied)" % name]
+    if _skeleton(before) != _skeleton(after):
+        return ["%s: more than the run and with of its steps changed (triggers, permissions, environment, jobs, "
+                "steps, their names, actions or conditions, or a checkout's input)" % name]
+    out = []
+    for where, was, now in _changed_values(before, after):
+        if set(EXPRESSION.findall(now)) - set(EXPRESSION.findall(was)):
+            out.append("%s: %s: a new expression ${{ }} (a key, a token or a text of the event)" % (name, where))
+        if _judges(was) or _judges(now):
+            out.append("%s: %s: a step that runs the tests or a tool that judges" % (name, where))
+        out += shell_problems("%s: %s" % (name, where), was, now, WORKFLOW_TRUST)
+    return out
+
+
+# --- a reserved workflow's repair (rule 11 of tools/automat-rules.py, the owner, 2026-12-07) -------------------
+
+# rule 10's limit to the run and with of its steps is lifted for the reserved part being repaired, never these: what a
+# changed command or value downloads, trusts, reaches, reads or writes, or the key or token it names (RESERVED_TRUST:
+# rule 10's own, in every step, environment and condition), and in the whole file a key or a token new or moved, a new
+# expression, host or hash, a wider permission, a new trigger, a new action
+KEY_NAME = re.compile(r"\bsecrets\.\w+|\b[A-Z0-9_]*(?:TOKEN|API_KEY|SECRET|PASSWORD)[A-Z0-9_]*\b")
+RESERVED_TRUST = WORKFLOW_TRUST + ((KEY_NAME, "a key's or a token's name"),)
+TOKEN_INPUTS = ("persist-credentials", "token", "github-token", "ssh-key")
+HEX = re.compile(r"\b(?:[0-9a-f]{40}|[0-9a-f]{64})\b", re.I)
+LEVELS = {"none": 0, "read": 1, "write": 2}
+
+
+def reserved_workflow_problems(name, old, new):
+    """Why a repair of a reserved workflow or action (rule 11) passes a limit no AI passes: a key or a token new or
+    moved (its places, a token input of a step, a new step beside one its job holds), a new expression, host or hash,
+    a wider permission, a new trigger, a new action, a changed command or value that touches what RESERVED_TRUST
+    names. A list; the owner reads the rest before signing."""
+    try:
+        before, after = read_yaml(old or ""), read_yaml(new or "")
+    except ValueError as e:                     # refused, never guessed
+        return ["%s: the workflow cannot be read (%s)" % (name, str(e)[:120])]
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return ["%s: not a workflow that is there (a new one, or one emptied)" % name]
+    out = ["%s: a key or a token new or moved (%s)" % (name, " ".join(w for w in place if w))
+           for place in sorted((_token_places(after) - _token_places(before)) | (_token_inputs(after) -
+                                                                                _token_inputs(before)))]
+    out += ["%s: a new step beside a key or a token its job holds (%s)" % (name, job) for job in _beside_tokens(
+        before, after)]
+    out += ["%s: a wider permission (%s)" % (name, w) for w in _wider(_permissions(before), _permissions(after))]
+    if not _within(_triggers(after), _triggers(before)):
+        out.append("%s: a new trigger" % name)
+    out += ["%s: a new action (%s)" % (name, a) for a in sorted(_actions(after) - _actions(before))]
+    out += ["%s: the change adds %s" % (name, w) for w in sorted(set(hosts_in(new)) - set(hosts_in(old)))]
+    out += ["%s: a new expression ${{ }} (%s)" % (name, e[:60]) for e in sorted(
+        set(EXPRESSION.findall(new or "")) - set(EXPRESSION.findall(old or "")))]
+    return out + reserved_text_problems(name, old, new) + shell_problems(name, _commands(before), _commands(after),
+                                                                         RESERVED_TRUST)
+
+
+def reserved_text_problems(name, old, new):
+    """What no repair of a reserved part (rule 11) adds anywhere in its file: a commit or a hash, the name of a key or
+    a token it did not name."""
+    return ["%s: the change adds %s (%s)" % (name, what, w) for rx, what in ((HEX, "a commit or a hash"),
+                                                                             (KEY_NAME, "a key's or a token's name"))
+            for w in sorted(set(rx.findall(new or "")) - set(rx.findall(old or "")))]
+
+
+def _step_key(step, n):
+    return str(step.get("id") or step.get("name") or step.get("uses") or "#%d" % n)
+
+
+def _texts(value):
+    """Every key and text a part of a workflow holds."""
+    if isinstance(value, dict):
+        return [t for k, v in value.items() for t in [str(k)] + _texts(v)]
+    if isinstance(value, list):
+        return [t for v in value for t in _texts(v)]
+    return [] if value is None else [str(value)]
+
+
+def _token_places(doc):
+    """{(job, step, the key or token named)}: the workflow's own ("", ""), a job's (job, "") or a step's."""
+    jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
+    out = {("", "", r) for k, v in doc.items() if k not in ("jobs", "runs") for t in _texts({k: v})
+           for r in TOKEN_REF.findall(t)}
+    out |= {(j, "", r) for j, job in jobs.items() if isinstance(job, dict) for k, v in job.items() if k != "steps"
+            for t in _texts({k: v}) for r in TOKEN_REF.findall(t)}
+    return out | {(j, _step_key(st, n), r) for j, steps in _step_lists(doc).items() for n, st in enumerate(steps)
+                  if isinstance(st, dict) for t in _texts(st) for r in TOKEN_REF.findall(t)}
+
+
+def _token_inputs(doc):
+    """{(job, step, input, value)} of the inputs that hand a step a token or keep it (TOKEN_INPUTS); a checkout that
+    does not say persist-credentials keeps the token (GitHub's default)."""
+    out = set()
+    for j, steps in _step_lists(doc).items():
+        for n, st in enumerate(steps):
+            given = st.get("with") if isinstance(st, dict) and isinstance(st.get("with"), dict) else {}
+            out |= {(j, _step_key(st, n), k, str(given[k])) for k in TOKEN_INPUTS if k in given}
+            if isinstance(st, dict) and str(st.get("uses") or "").startswith("actions/checkout@") and \
+                    "persist-credentials" not in given:
+                out.add((j, _step_key(st, n), "persist-credentials", "true"))
+    return out
+
+
+def _beside_tokens(before, after):
+    """The jobs that get a new step where the job, or the whole workflow, holds a key or a token."""
+    held = {j for j, step, _r in _token_places(before) if not step}
+    old = {j: {_step_key(st, n) for n, st in enumerate(steps) if isinstance(st, dict)}
+           for j, steps in _step_lists(before).items()}
+    return sorted(j for j, steps in _step_lists(after).items() if ("" in held or j in held) and
+                  {_step_key(st, n) for n, st in enumerate(steps) if isinstance(st, dict)} - old.get(j, set()))
+
+
+def _permissions(doc):
+    """{job ("" for the workflow): {scope: level}}: what each job's token may do; without a word, GitHub's default,
+    taken as write-all."""
+    def scopes(value, inherited):
+        if value is None:
+            return inherited
+        text = str(value).strip()
+        if not isinstance(value, dict):
+            return {"*": {"read-all": "read", "write-all": "write", "{}": "none"}.get(text, "write")}
+        return dict({"*": "none"}, **{str(k): str(v) for k, v in value.items()})
+    top = scopes(doc.get("permissions"), {"*": "write"})
+    jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
+    return dict({"": top}, **{j: scopes(job.get("permissions"), top) for j, job in jobs.items()
+                              if isinstance(job, dict)})
+
+
+def _wider(before, after):
+    """The scopes a job's token may do more with than before (a new job is compared with the workflow's own)."""
+    out = []
+    for j, perms in sorted(after.items()):
+        was = before.get(j, before[""])
+        for scope in sorted(set(perms) | set(was)):
+            if LEVELS.get(perms.get(scope, perms["*"]), 2) > LEVELS.get(was.get(scope, was["*"]), 2):
+                out.append("%s%s: %s" % (j + " " if j else "", scope, perms.get(scope, perms["*"])))
+    return out
+
+
+def _triggers(doc):
+    on = doc.get("on")
+    return {str(on): None} if isinstance(on, str) else on
+
+
+def _within(new, old):
+    """Whether a workflow's triggers are among the old ones: nothing more that starts it."""
+    if isinstance(new, dict):
+        return isinstance(old, dict) and all(k in old and _within(v, old[k]) for k, v in new.items())
+    if isinstance(new, list):
+        return isinstance(old, list) and all(any(_within(x, y) for y in old) for x in new)
+    return new == old
+
+
+def _actions(doc):
+    """The actions (owner/repo, or a local path) a workflow's jobs and steps use."""
+    jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
+    uses = [job.get("uses") for job in jobs.values() if isinstance(job, dict)] + [
+        st.get("uses") for steps in _step_lists(doc).values() for st in steps if isinstance(st, dict)]
+    return {u.split("@", 1)[0] if u.startswith("./") else "/".join(u.split("@", 1)[0].split("/")[:2])
+            for u in (str(x) for x in uses if x)}
+
+
+def _commands(doc):
+    """Every command the workflow runs and every value it gives one (an environment, a step's with, a condition), as
+    one script."""
+    jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
+    parts = [doc] + [j for j in jobs.values() if isinstance(j, dict)] + [
+        st for steps in _step_lists(doc).values() for st in steps if isinstance(st, dict)]
+    out = []
+    for part in parts:
+        for key in ("env", "with"):
+            given = part.get(key) if isinstance(part.get(key), dict) else {}
+            out += ["%s=%s" % (k, v) for k, v in given.items()]
+        out += [str(part[k]) for k in ("run", "if") if part.get(k) and part is not doc]
+    return "\n".join(out)
+
+
 def json_superset(old, new):
     """The new JSON value is the old one with more in it."""
     if isinstance(old, dict):
@@ -914,12 +1305,15 @@ def json_superset(old, new):
 
 # --- the danger checks of AUTOMAT's simple chain ------------------------------------------------------------
 
-def danger_problems(name, old, new):
+def danger_problems(name, old, new, reserved=False):
     """What makes a change of I.K.E.'s own code dangerous whatever else it does, for AUTOMAT's simple chain (the
     owner, 2026-12-02: an AI may change lines of protected code too, "but with the checks of danger"): nothing new
     that reaches the network, the system, files or other code (Python: capabilities; page scripts and Rust: a new
-    line of RISKY), no new address or host, no weak randomness, and a protection table only grows. old is "" for a
-    file that is new. A list; empty: nothing dangerous."""
+    line of RISKY), no new address or host, no weak randomness, a protection table only grows, a build script
+    changes nothing of what it downloads or trusts (shell_problems), and a workflow only the run and with of its steps
+    as rule 10 allows (workflow_problems); the reserved part rule 11 repairs (reserved) within the limits no AI
+    passes (reserved_workflow_problems, reserved_text_problems). old is "" for a file that is new. A list; empty:
+    nothing dangerous."""
     old, new = old or "", new or ""
     if name in PROTECTED_JSON:
         try:
@@ -928,7 +1322,11 @@ def danger_problems(name, old, new):
             return ["%s: the file does not parse" % name]
         return [] if ok else ["%s: an entry of the protection table is removed or changed (it may only grow)" % name]
     if name.endswith(".py"):
-        return capability_problems(name, old, new)
+        return capability_problems(name, old, new) + (reserved_text_problems(name, old, new) if reserved else [])
+    if name.endswith(".sh"):
+        return shell_problems(name, old, new)
+    if WORKFLOW_PATH.match(name):
+        return (reserved_workflow_problems if reserved else workflow_problems)(name, old, new)
     if name.endswith((".js", ".mjs", ".rs")):
         risky = RUST_RISKY if name.endswith(".rs") else JS_RISKY
         before = set(_code_lines(old))

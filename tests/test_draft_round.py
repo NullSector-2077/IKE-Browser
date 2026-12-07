@@ -21,12 +21,17 @@ TESTS = {
     "tests/test_fp.py": "SCRIPT = 'ike/resources/fingerprint.js'\n",
     "tests/test_tools.py": "load('automat-rules')\n",
     "tests/test_other.py": "x = 1\n",
+    "tests/test_menus.py": "from ike.window import BrowserWindow\n",
+    "tests/test_prefs.py": "from ike.settingsdialog import SettingsDialog\n",
 }
 
 
 def test_the_tests_of_the_changed_files():
     sel = load()
     assert sel.select(["ike/repair.py"], TESTS) == {"tests/test_repair.py"}
+    # a part of a split class (1.2.1) brings the tests of the class's own module
+    assert sel.select(["ike/windowtabs.py"], TESTS) == {"tests/test_menus.py"}
+    assert sel.select(["ike/settingssearch.py"], TESTS) == {"tests/test_prefs.py"}
     assert sel.select(["ike/darkengine.js"], TESTS) == {"tests/test_dark_engine_hard.py"}      # by its name
     assert sel.select(["ike/resources/fingerprint.js"], TESTS) == {"tests/test_fp.py"}
     assert sel.select(["tools/automat-rules.py"], TESTS) == {"tests/test_tools.py"}

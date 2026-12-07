@@ -82,10 +82,15 @@ git not reaching GitHub) runs once more, and on a candidate's branch, where the 
 it, once more again and then an AI fix there (not_the_code_yet); logs that cannot be read are read again
 tomorrow (logs_missing); a daily workflow's failure is made again by its next daily run, and the same
 failure again is an AI fix of main where its log shows AUTOMAT's own tool or the engine's wrapper at
-fault (repeat_fix). Left out are only: a person's or a fork's pull request (it waits for the owner), a
+fault (repeat_fix). The same job of a workflow failed twice in a row in the same steps, its log showing the error in
+a step's own run or with and no code at fault, is an AI fix of that workflow (rule 10 of tools/automat-rules.py, the
+owner, 2026-12-07, option A: workflow_fix). The same found in a reserved part (a tool of OWN_NEVER, a workflow of
+WORKFLOW_NEVER: what judges, signs, holds a key or keeps the owner's rules) is an AI fix on that part's own branch,
+automation/reserved/<id>, whose pull request waits open for the owner's signature (rule 11, the owner, 2026-12-07:
+reserved_fix). Left out are only: a person's or a fork's pull request (it waits for the owner), a
 drill (it tells nobody), a security advisory with no safe fix (blocked, the owner told), GitHub's own
 failures on main (run once more, then an informational issue) and a new pin of the workflows that breaks
-the tests (no AI edits a workflow: "retry", and Claude fixes it).
+the tests (no AI edits a workflow but as rule 10 says: "retry", and Claude fixes it).
 
 "Fingerprinting proof" (fingerprint-proof.yml, the owner's decision of 2026-12-07): the weekly proof that "Nothing
 gets worse" catches every kind of weakened fingerprint.js. Its failure on main, or on the proof's own fix branch, is an
@@ -649,9 +654,11 @@ def isolated(branch):
 
 def fixable(branch):
     """A failure of the tests (Tests, Arch Linux) on this branch is fixed: the automation's own branches, the
-    isolated branches of the security fixes (WP6) and of the full chain's candidates, whichever of the tests failed
-    (2026-12-07: until then Arch on a security branch was left to a person)."""
-    return branch in FIXABLE_BRANCHES or branch.startswith(SECURITY_PREFIX) or isolated(branch)
+    isolated branches of the security fixes (WP6), of the full chain's candidates and of a reserved part's repair
+    (rule 11), whichever of the tests failed (2026-12-07: until then Arch on a security branch was left to a
+    person)."""
+    return branch in FIXABLE_BRANCHES or branch.startswith(SECURITY_PREFIX) or isolated(branch) or \
+        bool(_tool("automat-rules").reserved_part(branch))
 
 
 def _candidate_advisories(plan, run, branch, findings):
@@ -974,7 +981,7 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
         # at once (2026-12-07): no report and no open pull request holds it back; with automation/autofix-main's pull
         # request open the fix goes onto that branch (the simple chain pushes with a lease on the branch's tip)
         plan.update(kind="main", checkout=run["_main_tip"], push_branch=FIX_MAIN, attempt="1")
-    elif target in (FIX_MAIN, PROOF_FIX):
+    elif target in (FIX_MAIN, PROOF_FIX) or _tool("automat-rules").reserved_part(target):
         plan.update(kind="main", checkout=run["_tip"], push_branch=target,
                     attempt=str(run["_attempts"] + 1))
     elif target.startswith(SECURITY_PREFIX):
@@ -1005,13 +1012,30 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
 
 # a frame of one of AUTOMAT's own tools in a Python traceback
 TOOL_FRAME = re.compile(r'File "(?:[^"\n]*/)?(tools/[a-z0-9-]+\.py)", line \d+')
+# one of AUTOMAT's own programs a command ran, by its path in the repository (an absolute path's tail): the command
+# of Python's CalledProcessError, a shell running a script. 2026-12-07: tools/build-translate-runtime.sh failed under
+# tools/translate-update.py, then out of the AIs' reach, and the plan said "retry" every day
+TOOL_RAN = (re.compile(r"""Command '\[[^\]\n]*?['"](?:[^'"\n]*/)?(tools/[a-z0-9-]+\.(?:py|sh))['"]"""),
+            re.compile(r"""\b(?:ba)?sh\s+['"]?(?:[^\s'"]*/)?(tools/[a-z0-9-]+\.sh)\b"""))
 
 
-def own_tool_at_fault(log):
-    """The tool a traceback of the log ends in, when it is one an AI may repair (rule 7 of tools/automat-rules.py:
-    never what judges the AIs), or ""."""
-    frames = TOOL_FRAME.findall(log or "")
-    return frames[-1] if frames and _tool("automat-rules").own_tool(frames[-1]) else ""
+def _last(log, patterns):
+    """The path the last match of these patterns in the log names, or ""."""
+    found = max((m for rx in patterns for m in rx.finditer(log or "")), key=lambda m: m.start(), default=None)
+    return found.group(1) if found else ""
+
+
+def tool_ran(log):
+    """The program of AUTOMAT's the last command of the log that names one ran (TOOL_RAN), or ""."""
+    return _last(log, TOOL_RAN)
+
+
+def own_tools_at_fault(log, keep=None):
+    """AUTOMAT's own programs the log shows at fault, those an AI may repair (rule 7 of tools/automat-rules.py: never
+    what judges the AIs; keep: those of OWN_NEVER for rule 11): the script a command ran first, then the tool a
+    traceback ends in."""
+    keep = keep or _tool("automat-rules").own_tool
+    return [p for p in dict.fromkeys((tool_ran(log), _last(log, (TOOL_FRAME,)))) if p and keep(p)]
 
 
 def repeat_fix(plan, run, logs):
@@ -1020,7 +1044,7 @@ def repeat_fix(plan, run, logs):
     simple chain's fix of main (2026-12-07); else the plan as it is (the next daily run tries again)."""
     if plan["action"] != "retry" or not run.get("_again") or run.get("head_branch") != "main":
         return plan
-    at_fault = sorted({own_tool_at_fault(log) for log in logs} - {""})
+    at_fault = list(dict.fromkeys(p for log in logs for p in own_tools_at_fault(log)))
     if any(engine_build_failed(log) for log in logs):
         at_fault.append("I.K.E.'s AdBlock engine wrapper")
     if not at_fault:
@@ -1029,6 +1053,185 @@ def repeat_fix(plan, run, logs):
     plan["reason"] = ("%s failed again the same way on main and its log shows %s at fault: an AI fix of main "
                       "(AUTOMAT's rules, rule 7 for its own tools)" % (run["name"], ", ".join(at_fault)))
     return plan
+
+
+# rule 10 of tools/automat-rules.py (the owner, 2026-12-07, option A): an error a workflow's own step makes, as its
+# log says it: a command or a package it names that is not there, an action's input, the shell of its run block
+WORKFLOW_ERROR = re.compile(r"command not found|Unable to locate package|has no installation candidate"
+                            r"|error: target not found|Input required and not supplied|Unexpected input\(s\)"
+                            r"|syntax error near unexpected token|syntax error: unexpected end of file"
+                            r"|unbound variable|bad substitution")
+# a log that shows code to fix instead: a traceback, a failed test, the engine not compiling, a script of the repository
+CODE_AT_FAULT = re.compile(r"Traceback \(most recent call last\)|^(?:FAILED|ERROR) \S+\.py|could not compile"
+                           r"|error\[E\d{4}\]|\b(?:ike|tools|tests|launcher)/[\w./-]+: line \d+", re.M)
+RUNNER_STEP = re.compile(r"^(Set up job|Complete job|Post |Initialize containers|Stop containers)")
+# the plan's line in the failure's header (above its first section, where no log is): the files an AI may repair
+WORKFLOW_LINE = "- Workflow at fault: "
+WORKFLOW_FOUND = re.compile(r"^- Workflow at fault: (\S+(?:, \S+)*) \(failed: (\S+), job (.+)\)$", re.M)
+WORKFLOW_NOTE = (
+    "\n## The error is in a workflow's own step\n\n"
+    "The same job failed twice in a row in the same step, and its log shows the error in the step itself (a command "
+    "or a package that is not there, an action's input, the shell of its run block), not in I.K.E.'s code, a test or "
+    "a tool. Repair only the values of `run` and `with` of the steps that are there, in the files of \"Workflow at "
+    "fault\" above: a package's or a command's name, an option, an action's input. Never a new step, job, trigger, "
+    "permission, environment variable, condition, action or expression ${{ }}, nothing that downloads, reaches out, "
+    "reads a key or writes for the later steps, and never a step that runs the tests (tools/automat-rules.py rule "
+    "10).\n")
+
+
+def local_actions(sha, path, steps):
+    """The local actions (.github/actions/<name>/action.yml) the workflow's failed steps use, read at the run's
+    commit; none when it cannot be read."""
+    try:
+        doc = _tool("fix-guard").read_yaml(git("show", "%s:%s" % (sha, path)))
+    except ValueError:
+        return []
+    jobs = doc.get("jobs") if isinstance(doc, dict) and isinstance(doc.get("jobs"), dict) else {}
+    uses = [st.get("uses") for job in jobs.values() if isinstance(job, dict) for st in job.get("steps") or ()
+            if isinstance(st, dict) and st.get("name") in steps]
+    return sorted({u[2:].rstrip("/") + "/action.yml" for u in uses
+                   if isinstance(u, str) and u.startswith("./.github/actions/")})
+
+
+def step_at_fault(run, failed_jobs, logs):
+    """(the failed workflow, its failed jobs) when every failed job failed in the same steps in the run before too
+    (_before), each of their logs shows the error in a step's own run or with (WORKFLOW_ERROR) and none shows code to
+    fix (CODE_AT_FAULT, own_tools_at_fault); else None (rules 10 and 11). logs: {job: its log}."""
+    jobs = [j for j in failed_jobs if j["name"] not in REPORTING_JOBS.get(run.get("name"), ())]
+    before = run.get("_before") or {}
+    for j in jobs:
+        steps, log = failed_steps(j), logs.get(j["name"]) or ""
+        if not steps or any(RUNNER_STEP.match(st) for st in steps) or not set(steps) <= before.get(j["name"], set()):
+            return None
+        if not WORKFLOW_ERROR.search(log) or CODE_AT_FAULT.search(log) or own_tools_at_fault(log):
+            return None
+    return (str(run.get("path") or "").split("@", 1)[0], jobs) if jobs else None
+
+
+def workflow_at_fault(run, failed_jobs, logs):
+    """(the files an AI may repair, the failed workflow, its job) when its own step is at fault (step_at_fault) and
+    it is not one of WORKFLOW_NEVER (rule 11 repairs those); else None (rule 10). logs: {job: its log}."""
+    found, own = step_at_fault(run, failed_jobs, logs), _tool("automat-rules").own_workflow
+    if not found or not own(found[0]):          # a workflow of WORKFLOW_NEVER: rule 11, its actions neither
+        return None
+    path, jobs = found
+    steps = {st for j in jobs for st in failed_steps(j)}
+    files = [path] + [f for f in local_actions(run.get("head_sha", ""), path, steps) if own(f)]
+    return files, path, jobs[0]["name"]
+
+
+def workflow_fix(plan, run, failed_jobs, logs):
+    """(plan, the header's line) of a failure AUTOMAT found in a workflow's own steps (workflow_at_fault, rule 10):
+    the simple chain's fix of main on automation/autofix-main, or of the automation's own branch where it failed;
+    else the plan as it is and "". Security and the weekly proof keep their own plans."""
+    branch = run.get("head_branch") or ""
+    if plan["action"] not in ("fix", "retry", "issue") or run.get("name") in (SECURITY, PROOF) or \
+            not (branch == "main" or run.get("_own_branch")):
+        return plan, ""
+    found = workflow_at_fault(run, failed_jobs, logs)
+    if not found:
+        return plan, ""
+    files, path, job = found
+    if plan["action"] != "fix":
+        plan = _fix_plan(run, run["name"], branch, branch, [], dict(plan), "")
+    plan["reason"] = ("%s failed again the same way on %s, in its own step (job %s): an AI repairs %s (AUTOMAT's "
+                      "rules, rule 10)" % (run["name"], branch, job, ", ".join(files)))
+    return plan, "%s%s (failed: %s, job %s)\n" % (WORKFLOW_LINE, ", ".join(files), path, job)
+
+
+def workflow_found(failure):
+    """(files, the failed workflow, its job) the plan found the error in (rule 10), or None: read only from the
+    failure's header, above its first section, where no log is."""
+    m = WORKFLOW_FOUND.search((failure or "").split("\n## ", 1)[0])
+    return (m.group(1).split(", "), m.group(2), m.group(3)) if m else None
+
+
+def workflow_commit_line(failure):
+    """The commit's line of rule 10 for the failure the plan found in a workflow's own steps (automat-fix.yml writes
+    it from the plan's failure, never an AI), or ""."""
+    found = workflow_found(failure)
+    return _tool("automat-rules").workflow_line(found[1], found[2]) if found else ""
+
+
+# rule 11 of tools/automat-rules.py (the owner, 2026-12-07): a reserved part at fault, found as rules 7 and 10 find
+# theirs, is repaired by the AIs on its own branch and waits for the owner's signature. The plan's line in the
+# failure's header (above its first section, where no log is), read again by main's plan for the commit's line
+RESERVED_LINE = "- Reserved part at fault: "
+RESERVED_FOUND = re.compile(r"^- Reserved part at fault: (\S+) \((.+)\)$", re.M)
+RESERVED_NOTE = (
+    "\n## The error is in a reserved part\n\n"
+    "The same failure came twice from a part no AI changes otherwise: the file of \"Reserved part at fault\" above "
+    "(what judges or merges a fix, the signing and the release, what holds a key, the owner's rules, or one of their "
+    "workflows). Repair that file only, the smallest change that removes the error. Never a key, a token or a "
+    "permission, a new trigger, action, host, download or hash, and never a check, a limit or a rule made weaker or "
+    "easier to pass: two other AIs review it, and it reaches main only when the owner approves it while signing "
+    "(tools/automat-rules.py rule 11).\n")
+
+
+def open_pr(repo, branch):
+    """The number of the open pull request of this branch of the repository, or "" (RuntimeError: not read)."""
+    prs = gh_api("repos/%s/pulls?state=open&head=%s:%s" % (repo, repo.split("/")[0], branch))
+    return str(prs[0]["number"]) if prs else ""
+
+
+def reserved_at_fault(run, failed_jobs, logs):
+    """(the reserved part, why AUTOMAT found the error there) of a failure on main that came again the same way, or
+    None (rule 11): a tool of OWN_NEVER a daily workflow's log shows at fault in its run before too (repeat_fix's
+    _again, own_tools_at_fault), or a workflow of WORKFLOW_NEVER whose own step failed twice in a row
+    (step_at_fault). logs: {job: its log}."""
+    rules = _tool("automat-rules")
+    if run.get("head_branch") != "main" or run.get("name") in (SECURITY, PROOF):
+        return None
+    tools = [p for log in logs.values() for p in own_tools_at_fault(log, rules.OWN_NEVER.__contains__)]
+    if run.get("_again") and tools:
+        return tools[0], "%s failed again the same way, its log at fault in %s" % (run["name"], tools[0])
+    found = step_at_fault(run, failed_jobs, logs)
+    if found and found[0] in rules.WORKFLOW_NEVER:
+        return found[0], "%s failed twice in a row in its own step, job %s" % (run["name"], found[1][0]["name"])
+    return None
+
+
+def reserved_fix(plan, run, failed_jobs, logs):
+    """(plan, the failure header's line) of rule 11: a fix of a reserved part's own branch goes on there; a reserved
+    part at fault (reserved_at_fault) gets the simple chain's fix of main on automation/reserved/<id>, unless its
+    pull request is open already (its own runs go on; once ready it waits for the owner's signature); else the plan
+    as it is and "". logs: {job: its log}."""
+    rules = _tool("automat-rules")
+    part = rules.reserved_part(plan.get("push_branch") or "")
+    if plan["action"] == "fix" and part:
+        return plan, "%s%s (a failure of %s on its own branch)\n" % (RESERVED_LINE, part, run["name"])
+    found = reserved_at_fault(run, failed_jobs, logs) if plan["action"] in ("retry", "issue") else None
+    if not found:
+        return plan, ""
+    part, why = found
+    branch = rules.reserved_branch(part)
+    try:
+        waiting = open_pr(run["_repo"], branch)
+    except RuntimeError:
+        waiting = "?"
+    if waiting:
+        return dict(plan, action="retry", reason="%s; its repair is on %s already (pull request #%s): its own runs go "
+                    "on, and once ready it waits for the owner's signature (rule 11)" % (why, branch, waiting)), ""
+    plan = _fix_plan(run, run["name"], "main", "main", [], dict(plan), "")
+    plan.update(push_branch=branch, reason="%s: an AI repairs that reserved part on %s, and its pull request waits "
+                "for the owner's signature (AUTOMAT's rules, rule 11)" % (why, branch))
+    return plan, "%s%s (%s)\n" % (RESERVED_LINE, part, why)
+
+
+def reserved_found(failure):
+    """(the reserved part, why) the plan found the error in (rule 11), or None: read only from the failure's header,
+    above its first section, where no log is."""
+    m = RESERVED_FOUND.search((failure or "").split("\n## ", 1)[0])
+    return (m.group(1), m.group(2)) if m else None
+
+
+def reserved_commit_line(failure, branch):
+    """The commit's line of rule 11 on a reserved part's own branch (automat-fix.yml writes it with main's plan, never
+    an AI): the part the branch is for, and why the plan found the error there; "" on any other branch."""
+    rules = _tool("automat-rules")
+    part, found = rules.reserved_part(branch), reserved_found(failure)
+    why = found[1] if found and found[0] == part else "its repair goes on on its own branch"
+    return rules.reserved_line(part, why) if part else ""
 
 
 def quiet_drill(plan, branch):
@@ -1085,8 +1288,9 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None):
             % branch
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         (Path(out_dir) / "failure.md").write_text(
-            "# A fix that passed the tests was refused\n\n- Branch: %s\n- Commit: %s\n%s%s" % (
-                branch, sha, notes, previous_fix(branch, repo) if api is gh_api else ""), "utf-8")
+            "# A fix that passed the tests was refused\n\n- Branch: %s\n- Commit: %s\n%s%s%s" % (
+                branch, sha, reserved_fix(plan, run, [], {})[1], notes, previous_fix(branch, repo) if api is gh_api
+                else ""), "utf-8")
     return plan
 
 
@@ -1366,9 +1570,10 @@ def _builder_main(argv):
 DAILY = ("Daily maintenance candidate", "Daily component check")
 
 
-def daily_history(repo, run):
-    """(whether a newer run of the same workflow on the same branch has ended, the jobs that failed in its run
-    before): what _daily_retry and repeat_fix read. (False, set()) when GitHub does not answer."""
+def run_history(repo, run):
+    """(whether a newer run of the same workflow on the same branch has ended, {job: its failed steps} of the jobs
+    that failed in its run before): what _daily_retry, repeat_fix and workflow_fix read. (False, {}) when GitHub does
+    not answer."""
     when = str(run.get("created_at") or "")
     try:
         runs = gh_api("repos/%s/actions/workflows/%s/runs?branch=%s&status=completed&per_page=10"
@@ -1376,12 +1581,12 @@ def daily_history(repo, run):
         newer = any(str(r.get("created_at") or "") > when for r in runs if r.get("id") != run.get("id"))
         before = [r for r in runs if str(r.get("created_at") or "") < when]
         if not before:
-            return newer, set()
+            return newer, {}
         last = max(before, key=lambda r: str(r.get("created_at") or ""))
         jobs = gh_api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, last["id"]))["jobs"]
     except (RuntimeError, KeyError, TypeError):
-        return False, set()
-    return newer, {j.get("name") for j in jobs if j.get("conclusion") == "failure"}
+        return False, {}
+    return newer, {j.get("name"): set(failed_steps(j)) for j in jobs if j.get("conclusion") == "failure"}
 
 
 def _failed_run(repo, run_id, event):
@@ -1404,12 +1609,12 @@ def _failed_run(repo, run_id, event):
     run["_event"] = event
     run["_tip"] = tip(branch) if branch else ""
     run["_main_tip"] = tip("main")
-    run["_own_branch"] = branch in (FIX_MAIN, PROOF_FIX) or branch.startswith(SECURITY_PREFIX) or isolated(branch)
+    run["_own_branch"] = branch != "main" and fixable(branch)
     run["_attempts"] = autofix_commits(branch) if run["_own_branch"] else 0
+    newer, run["_before"] = run_history(repo, run)
     if run["name"] in DAILY:
-        newer, before = daily_history(repo, run)
         names = {j.get("name") for j in failed if j.get("name") not in reporting}
-        run["_newer"], run["_again"] = newer, bool(names) and names <= before
+        run["_newer"], run["_again"] = newer, bool(names) and names <= set(run["_before"])
     if run["name"] == ARCH_TESTING and branch == "main":
         run["_arch_testing_open"] = {p["head"]["ref"]: p["number"]
                                      for p in gh_api("repos/%s/pulls?state=open&per_page=100" % repo)
@@ -1426,8 +1631,7 @@ def _failed_run(repo, run_id, event):
 
 def _run_plan(repo, run_id, run, failed):
     """decide() on the run; arch: the Arch versions it tested, when it is one that would be fixed."""
-    prs = gh_api("repos/%s/pulls?state=open&head=%s:%s" % (repo, repo.split("/")[0], FIX_MAIN))
-    open_fix_pr = str(prs[0]["number"]) if prs else ""
+    open_fix_pr = open_pr(repo, FIX_MAIN)
     # only a blocked security finding is told once per commit: no report holds back a fix (2026-12-07)
     reports = open_reports(repo, SECURITY) if run["name"] == SECURITY else []
     # An Arch failure is decided as if Tests had passed first: only one that
@@ -1474,6 +1678,10 @@ def _failure_text(repo, run, failed, plan, arch):
     # git failing to reach GitHub in a bookkeeping step is GitHub's, not the code's (2026-11-22)
     plan = infra_in_logs(plan, run["name"], failed, by_job, run.get("run_attempt"), branch)
     plan = repeat_fix(plan, run, logs)
+    plan, found = workflow_fix(plan, run, failed, by_job)
+    plan, reserved = reserved_fix(plan, run, failed, by_job)
+    parts[1] += found + reserved
+    parts[2:2] = [note for note, said in ((WORKFLOW_NOTE, found), (RESERVED_NOTE, reserved)) if said]
     if arch and plan["action"] in ("fix", "issue", "retry"):
         parts.insert(2, arch_failure(arch[0], arch[1], run.get("_arch_changes") or [], "\n".join(logs)))
     # where the fix branch was when this plan was made: publish pushes only if

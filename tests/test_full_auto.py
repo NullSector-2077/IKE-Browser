@@ -193,10 +193,26 @@ def test_a_test_adapted_to_an_update_is_judged_by_the_reviewer_and_shown_first_a
     change = {"n": 9, "title": "Qt 6.140", "self": True, "adapted": ["tests/test_a.py"], "author": "Groq",
               "reviews": {"reviews": [{"provider": "Z.AI", "verdict": "approve"}]}, "files": [], "evidence": []}
     text = notice.body("1.1.50", "o/r", "owner", {"changes": [change]})
-    assert "Prove adattate da un'AI a un aggiornamento" in text and "`tests/test_a.py`" in text
-    assert "Z.AI approva" in text and "Prove adattate" not in notice.body("1.1.50", "o/r", "owner", {
+    assert "PROVE ADATTATE DA UN'AI A UN AGGIORNAMENTO" in text and "`tests/test_a.py`" in text
+    assert "- **PROVA ADATTATA DA UN'AI**: #9" in text.split("```bash")[0]          # in capitals, above the command
+    assert "Z.AI approva" in text and "ADATTAT" not in notice.body("1.1.50", "o/r", "owner", {
         "changes": [dict(change, adapted=[])]})
     assert rules.ADAPTED in (ROOT / ".github" / "workflows" / "automat-fix.yml").read_text()   # the workflow's line
+    # a workflow's own step (rule 10, 2026-12-07) or a reserved part (rule 11) repaired: two reviewers of two
+    # providers; the notice shows the workflow first among the reserved files
+    wf = [".github/workflows/tests.yml"]
+    for given, title in (({"workflow": wf}, "# A workflow"), ({"reserved": ["tools/automerge.py"]}, "# A reserved")):
+        one = rv.review("d", "f", "Groq", [], ENV, None, FakeReserve({"Z.AI": touched}), **given)
+        assert one["verdict"] == "no-answer" and "fewer than 2 reviewers" in one["why"] and one["needed"] == 2
+        fake = FakeReserve({"Z.AI": touched, "OpenRouter": touched})
+        two = rv.review("d", "f", "Groq", [], ENV, None, fake, **given)
+        assert two["verdict"] == "approve" and [r["provider"] for r in two["reviews"]] == ["Z.AI", "OpenRouter"]
+        assert title in fake.asked[0][1][1]["content"].split("DATA")[-1], fake.asked[0][1][1]["content"]
+    repaired = dict(change, n=10, adapted=[], ai=True, tier_b=wf)
+    text = notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, tier_b=["tests/test_a.py"]), repaired]})
+    reserved = text.split("Modifiche a file riservati", 1)[1]
+    assert "**WORKFLOW CAMBIATO DA UN'AI**" in reserved and reserved.index("#10") < reserved.index("#9"), reserved
+    assert "- **WORKFLOW CAMBIATO DA UN'AI**: #10" in text.split("```bash")[0]
 
 
 def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature():
@@ -216,8 +232,10 @@ def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature()
               "author": "Groq", "reviews": {"reviews": [{"provider": "Z.AI", "verdict": "approve"}]}, "files": [],
               "evidence": [], "adapted": []}
     text = notice.body("1.1.50", "o/r", "owner", {"changes": [change]})
-    assert "**Riparazione di un'AI**: revisione di un'AI indipendente (scritta da Groq): Z.AI approva." in text
-    assert "Riparazione di un'AI**:" not in notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, ai=False)]})
+    marked = "**STRUMENTO DI AUTOMAT CAMBIATO DA UN'AI**: revisione di un'AI indipendente (scritta da Groq): Z.AI approva."
+    assert marked in text and "- **STRUMENTO DI AUTOMAT CAMBIATO DA UN'AI**: #9" in text.split("```bash")[0]
+    plain_pin = notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, ai=False)]})
+    assert "CAMBIATO DA UN'AI" not in plain_pin and "ATTENZIONE" not in plain_pin      # no AI: no warning
     # rule 8 (the owner, 2026-12-07): "Nothing gets worse" repaired after the weekly proof, said and marked on its own
     rules = load("automat-rules")
     fake = FakeReserve({"Z.AI": touched})
@@ -225,7 +243,7 @@ def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature()
     user = fake.asked[0][1][1]["content"]
     assert "found \"Nothing gets worse\" blind" in user and "Approve it only when it makes the tool see more" in user
     assert user.index("# \"Nothing gets worse\", repaired") > user.rindex("DATA")
-    blind = "Niente peggiora\" riparato dopo la prova settimanale"
+    blind = "**\"NIENTE PEGGIORA\" CAMBIATO DA UN'AI**"
     assert blind in notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, tier_b=[rules.PROOF_TOOL])]})
     assert blind not in text
 
@@ -422,6 +440,35 @@ def test_the_review_is_published_and_read_back():
     assert calls[0][0] == "repos/o/r/issues/7/comments" and calls[1][0] == "repos/o/r/statuses/" + SHA
     assert calls[1][1]["context"] == "ai-review" and calls[1][1]["state"] == "success"
     assert rv.publish("o/r", review_of("reject"), api=lambda *a, **k: None) == "failure"
+
+
+def test_a_reserved_workflows_proposal_is_reviewed_as_the_change_of_its_file(tmp_path):
+    """Rule 11: a reserved workflow's repair stays data on its branch (.automat/reserved/), and the reviewers read it
+    as the change of the file it would replace, next to the rest of the change."""
+    import subprocess
+    rules = load("automat-rules")
+    part = ".github/workflows/daily-check.yml"
+    data = rules.reserved_proposal(part)
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C"]
+    origin = tmp_path / "origin"
+    (origin / ".github" / "workflows").mkdir(parents=True)
+    (origin / part).write_text("on: push\nrun: echo one\n")
+    (origin / "ike").mkdir()
+    (origin / "ike" / "a.py").write_text("x = 1\n")
+    subprocess.run(["git", "init", "-q", "-b", "main", str(origin)], check=True)
+    subprocess.run(git + [str(origin), "add", "-A"], check=True)
+    subprocess.run(git + [str(origin), "commit", "-q", "-m", "main"], check=True)
+    (origin / data).parent.mkdir(parents=True)
+    (origin / data).write_text("on: push\nrun: echo two\n")
+    (origin / "ike" / "a.py").write_text("x = 2\n")
+    subprocess.run(git + [str(origin), "checkout", "-q", "-b", rules.reserved_branch(part)], check=True)
+    subprocess.run(git + [str(origin), "add", "-A"], check=True)
+    subprocess.run(git + [str(origin), "commit", "-q", "-m", "fix"], check=True)
+    sha = subprocess.run(["git", "-C", str(origin), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    subprocess.run(["git", "clone", "-q", str(origin), str(tmp_path / "clone")], check=True)
+    shown = rv.ai_diff(sha, ["ike/a.py", data], cwd=tmp_path / "clone")
+    assert "--- a/ike/a.py" in shown and "+x = 2" in shown
+    assert "--- a/%s\n+++ b/%s\n" % (part, data) in shown and "-run: echo one\n+run: echo two" in shown
 
 
 def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
@@ -717,11 +764,9 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
     assert not any(c.startswith("pr comment 7") for c in flat)            # nobody is told: it goes on by itself
     import os
     assert os.environ["GH_TOKEN"] == "workflow-token"                      # the owner's token only for those calls
-    # every push of the automation and its pull requests use that token when it is set, in steps with no AI
-    af = (WORKFLOWS / "automat-fix.yml").read_text()        # AUTOMAT's simple chain pushes its fixes
+    # the daily candidate's push and pull request use that token when it is set, in steps with no AI
+    af = (WORKFLOWS / "automat-fix.yml").read_text()
     daily = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    assert 'push_token="${IKE_WORKFLOW_TOKEN:-$GH_TOKEN}"' in af and 'env GH_TOKEN="$push_token" gh pr create' in af
-    assert 'if [ -z "$IKE_WORKFLOW_TOKEN" ]; then\n            retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in af
     assert 'if [ -n "$WORKFLOW_TOKEN" ]; then token="$WORKFLOW_TOKEN"; fi' in daily
     assert 'env GH_TOKEN="${WORKFLOW_TOKEN:-$GH_TOKEN}" gh pr create' in daily
     for text in (af, daily, (WORKFLOWS / "automerge.yml").read_text()):
@@ -730,6 +775,24 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
                 assert "GEMINI_API_KEY" not in block and "autofix-reserve.py" not in block
     source = (ROOT / "tools/automerge.py").read_text()
     assert 'owner_token = os.environ.get("IKE_WORKFLOW_TOKEN") or ""' in source  # the refresh's push too
+    # AUTOMAT's simple chain (rule 10): the owner's token in its push step alone, only for a commit that changes a
+    # workflow, in the header of that one git push; its pull request and runs with the workflow's own token, and the
+    # job runs main's tools only (the security report included)
+    blocks = re.split(r"\n      - ", af)
+    holders = [b for b in blocks if "secrets.IKE_WORKFLOW_TOKEN" in b]
+    assert [b.split("\n", 1)[0] for b in holders] == ["name: The push"], holders
+    push = holders[0]
+    # never for a reserved part's repair (rule 11): it is pushed as data, nothing under .github, never with that token
+    assert ("steps.fix.outputs.workflow == 'yes' && !startsWith(github.event.inputs.push_branch, "
+            "'automation/reserved/') && secrets.IKE_WORKFLOW_TOKEN || github.token") in push
+    run = push.split("run: |", 1)[1]
+    assert re.findall(r"^\s*(\w+)", run, re.M) == ["auth", "git", "push"] and "AUTHORIZATION: basic $auth" in run
+    assert "GH_TOKEN" not in push and "python" not in push and "GITHUB_ENV" not in push
+    decide = af.split("\n  decide:\n", 1)[1]
+    assert "API_KEY" not in decide and "tools/security-fix.py" not in decide.split("- name: The push", 1)[1]
+    assert decide.count("persist-credentials: false") == 1 and "persist-credentials: true" not in af
+    pr = decide.split("- name: The pull request and the tests of the fix", 1)[1]
+    assert "GH_TOKEN: ${{ github.token }}" in pr and 'retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in pr
 
 
 # --- the plan: a refused fix, again, with the reasons ---------------------------------------------------
@@ -893,21 +956,32 @@ def test_the_signing_notice_says_what_the_signature_covers():
                  "reviews": review_of()},
                 {"n": 122, "title": "CI pin", "self": True, "ai": False, "tier_a": [],
                  "tier_b": [".github/workflows/tests.yml"], "summary": ""},
-                {"n": 123, "title": "A person's change", "self": False, "ai": False, "tier_a": [], "tier_b": []}]}
+                {"n": 123, "title": "A person's change", "self": False, "ai": False, "tier_a": [], "tier_b": []}],
+            # rule 11: a reserved part's repair ready, which waits for this signature (tools/automerge.py reserved_ready)
+            "reserved": [{"n": 130, "part": "tools/automerge.py", "why": "Daily check failed again the same way",
+                          "reviews": "Z.AI: approve, OpenRouter: approve", "diffstat": "tools/automerge.py +2 -1"}]}
     text = notice.body("1.1.23", "o/r", "owner", info)
     # the owner's words in capitals with the version, then the command in its own block, ready to copy
     lines = text.split("\n")
     assert lines[0] == "**LA RELEASE E' PRONTA DA FIRMARE: I.K.E. 1.1.23**"
-    assert lines[1:5] == ["", "```bash", notice.COMMAND, "```"] and "@owner: **I.K.E. 1.1.23**" in text
+    # above the command, in capitals (the owner, 2026-12-07): each kind of change an AI made, with its pull requests
+    assert lines[2] == "## ⚠ ATTENZIONE: LE AI HANNO CAMBIATO PARTI DELICATE. GUARDALE PRIMA DI FIRMARE"
+    assert lines[4:6] == ["- **RIPARAZIONE RISERVATA CHE ASPETTA IL TUO SÌ**: #130",
+                          "- **CODICE PROTETTO CAMBIATO DA UN'AI**: #121"]
+    assert lines[6:10] == ["", "```bash", notice.COMMAND, "```"] and "@owner: **I.K.E. 1.1.23**" in text
     # the exact invocation: the repository, main up to date, python3 tools/publish.py; the same in fish
     assert notice.COMMAND.startswith("bash -c '") and notice.COMMAND.endswith("python3 tools/publish.py'")
     assert "cd ~/IKE-Browser && git checkout main && git pull --ff-only && python3 tools/publish.py" in notice.COMMAND
     assert "'" not in notice.STEPS and (ROOT / "tools/publish.py").is_file()
     assert subprocess.run(["bash", "-n", "-c", notice.COMMAND], capture_output=True).returncode == 0
     assert text.rstrip().endswith("<!-- release-ready: 1.1.23 -->")
-    reserved, protected, rest, pending = (text.index("File riservati"), text.index("#121"), text.index("#120"),
+    reserved, protected, rest, pending = (text.index("File riservati"), text.index("**#121**"), text.index("#120"),
                                           text.index("Aggiornamenti ancora in corso"))
     assert text.index("Modifiche a file riservati") < reserved < protected < rest < pending   # reserved files first
+    ready = text[text.index("RIPARAZIONI RISERVATE PRONTE"):text.index("Modifiche a file riservati")]  # before them
+    for word in ("**#130** `tools/automerge.py`", "Daily check failed again", "Z.AI: approve, OpenRouter: approve",
+                 "tools/automerge.py +2 -1", "ASPETTANO LA TUA FIRMA"):
+        assert word in ready, word
     assert "https://github.com/o/r/pull/122/files" in text and "`.github/workflows/tests.yml`" in text
     block = text[protected:rest]
     for word in ("Automatic fix: csp rules", "`ike/blocker.py`", "scritta da Groq", "Z.AI approva",
@@ -917,7 +991,7 @@ def test_the_signing_notice_says_what_the_signature_covers():
     unread = notice.body("1.1.23", "o/r", "owner", {"changes": [dict(info["changes"][1], reviews=None,
                                                                     no_regression=None)], "pending": []})
     assert "revisione dell'AI: **non letta**" in unread and "**non letto**" in unread
-    assert "Nessuno: tutto quello che è stato trovato" in unread
+    assert "Nessuno: tutto quello che è stato trovato" in unread and "RIPARAZIONI RISERVATE" not in unread
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert 'tools/release-notice.py --repo "$GH_REPO" --version "$version" --owner "$OWNER"' in rr
     assert "contents: write" not in rr and "the short one is used" in rr

@@ -74,6 +74,50 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **A reserved repair waits for the signature** (the owner's
+  decision of that day: nothing of AUTOMAT waits for any person except the
+  owner's signature). Rule 11 of `tools/automat-rules.py`: when AUTOMAT finds
+  the same error twice in a reserved part (a tool of `OWN_NEVER`, a workflow
+  or action of `WORKFLOW_NEVER`), the AIs repair that one file on its own
+  branch `automation/reserved/<id>`, with every check, the danger checks and
+  limits no AI passes (no key or token new or moved, no new host, download,
+  hash, trigger or action, no wider permission, never its tests), the
+  workflow's own line in the commit and two reviewers of two other
+  providers. A workflow or an action is delivered as data
+  (`.automat/reserved/<id>/`), never as the file GitHub runs, so nothing of
+  it runs before the owner's yes; `tools/publish.py` puts it in place with
+  the owner's own login, then merges. It never merges by itself: its pull request (label
+  `automat-reserved`) waits open, first in the signing notice, and
+  `tools/publish.py` shows each ready one with its diff and merges it, pinned
+  to that commit, only when the owner answers yes. The ledger says how many
+  wait. The conditions are in docs/MAINTENANCE.md.
+- 2026-12-07, **A workflow's own step may be repaired by an AI, only when it is
+  really necessary** (the owner's decision of that day, option A). Rule 10 of
+  `tools/automat-rules.py`: when the same job failed twice in a row the same
+  way, its log shows the error in the step itself (a package or a command not
+  found, an action's input) and nothing else is at fault, the simple chain
+  repairs that workflow (and the local action of the step), only the `run`
+  and `with` values of its existing steps, with nothing that reaches out,
+  calls GitHub, reads a key or changes what later steps run
+  (`tools/fix-guard.py workflow_problems`). Never the workflows of
+  `WORKFLOW_NEVER` (what publishes, signs, judges, merges, holds a key or a
+  token, keeps the archive or tells the owner). It merges by itself with the
+  workflow's own line in the commit, two reviewers of two other providers,
+  and the failed job green on that very commit; the signing notice shows it
+  first. The owner's `IKE_WORKFLOW_TOKEN` is in `automat-fix.yml`'s push step
+  alone, only for such a commit. The conditions are in docs/MAINTENANCE.md.
+- 2026-12-07, **AUTOMAT repairs itself, its build scripts too** (the owner's
+  decisions of that day). Rule 7 (`tools/automat-rules.py`) covers
+  `tools/*.sh` too: an AI may repair a build script where AUTOMAT found the
+  error (how it builds), never what it downloads or trusts
+  (`tools/fix-guard.py shell_problems`); a script a failed command ran is at
+  fault beside the traceback (`tools/autofix-plan.py own_tools_at_fault`) and
+  shown first (`tools/autofix-context.py ran_tool`). `OWN_NEVER` keeps only
+  what judges the AIs and lets a change into main, the signing, the release
+  and the package, what holds a key, and the owner's rules on money, privacy,
+  security verdicts and the archive; the translation engine's tools, the
+  workflows' pins, the filter lists' tool, `ai-work.py`, the drill and the
+  bench are repairable. Workflows only by rules 10 and 11.
 - 2026-12-07, **A very large update waits behind the others; a refused key and
   too few providers are said plainly** (the owner's decisions of that day,
   points 2, 4 and 5). An update whose row of failures reached many failed

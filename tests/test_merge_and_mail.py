@@ -378,6 +378,69 @@ def proof_fix(checks=FULL_CHECKS + [PROOF_PASSED], evidence=PROOF_SEEN):
     return decide(pr(PROOF_FIX), commits=[said], files=[f(RULES.PROOF_TOOL)], checks=checks, evidence=evidence)
 
 
+RESERVED = "tools/automerge.py"
+RESERVED_BRANCH = RULES.reserved_branch(RESERVED)
+# a reserved workflow's repair, only as data on its branch: its proposal judged against main's file (rule 11)
+FLOW = ".github/workflows/daily-check.yml"
+FLOW_DATA = RULES.reserved_proposal(FLOW)
+FLOW_OLD = (ROOT / FLOW).read_text("utf-8")
+
+
+def reserved_commit(line=True, part=RESERVED, files=None):
+    """The simple chain's commit of a reserved part's repair (rule 11), with the line automat-fix.yml writes."""
+    said = RULES.reserved_line(part, "Daily maintenance candidate failed again the same way") + "\n" if line else ""
+    return dict(COMMITS[0], sha="3" * 40, files=files or [RULES.reserved_file(part)],
+                commit={"message": COMMITS[0]["commit"]["message"] + said})
+
+
+def proposal(new=FLOW_OLD.replace("timeout-minutes: ", "timeout-minutes: 1", 1)):
+    return {"filename": FLOW_DATA, "status": "added", "patch": "@@ -0,0 +1 @@\n+x", "old_source": FLOW_OLD,
+            "new_source": new}
+
+
+@pytest.mark.parametrize("part, commit, file, review, kind, why", [
+    (RESERVED, reserved_commit(), f(RESERVED), approved("a" * 40), "reserved", merge.RESERVED_WHY),
+    (RESERVED, reserved_commit(False), f(RESERVED), approved("a" * 40), "person", "never changed by an AI"),
+    (RESERVED, reserved_commit(), f(RESERVED), approved("a" * 40, reviewers=("Z.AI",)), "person",
+     "fewer than 2 approving reviews"),
+    (RESERVED, reserved_commit(), dict(f(RESERVED), new_source=BASE + 'K = "%s"\n' % ("e" * 40)), approved("a" * 40),
+     "person", "a commit or a hash"),
+    (FLOW, reserved_commit(part=FLOW), proposal(), approved("a" * 40), "reserved", merge.RESERVED_WHY),
+    (FLOW, reserved_commit(part=FLOW), proposal(FLOW_OLD.replace("  contents: read\n", "  contents: write\n", 1)),
+     approved("a" * 40), "person", "permission"),
+    (FLOW, reserved_commit(part=FLOW, files=[FLOW]), f(FLOW), approved("a" * 40), "person", FLOW + ": a workflow"),
+])
+def test_a_reserved_repair_is_judged_as_any_fix_and_never_merged_by_itself(part, commit, file, review, kind, why):
+    """Rule 11 of tools/automat-rules.py (the owner, 2026-12-07): a reserved part's repair on its own branch, with
+    its line, within the limits no AI passes and two reviewers of other providers, is "reserved": it waits for the
+    owner's signature. A workflow only as data (its proposal, judged against main's file), never under .github."""
+    got = merge.judge(REPO, pr(RULES.reserved_branch(part)), [commit], [file], FULL_CHECKS, review=review,
+                      evidence=VERIFIED)
+    assert got[0] == kind and why in got[1], got
+
+
+def test_a_ready_reserved_repair_waits_for_the_owner_and_is_never_retried(monkeypatch):
+    """Ready, it is labelled and told once ("reserved", never "retrying"), never merged here or by merge_it, and the
+    daily round starts nothing for it."""
+    sha = "a" * 40
+    p = dict(pr(RESERVED_BRANCH), head={"ref": RESERVED_BRANCH, "sha": sha, "repo": {"full_name": "o/r"}},
+             base={"ref": "main", "sha": "b" * 40})
+    calls = _main_world(monkeypatch, p, [reserved_commit()], [f(RESERVED)], FULL_CHECKS)
+    assert merge.main(["--repo", "o/r", "--sha", sha]) == 0
+    flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
+    assert not any("/merge" in c for c in flat) and "api -X POST repos/o/r/issues/7/labels -f labels[]=%s" % (
+        merge.RESERVED_LABEL) in flat, flat
+    said = [c for c in flat if c.startswith("pr comment 7")]
+    assert len(said) == 1 and merge.VERDICT % (sha, "reserved") in said[0] and "@o" not in said[0], said
+    with pytest.raises(RuntimeError, match="only the owner merges it"):
+        merge.merge_it("o/r", p, sha)
+    note = {"user": {"login": merge.BOT}, "body": merge.person_text(merge.RESERVED_WHY, "o", sha, "reserved")}
+    monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": []} if "/runs?" in path else
+                        [p] if "/pulls?" in path else [note])
+    calls.clear()
+    assert merge.daily("o/r") == [(7, RESERVED_BRANCH, "reserved")] and calls == []
+
+
 SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop integration", "junit": "junit.xml",
                   "reason": "ffmpeg not installed"}
 
@@ -504,7 +567,7 @@ def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0):
     # main's 1.1.19 is published and the candidate raises it to 1.1.20 (the version rule)
     monkeypatch.setattr(merge, "released", lambda *a: True)
     monkeypatch.setattr(merge, "version_of_main", lambda: "1.1.19")
-    monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha, ref="": with_no_regression(VERIFIED))
+    monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha, ref="", commits=(): with_no_regression(VERIFIED))
     # the full automation: the AI reviewer approved this commit (tools/ai-review.py)
     monkeypatch.setattr(merge, "gather_review", lambda repo, n, sha: approved(sha))
     return calls

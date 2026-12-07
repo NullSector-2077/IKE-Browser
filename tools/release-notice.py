@@ -4,8 +4,14 @@
 Since 2026-11-22 the only human step of the maintenance is the owner's signature
 (``python3 tools/publish.py`` on the owner's computer), so the notice release-ready.yml opens (GitHub
 mails it) must let the owner judge before signing. For the version in main that is not published
-yet it lists every change merged since the last published version:
+yet it lists every change merged since the last published version, and before them the repairs that wait for
+this very signature:
 
+00. first of all, the **reserved parts' repairs ready** (tools/automat-rules.py rule 11; the owner, 2026-12-07): an
+   AI repaired a tool of OWN_NEVER or a workflow of WORKFLOW_NEVER where AUTOMAT found the error twice, every check
+   passed and two reviewers of other providers approved it, and it never merges by itself: each with its number, the
+   file, why AUTOMAT found the error there, the reviewers' verdicts and a short diffstat (tools/automerge.py
+   reserved_ready); tools/publish.py shows each one and asks before signing;
 0. before everything else, the **tests an AI adapted to an update** (tools/automat-rules.py rule 6; the owner,
    2026-12-05) **or to GitHub's machines** (rule 9, 2026-12-07): the tests the simple chain's commits name, with
    the reviewer's verdict and the diff link;
@@ -15,7 +21,8 @@ yet it lists every change merged since the last published version:
    workflows, a builder re-anchored under tools/builder-anchor.py) and, since 2026-12-05, an AI that
    repaired one of AUTOMAT's own tools (tools/automat-rules.py rule 7: marked, with its reviewer) and,
    since 2026-12-07, an AI that repaired "Nothing gets worse" after the weekly fingerprinting proof found it
-   blind (rule 8: marked on its own), each with its diff link;
+   blind (rule 8: marked on its own) and an AI that repaired a workflow's own step (rule 10: first of all, marked
+   on its own), each with its diff link;
 2. each **change an AI wrote on protected code** (tier A): its files, a one-line summary, the AI
    reviewer with its verdict, and the result of "Nothing gets worse" (no-regression) on the merged commit;
 3. the other changes merged by themselves (updates, fixes of ordinary code) and the pull requests
@@ -26,6 +33,11 @@ yet it lists every change merged since the last published version:
    in a row (the watchdog, tools/ai-quota.py stuck_text: "niente deve rimanere indietro");
 5. the **free quota of each AI provider** (part 2 of AUTOMAT, tools/ai-quota.py): what was used today
    and in the last days, and which providers said their quota is over (until their reset).
+
+Above the command, since 2026-12-07 (the owner: "voglio avvisi chiari scritti in stampatello quando le ai cambiano i
+workflow"), one warning in capitals names each kind of change an AI made there (a workflow, one of AUTOMAT's tools,
+"Nothing gets worse", a test adapted, protected code, a reserved repair waiting) with its pull requests (ai_banner);
+the sections of those changes have capital titles and each such change says its kind in capitals (ai_kind).
 
 Above all of it, since 2026-11-30 (the owner's security plan, point 1), the **traffic light** of
 tools/sign-light.py: 🔴 do not sign (in the title too, in capitals), 🟡 reserved files with who asked
@@ -203,6 +215,10 @@ def gather(repo, api=gh_api):
         info["stuck"] = quota.stuck_text(state)
     except Exception:
         info["unread"].append("l'uso della quota gratuita degli assistenti AI")
+    try:
+        info["reserved"] = tools[2].reserved_ready(repo, api)
+    except Exception:
+        info["unread"].append("le riparazioni riservate pronte")
     return info
 
 
@@ -243,12 +259,29 @@ def _regression(change):
         change.get("no_regression"), "**non letto**")
 
 
+def _reserved_ready(rows):
+    """The notice's very first section (rule 11): the reserved parts' repairs ready, which wait for this signature
+    (none: no lines)."""
+    if not rows:
+        return []
+    out = ["### ⚠ RIPARAZIONI RISERVATE PRONTE: ASPETTANO LA TUA FIRMA (%d)" % len(rows), "",
+           "Un'AI ha riparato una parte che nessuna AI cambia altrimenti (ciò che giudica le correzioni, la firma, "
+           "una chiave, le tue regole o i loro workflow), dove AUTOMAT aveva trovato lo stesso errore due volte. "
+           "Tutti i controlli sono verdi e due revisori AI di altri fornitori l'hanno approvata, ma non entra in "
+           "`main` da sola: il comando qui sotto te la mostra prima di firmare e chiede se unirla. Se rispondi no "
+           "resta aperta.", ""]
+    out += ["- **#%d** `%s`: %s. Revisori: %s. Modifiche: %s." % (
+        r["n"], r["part"], plain(r.get("why"), 300), plain(r.get("reviews"), 120), plain(r.get("diffstat"), 300))
+        for r in rows[:MAX_LISTED]]
+    return out + [""]
+
+
 def _adapted(changes, link):
     """The notice's first section: the tests an AI adapted to an update or to GitHub's machines (none: no lines)."""
     found = [c for c in changes if c.get("self") and c.get("adapted")]
     if not found:
         return []
-    out = ["### ⚠ Prove adattate da un'AI a un aggiornamento o alle macchine di GitHub", "",
+    out = ["### ⚠ PROVE ADATTATE DA UN'AI A UN AGGIORNAMENTO O ALLE MACCHINE DI GITHUB", "",
            "Guardale per prime. Un componente aggiornato, o le macchine di GitHub (la stessa prova fallisce ora "
            "sull'ultimo `main` che la passava), hanno cambiato quello che queste prove controllavano, e un'AI ha "
            "adattato la prova. Le regole vietano di indebolirla (nessun salto, nessun controllo tolto) e "
@@ -311,15 +344,54 @@ def read_slower(path):
     return slower if isinstance(slower, list) else None
 
 
+def workflow_repair(c):
+    """A change where an AI repaired a workflow's own step (tools/automat-rules.py rule 10): first of the reserved."""
+    return bool(c.get("ai")) and any(_tool("automat-rules").own_workflow(f) for f in c.get("tier_b") or ())
+
+
 def _reserved_line(c, link):
     """One change of reserved files: an AI's repair marked with its reviewer, and "Nothing gets worse" repaired after
-    the weekly fingerprinting proof marked on its own (tools/automat-rules.py rule 8)."""
-    ai = " **Riparazione di un'AI**: %s." % _verdicts(c) if c.get("ai") else ""
+    the weekly fingerprinting proof (rule 8) and a workflow's own step (rule 10) marked on their own."""
+    ai = " **%s**: %s." % (ai_kind(c), _verdicts(c)) if c.get("ai") else ""
+    if workflow_repair(c):
+        ai += (" Lo stesso passo era fallito due volte di fila per un errore suo "
+               "(un pacchetto, un comando, un parametro); due revisori di due fornitori diversi l'hanno approvato e "
+               "il lavoro fallito è passato su questa stessa modifica.")
     if c.get("ai") and _tool("automat-rules").PROOF_TOOL in c["tier_b"]:
-        ai += (" **\"Niente peggiora\" riparato dopo la prova settimanale dell'impronta digitale**, che l'aveva "
-               "trovato cieco: la prova è passata e la riparazione misura tutto ciò che misurava prima.")
+        ai += (" Riparato dopo la prova settimanale dell'impronta digitale, che l'aveva trovato cieco: la prova è passata e la riparazione misura tutto ciò che misurava prima.")
     return "- **#%d** %s. File riservati: %s.%s [Vedi le differenze](%s)" % (
         c["n"], c["title"], ", ".join("`%s`" % f for f in c["tier_b"][:8]), ai, link % c["n"])
+
+
+def ai_kind(c):
+    """What an AI changed among the reserved files, in the owner's capitals (2026-12-07: "avvisi chiari scritti in
+    stampatello quando le ai cambiano i workflow")."""
+    if workflow_repair(c):
+        return "WORKFLOW CAMBIATO DA UN'AI"
+    if _tool("automat-rules").PROOF_TOOL in (c.get("tier_b") or ()):
+        return "\"NIENTE PEGGIORA\" CAMBIATO DA UN'AI"
+    return "STRUMENTO DI AUTOMAT CAMBIATO DA UN'AI"
+
+
+def ai_banner(info):
+    """Above the command, in capitals: every kind of change an AI made where the owner must look (the reserved
+    repairs waiting, the reserved files, the tests adapted, the protected code), with its pull requests; nothing an
+    AI changed there: no lines."""
+    changes = [c for c in info.get("changes") or () if c.get("self")]
+    kinds = {}
+    for r in info.get("reserved") or ():
+        kinds.setdefault("RIPARAZIONE RISERVATA CHE ASPETTA IL TUO SÌ", []).append(r["n"])
+    for c in changes:
+        if c.get("ai") and c.get("tier_b"):
+            kinds.setdefault(ai_kind(c), []).append(c["n"])
+        if c.get("adapted"):
+            kinds.setdefault("PROVA ADATTATA DA UN'AI", []).append(c["n"])
+        if c.get("ai") and c.get("tier_a"):
+            kinds.setdefault("CODICE PROTETTO CAMBIATO DA UN'AI", []).append(c["n"])
+    if not kinds:
+        return []
+    return ["## ⚠ ATTENZIONE: LE AI HANNO CAMBIATO PARTI DELICATE. GUARDALE PRIMA DI FIRMARE", ""] + [
+        "- **%s**: %s" % (kind, ", ".join("#%d" % n for n in numbers)) for kind, numbers in kinds.items()] + [""]
 
 
 def body(version, repo, owner, info, light=None):
@@ -329,7 +401,7 @@ def body(version, repo, owner, info, light=None):
     if light is not None:
         sl = _tool("sign-light")
         head = ["**%s**" % sl.title(version, light, READY), ""] + sl.banner(light)
-    out = head + [
+    out = head + ai_banner(info) + [
            "```bash", COMMAND, "```", "",
            "@%s: **I.K.E. %s** è in `main`, con tutti i test verdi, e non è ancora pubblicata. Per firmarla e "
            "pubblicarla, apri un terminale sul tuo PC e incolla il comando qui sopra (una riga sola; va bene anche in "
@@ -339,8 +411,8 @@ def body(version, repo, owner, info, light=None):
            "modifica entrata in `main` dall'ultima versione pubblicata%s." % (
                " (%s)" % info["last"] if info.get("last") else ""), ""]
     changes = info.get("changes") or []
-    out += _adapted(changes, link)
-    reserved = [c for c in changes if c.get("self") and c.get("tier_b")]
+    out += _reserved_ready(info.get("reserved")) + _adapted(changes, link)
+    reserved = sorted((c for c in changes if c.get("self") and c.get("tier_b")), key=lambda c: not workflow_repair(c))
     protected = [c for c in changes if c.get("self") and c.get("tier_a")]
     rest = [c for c in changes if c not in reserved and c not in protected]
     if reserved:
@@ -349,10 +421,12 @@ def body(version, repo, owner, info, light=None):
                 "riancoraggio controllato di un costruttore e, dal 5 dicembre 2026, da un'AI che ha riparato uno "
                 "strumento di AUTOMAT dove AUTOMAT aveva trovato l'errore (segnata \"riparazione di un'AI\", con il "
                 "suo revisore). Nessuna AI può cambiare le regole che giudicano le AI (solo \"Niente peggiora\", "
-                "per vedere di più, se la prova settimanale lo trova cieco), la firma o i workflow.", ""]
+                "per vedere di più, se la prova settimanale lo trova cieco) o la firma, né un workflow se non nel "
+                "passo dove AUTOMAT ha trovato l'errore (dal 7 dicembre 2026, con due revisori: segnato e messo per "
+                "primo).", ""]
         out += [_reserved_line(c, link) for c in reserved[:MAX_LISTED]] + [""]
     if protected:
-        out += ["### Correzioni scritte da un'AI su codice protetto", "",
+        out += ["### ⚠ CODICE PROTETTO CAMBIATO DA UN'AI", "",
                 "Blocco pubblicità, privacy, impronta digitale e script delle pagine. Ognuna è passata da: tutti i "
                 "test, il controllo automatico delle regole di AUTOMAT (niente di pericoloso aggiunto), un'AI "
                 "revisore indipendente e il confronto \"niente peggiora\" con la versione di prima.", ""]

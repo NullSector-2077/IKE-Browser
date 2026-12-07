@@ -285,9 +285,11 @@ def test_a_youtube_rule_needs_a_person():
 
 def test_the_new_tools_are_protected():
     ctx = load("autofix-context")
-    for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py",
-                 "tests/test_lists_recorded.py"):
+    for path in ("tools/ai-providers.py", "tools/provider-check.py", "tests/test_lists_recorded.py"):
         assert ctx.never_changed(path), path
+    # 2026-12-07 (rule 7): the lists' tool and the AI work are repaired by AUTOMAT where it found the error
+    for path in ("tools/filter-lists.py", "tools/ai-work.py"):
+        assert not ctx.never_changed(path), path
     # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
     rules = load("automat-rules")
     for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py"):

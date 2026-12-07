@@ -64,13 +64,18 @@ def changed(base, head, cwd=ROOT):
     return [line.strip() for line in out.stdout.splitlines() if line.strip()]
 
 
+# the parts of a class split into modules (1.2.1): the tests reach them through the class's own module
+SPLIT = {"window": ("window",), "settings": ("settingsdialog", "dialogs")}
+
+
 def words_for(path):
     """The words a test file uses when it tests this file (plain text; STEM below for the name alone)."""
     p = Path(path)
     out = {p.name}
     if path.startswith("ike/") and p.suffix == ".py" and len(p.parts) == 2:
-        m = p.stem
-        out |= {"from ike import %s" % m, "ike.%s" % m, "import %s" % m, "ike/%s.py" % m}
+        family = next((names for start, names in SPLIT.items() if p.stem.startswith(start)), ())
+        for m in (p.stem, *family):
+            out |= {"from ike import %s" % m, "ike.%s" % m, "import %s" % m, "ike/%s.py" % m}
     if path.startswith("tools/") and p.suffix == ".py":
         out |= {p.stem, p.stem.replace("-", "_")}
     return out

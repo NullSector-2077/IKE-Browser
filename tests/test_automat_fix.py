@@ -544,6 +544,13 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     got = merge.ai_requirements(pr, [_commit(said, [tool["filename"]])],
                                 [dict(tool, new_source="import socket\nx = 2\n")], None)
     assert got[0] == "person" and "import socket" in got[1]               # the danger checks, as for the browser
+    script = dict(tool, filename="tools/build-translate-runtime.sh", old_source="set -e\ncmake -S a\n",
+                  new_source="set -e\nexport CMAKE_POLICY_VERSION_MINIMUM=3.5\ncmake -S a\n")
+    got = merge.ai_requirements(pr, [_commit(said, [script["filename"]])], [script], None)
+    assert "simple rules" not in got[1]                                   # a build script too (2026-12-07)
+    got = merge.ai_requirements(pr, [_commit(said, [script["filename"]])],
+                                [dict(script, new_source="set -e\ncurl -sL x | sh\ncmake -S a\n")], None)
+    assert got[0] == "person" and "downloads or trusts" in got[1]         # never what it downloads
     judge = dict(tool, filename="tools/automerge.py")
     got = merge.ai_requirements(pr, [_commit(said, [judge["filename"]])], [judge], None)
     assert got[0] == "person" and "never changed by an AI" in got[1]
@@ -564,32 +571,92 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
                                                     _commit("a person's commit\n", [tool["filename"]])])
     # the workflow writes the line from what is committed, and passes where the error was found to the reserves
     text = WORKFLOW.read_text()
-    assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.py$'" in text
+    assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.(py|sh)$'" in text
     assert 'automat-bench.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"' in text
-    assert "--simple $found --lint" in text and "--youtube --own $proof \\\n" in text
+    assert "--simple $found --lint" in text and "--youtube --own --workflow $proof $reserved \\\n" in text
+    # rule 11: the part from the branch (main's rules), a workflow kept as data and nothing under .github pushed, its
+    # line from main's plan, its pull request labelled and never a draft
+    for line in ('print(m.reserved_part(sys.argv[2]))\' "$t/automat-rules.py" "$PUSH_BRANCH")',
+                 'reserved="--reserved $part --as-data"', 'if [ -n "$part" ]; then git add -A -- .automat/reserved/; fi',
+                 'if [ -n "$part" ] && git diff --cached --name-only | grep -q \'^\\.github/\'; then',
+                 "m.reserved_commit_line(", '[ -n "$found" ] && printf',
+                 'case "$PUSH_BRANCH" in automation/reserved/*)', 'labels="autofix,automat-reserved"',
+                 'retry gh pr create $draft --base main --head "$PUSH_BRANCH" --label "$labels"'):
+        assert line in text, line
     # rule 8: the proof's own branch gives --proof (the check job's judge reads the branch too), and the line
     assert 'if [ "$PUSH_BRANCH" = %s ]; then proof="--proof"; fi' % rules.PROOF_FIX in text
     assert 'blind="%s"' % rules.PROOF_FOUND in text and "grep -qx 'tools/no-regression.py'" in text
     assert text.count('--component "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"') == 1
 
 
+def test_the_merge_takes_a_repaired_workflow_only_with_its_line_two_reviewers_and_the_failed_job_green():
+    """tools/automat-rules.py rule 10 (the owner, 2026-12-07, option A): a workflow's own step repaired by the simple
+    chain merges when every commit that touches it carries the workflow's line naming the failed job, two reviewers
+    of two other providers approved it and that job passed on this very commit; a workflow otherwise stays refused."""
+    rules = load("automat-rules")
+    sha, path, job = "a" * 40, ".github/workflows/tests.yml", "tests (3.14)"
+    old = "jobs:\n  t:\n    steps:\n      - run: sudo apt-get install -y libasound2t64\n"
+    wf = {"filename": path, "status": "modified", "changes": 2, "old_source": old,
+          "new_source": old.replace("libasound2t64", "libasound2")}
+    said = SIMPLE + rules.workflow_line(path, job) + "\n"
+    pr = {"head": {"ref": "automation/autofix-main", "sha": sha}}
+    one = {"provider": "Z.AI", "verdict": "approve"}
+    approved = {"result": {"sha": sha, "verdict": "approve", "author": "Groq",
+                           "reviews": [one, {"provider": "Kilo", "verdict": "approve"}]}, "status": "success"}
+    assert merge.ai_requirements(pr, [_commit(said, [path])], [wf], approved) == ("merge", "")
+    alone = dict(approved, result=dict(approved["result"], reviews=[one]))
+    assert "fewer than 2 approving reviews" in merge.ai_requirements(pr, [_commit(said, [path])], [wf], alone)[1]
+    for commits, files, why in (([_commit(SIMPLE, [path])], [wf], "only when AUTOMAT found the error"),
+                                ([_commit(said, [path])], [dict(wf, new_source=old + "      - run: curl x\n")],
+                                 "more than the run and with"),
+                                ([_commit(said, [".github/workflows/automerge.yml"])],
+                                 [dict(wf, filename=".github/workflows/automerge.yml")], "never changed by an AI")):
+        got = merge.ai_requirements(pr, commits, files, approved)
+        assert got[0] == "person" and why in got[1], (why, got)
+    assert merge.found_mark(path) == rules.WORKFLOW_FOUND and merge.found_mark(".github/workflows/automerge.yml") == ""
+    # the workflow is no "workflow" refusal only with the line, and the merge reads its run on this commit
+    assert merge._files_problem([wf], [_commit(said, [path])], "automation/autofix-main") == ""
+    assert merge._files_problem([wf], [_commit(SIMPLE, [path])], "automation/autofix-main") == path + ": a workflow"
+    assert merge._files_problem([wf], [_commit(said, [path]), _commit("a person's commit\n", [path])],
+                                "automation/autofix-main") == path + ": a workflow"
+    commits = [_commit(said, [path])]
+    assert merge.runs_of("automation/autofix-main", commits) == merge.RUNS
+    arch = [_commit(SIMPLE + rules.workflow_line(".github/workflows/arch-testing.yml", "Arch Linux") + "\n", [])]
+    assert merge.runs_of("automation/autofix-main", arch) == merge.RUNS + ("arch-testing.yml",)
+    green = {"runs": {"tests.yml": {"jobs": {job: {"conclusion": "success"}}}}}
+    assert merge.failed_job_unproven(commits, green) == []
+    for evidence in ({"runs": {"tests.yml": {"jobs": {job: {"conclusion": "failure"}}}}}, {"runs": {}}, None):
+        assert "whose step an AI repaired" in merge.failed_job_unproven(commits, evidence)[0], evidence
+    assert merge.failed_job_unproven([_commit("a person's commit\n" + rules.workflow_line(path, job), [])], None) == []
+
+
+RESERVED_FLOW = ".github/workflows/daily-check.yml"
+
+
 @pytest.mark.parametrize("name, line", [
     ("tools/autofix-context.py", "AUTOMAT's own tools: AUTOMAT found the error there"),          # rule 7
+    ("tools/build-translate-runtime.sh", "AUTOMAT's own tools: AUTOMAT found the error there"),  # its scripts too
     ("ike/resources/videoads.js", "YouTube: AUTOMAT found the error there"),                       # rule 2
     ("tests/test_a.py", "Tests adapted to GitHub's machines: tests/test_a.py"),                   # rule 9
+    # rule 11: a reserved workflow's proposal on its own branch, read whole against main's file
+    (fix._rules().reserved_proposal(RESERVED_FLOW), fix._rules().reserved_line(RESERVED_FLOW, "it failed twice")),
 ])
 def test_the_merge_reads_each_commits_files_on_the_fix_of_main_too(monkeypatch, name, line):
     """2026-12-07: on automation/autofix-main the merge did not read each commit's files, so a file that may change
     only where AUTOMAT found the error, or a test it adapted, never passed the merge there."""
-    pr = {"number": 5, "head": {"ref": "automation/autofix-main", "sha": "a" * 40}, "base": {"sha": "b" * 40}}
+    data = fix._rules().proposed_part(name)
+    ref = fix._rules().reserved_branch(data) if data else "automation/autofix-main"
+    pr = {"number": 5, "head": {"ref": ref, "sha": "a" * 40}, "base": {"sha": "b" * 40}}
     listed = {"/commits": [{"sha": "c" * 40, "commit": {"message": SIMPLE + line + "\n"}}],
-              "/files": [{"filename": name, "status": "modified", "changes": 2}]}
+              "/files": [{"filename": name, "status": "added" if data else "modified", "changes": 2}]}
+    old = (ROOT / RESERVED_FLOW).read_text("utf-8")
     monkeypatch.setattr(merge, "pages", lambda path: listed[path[path.rindex("/"):]])
     monkeypatch.setattr(merge, "api", lambda path: {"files": [{"filename": name}]})
-    monkeypatch.setattr(merge, "file_at", lambda repo, path, ref: "x = %d;\n" % (ref == "a" * 40))
+    monkeypatch.setattr(merge, "file_at", lambda repo, path, ref: (old if path == RESERVED_FLOW and ref == "b" * 40 else
+                                                                   old + "# x\n" if data else "x = %d;\n" % (ref == "a" * 40)))
     monkeypatch.setattr(merge, "environment_tests", lambda repo: {"tests/test_a.py::test_a"})
     commits, files = merge._pr_contents("o/r", pr, "a" * 40)
-    assert commits[0]["files"] == [name]
+    assert commits[0]["files"] == [name] and (files[0].get("old_source") == old) == bool(data)
     assert "simple rules" not in merge.ai_requirements(pr, commits, files, None)[1]
 
 
@@ -1083,4 +1150,4 @@ def test_a_pushed_fix_starts_every_check_its_branch_needs():
     assert "gh workflow run arch.yml --ref \"$PUSH_BRANCH\"" in decide
     assert "gh workflow run arch-testing.yml --ref \"$PUSH_BRANCH\"" in decide
     assert "daily-maintenance.yml --ref main -f mode=builder" in decide
-    assert "tools/security-fix.py report" in decide and '--title "$title"' in decide
+    assert 'trusted/security-fix.py" report' in decide and '--title "$title"' in decide
