@@ -3380,6 +3380,62 @@
     "provider": "Z.AI",
     "sig": "22f67dd611e2c3ff",
     "summary": "Il test fallisce perch\u00e9 un indirizzo blob morto (dead) genera un ErrorEvent dettagliato invece di un Event: vuoto. Ho modificato la funzione che gestisce gli errori dei worker per restituire 'Event:-' quando l'evento \u00e8 un ErrorEvent di un caricamento fallito, ignorando il messagg"
+   },
+   {
+    "attempt": 0,
+    "change": "var blob = blobs.get(url);; if (!blob) {; try {; var x = new NXHR();; RAPPLY(xOpen, x, ['GET', url, false]);; RAPPLY(xSend, x, []);; var st = RAPPLY(xStatus, x,",
+    "date": "2026-12-07",
+    "detail": "tests-new: AssertionError: ('maximum', 'nocsp', {'page': 'pic:1ce6b6a8', 'space': 'pic:1ce6b6a8', 'upper': 'pic:1ce6b6a8', 'dataSpace': 'pic:1ce6b6a8', ...}, 'pic:1ce6b6a8'); FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - AssertionEr",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "tests-failed",
+    "ph": "6583b45bb4d10ef1",
+    "provider": "Antigravity",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Nei worker con indirizzo blob non valido (dead), l'evento di errore catturato restituiva un messaggio dettagliato invece del formato semplice atteso dal test. Ho modificato la gestione degli errori per uniformare il messaggio restituito. _(Una riserva (Antigravity / gemini-3.5-fl"
+   },
+   {
+    "attempt": 0,
+    "change": "} catch (e) {; if (e && e.constructor === ErrorEvent) return;; }",
+    "date": "2026-12-07",
+    "detail": "",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "4ca43e2aed8ef577",
+    "provider": "Z.AI",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test fallisce perch\u00e9 un indirizzo blob inesistente (dead) genera un ErrorEvent dettagliato da JavaScript, invece dell'evento vuoto 'Event:-' atteso. La correzione consiste nel catturare l'eccezione generata dal tentativo di caricare lo script blob inesistente e restituire la s"
+   },
+   {
+    "attempt": 0,
+    "change": "if (!blob) { try { return nConstruct(target, asked, nt); } catch (e) { clean(e); throw e; } }",
+    "date": "2026-12-07",
+    "detail": "tests-new: AssertionError: ('maximum', 'noconnect', {'page': 'pic:6451da57', 'space': 'pic:6451da57', 'upper': 'pic:6451da57', 'dataSpace': 'pic:e001a667', ...}); FAILED tests/test_worker_addresses.py: :test_inline_workers_keep_the_protection_whatever_their_address[balanced] - AssertionError: ('balan",
+    "files": [
+     "ike/resources/fingerprint.js"
+    ],
+    "model": "particle-ai/particle-1:free",
+    "outcome": "tests-failed",
+    "ph": "87d99d01e1356ead",
+    "provider": "OpenRouter",
+    "sig": "22f67dd611e2c3ff",
+    "summary": "Il test sui worker inline falliva: quando la pagina crea un worker da un indirizzo blob inesistente, la protezione provava comunque a leggerlo e a costruirne uno suo, cos\u00ec l'errore che arrivava alla pagina era un ErrorEvent con un messaggio di rete, invece del semplice evento di "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike/resources/fingerprint.js (must be exactly once, copied without the line numbers); it began with \"var isBlob = sslice(url, 0, 5) === 'blob:', isData = sslice(url, 0,",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "provider": "Kilo",
+    "sig": "22f67dd611e2c3ff",
+    "summary": ""
    }
   ],
   "automation/bench/real-worker-addresses@23011c45ba2ab5e1": [
@@ -10119,11 +10175,11 @@
    "since": "2026-12-03"
   },
   "automation/bench/real-worker-addresses": {
-   "at": "2026-12-06T23:37:19Z",
-   "date": "2026-12-06",
-   "n": 1,
-   "sig": "23011c45ba2ab5e1",
-   "since": "2026-12-06"
+   "at": "2026-12-07T01:05:04Z",
+   "date": "2026-12-07",
+   "n": 4,
+   "sig": "22f67dd611e2c3ff",
+   "since": "2026-12-07"
   },
   "automation/bench/sistema-s1": {
    "at": "2026-12-07T00:19:50Z",

@@ -1495,8 +1495,8 @@
        "tokens": 456351
       },
       "automation/bench/real-worker-addresses": {
-       "requests": 16,
-       "tokens": 301604
+       "requests": 20,
+       "tokens": 386086
       },
       "automation/bench/sistema-s1": {
        "requests": 20,
@@ -1513,14 +1513,14 @@
      },
      "classes": {
       "4": {
-       "requests": 105,
-       "tokens": 5365076
+       "requests": 109,
+       "tokens": 5449558
       }
      },
      "observed": {},
-     "requests": 105,
+     "requests": 109,
      "spent": "",
-     "tokens": 5365076
+     "tokens": 5449558
     },
     "Cline": {
      "by": {
@@ -1882,10 +1882,11 @@
    }
   },
   "2026-12-07": {
-   "answered": 4,
+   "answered": 5,
    "answered_for": {
     "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-dark-gradient": 1,
+    "automation/bench/real-worker-addresses": 1,
     "automation/bench/sistema-s1": 1,
     "automation/bench/sistema-s4": 1
    },
@@ -1956,6 +1957,10 @@
        "requests": 1,
        "tokens": 44559
       },
+      "automation/bench/real-worker-addresses": {
+       "requests": 7,
+       "tokens": 73937
+      },
       "automation/bench/sistema-s1": {
        "requests": 4,
        "tokens": 79077
@@ -1967,14 +1972,14 @@
      },
      "classes": {
       "4": {
-       "requests": 9,
-       "tokens": 283665
+       "requests": 16,
+       "tokens": 357602
       }
      },
      "observed": {},
-     "requests": 9,
+     "requests": 16,
      "spent": "",
-     "tokens": 283665
+     "tokens": 357602
     },
     "OpenCode": {
      "by": {
@@ -2003,6 +2008,10 @@
        "requests": 3,
        "tokens": 124204
       },
+      "automation/bench/real-worker-addresses": {
+       "requests": 2,
+       "tokens": 33278
+      },
       "automation/bench/sistema-s1": {
        "requests": 6,
        "tokens": 233064
@@ -2014,20 +2023,24 @@
      },
      "classes": {
       "4": {
-       "requests": 19,
-       "tokens": 726325
+       "requests": 21,
+       "tokens": 759603
       }
      },
      "observed": {},
-     "requests": 19,
+     "requests": 21,
      "spent": "",
-     "tokens": 726325
+     "tokens": 759603
     },
     "Z.AI": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
        "requests": 5,
        "tokens": 87535
+      },
+      "automation/bench/real-worker-addresses": {
+       "requests": 3,
+       "tokens": 51391
       },
       "automation/bench/sistema-s1": {
        "requests": 7,
@@ -2040,17 +2053,17 @@
      },
      "classes": {
       "4": {
-       "requests": 17,
-       "tokens": 293146
+       "requests": 20,
+       "tokens": 344537
       }
      },
      "observed": {},
-     "requests": 17,
+     "requests": 20,
      "spent": "",
-     "tokens": 293146
+     "tokens": 344537
     }
    },
-   "runs": 4
+   "runs": 5
   }
  },
  "schema": 1
