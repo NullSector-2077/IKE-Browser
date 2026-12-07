@@ -9,6 +9,8 @@ For each jam: **the sign** (what is seen on GitHub), **the cause**, **what
 was done**, **the guard** that keeps it from coming back, and **the rule** for
 the next time. A jam whose guard is a test is in `tests/test_lessons.py` or
 next to the code it guards.
+Numbers never change: an entry whose part of AUTOMAT is gone is removed and its number
+left free (21, the old recipes, 2026-12-07).
 
 ## How to read a red pull request (in this order)
 
@@ -267,27 +269,11 @@ next to the code it guards.
   minutes (2026-11-28), and each time "Ricerche di nomi (DNS) dell'agente bloccate: ~150".
 - **Cause**: the Antigravity CLI looks up names besides the Gemini API (pinned in /etc/hosts); the closed room
   refuses every lookup, so the CLI never reached its work. Gemini had made no fix at all.
-- **Done**: the CLI is not started (only with `AUTOFIX_AGENT_CLI=on`); Gemini is asked through its own API by
-  the reserves' step (the host the reviewers already use), under Antigravity's name and quota, with a budget
-  that holds whole large files (`tools/autofix-reserve.py` `chain`, `tools/ai-providers.py` `GEMINI_OPENAI`).
+- **Done**: Gemini is asked through its own API by the reserves' step (the host the reviewers already use),
+  under Antigravity's name and quota, with a budget that holds whole large files (`tools/autofix-reserve.py`
+  `chain`, `tools/ai-providers.py` `GEMINI_OPENAI`); the CLI was removed with the old fix on 2026-12-02.
 - **Guard**: `tests/test_gemini_api_first.py`.
 - **Rule**: a provider that never produced an answer is first a question about whether it can run at all.
-
-### 21. The recipe that read the release notes changed too many files at once (2026-11-30)
-
-- **Sign**: the Qt drill's first attempt on 1.1.35: "upstream-renames: its result was refused (... too many files
-  changed by the AI: 8 (at most 5))"; the narrower `renamed-symbol` made the fix instead.
-- **Cause**: the new recipe read every declared rename in every ordinary module (eight of them use the renamed
-  names, `ike/battery.py` too, which no break of the drill lists), and an attempt may change at most five files
-  (`tools/check-autofix-patch.py`). The workflow did not know the recipe's name either.
-- **Done**: at most five files an attempt, the files the failure names first; the next attempt takes the rest
-  (what is done is left as it is). `autofix.yml` keeps an `upstream-renames` fix like the other recipes' fixes.
-- **Later** (2026-12-05): a release that changed names used in ten modules did stop at the limit of eight files
-  for all the AI commits of a pull request: the Qt drill, solved and green, was refused as too large. The owner
-  decided: no correction has a limit of size (AUTOMAT's simple chain, YouTube's lines, a new test, a person's
-  patch), the tests judge a large fix like a small one.
-- **Guard**: `tests/test_recipe_compatible_rename.py`.
-- **Rule**: a recipe obeys every limit an AI's fix obeys; when its work is bigger, it is split over attempts.
 
 ### 22. A correct fix undone because a line "a person must read" was touched (2026-11-30)
 
