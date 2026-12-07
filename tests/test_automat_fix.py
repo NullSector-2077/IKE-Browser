@@ -826,12 +826,17 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
     assert fix.tests_failed(still + "ERROR tests/test_x.py::test_d\n") == {"tests/test_tab_memory.py::test_c",
                                                                           "tests/test_x.py::test_d"}
     # a test failing that passed before, a new error, nothing passing now, or I.K.E. not starting: never
+    # (and the verdict says what the answer left: how many still fail, what fails only with it, the error it added)
     out["tests"] = still + "FAILED tests/test_other.py::test_e - assert 0\n"
-    assert fix.judge(work, patch)[0] == "tests-new"
+    verdict, detail, _files = fix.judge(work, patch)
+    assert verdict == "tests-new" and detail.startswith(
+        "1 of the %d failing tests still fail; failing only with it: tests/test_other.py::test_e; " % len(tests))
     out["tests"] = still + "E   TypeError: new\n"
-    assert fix.judge(work, patch)[0] == "tests-new"
+    verdict, detail, _files = fix.judge(work, patch)
+    assert verdict == "tests-new" and "; new error: TypeError: new; " in detail and "only with it" not in detail
     out["tests"] = "".join("FAILED %s - x\n" % t for t in tests)
-    assert fix.judge(work, patch)[0] == "tests-new"
+    verdict, detail, _files = fix.judge(work, patch)
+    assert verdict == "tests-new" and detail.startswith("%d of the %d failing tests still fail; " % (len(tests), len(tests)))
     out["tests"], out["start"] = still, False
     assert fix.judge(work, patch)[0] == "tests-new"
     # a test that already passed again before any answer (2026-12-04, the weather's): no answer's merit

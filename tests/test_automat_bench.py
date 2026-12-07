@@ -300,3 +300,7 @@ def test_the_memory_says_the_tests_error_not_a_line_of_the_watch():
            '  File "ike/weather.py", line 218, in __init__: FileNotFoundError: [Errno 2] No such file\n')
     said = bench._failed(out)
     assert "weather" not in said and "sleeping" in said and "test_resources" in said
+    # nor a line of pytest's summary (2026-12-07: the last one that names an error, the same for every answer)
+    said = bench._failed("E   TypeError: the real one\nFAILED tests/test_a.py::test_a - AssertionError: a\n"
+                         "FAILED tests/test_z.py::test_z - AssertionError: z\n")
+    assert said == "TypeError: the real one; FAILED tests/test_a.py::test_a - AssertionError: a"

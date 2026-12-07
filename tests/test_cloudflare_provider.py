@@ -210,6 +210,13 @@ def test_money_asked_stops_cloudflare_and_the_days_allocation_is_a_quota(reserve
     spend = quota.Budget(limits, None, "automation/update/x")
     spend.note("Cloudflare", 10, status=429, body=json.dumps(day))
     assert spend.spent("Cloudflare")
+    # and the next run says so: left out of the chain with its reason, never "no keys configured" (2026-12-07)
+    waiting = reserve._waiting(spend)
+    assert set(waiting) == {"Cloudflare"} and waiting["Cloudflare"].startswith("spent today (")
+    ch = reserve._Chain(False)
+    reserve._left_out(ch, spend, {"Cloudflare", "Groq"}, waiting)
+    assert ch.outcomes == ["budget"] and spend.skipped == {"Cloudflare": waiting["Cloudflare"]}
+    assert reserve._waiting(None) == {}
 
 
 def test_a_model_out_of_capacity_or_withdrawn_is_that_models_only(reserve):
