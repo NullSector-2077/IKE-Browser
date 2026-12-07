@@ -320,10 +320,10 @@ def proof_fix(ref):
 
 def runs_of(ref, commits=()):
     """The workflows the merge reads on this branch's commit: Tests, Security and Arch Linux, the fingerprinting
-    proof on its own fix's branch (rule 8), and each workflow an AI repaired where its own step failed (rule 10:
-    workflow_jobs)."""
-    repaired = sorted({Path(path).name for path, _job in workflow_jobs(commits)} - set(RUNS))
-    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(repaired)
+    proof on its own fix's branch (rule 8), each workflow an AI repaired where its own step failed (rule 10:
+    workflow_jobs) and each whose failed job an untested fix must make pass (proof_jobs)."""
+    replayed = sorted({Path(path).name for path, _job in workflow_jobs(commits) | proof_jobs(commits)} - set(RUNS))
+    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(replayed)
 
 
 def workflow_jobs(commits):
@@ -332,16 +332,51 @@ def workflow_jobs(commits):
     return set().union(*(rules.workflow_jobs((c.get("commit") or {}).get("message")) for c in ai_commits(commits)))
 
 
+def proof_jobs(commits):
+    """{(workflow, job)} that failed where no test named the error, which the simple chain's commits say their fix
+    must make pass (tools/automat-rules.py PROOF_NEEDED): the failed operation done again on the fix's commit."""
+    rules = _tool("automat-rules")
+    return set().union(*(rules.proof_jobs((c.get("commit") or {}).get("message")) for c in ai_commits(commits)))
+
+
 def failed_job_unproven(commits, evidence):
-    """Why a workflow an AI repaired is not proven (rule 10: the job that failed must pass on this very commit), as a
-    list; none when the commits repair no workflow."""
+    """Why a fix is not proven on the job that failed, as a list (none when nothing is to prove): a workflow an AI
+    repaired (rule 10) and a failure no test named (PROOF_NEEDED, an untested fix: passing the other checks is no
+    proof that the failure is gone) both need that job passed on this very commit, its run started on the branch
+    when it had not run there (ensure_runs)."""
     out = []
-    for path, job in sorted(workflow_jobs(commits)):
-        result = step_result(evidence, (Path(path).name, job, None))
-        if result != "success":
-            out.append('the job "%s" of %s, whose step an AI repaired, %s on this commit' % (
-                job, path, result or "has no result"))
+    proof = {j for j in proof_jobs(commits) if not gone(evidence, *j)}
+    for jobs, said in ((workflow_jobs(commits), "whose step an AI repaired"),
+                       (proof, "which failed where no test named the error")):
+        for path, job in sorted(jobs):
+            result = step_result(evidence, (Path(path).name, job, None))
+            if result != "success":
+                out.append('the job "%s" of %s, %s, %s on this commit' % (job, path, said, result or "has no result"))
     return out
+
+
+def gone(evidence, path, job):
+    """Whether an untested fix's failed job can no longer be replayed and fails nowhere: the run on this commit
+    ended without it (the work it did is no longer planned there) and main's newest completed run has it passed or
+    not at all (gather_evidence "main"). The proof is then the job's next run on main (tools/automat-memory.py
+    settle), never a block for ever; while it still fails on main, a fix that only left it out proves nothing."""
+    name = Path(path).name
+    here = ((evidence or {}).get("runs") or {}).get(name) or {}
+    main = ((evidence or {}).get("main") or {}).get(name)
+    if here.get("status") != "completed" or job in (here.get("jobs") or {}) or not isinstance(main, dict):
+        return False
+    return ((main.get("jobs") or {}).get(job) or {}).get("conclusion", "success") == "success"
+
+
+REPLAYING = "the failed job runs again on this commit: judged when it ends"
+
+
+def replaying(commits, evidence):
+    """Whether a job a fix must make pass (failed_job_unproven) is still running on this commit: the verdict waits
+    for it, never an AI fix for a job that has not ended (the daily check judges it again)."""
+    runs = (evidence or {}).get("runs") or {}
+    return any((runs.get(Path(path).name) or {}).get("status") not in (None, "completed")
+               for path, _job in workflow_jobs(commits) | proof_jobs(commits))
 
 
 def sees_less(ref, evidence):
@@ -826,6 +861,8 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     if evidence is None:
         return "wait", NO_EVIDENCE
     problems = verification_problems(evidence) + sees_less(ref, evidence) + failed_job_unproven(commits, evidence)
+    if problems and replaying(commits, evidence):
+        return "wait", REPLAYING
     if problems:
         return "person", "not fully verified: %s" % "; ".join(problems[:6])
     return "merge", ""
@@ -1505,10 +1542,13 @@ def gather_evidence(repo, sha, ref="", commits=()):
     led = _tool("maintenance-ledger")
     try:
         runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in runs_of(ref, commits)}
+        # main's newest completed run of each workflow an untested fix must make pass (gone)
+        main = {Path(path).name: led.run_info(repo, Path(path).name, led.gh_api, branch="main", completed=True)
+                for path, _job in proof_jobs(commits)}
     except (RuntimeError, ValueError, KeyError) as e:
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
-    return {"runs": runs, "skips": led.commit_skips(repo, runs, led.gh_api)}
+    return {"runs": runs, "main": main, "skips": led.commit_skips(repo, runs, led.gh_api)}
 
 
 def ensure_runs(repo, ref, sha, workflows=RUNS):
