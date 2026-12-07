@@ -208,6 +208,39 @@ def test_failing_source_is_reported_alone(tool, repo, tmp_path, monkeypatch):
         assert (repo / "ike-adblock/Cargo.toml").read_text() == before_adblock
         assert ("6.141.0" in (repo / "tools/test-requirements.txt").read_text()) == qt_applied, only
 
+    # 2026-12-07: an exception that is not the network's is an error of AUTOMAT's own tool, with its traceback:
+    # the daily component check fails on it (tool_errors) and the simple chain repairs the tool; the rest goes on
+    def broken():
+        raise KeyError("version")
+    monkeypatch.setattr(tool, "latest_adblock", broken)
+    out = tmp_path / "gh-output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    assert tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo), "--json", str(tmp_path / "r.json")]) == 0
+    data = json.loads((tmp_path / "r.json").read_text())
+    row = by_name(data["components"])["adblock-rust"]
+    assert row["error"].startswith("AUTOMAT's own tool failed: KeyError") and "check-components.py" in row["tool_error"]
+    assert [c["tool_error"] for c in data["candidates"] if c["id"] == "adblock"] == [True]
+    assert "tool_errors=1\n" in out.read_text()
+
+
+@pytest.mark.parametrize("error, unreachable", [
+    (lambda t: t.SourceUnreachable("git clone: timed out"), True),
+    (lambda t: OSError("network unreachable"), True),
+    (lambda t: TimeoutError("timed out"), True),
+    (lambda t: subprocess.CalledProcessError(101, ["cargo"], stderr="error: failed to download from crates.io"), True),
+    (lambda t: subprocess.CalledProcessError(101, ["cargo"], stderr="error: failed to select a version for pyo3"),
+     False),
+    (lambda t: FileNotFoundError(2, "No such file or directory", "ike/resources/x.json"), False),
+    (lambda t: KeyError("version"), False),
+])
+def test_an_exception_of_a_check_is_the_network_or_automats_own_tool(error, unreachable):
+    """A network error is "source unreachable", tried again tomorrow; any other exception is AUTOMAT's own tool's
+    (until 2026-12-07 every one was "unreachable": a cargo resolution error stopped its family for good)."""
+    tool = load_tool()
+    info = tool.failed_check(error(tool))
+    assert info["error"].startswith("source unreachable: " if unreachable else "AUTOMAT's own tool failed: ")
+    assert bool(info.get("tool_error")) is not unreachable
+
 
 @needs_node
 def test_report_files(tool, repo, tmp_path, monkeypatch):
@@ -222,7 +255,7 @@ def test_report_files(tool, repo, tmp_path, monkeypatch):
     md = (tmp_path / "r.md").read_text()
     assert md.startswith("Nuove versioni trovate") and "| adblock-rust (AdBlock engine) | %s |" % tool.current_adblock(repo) in md
     assert md.count("\n|") == 9           # header, separator, seven components
-    assert out.read_text() == "updates=1\nerrors=0\nrefused=0\n"
+    assert out.read_text() == "updates=1\nerrors=0\nrefused=0\ntool_errors=0\n"
 
 
 def test_workflows():
@@ -545,7 +578,7 @@ def test_the_report_says_what_was_really_tested(tool, repo, tmp_path, monkeypatc
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo), "--arch", str(saved),
                "--json", str(tmp_path / "r.json"), "--markdown", str(tmp_path / "r.md")])
-    assert out.read_text() == "updates=0\nerrors=0\nrefused=0\narch=changed\narch_testing=none\n"
+    assert out.read_text() == "updates=0\nerrors=0\nrefused=0\ntool_errors=0\narch=changed\narch_testing=none\n"
     data = json.loads((tmp_path / "r.json").read_text())
     assert data["updates"] == 0 and len(data["components"]) == 7
     assert data["arch"]["state"] == "changed"
@@ -572,7 +605,7 @@ def test_the_report_says_what_was_really_tested(tool, repo, tmp_path, monkeypatc
     monkeypatch.setattr(tool, "arch_current", lambda get=None: pytest.fail("Arch asked without --arch"))
     out.write_text("")
     assert tool.main(["--root", str(repo), "--ubo-src", str(tool.ubo), "--apply"]) == 0
-    assert out.read_text() == "updates=0\nerrors=0\nrefused=0\n"
+    assert out.read_text() == "updates=0\nerrors=0\nrefused=0\ntool_errors=0\n"
 
 
 def test_the_arch_workflows():
@@ -625,7 +658,7 @@ def test_the_arch_workflows():
     lists = jobs["lists"]
     assert re.search(r"permissions:\n\s+contents: read\n\s+outputs:", lists) and "GH_TOKEN" not in lists
     assert "tools/check-components.py --filter-lists lists.json --markdown lists.md" in lists
-    assert "needs: [check, lists]" in jobs["update-issue"] and "needs.check.result == 'success'" in jobs["update-issue"]
+    assert "needs: [check, lists]" in jobs["update-issue"] and "needs.check.outputs.updates != ''" in jobs["update-issue"]
     assert re.search(r"permissions:\n\s+actions: read .*\n\s+contents: read\n", jobs["check"])
     assert "--save-arch-tested arch-tested.json" in jobs["check"] and "--arch arch-tested.json" in jobs["check"]
     # the token only in the step that reads GitHub, not where others' sources are built
@@ -633,6 +666,13 @@ def test_the_arch_workflows():
     assert [s.split("\n")[0] for s in steps if "GH_TOKEN" in s] == ["name: The Arch versions last tested on main"]
     assert "write" not in jobs["check"]
     assert "arch: ${{ steps.check.outputs.arch }}" in jobs["check"]
+    # 2026-12-07: AUTOMAT's own tool failed in a check: the job fails last, after the report is kept, with the
+    # tracebacks (the simple chain repairs the tool), and the jobs that read the report still run
+    own = steps[-1]
+    assert own.startswith("name: AUTOMAT's own tool failed\n") and "if: steps.check.outputs.tool_errors > 0" in own
+    assert "tool_error" in own and "          exit 1\n" in own
+    assert "tool_errors: ${{ steps.check.outputs.tool_errors }}" in jobs["check"]
+    assert "persona" not in daily
     start = jobs["start-arch"]
     assert "needs.check.outputs.arch == 'changed' || needs.check.outputs.arch == 'untested'" in start
     assert re.search(r"permissions:\n\s+actions: write .*\n\s+steps:", start)
@@ -672,7 +712,7 @@ def test_a_refused_builder_keeps_its_component_and_the_others_go_on(tool, repo, 
                       "--markdown", str(tmp_path / "r.md")]) == 0
     assert 'adblock = { version = "=%s"' % NEWER in (repo / "ike-adblock/Cargo.toml").read_text()
     assert (repo / "ike/resources/ubo-scriptlets.json").read_text() == before
-    assert out.read_text() == "updates=1\nerrors=0\nrefused=1\n"
+    assert out.read_text() == "updates=1\nerrors=0\nrefused=1\ntool_errors=0\n"
     data = json.loads((tmp_path / "r.json").read_text())
     assert data["refused"] == 1 and data["errors"] == 0
     assert by_name(data["components"])["uBlock"]["refused"]["step"] == rep["step"]
@@ -680,7 +720,8 @@ def test_a_refused_builder_keeps_its_component_and_the_others_go_on(tool, repo, 
     assert md.startswith("Un componente non accetta più le modifiche di I.K.E.")
     assert "| uBlock Origin scriptlets |" in md and "**refused**" in md
     assert "### Component incompatibility: a builder refused the new upstream version" in md
-    assert "stays at the version in use, with I.K.E.'s changes" in md and "automatic fix" in md
+    assert "stays at the version in use, with I.K.E.'s changes" in md and "simple chain repair the builder" in md
+    assert "persona" not in md and "a person" not in md
     assert "<summary>The new upstream version around the anchor</summary>" in md
     # a library whose scriptlets need an entry it does not have is refused too
     (lib / "scriptlets-core.js").rename(lib / "scriptlets.js")

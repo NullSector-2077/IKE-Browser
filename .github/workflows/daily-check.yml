@@ -10,8 +10,11 @@
 # A builder of a customised component (Dark Reader's lists, uBlock Origin's
 # scriptlets, KDE's Breeze icons) that refuses a new upstream version is a
 # component incompatibility, said in the issue (1.1.20): the component stays at
-# the version in use; for uBlock Origin the daily maintenance starts the
-# builders' path. And the filter
+# the version in use until the daily maintenance's builders' path (AUTOMAT's
+# simple chain) has repaired its builder. An error of the check itself (a
+# traceback in tools/, never the network) fails the job "check" after the
+# report is kept, so that the simple chain repairs AUTOMAT's own tool
+# (2026-12-07). And the filter
 # lists I.K.E. turns on by default are loaded into main's AdBlock engine and
 # read for their scriptlets (job lists): their findings go into the issue too,
 # in five classes (tools/filter-lists.py, WP8), and into the maintenance ledger
@@ -45,6 +48,7 @@ jobs:
       updates: ${{ steps.check.outputs.updates }}
       errors: ${{ steps.check.outputs.errors }}
       refused: ${{ steps.check.outputs.refused }}
+      tool_errors: ${{ steps.check.outputs.tool_errors }}
       arch: ${{ steps.check.outputs.arch }}
       arch_testing: ${{ steps.check.outputs.arch_testing }}
     steps:
@@ -83,6 +87,14 @@ jobs:
         run: |
           python3 -I tools/translate-update.py published --json translate-published.json
           python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print("Translation Engine: %d files on their releases, pending: %s" % (r["present"], ", ".join(r["pending"]) or "none"))' translate-published.json >> "$GITHUB_STEP_SUMMARY"
+      # AUTOMAT's own tool failed in a check (tools/check-components.py tool_error, never a network error): the job
+      # fails here, last, with the tracebacks, so that the automatic fix's simple chain repairs the tool (rule 7 of
+      # tools/automat-rules.py); the jobs below still run on the report
+      - name: AUTOMAT's own tool failed
+        if: steps.check.outputs.tool_errors > 0
+        run: |
+          python3 -I -c 'import json,sys; [print("%s:\n%s" % (c["name"], c["tool_error"])) for c in json.load(open(sys.argv[1]))["components"] if c.get("tool_error")]' report.json
+          exit 1
 
   # The filter lists I.K.E. turns on by default change every day on users'
   # computers, outside I.K.E.'s releases: downloaded as I.K.E. downloads them,
@@ -143,8 +155,8 @@ jobs:
 
   update-issue:
     needs: [check, lists]
-    # the components' report even when the lists could not be checked
-    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    # the components' report even when the lists could not be checked, or AUTOMAT's own tool failed in a check
+    if: ${{ !cancelled() && needs.check.outputs.updates != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -194,10 +206,10 @@ jobs:
               gh issue edit "$number" --title "$title" --body-file report/report.md
               # editing a body notifies nobody: a new incompatibility is said with a comment
               if [ "$REFUSED" -gt 0 ] && [ "$current" != "$title" ]; then
-                gh issue comment "$number" --body "@$GITHUB_REPOSITORY_OWNER: un componente non accetta più le modifiche di I.K.E. e resta alla versione in uso; serve una persona (dettagli nella descrizione, chiedi a Claude)."
+                gh issue comment "$number" --body "@$GITHUB_REPOSITORY_OWNER: solo informazione. Un componente non accetta più le modifiche di I.K.E.: le AI di AUTOMAT adattano il suo costruttore e riprovano ogni giorno finché la nuova versione entra; non serve fare niente."
               fi
             else
-              sed -i "1i @$GITHUB_REPOSITORY_OWNER: nuove versioni o un controllo da guardare (chiedi a Claude).\n" report/report.md
+              sed -i "1i @$GITHUB_REPOSITORY_OWNER: solo informazione: nuove versioni o un controllo fallito; AUTOMAT li integra e li ripara da solo.\n" report/report.md
               gh issue create --title "$title" --label components --assignee "$GITHUB_REPOSITORY_OWNER" \
                   --body-file report/report.md \
                 || gh issue create --title "$title" --label components --body-file report/report.md
@@ -218,7 +230,7 @@ jobs:
   # automatic fix (tools/autofix-plan.py, REPORTING_JOBS).
   ledger:
     needs: [check, lists]
-    if: ${{ !cancelled() && needs.check.result == 'success' }}
+    if: ${{ !cancelled() && needs.check.outputs.updates != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -351,7 +363,7 @@ jobs:
 
   start-arch:
     needs: check
-    if: needs.check.outputs.arch == 'changed' || needs.check.outputs.arch == 'untested'
+    if: ${{ !cancelled() && (needs.check.outputs.arch == 'changed' || needs.check.outputs.arch == 'untested') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -376,7 +388,7 @@ jobs:
   # (tools/check-components.py arch_testing_news): "Arch Linux (testing)" on main now, not on Wednesday only.
   start-arch-testing:
     needs: check
-    if: needs.check.outputs.arch_testing == 'new'
+    if: ${{ !cancelled() && needs.check.outputs.arch_testing == 'new' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

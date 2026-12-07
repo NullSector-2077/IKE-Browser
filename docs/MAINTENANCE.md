@@ -3,7 +3,7 @@
 GitHub Actions keeps I.K.E. up to date and prepares the fixes. Since
 2026-11-22 (the owner's decisions) no AI agent merges into `main` and no agent
 merges its own work. The automation's own pull requests (a candidate per
-component, an automatic fix, a security fix, a builder's re-anchoring) are
+component, an automatic fix, a security fix, a builder's repair) are
 merged by the workflow's own code read from `main` only when they are **fully
 verified** ("The verified merge", below). Since AUTOMAT (the owner's name for
 this whole system, and the owner's third decision of 2026-11-22: see "AUTOMAT:
@@ -54,9 +54,9 @@ itself; the owner only signs.
    (`tools/automat-rules.py`), a fresh run per attempt starting with the
    next free provider, up to `FIX_ATTEMPTS` (`tools/ai-providers.py`), the
    tests again after each. On a candidate of the engine (adblock, pyo3, a
-   major crate) the AI may adapt I.K.E.'s wrapper; on a builder's branch it may
-   only re-anchor I.K.E.'s existing change (uBlock Origin's library path
-   only). An AI never edits a workflow: what
+   major crate) the AI may adapt I.K.E.'s wrapper; on a builder's branch it
+   repairs the builder ("An update found is integrated", below). An AI never
+   edits a workflow: what
    it wanted there is a written proposal for a person. The cap is per day:
    when today's attempts are used up the branch stays open, the ledger says
    "retrying" and the next day it goes on (AUTOMAT).
@@ -83,11 +83,42 @@ again; the owner only signs, and the signing notice says what the signature
 covers. Where an older paragraph below still says "waits for a person" or
 "needs-person", this section is the rule.
 
+**An update found is integrated** (the owner, 2026-12-07: "Quando Automat
+trova degli aggiornamenti devono essere integrati nel browser. Punto. Non ci
+devono essere regole che lo impediscono e solo nel caso non si integrino e
+dopo i test ci siano degli errori, le AI devono intervenire", and "deve
+riprovare tutti i giorni finché non lo trova, deve essere tutto automatico,
+non si deve arrendere"). No rule keeps an update out, and nothing ends in "a
+person looks", a cap or a skip for good; what the update breaks goes to
+AUTOMAT's simple chain and is tried again every day:
+
+- a builder that refuses a new upstream version, **any builder** (uBlock
+  Origin's scriptlets, Dark Reader's lists, KDE's Breeze icons), is repaired
+  by the simple chain on `automation/builder/<id>`: a Python builder as one of
+  AUTOMAT's own tools (rule 7), uBlock Origin's Node builder under
+  `tools/builder-anchor.py` (the danger checks, its import of the upstream
+  library included; no longer the library's path only, which no real
+  restructuring upstream could pass);
+- an error of a check itself (any exception but the network's, a traceback in
+  `tools/`) fails the daily component check, so that the simple chain repairs
+  AUTOMAT's own tool; a network error stays "source unreachable", tried again
+  tomorrow (`tools/check-components.py` `failed_check`);
+- a change of any size is reviewed, in parts under what a free model reads
+  whole (`tools/ai-review.py` `parts_of`), approved only when every part is;
+- an update of the CI or the tools (class 3) never waits for a release's
+  signature, a person's step; it still waits for real updates pending
+  (`tools/ai-quota.py` `paused`);
+- the providers are checked every day (`health.yml`), so that one marked
+  unavailable is asked again the next day, never a week later;
+- a candidate that cannot be pushed (a pin of the workflows without
+  `IKE_WORKFLOW_TOKEN` included) fails its job, which the next daily run
+  repeats and the automation's health sees, never a silent drop.
+
 **Two tiers** (`tools/fix-guard.py`, `tier()`):
 
 | Tier | Files | An AI |
 |---|---|---|
-| B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the engine's sandbox and start (`ike/app.py`, `ike_boot.py`, `launcher/`), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the translation engine's sandbox and the checks of what it downloads (`ike/translateworker.py`, `ike/translatemodels.py`, `ike/translatehw.py`, `ike/resources/translate-catalog.json`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' re-anchoring rule) keep their own paths. |
+| B | the workflows (`.github/`), the tests, every tool (`tools/`: the guard, the merge, the reviewers, the plan, "Nothing gets worse"), the engine's sandbox and start (`ike/app.py`, `ike_boot.py`, `launcher/`), the signing and update channel (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), the translation engine's sandbox and the checks of what it downloads (`ike/translateworker.py`, `ike/translatemodels.py`, `ike/translatehw.py`, `ike/resources/translate-catalog.json`), the package recipe, what comes from others or is generated (Dark Reader, uBlock Origin's scriptlets, Brave's debounce list `ike/resources/brave-debounce.json`, the icon sets, the Cargo files, `vendor/`), YouTube's ad blocking (`videoads.js`, `videorelay.js`, `mediahook.js`, `Scriptlets.host_scripts`), and any file the guard does not know | never changes them. An update that needs one stays open as "retrying" with a note; the deterministic tools (the CI pins, the builders' path) keep their own paths. |
 | A | I.K.E.'s ad-blocking adapter (`ike/blocker.py`, `ike/scriptlets.py`, `ike-adblock/src/*.rs`, `vendor/adblock/__init__.py`), the modules that decide the user's safety (`PROTECTED_PY`: shields, passwords, webview, config, DoH, the translation bridge, and since 1.2.0 the revoked certificates, I.K.E.'s own downloads and the encrypted sync file...), I.K.E.'s own page scripts (`fingerprint.js`, `translate.js` and the others), the look-alike table, a new entry of `components.json` | may fix them; the fix merges by itself only with everything below |
 | (none) | the other interface modules under `ike/` and `docs/` | as before (the 1.1.19 rules) |
 
@@ -101,7 +132,7 @@ its round and at the merge:
 
 1. *What may change* (`tools/automat-rules.py check()`): I.K.E.'s own code only, never tier B (the
    workflows, the tests, the tools but as its rule 7 says, never the ones of `OWN_NEVER`, the signing and
-   update channel, what comes from others); the builder of uBlock Origin's scriptlets only re-anchored; a
+   update channel, what comes from others); the builder of uBlock Origin's scriptlets with nothing dangerous; a
    test an update's branch adapts never weakened (rule 6, `weakened()`); a plain patch (no file renamed,
    removed or named oddly, nothing binary, no key).
 2. *Nothing dangerous* (`tools/fix-guard.py danger_problems`): nothing new that reaches the network, the
@@ -179,7 +210,7 @@ and what happens now:
 | Checks passed but a category not verified, or a check that did not pass | the daily check starts its Tests, Security and Arch Linux again, once; the same verdict after that rerun, or a required test skipped (which a rerun does not change), goes to the automatic fix (`refused/<sha>`), retried every day until it passes (2026-12-07, the owner: an update AUTOMAT finds is integrated, and the AIs step in when its tests show errors) |
 | An update that renames or removes a file | merged as any change when the file, before and after, is one of the component's own files (its candidate's `files`, `tools/update-candidates.py` and `components.json`) or of an update's (`UPDATE_FILES`); anywhere else the candidate is made again from `main` (2026-12-07) |
 | A file rule refusing an update's own commit on a branch nothing rebuilds (a security update) | the automatic fix tries from the reason, every day (2026-12-07) |
-| A builder that refused, a pin of the workflows that fails its tests, a dependency used but not declared | "retrying": the re-anchoring every day, the next release of the pin, the PKGBUILD's candidate; no AI touches tier B |
+| A builder that refused, a pin of the workflows that fails its tests, a dependency used but not declared | "retrying": the builder's repair every day, the next release of the pin, the PKGBUILD's candidate; no AI touches a workflow |
 | A lists finding no AI may fix (the engine itself) | as today the engine drops the rule; "retrying", it goes with a new engine |
 | A security fix that still fails | "retrying": the owner is told, and the automatic fix tries again every day under the security rules |
 | An advisory with a fixed version that `cargo update` cannot take, or that the update did not clear | its requirement raised in `Cargo.toml`, then the AI fix on its branch, every day until it is fixed (2026-12-07; it was blocked, "the owner decides") |
@@ -267,8 +298,8 @@ Origin's scriptlets are declared there,
 and KDE's Breeze icons (`breeze-icons`: the icons I.K.E. uses,
 built by `tools/build-breeze-icons.py` from breeze-icons' newest release tag;
 only a change of those icons makes an update, and a release that lost one of
-them is refused and kept at the version in use, as it has no patches an AI
-could re-anchor), and Brave's debounce list (`brave-debounce`:
+them is refused, kept at the version in use until the simple chain has
+repaired the builder), and Brave's debounce list (`brave-debounce`:
 `ike/resources/brave-debounce.json`, a plain download of
 `brave-lists/debounce.json` from https://github.com/brave/adblock-lists,
 followed on its `master` branch; since 1.1.34 the browser fetches the list
@@ -385,7 +416,8 @@ when it answers that its quota is over (a 429 that is the day's, by its words, i
 (`provider_day`, `next_reset`) and the next provider is asked; a mark is checked again with one request
 after three hours (never one of money asked). Only these rules stay: **real work first** (security fixes
 and real updates may always ask; the CI's updates and background work wait while one of them is pending,
-or while a release is in preparation or waits for its signature: "Real updates first", below), **a fix is
+background work also while a release is in preparation or waits for its signature: "Real updates first",
+below), **a fix is
 never reviewed by its own author** and **no fix reaches `main` without its review** (`tools/ai-review.py`,
 `tools/automerge.py`). What stays of the provider's limits is the minute: the limits per minute are data,
 each with its source (`"verified": false` until a person checks one), corrected by every call's rate-limit
@@ -511,8 +543,8 @@ judge; a review, not too strict."
    starts it again (the workflow's own dispatch, with the same inputs).
 5. **Merge.** The verified merge (`tools/automerge.py simple_requirements`) takes it when every check of the
    commit passed (no test changed), "Nothing gets worse" passed, AUTOMAT's simple rules hold on the AI's files,
-   and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer). A change too large
-   to be reviewed is refused, so the AIs try a smaller one (it used to wait for ever). Then the owner's
+   and one AI of another provider approved the commit (`tools/ai-review.py`, one reviewer; a change larger
+   than a free model reads whole in parts, every part approved). Then the owner's
    signature, with every AI change listed.
 
    The filter lists' branch (`automation/update/lists-<date>`) goes to the simple chain like every other
@@ -523,9 +555,10 @@ wrapper of the ad-blocking engine, `ike_boot.py`, `launcher/`), the sandbox incl
 it. Never the tests (the judge), the workflows, AUTOMAT's tools (but as rule 7 below says), the signing and update channel
 (`ike/updater.py`, `ike/__init__.py`, `ike/extensions.py`), or what comes from others or is generated (the lists,
 the bundled scriptlets and icons, the engine's Cargo files): those are updated whole and I.K.E.'s code adapts.
-One tool is I.K.E.'s own code adapting to others' code, the builder of uBlock Origin's scriptlets
-(`tools/build-ubo-scriptlets.mjs`): only the path of the library it imports may change
-(`tools/builder-anchor.py`), never another line. YouTube's ad blocking only when AUTOMAT's watch found the error there. A plain
+One tool is I.K.E.'s own code adapting to others' code in Node, the builder of uBlock Origin's scriptlets
+(`tools/build-ubo-scriptlets.mjs`): it may change with nothing dangerous (`tools/builder-anchor.py`: the danger
+checks, nothing new that runs a program, reads the environment or loads a module; its import of the upstream
+library is no danger). YouTube's ad blocking only when AUTOMAT's watch found the error there. A plain
 patch: it applies, no file removed or renamed, nothing binary, no key; of any size (the owner,
 2026-12-05: "non mettere limiti, se risolvono va bene", for every correction; the Qt drill's fix, ten files and
 66 lines over eleven rounds and green on every check, had been refused as too large). One
@@ -618,7 +651,7 @@ starts from the refused commit, whose code holds the fix.
 
 It started on the drill's branches (`automation/update/drill-*`) and, since 2026-12-02 (the owner's decision: the
 old automatic fix never repaired anything by itself, the simple chain did on its first night), takes every branch
-of the automation, `main`'s fix, the security fixes and the builders' re-anchoring included, failing tests named
+of the automation, `main`'s fix, the security fixes and the builders' repair included, failing tests named
 or not (`tools/automat-chain.json`). The old fix's jobs are removed step by step. Under the same rules ten real faults of November
 (fixes on `main` whose own tests fail before them) can be repaired; under the old ones one could. They are cases
 of the replay bench (`tools/automat-bench.json`), whose rounds are the same: every free AI at once, the next
@@ -835,8 +868,8 @@ own checks (with the owner's `IKE_WORKFLOW_TOKEN`) or the dispatched ones.
 
 **Simplified on 2026-12-02, the owner's decision: ask, and believe the provider's answer.** What is left of
 this section is the order of the work: classes 1 and 2 may always ask; classes 3 and 4 wait while work of
-class 1 or 2 is pending (below) or while a release is in preparation or waits for its signature
-(`release_work`), and otherwise ask at any hour, each provider until it says its quota is over. The leftover
+class 1 or 2 is pending (below), class 4 also while a release is in preparation or waits for its
+signature (`release_work`; class 3 never since 2026-12-07), and otherwise ask at any hour, each provider until it says its quota is over. The leftover
 window, the share of one candidate, the reviewers' reserve and the drill's temporary exception to the window
 (`drill_any_hour_until`, 2026-11-27) were removed; they are kept below as history.
 
@@ -887,7 +920,8 @@ order of the work: the daily check starts the work waiting in the ledger by clas
   each makes its record from the branch's newest commit, writes only what changed, makes it again when
   its push is not a fast-forward or the branch could not be read (six tries), and warns when it could
   not;
-- **never while a release is in preparation or waits for its signature** (`release_work`: read by the
+- **never, for background work (class 4), while a release is in preparation or waits for its signature**
+  (an update of the CI or the tools never waits for it since 2026-12-07; `release_work`: read by the
   replay bench's workflow since 2026-12-01; `Budget` and `background_status` take it as `release`);
 - (until 2026-12-02, removed with the prediction) **only in the provider's leftover window**
   (`leftover_window`): the last `release_hours` (3) hours
@@ -1101,15 +1135,15 @@ mirror is never news.
 | Sundays, 03:17 UTC | The cleanup of the branches: those merged into `main` at their tip, fully contained in it, with no open pull request of them or based on them, older than seven days and not protected, each by compare-and-swap (no key, no AI) | `branch-sweep.yml` | The deleted branches listed in the run's summary ("The cleanup of the branches") |
 | After every run of the two AI reviewers | Their use of the free quotas, added to the day's record (numbers only; no key, no AI) | `automat-quota.yml` | `quota.json` on the data branch `automat/memory` ("The free quotas") |
 | Every day, 05:17 UTC | Upstream versions of the bundled components (and whether I.K.E.'s builders still accept them), Arch Linux's own packages and their whole dependency closure against what the last green `arch.yml` run on `main` tested, and the default filter lists loaded into `main`'s AdBlock engine | `daily-check.yml` | Issue labelled `components` (titled "Component incompatibility: ..." when a builder refused a new version); when anything of Arch's closure changed, `arch.yml` started on `main`; the inventory of every external component and the issue "Maintenance ledger" (label `maintenance-ledger`), see "Inventory, ledger and what is verified" |
-| Every day, 06:17 UTC | One candidate per component (the full chain), each made from current `main`; a builder that refused starts its re-anchoring | `daily-maintenance.yml` | Branches `automation/update/<id>`, each with its draft PR labelled `maintenance` and its Tests, Security and Arch Linux; `automation/builder/<id>` for a builder (see "One candidate per component") |
+| Every day, 06:17 UTC | One candidate per component (the full chain), each made from current `main`; a builder that refused starts its repair | `daily-maintenance.yml` | Branches `automation/update/<id>`, each with its draft PR labelled `maintenance` and its Tests, Security and Arch Linux; `automation/builder/<id>` for a builder (see "One candidate per component") |
 | On every PR, every push to `main`, every candidate or fix | Lint, all the tests, the Arch package and its tests; on a commit of the automation that changes the engine, today's filter lists in its engine against `main`'s | `tests.yml` | Checks on the PR, package download `ike-browser-package` |
 | When one of the three above fails, or `arch.yml` fails on `main`, on the fix branch or on a candidate | An automatic fix (for `arch.yml` only when `Tests` passed on the same commit) | `autofix.yml` | A fix on the failed branch (a candidate's own) or a draft PR labelled `autofix`, or an issue "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (<workflow>)" assigned to the owner, which GitHub mails |
 | Every push to `main`, when the daily check finds Arch's closure changed, after a merge made by itself, on every candidate and fix, and Mondays at 03:41 UTC | The whole suite and the package on Arch Linux's own Python, Qt and Qt WebEngine (`archlinux:latest`), the optional dependencies installed, and a record of the versions it tested (the whole closure) | `arch.yml` | Artifact `arch-versions` and the run's summary; a failure goes to the automatic fix (see "Arch Linux's own packages"); not a required check of the release |
 | Wednesdays, 04:23 UTC, and whenever the daily check finds a package of the tested closure new in Arch's `[testing]` (job `start-arch-testing` of `daily-check.yml`, `arch_testing_news`, the last `ARCH_TESTING_HOURS`) | `arch.yml` with Arch's `[core-testing]` and `[extra-testing]` on | `arch-testing.yml` | A failure on `main` is fixed on `automation/update/arch-testing-<date>`, merged only when it passes on stable and testing |
 | Every day, 04:23 UTC, and on every PR and push to `main` | The security tests with the engine's sandbox really on (as a normal user), and the RustSec advisories of every crate of the AdBlock engine | `security.yml` | Checks on the PR; on `main` the issue "Rust advisories" when one is found; since 2026-11-22 a finding goes to an analysis and a fix on an isolated branch `automation/update/security-<id>`, never on `main`, or is blocked and the owner told (see "Security findings and vulnerability sources") |
-| Mondays, 07:41 UTC | The automation itself: every scheduled check (also the Arch and security ones, 1.1.19), one tiny question to each reserve of the automatic fix, and (WP9) whether every AI provider, Gemini included, answers and is free | `health.yml` | Issue "Automation health" when something stopped, failed, waits too long, a reserve's key or model no longer works, or a provider is not free (marked unavailable: the automatic fix skips it); artifact `ai-providers` |
+| Mondays, 07:41 UTC (the providers' check every day since 2026-12-07) | The automation itself: every scheduled check (also the Arch and security ones, 1.1.19), one tiny question to each reserve of the automatic fix, and (WP9) whether every AI provider, Gemini included, answers and is free | `health.yml` | Issue "Automation health" when something stopped, failed, waits too long, a reserve's key or model no longer works, or a provider is not free (marked unavailable: the automatic fix skips it); artifact `ai-providers` |
 | Once a month | New versions of the GitHub actions used (a double check: `tools/ci-pins.py` moves them the day a release is out) | Dependabot | One PR labelled `maintenance`, for a person |
-| When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's re-anchoring (`automation/builder/<id>`), the single combined candidate (`automation/daily-maintenance`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow the 1.1.19 rules, or on a candidate of the engine the wrapper's rules, or on a builder's branch the re-anchoring rule. Arch Linux is started on the commit when it has not run there. A fix of ChatGPT (`chatgpt/...`) that passes the 1.1.19 rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
+| When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's repair (`automation/builder/<id>`), the single combined candidate (`automation/daily-maintenance`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow the 1.1.19 rules, or on a candidate of the engine the wrapper's rules, or on a builder's branch the builder's rule. Arch Linux is started on the commit when it has not run there. A fix of ChatGPT (`chatgpt/...`) that passes the 1.1.19 rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
 | When the tests of `main` pass (after a merge by itself: when its Tests and Security pass), and every day at 08:13 UTC | A version in `main` that is not published yet, with `tests` and `sandbox` green on its last commit | `release-ready.yml` | An issue "LA RELEASE E' PRONTA DA FIRMARE: I.K.E. <version>" (until 2026-11-22: "C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"), its first line the same words and right under it the one command, in `bash -c '...'` so it is the same in fish, with the exact command, assigned to the owner and naming the owner (GitHub mails it), listing what was merged by itself since the last release (fully verified, so the owner knows what the signature covers); a reminder comment each week; closed by itself once the version is published; never opened again for a version whose notice the owner closed |
 
 ### The tests in parallel jobs (2026-11-24)
@@ -1306,10 +1340,8 @@ copy in use):
 | The version | the checkout's `package.json` gives none |
 
 A refusal is "builder refused" in the daily report (the step, the versions,
-for the site fixes the new list's first lines); the lists have no patches an
-AI may re-anchor, and make no candidate anyway: the copy in use stays and the
-daily check tries the next commit again (`tools/update-candidates.py`:
-"no patches an AI may re-anchor"). `tests/test_darkreader_lists.py` proves the
+for the site fixes the new list's first lines): the copy in use stays, and the
+builders' path repairs the builder (below). `tests/test_darkreader_lists.py` proves the
 rules; with `IKE_TEST_NETWORK=1` it also rebuilds the bundled copy from the
 commit it records, byte for byte.
 
@@ -1320,12 +1352,13 @@ Some components are not copied but built: uBlock Origin's scriptlets
 `src/js/resources/scriptlets.js`, read with Node.js), Dark Reader's lists
 (`tools/build-darkreader-lists.py`, above) and KDE's Breeze icons
 (`tools/build-breeze-icons.py`). Since 1.1.20 (the owner's decision)
-`tools/check-components.py` keeps two kinds of trouble apart:
+`tools/check-components.py` keeps the kinds of trouble apart:
 
 | What happened | Called | What it does |
 |---|---|---|
 | An upstream source could not be read: the network, crates.io, PyPI, npm, GitHub, `git clone`, a download's hash that does not match | **source unreachable** | Only that component waits (the owner, 2026-12-07: an update found is integrated, nothing holds it back). The report's row says "check failed: source unreachable: ..."; `--apply` applies every other component and exits 0; the plan marks that candidate `unreachable`, the ledger `retry-later`, and the next daily run tries it again. |
-| The new version was downloaded, but I.K.E.'s builder does not accept it: uBlock Origin's library moved, the builder stopped, found no scriptlets, or a scriptlet needs an entry the library does not have; Dark Reader's lists hold what could be a script, lack the common fix first or are much shorter than the copy in use; a Breeze release lost an icon I.K.E. uses | **builder refused**: a component incompatibility | That component **stays at the version in use, with I.K.E.'s changes** (never replaced by the unchecked upstream). Every other component is still applied and tested (the crates' security updates included); `--apply` exits 0. The report has a section for the owner; for uBlock Origin since 2026-11-22 the builders' path starts (below): an AI may re-anchor the library's path on `automation/builder/ubo-scriptlets` only; the guard refuses `tools/build-*` to every other run. Dark Reader's lists and Breeze have nothing to re-anchor: they stay at the version in use, the daily report says why, and the daily check tries every new upstream version again. |
+| The new version was downloaded, but I.K.E.'s builder does not accept it: uBlock Origin's library moved, the builder stopped, found no scriptlets, or a scriptlet needs an entry the library does not have; Dark Reader's lists hold what could be a script, lack the common fix first or are much shorter than the copy in use; a Breeze release lost an icon I.K.E. uses | **builder refused**: a component incompatibility | Until the builder is repaired the component **stays at the version in use, with I.K.E.'s changes** (never replaced by the unchecked upstream). Every other component is still applied and tested (the crates' security updates included); `--apply` exits 0. The plan marks it `builder`: the builders' path starts for every builder (below), every day until the update is integrated. |
+| Any other exception of a check (a traceback in `tools/`, a cargo resolution error, a missing file) | **AUTOMAT's own tool failed** (`tool_error`) | Only that component waits today, as above, and the plan marks it `tool-error`; the daily component check fails at its last step ("AUTOMAT's own tool failed", with the tracebacks, after the report is kept and while the issue and the ledger still follow), so the simple chain repairs the tool (rule 7). Until 2026-12-07 it was "unreachable", and the same error came back every day for ever. |
 
 **How to read the report** (the `components` issue, the run's summary, and the
 maintenance candidate's pull request when other components changed). The
@@ -1345,26 +1378,25 @@ gives:
   files next to it); for Dark Reader's site fixes the new list's first lines;
 - the builder's log.
 
-**The builders' path** (WP11, 2026-11-22). The daily maintenance starts it by
-itself (`autofix.yml`, work `builder/<id>/<date>`, with the refusal above as
-the failure description): on the isolated branch `automation/builder/<id>`
-an AI may **only re-anchor I.K.E.'s existing change**, never add one, never
-change upstream code (`tools/builder-anchor.py`, enforced by AUTOMAT's rules
-and again by the verified merge). Only one builder
-has something to re-anchor:
+**The builders' path** (WP11, 2026-11-22; every builder since 2026-12-07).
+The daily maintenance starts it by itself for every builder that refused
+(`autofix.yml`, work `builder/<id>/<date>`, with the refusal above as the
+failure description): on the isolated branch `automation/builder/<id>`
+AUTOMAT's simple chain repairs the builder, never upstream code:
 
-- uBlock Origin (`tools/build-ubo-scriptlets.mjs`): only the path of the
-  library it imports (a file under the checkout, ending in `.js`).
+- uBlock Origin (`tools/build-ubo-scriptlets.mjs`, Node): as
+  `tools/builder-anchor.py` allows, the danger checks and nothing new that
+  runs a program, reads the environment or loads a module; an import of a
+  library of the upstream checkout (a `.js` file under it) is no danger, so a
+  moved, split or reshaped library can be followed;
+- Dark Reader's lists and Breeze's icons (`tools/build-darkreader-lists.py`,
+  `tools/build-breeze-icons.py`, Python): AUTOMAT's own tools, rule 7 and the
+  danger checks.
 
-(Dark Reader's engine builder, with its `PATCHES` re-anchored by an AI or by
-the recipe `re-anchor` of `tools/automat-recipes.py`, left with the engine.)
-
-The re-anchored builder then runs: `daily-maintenance.yml` (mode `builder`)
-applies the update on that branch with it (the builder itself refuses a
-library that is not there), and its tests prove the result. A builder that
-still refuses is given to the AI again, `FIX_ATTEMPTS` times a day; the
-branch is kept and the fix goes on every day, with no cap. A person may always adapt a builder by
-hand in a pull request, as any change of `tools/`. Until the new version is
+The repaired builder then runs: `daily-maintenance.yml` (mode `builder`)
+applies the update on that branch with it, and its tests prove the result. A
+builder that still refuses goes to the simple chain again; the branch is
+kept and the repair goes on every day, with no cap. Until the new version is
 merged, users keep the working, customised version.
 
 ### The default filter lists in the bundled engine
@@ -1663,7 +1695,7 @@ The inventory, the ledger, the test categories, the candidate's report and
 Since 2026-11-22 every work package of the plan is in: one candidate per
 component (WP5, "One candidate per component"), the security findings (WP6,
 WP7), the filter lists' classes and the free providers (WP8, WP9, below), Arch
-complete (WP10, "Arch Linux's own packages"), the builders' re-anchoring
+complete (WP10, "Arch Linux's own packages"), the builders' repair
 (WP11), the workflow proposals (WP12, "The automatic fix"), the candidate's
 report (WP13) and the end-to-end proofs (WP14, `tests/test_full_chain.py`).
 
@@ -1886,8 +1918,10 @@ address names the account (`CLOUDFLARE_ACCOUNT_ID`, `endpoint`), which is kept
 out of every log and file like the token. `docs/automat/CLOUDFLARE.md` tells
 how each of these was verified.
 
-**The weekly check** (`health.yml`, step "The AI providers answer and are
-free", `tools/provider-check.py`, with the four keys in that step only):
+**The providers' check** (`health.yml`, step "The AI providers answer and are
+free", `tools/provider-check.py`, with the keys in that step only; every day
+since 2026-12-07, so that a provider marked unavailable is asked again the next
+day, never a week later):
 
 - every provider with a key, **Gemini included** (the Gemini API's list of
   models, then one tiny `generateContent`, the key in a header), answers one
@@ -2098,8 +2132,10 @@ component**, or per small coherent group, instead of one combined candidate
    `maintenance`, the report of `tools/maintenance-report.py`) and Tests,
    Security and Arch Linux on it. A pin of the workflows is pushed with the
    repository secret `IKE_WORKFLOW_TOKEN` (GitHub refuses workflow changes to
-   the workflow's own token): without it, a warning, and Dependabot's monthly
-   pull request stays the way for those pins.
+   the workflow's own token). A candidate that cannot be pushed, without that
+   token or for any other reason, fails its job: the next daily run makes it
+   again and the automation's health sees the failure (2026-12-07; until then
+   a pin was left to Dependabot's monthly pull request, a person's).
 4. From there each candidate goes its own way: a failure goes to the
    automatic fix on its branch (`automation/update/<id>`), a green and
    verified candidate merges by itself, and the ledger follows each one
@@ -2190,9 +2226,9 @@ push to `automation/daily-maintenance`, no pull request, no tests started, no
 automatic fixes of the real candidate carried over. The run's summary ("A
 rehearsal publishes nothing") lists the files the candidate would change and
 the component report; the artifacts `maintenance-candidate` (the bundle) and
-`component-report` hold the rest. Uses: a person who adapted a builder (the
-library's path of uBlock Origin's builder, see "When a builder refuses a new
-upstream version") sees, before merging, that the component is now applied;
+`component-report` hold the rest. Uses: a builder adapted on a branch (see
+"When a builder refuses a new upstream version") is seen, before merging, to
+apply the component;
 a trial injects a fault on a `trial/...` branch (an unreachable source, a
 broken anchor) without touching the real candidate. A rehearsal has its own
 queue, so it never waits for or replaces the real run. Until then a run
@@ -2559,7 +2595,7 @@ only when ALL of this holds:
   the same `tools/update-candidates.py` the daily maintenance uses; a CI pin's
   `ci: ...` commits, judged line by line by `tools/ci-pins.py`; the
   PKGBUILD's `pkgbuild: ...` commit, judged by `tools/pkgbuild-sync.py`; plus
-  the automatic fix's commits), a builder's re-anchoring
+  the automatic fix's commits), a builder's repair
   (`automation/builder/<id>`: the automatic fix's change of that builder only
   as `tools/builder-anchor.py` allows, and the update it then accepts), a fix
   of Arch's next packages (`automation/update/arch-testing-<date>`, which also

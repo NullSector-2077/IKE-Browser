@@ -55,6 +55,6 @@ def test_an_unreachable_mirror_is_never_news():
 def test_the_daily_check_starts_the_testing_run_only_on_news():
     text = (ROOT / ".github" / "workflows" / "daily-check.yml").read_text("utf-8")
     job = text.split("  start-arch-testing:\n", 1)[1].split("\n  # ", 1)[0]
-    assert "if: needs.check.outputs.arch_testing == 'new'" in job
+    assert "if: ${{ !cancelled() && needs.check.outputs.arch_testing == 'new' }}" in job
     assert "gh workflow run arch-testing.yml --ref main" in job and "actions: write" in job
     assert "arch_testing: ${{ steps.check.outputs.arch_testing }}" in text

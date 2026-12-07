@@ -1,11 +1,15 @@
 # Every week: keep the scheduled workflows turned on (GitHub turns them off in
 # a public repository after 60 days without activity) and open the issue
 # "Automation health" when something stopped working (tools/automation-health.py).
+# Every day (2026-12-07): whether each AI provider answers and is free, so that a
+# provider marked unavailable is asked again the next day, never a week later
+# (and never a week with no provider at all, when every one was marked).
 name: Automation health
 
 on:
   schedule:
-    - cron: "41 7 * * 1"     # Mondays, 07:41 UTC
+    - cron: "41 7 * * 1"         # Mondays, 07:41 UTC: everything
+    - cron: "41 7 * * 0,2-6"     # the other days: the AI providers only
   workflow_dispatch:
 
 permissions: {}
@@ -21,6 +25,9 @@ jobs:
       contents: read        # also the protection of main
       issues: write
       pull-requests: read   # maintenance pull requests waiting too long
+    env:
+      # Mondays and a run by hand: everything; the other days the providers' check only
+      WEEKLY: ${{ github.event.schedule != '41 7 * * 0,2-6' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +51,7 @@ jobs:
       # gone is reported now, not when a failure needs it. The keys are in this
       # step only; the file holds provider, model and result, nothing else.
       - name: The reserves answer
+        if: env.WEEKLY == 'true'
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
@@ -103,6 +111,7 @@ jobs:
       # GitHub-Authentication-Token-Expiration), or whether GitHub refuses it. The token is in this step
       # only; the file holds the HTTP code and the expiry date, never the token
       - name: When the owner's workflow token expires
+        if: env.WEEKLY == 'true'
         env:
           WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}
         run: |
@@ -120,12 +129,14 @@ jobs:
           print(json.dumps({"status": code, "expires": expires}))' > "$out"
       # AUTOMAT's weekly scoreboard (2026-11-27): a few numbers, in Italian, in one issue edited every week
       - name: AUTOMAT's weekly scoreboard
+        if: env.WEEKLY == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/automat-scoreboard.py --repo "$GITHUB_REPOSITORY" || echo "::warning::the scoreboard stopped"
       # AUTOMAT block 2 (2026-11-27): the Chromium features ike/app.py sets still exist, in the users' engine (the
       # version the last green "Arch Linux" run on main recorded) and on Chromium's development branch
       - name: The Chromium features I.K.E. sets still exist
+        if: env.WEEKLY == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -139,6 +150,7 @@ jobs:
           python3 tools/engine-features.py --chromium "$chromium" --out "$RUNNER_TEMP/engine-features.json" \
             || echo "::warning::the check of the engine's features stopped"
       - name: Check the automation
+        if: env.WEEKLY == 'true'
         env:
           ENGINE_FEATURES: ${{ runner.temp }}/engine-features.json
           TOKEN_CHECK: ${{ runner.temp }}/workflow-token.json
@@ -159,6 +171,7 @@ jobs:
   # (tools/mutation-check.py): every weakened copy must make the tests that guard it fail. A weakening the
   # tests let pass fails this job, and the issue "Automation health" of the next run says so. Reads only.
   protections:
+    if: github.event.schedule != '41 7 * * 0,2-6'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:

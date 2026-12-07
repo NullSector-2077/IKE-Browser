@@ -145,18 +145,22 @@ def test_the_background_asks_at_any_hour_while_no_real_work_or_release_waits():
         for ref in (DRILL, "automation/update/ci-pins", "automation/bench/replay"):
             assert budget(ref, heavy, now=when).allows("Groq", 2000) == (True, ""), (ref, when)
             assert budget(ref, heavy, now=when).allows("Groq", 2000, "review") == (True, ""), (ref, when)
-    # a release in preparation or waiting for its signature: the CI's and background work wait, real work never
+    # a release in preparation or waiting for its signature: the background waits; an update, the CI's included,
+    # never waits for a person's signature (2026-12-07)
     why = "release 1.2.0 waits for its signature (the newest published is v1.1.0)"
-    for ref in (DRILL, "automation/update/ci-pins"):
-        ok, no = budget(ref, release=why).allows("Groq", 2000)
-        assert ok is False and "paused for the release first" in no and "1.2.0" in no, ref
-    assert budget(REAL, release=why).allows("Groq", 2000) == (True, "")
+    ok, no = budget(DRILL, release=why).allows("Groq", 2000)
+    assert ok is False and "paused for the release first" in no and "1.2.0" in no
+    for ref in (REAL, "automation/update/ci-pins"):
+        assert budget(ref, release=why).allows("Groq", 2000) == (True, ""), ref
+    assert quota.background_status(quota.load_limits(), quota.empty_state(), None, NOW, klass=quota.CI,
+                                   release=why)["state"] == "released"
 
 
 def test_the_rule_of_2026_12_02_ask_and_believe_the_providers_answer():
     """The owner's decision of 2026-12-02: no prediction. A provider that has not answered "quota over" is asked,
     whatever it already used; one that answered it is not asked until its own reset; the CI's and background work
-    wait while real work (class 1 or 2) is pending or a release waits; real work never waits."""
+    wait while real work (class 1 or 2) is pending, the background also while a release waits; real work never
+    waits."""
     huge = used("Groq", 10 ** 6, 10 ** 8)
     for name in quota.NAMES:
         huge["days"].setdefault(TODAY, {"providers": {}})["providers"].setdefault(
@@ -179,10 +183,13 @@ def test_the_rule_of_2026_12_02_ask_and_believe_the_providers_answer():
     m.note("Groq", 100, "fix", status=429, body="Rate limit reached: tokens per minute (TPM)",
            headers={"retry-after": "7"})
     assert m.allows("Groq", 100) == (True, "") and m.wait_seconds("Groq", 100) > 0
-    # real work first: the background waits for pending real work or a release; real work never waits
-    for kw in ({"pending": [REAL]}, {"pending": [quota.UNKNOWN]}, {"release": "a new release is in preparation"}):
+    # real work first: the CI's and background work wait for pending real work, the background also for a release
+    # (an update never waits for a person's signature, 2026-12-07); real work never waits
+    release = {"release": "a new release is in preparation"}
+    for kw in ({"pending": [REAL]}, {"pending": [quota.UNKNOWN]}, release):
         for ref in (DRILL, "automation/update/ci-pins", "automation/bench/replay"):
-            assert budget(ref, **kw).pick(list(quota.NAMES), 2000) == [], (ref, kw)
+            waits = kw is not release or ref != "automation/update/ci-pins"
+            assert budget(ref, **kw).pick(list(quota.NAMES), 2000) == ([] if waits else list(quota.NAMES)), (ref, kw)
         for ref in (REAL, "automation/update/security-x", "automation/autofix-main"):
             assert budget(ref, **kw).pick(list(quota.NAMES), 2000) == list(quota.NAMES), (ref, kw)
     # nothing of the prediction is left

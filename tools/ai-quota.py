@@ -15,9 +15,10 @@ while they still had quota). The rule is now:
   ships to users, 3 the CI and the tools, 4 background (the AUTOMAT drill, the replay bench, self-evolution).
   Classes 1 and 2 may always ask. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying
   (pending_all: an open pull request whose latest checks are not green, a row of failures in AUTOMAT's memory
-  whose pull request was not closed after it), while that list could not be read (UNKNOWN: fail closed), or while
-  a release is in preparation or waits for its signature (release_work). A quota answer (429) to work of class 3
-  or 4 never spends a provider for classes 1 and 2.
+  whose pull request was not closed after it) or while that list could not be read (UNKNOWN: fail closed); class 4
+  also while a release is in preparation or waits for its signature (release_work). An update of the CI or the
+  tools (class 3) never waits for that signature, a person's step (the owner, 2026-12-07: an update found is
+  integrated). A quota answer (429) to work of class 3 or 4 never spends a provider for classes 1 and 2.
 - **The provider's limit per minute** is kept: a request is fitted to it (tools/autofix-reserve.py fitted), a
   request larger than it is not sent (it would be refused at once), and a short wait is waited out
   (wait_seconds). The limits per minute are data (tools/ai-quota.json) corrected by each answer's rate-limit
@@ -890,9 +891,11 @@ class Budget:
         return next_reset(self.conf(provider), self.now, obs)
 
     # --- real work first (the owner's decision of 2026-11-24) ---
-    def paused(self, provider=None):
-        """Why work of class 3 or 4 waits now ("" when it may ask): work of class 1 or 2 is pending or retrying, or a
-        release is in preparation or waits for its signature. Never lifted while it is: real work comes first."""
+    def paused(self, klass=BACKGROUND):
+        """Why work of this class (3 or 4) waits now ("" when it may ask): work of class 1 or 2 is pending or
+        retrying; for background work (class 4) also a release in preparation or waiting for its signature. Never
+        lifted while it is: real work comes first. An update of the CI or the tools (class 3) never waits for the
+        signature, a person's step (the owner, 2026-12-07)."""
         if self.pending:
             if UNKNOWN in self.pending:
                 return ("paused for real updates first: the pending security fixes and real updates could not be "
@@ -900,18 +903,18 @@ class Budget:
             return ("paused for real updates first: work of class 1 or 2 is pending or retrying (%s)"
                     % ", ".join(self.pending[:4]) + (" and %d more" % (len(self.pending) - 4)
                                                      if len(self.pending) > 4 else ""))
-        if self.release:
+        if self.release and klass >= BACKGROUND:
             return "paused for the release first: %s" % self.release
         return ""
 
     def priority_why(self, provider=None, requests=1, tokens=0, purpose="fix", klass=None):
         """"" when work of this class may ask now, else why not: security fixes and real updates (classes 1 and 2)
-        always may; the CI's updates and background work (classes 3 and 4) wait while real work is pending or a
-        release waits (paused)."""
+        always may; the CI's updates and background work (classes 3 and 4) wait while real work is pending, the
+        background also while a release waits (paused)."""
         klass = self.priority if klass is None else klass
         if klass <= UPDATE:
             return ""
-        why = self.paused(provider)
+        why = self.paused(klass)
         return "class %d (%s) waits: %s" % (klass, CLASSES[klass], why) if why else ""
 
     def allows(self, provider, tokens, purpose="fix", requests=1):
@@ -1237,7 +1240,8 @@ def background_status(limits, state, memory=None, now=None, available=None, pend
                       release=""):
     """Whether background work (class 4; or class 3 with klass) may ask a free AI now: {"state": "released" |
     "paused", "why", "pending", "providers": [those that did not say their quota is over]}. Paused while work of
-    class 1 or 2 is pending or retrying, or while a release waits (release: release_work's why); else released.
+    class 1 or 2 is pending or retrying, or, for class 4, while a release waits (release: release_work's why); else
+    released.
     Read by the drill's scheduler (tools/automat-drill.py) before it starts any of the drill's work again. prs: what
     pending_from_prs read of the open pull requests (with "closed": branches whose pull request was closed)."""
     limits = limits or load_limits()
@@ -1246,7 +1250,7 @@ def background_status(limits, state, memory=None, now=None, available=None, pend
     budget = Budget(limits, state, "automation/update/drill-" if klass == BACKGROUND else "", now=now,
                     available=names, pending=pending, release=release)
     room = [n for n in names if n in limits["providers"] and not budget.spent(n) and not budget._p(n).get("spent_low")]
-    why = budget.paused()
+    why = budget.paused(klass)
     if why:
         return {"state": "paused", "why": why, "pending": pending, "providers": room}
     return {"state": "released", "why": "no real work is pending and no release waits: background work may ask "

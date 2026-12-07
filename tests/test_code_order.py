@@ -196,7 +196,6 @@ LONG_KNOWN = {
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
     "tools.automation-health:main": 103,
     "tools.check-components:check_filter_lists": 101,
-    "tools.check-components:main": 112,
     "tools.fix-guard:_Scopes._visit": 108,
     "tools.js-parse:Parser.statement": 103,
     "tools.publish:publish": 133,
