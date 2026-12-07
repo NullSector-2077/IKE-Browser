@@ -215,7 +215,7 @@ class WelcomeDialog(QDialog):
             from .handoff import set_default_browser
             try:
                 set_default_browser()
-            except Exception:
+            except (OSError, ValueError):     # ValueError: a list of default apps that is not UTF-8
                 QMessageBox.warning(self, "I.K.E.", T(
                     "Could not change the default browser. Set it in System Settings → Default Applications."))
         self.accept()
