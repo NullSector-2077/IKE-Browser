@@ -856,6 +856,19 @@ class ShieldPanel(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(14, 12, 14, 12)
         lay.setSpacing(8)
+        # the parts are made in this order, which is also the order of the keyboard's Tab
+        self._header()
+        self._levels()
+        self._advanced()
+        self._diagnosis()
+        self._privacy_switches()
+        settings = QPushButton(T("Protection settings…"), self)
+        self._lay_out(lay)
+        lay.addWidget(settings)
+        self._connect(settings)
+
+    def _header(self):
+        """The site's name, the master switch and the count of what was blocked."""
         self.title = QLabel(self)
         f = self.title.font()
         f.setBold(True)
@@ -871,6 +884,9 @@ class ShieldPanel(QWidget):
         cf.setBold(True)
         self.count.setFont(cf)
         self.count_label = QLabel(T("trackers and ads blocked on this page"), self)
+
+    def _levels(self):
+        """The level of this site and the default one, with the hint of the level."""
         self.site_level = QComboBox(self)
         self.global_level = QComboBox(self)
         for combo in (self.site_level, self.global_level):
@@ -880,6 +896,8 @@ class ShieldPanel(QWidget):
         self.hint.setWordWrap(True)
         self.hint.setMinimumWidth(320)
 
+    def _advanced(self):
+        """The advanced controls of this site, folded until asked for."""
         self.adv_btn = QToolButton(self)
         self.adv_btn.setText(T("Advanced controls"))
         self.adv_btn.setCheckable(True)
@@ -911,6 +929,8 @@ class ShieldPanel(QWidget):
                     self.detail, self.perms, self.perms_reset):
             al.addWidget(wdg)
 
+    def _diagnosis(self):
+        """Repair this site, the diagnosis's note, the site's own workers and the repair made."""
         self.repair_btn = QPushButton(T("Repair this site…"), self)
         self.repair_btn.setToolTip(T("Find the protection that breaks this page and turn off "
                                      "only that one, for this site only"))
@@ -936,6 +956,9 @@ class ShieldPanel(QWidget):
         self.repaired.setWordWrap(True)
         self.repaired_undo = QPushButton(T("Undo the repair"), self)
         self.repaired_undo.clicked.connect(self._undo_repair)
+
+    def _privacy_switches(self):
+        """The protected time zone and common English, each with its ⓘ."""
         # the protected time zone (1.1.24, timezone.py): for every site, after a restart
         # 1.1.30: each explanation in the ⓘ after its switch, as in Settings (two
         # lines of text under them made the closed panel taller than the room
@@ -950,7 +973,9 @@ class ShieldPanel(QWidget):
         self.english_hint = InfoButton(T("Sites see American English, the most common language, not "
                                          "yours. I.K.E. keeps your language. Fully after a restart."), self)
         self.english.clicked.connect(self._english_changed)
-        settings = QPushButton(T("Protection settings…"), self)
+
+    def _lay_out(self, lay):
+        """The panel's rows from the top, in their order, but for the settings' button under them."""
         sep = QFrame(self)
         sep.setFrameShape(QFrame.Shape.HLine)
         # the site's icon beside its name (polish.py)
@@ -988,7 +1013,9 @@ class ShieldPanel(QWidget):
             row.addWidget(info, 0, Qt.AlignmentFlag.AlignVCenter)
             row.addStretch(1)
             lay.addLayout(row)
-        lay.addWidget(settings)
+
+    def _connect(self, settings):
+        """What the master switch, the levels, the advanced controls and the settings' button do."""
         self.master.clicked.connect(self._master_clicked)
         self.adv_btn.toggled.connect(self._adv_toggled)
         self.site_level.currentIndexChanged.connect(self._site_changed)

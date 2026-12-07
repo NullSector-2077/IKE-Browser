@@ -195,7 +195,6 @@ LONG_KNOWN = {
     "ike.app:IkeApp.__init__": 111,
     "ike.app:main": 161,
     "ike.printpreview:PrintPreview.__init__": 205,
-    "ike.shieldpanel:ShieldPanel.__init__": 153,
     "ike.shields:Shields.apply_settings": 120,
     "ike.window:BrowserWindow._build_central": 133,
     "ike.window:BrowserWindow._build_menus": 235,

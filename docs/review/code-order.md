@@ -338,6 +338,21 @@ to show that the comparison sees it. The comparisons run outside the repository.
    page's language and the engine's activity changing): every widget and timer, the settings and every
    call into the window, all identical; a fault put in on purpose (the progress bar 1 pixel taller) was
    seen at once.
+10. **`ShieldPanel.__init__`** (153 lines), the shield's panel. Its test first
+   (`tests/test_window_parts.py`): the panel's rows in their order, the order of the keyboard's Tab
+   through them, and what the advanced controls, the time zone and English, both levels, the master
+   switch, Repair, This site works fine, the workers' button, the permissions, Undo the repair and the
+   settings' button do; of 36 faults put in the old constructor on purpose, all are caught. Then the
+   split: the panel's widgets are made by five methods in their old order (the head, the levels, the
+   advanced controls, the diagnosis and its buttons, the time zone and English), because that order is
+   also the order of the keyboard's Tab; then one method lays out the rows and one says what each
+   control does. Put back in place, the methods give the old constructor statement for statement. The
+   old and the new panel, on the same settings and pages (each level for the site and for all, a site's
+   options and repairs, a host or none, counts with workers or not, permissions, the octagon's state and
+   the diagnosis's finding, a confirmed page, private or not, four languages), were compared after 4,447
+   random actions in 300 panels: every widget, the Tab order, the settings and every call into the
+   window and the application, all identical; two faults put in on purpose (two parts made in the other
+   order; the HTTPS option kept as 0 rather than off) were seen.
 
 ## Left for the owner
 
