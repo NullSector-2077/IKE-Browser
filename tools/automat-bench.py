@@ -364,17 +364,19 @@ def verify(case, workdir, root=ROOT):
     return verdict == "solved", "%s%s" % (verdict, (": " + detail) if detail else "")
 
 
-def found_in(workdir):
+def found_in(workdir, branch=""):
     """Where AUTOMAT's watch found the error, as the options of tools/automat-rules.py: --youtube (YouTube's ad
     blocking, rule 2) and --own (one of AUTOMAT's own tools an AI may repair, rule 7), when one of them is among
-    the first files involved (.autofix/related.txt)."""
+    the first files involved (.autofix/related.txt); --proof on the weekly fingerprinting proof's own fix branch
+    (rule 8: the plan sends only the proof's failure there)."""
+    rules = _tool("automat-rules")
+    proof = ["--proof"] if branch == rules.PROOF_FIX else []
     try:
         first = (Path(workdir) / ".autofix" / "related.txt").read_text("utf-8").split()[:3]
     except OSError:
-        return []
-    rules = _tool("automat-rules")
+        return proof
     return [option for option, there in (("--youtube", rules.YOUTUBE.__contains__), ("--own", rules.own_tool))
-            if any(there(path) for path in first)]
+            if any(there(path) for path in first)] + proof
 
 
 def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_=""):
@@ -512,6 +514,7 @@ def main(argv=None):
     ap.add_argument("--memory")
     ap.add_argument("--case", default="")
     ap.add_argument("--workdir")
+    ap.add_argument("--branch", default="", help="found: the branch the fix goes to")
     ap.add_argument("--out")
     ap.add_argument("--patch")
     ap.add_argument("--names", default="")
@@ -523,7 +526,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     root = Path(a.repo)
     if a.cmd == "found":                        # where AUTOMAT found the error, for the reserves and the rules
-        print(" ".join(found_in(a.workdir)))
+        print(" ".join(found_in(a.workdir, a.branch)))
         return 0
     if a.cmd == "others":
         # every provider of the registry, not the round's: a round started by hand for one provider alone

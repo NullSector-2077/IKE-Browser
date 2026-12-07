@@ -33,7 +33,7 @@ runs:
       run: |
         branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
         case "$branch" in
-          main|automation/autofix-main|automation/update/*|automation/builder/*) ;;
+          main|automation/autofix-main|automation/autofix-proof|automation/update/*|automation/builder/*) ;;
           *) echo "$branch is not a branch of the automation: nothing to ask"; exit 0 ;;
         esac
         bot="github-actions[bot]"

@@ -54,12 +54,14 @@ What a model writes reaches the log only through for_log(): one line, and no
 --youtube          AUTOMAT found the error in YouTube's ad blocking: its files may change.
 --own              AUTOMAT found the error in its own tools: they may change (tools/automat-rules.py
                    rule 7).
+--proof            the weekly fingerprinting proof's own fix branch: tools/no-regression.py may change,
+                   only to see more (rule 8).
 
 The outcome goes to --status (JSON: result, model, message in Italian) and the
 Italian summary to .autofix/summary.md. Keys never reach a file or the log.
 
     autofix-reserve.py --workdir DIR --prompt FILE --status FILE --checker tools/automat-rules.py
-                       [--simple] [--youtube] [--own] [--lint] [--related FILE] [--tried FILE] [quota options]
+                       [--simple] [--youtube] [--own] [--proof] [--lint] [--related FILE] [--tried FILE] [quota options]
     autofix-reserve.py ping OUT.json
 """
 
@@ -102,9 +104,9 @@ SHOWN_ROOTS = ("ike/", "ike-adblock/src/", "vendor/adblock/__init__.py", "ike_bo
 # tools/automat-rules.py): only I.K.E.'s own code, never the tests, the workflows and tools, the signing and
 # update channel or what comes from others; YouTube's ad blocking only when AUTOMAT found the error there
 # (--youtube)
-# own: AUTOMAT found the error in its own tools (rule 7); adapt: the file that lists the tests this fix may adapt
-# (rule 6)
-SIMPLE = {"youtube": False, "own": False, "adapt": ""}
+# own: AUTOMAT found the error in its own tools (rule 7); proof: the weekly fingerprinting proof's own fix branch
+# (rule 8); adapt: the file that lists the tests this fix may adapt (rule 6)
+SIMPLE = {"youtube": False, "own": False, "proof": False, "adapt": ""}
 
 
 def simple_rules():
@@ -117,6 +119,9 @@ def simple_rules():
     tools = ("never a tool under tools/" if not SIMPLE["own"] else
              "a program under tools/ that is there may change in this run (the error is there), never %s"
              % ", ".join(sorted(n.split("/", 1)[1] for n in r.OWN_NEVER)))
+    if SIMPLE["proof"]:
+        tools += ("; %s may change in this run, only so that it sees more: the weekly fingerprinting proof found it "
+                  "blind, and it must still measure everything it measures now" % r.PROOF_TOOL)
     return (
         "\n\n## The rules (tools/automat-rules.py checks each of them)\n\n"
         "- Only I.K.E.'s own code may change: %s. Never a test or a workflow; %s (of %s only the "
@@ -164,7 +169,7 @@ def _simple():
 
 def _why_not(path, **more):
     """Why AUTOMAT's simple rules do not let this run's fix change the file ("" when they do)."""
-    return _simple().allowed_path(path, youtube=SIMPLE["youtube"], own=SIMPLE["own"], **more)
+    return _simple().allowed_path(path, youtube=SIMPLE["youtube"], own=SIMPLE["own"], proof=SIMPLE["proof"], **more)
 
 
 def editable(path):
@@ -1175,7 +1180,7 @@ def checked(workdir, checker):
         f.write(diff_of(workdir))
         patch = f.name
     cmd = [sys.executable, "-I", checker, "--repo", str(workdir), "--patch", patch, "--check-only"]
-    cmd += [option for option in ("--youtube", "--own") if SIMPLE[option[2:]]]
+    cmd += [option for option in ("--youtube", "--own", "--proof") if SIMPLE[option[2:]]]
     if SIMPLE["adapt"]:
         cmd += ["--adapt", SIMPLE["adapt"]]
     run = subprocess.run(cmd, capture_output=True, text=True, check=False)
@@ -1459,7 +1464,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         Path(argv[1]).write_text(json.dumps(ping(env, opener)) + "\n", "utf-8")
         return 0
     a = _options(argv)
-    SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), adapt=a.adapt or "")
+    SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), proof=bool(a.proof), adapt=a.adapt or "")
     workdir = Path(a.workdir)
     failure, context, related = _failure_files(workdir / ".autofix")
     precise = context.startswith(JOB)
@@ -1525,6 +1530,7 @@ def _options(argv):
     ap.add_argument("--simple", action="store_true", help="accepted: AUTOMAT's simple rules are the only ones")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
+    ap.add_argument("--proof", action="store_true", help="the weekly fingerprinting proof's own fix branch (rule 8)")
     ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (tools/automat-rules.py rule 6)")
     return ap.parse_args(argv)
 

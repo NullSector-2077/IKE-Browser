@@ -621,7 +621,9 @@ found the error there" in the commit (`OWN_FOUND`); the reviewing AI is told so 
 takes the tool only with that line on every commit that touches it (`tools/automerge.py found_there`), and the
 signing notice marks it "Riparazione di un'AI" among the reserved files, which come first. A repaired tool
 works from the moment it is merged, before any signature: so the list of what never changes is long, and what
-is left to a person is the rules that judge the AIs, the keys, the signing and the workflows.
+is left to a person is the rules that judge the AIs, the keys, the signing and the workflows. The one exception,
+`no-regression.py` repaired to see more after the weekly fingerprinting proof found it blind (rule 8), is under
+"Nothing gets worse" below.
 
 **Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
 Python drill a working fix of the password generator passed the quick check, the whole tests and the review,
@@ -3168,6 +3170,54 @@ readings and the evidence apply to both sides once they are on `main`; a
 snapshot of an older copy compares safely: what it lacks on `main`'s side is
 judged on the candidate alone, or is worse, and a candidate without a second
 session where `main` has one is worse.
+
+### The weekly fingerprinting proof, and its repair (2026-12-07)
+
+The proof that "Nothing gets worse" catches every kind of weakened
+`ike/resources/fingerprint.js` (`tests/test_no_regression_weakened.py`)
+measures the real engine for a long while. Since 2026-12-07 (the owner: "CONFERMO
+PUNTI 1, 2, 3") it keeps one case per kind of weakening (8 of the 18: a throw
+before install, a gate before install on a real value, a broken helper, a gate
+after install on an undisguised value, the time zone, a joint gate, the real
+cores read past the disguise, the audio noise smaller) and runs only in its own
+workflow, `fingerprint-proof.yml`: once a week, and on a push to `main` or a
+pull request that changes `ike/resources/*.js` or `tools/no-regression.py`.
+`tests/conftest.py` keeps it out of every other run of the suite (the shards,
+Arch, the starting commit's tests), so it has no duration in
+`tools/test-timings.json` and no category of `tools/test-categories.py`: not
+running it never makes anything "not verified". It never blocks anything: it
+is no required check, the verified merge skips it on every branch but its own
+fix's, and a failure on `main` is one informational issue, edited when it
+fails again and closed when it passes.
+
+When the proof fails on `main`, "Nothing gets worse" is blind to a weakening,
+and AUTOMAT's simple chain repairs `tools/no-regression.py` itself
+(`tools/autofix-plan.py _proof_plan`, on the branch `automation/autofix-proof`;
+a later failure of the proof there is the next attempt). This is the one
+exception to "the AIs never change what judges them" (rule 8 of
+`tools/automat-rules.py`): the tool stays refused to the AIs everywhere else,
+and on that branch it may change only with the line the simple chain's
+workflow writes in the commit ("Nothing gets worse: the weekly fingerprinting
+proof found it blind", `PROOF_FOUND`; never the AI). The fix merges only when
+all of these hold:
+
+1. the proof's job (`fingerprinting proof`) passed on that very commit, with
+   the proof file unchanged (no AI ever changes a test);
+2. every other check and category passed, as for every fix;
+3. one AI reviewer of another provider approved that very change, told that it
+   repairs "Nothing gets worse" and must only make it see more
+   (`tools/ai-review.py PROOF_NOTE`);
+4. it removes nothing the tool already checked: the proof's step "Nothing gets
+   worse sees all main's" measures the commit with `main`'s copy of the tool and
+   with its own, and every key `main`'s copy measures must be measured by the
+   new one (`tools/automerge.py sees_less`);
+5. the signing notice marks it among the reserved files ("Niente peggiora"
+   riparato dopo la prova settimanale, `tools/release-notice.py`).
+
+The danger checks, `OWN_NEVER` for every other judge and "never a workflow"
+stay as they are. A worse fingerprinting result on an update's branch (the step
+"Nothing gets worse" of `tests.yml`) is a failing test like any other: the AI
+fix on that branch (`tests/test_automation.py`).
 
 ## The owner's part
 

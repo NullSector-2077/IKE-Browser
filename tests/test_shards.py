@@ -305,6 +305,13 @@ def test_the_durations_come_from_junit(tmp_path):
     recorded, default = shards.load_timings()
     assert default > 0 and len(recorded) > 50
     assert all(f.startswith("tests/test_") and f.endswith(".py") for f in recorded)
+    # the weekly fingerprinting proof (the owner, 2026-12-07) runs only in fingerprint-proof.yml, which names it:
+    # never collected with the whole suite (tests/conftest.py), so no shard plans it and no duration is kept for it
+    proof = "tests/test_no_regression_weakened.py"
+    assert (ROOT / proof).exists()
+    assert 'collect_ignore = ["%s"]' % proof.split("/")[1] in (ROOT / "tests/conftest.py").read_text()
+    assert all(proof not in shards.load_timings(profile=kind)[0] for kind in ("arch", "source", "unrecorded"))
+    assert proof in (ROOT / ".github/workflows/fingerprint-proof.yml").read_text()
 
 
 

@@ -87,6 +87,11 @@ drill (it tells nobody), a security advisory with no safe fix (blocked, the owne
 failures on main (run once more, then an informational issue) and a new pin of the workflows that breaks
 the tests (no AI edits a workflow: "retry", and Claude fixes it).
 
+"Fingerprinting proof" (fingerprint-proof.yml, the owner's decision of 2026-12-07): the weekly proof that "Nothing
+gets worse" catches every kind of weakened fingerprint.js. Its failure on main, or on the proof's own fix branch, is an
+AI fix of tools/no-regression.py on that branch (tools/automat-rules.py rule 8: it may only see more); anywhere else
+it only informs (_proof_plan).
+
 ChatGPT's pull request is a person's (since 2026-12-03 it is never adopted into AUTOMAT's chain): it
 waits for the owner's order.
 
@@ -114,7 +119,11 @@ def _tool(name):
 
 
 FIX_MAIN = "automation/autofix-main"
-FIXABLE_BRANCHES = ("main", FIX_MAIN)
+# the weekly fingerprinting proof (fingerprint-proof.yml): its workflow, its job, and the branch where an AI repairs
+# "Nothing gets worse" when the proof finds it blind (tools/automat-rules.py rule 8)
+PROOF, PROOF_JOB = "Fingerprinting proof", "fingerprinting proof"
+PROOF_FIX = _tool("automat-rules").PROOF_FIX
+FIXABLE_BRANCHES = ("main", FIX_MAIN, PROOF_FIX)
 # 1.1.19, the owner's words: GitHub mails the owner the issue with this title (2026-12-07, the owner: without
 # ChatGPT's name, whose intervention AUTOMAT no longer asks for)
 ISSUE_TITLE = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (%s)"
@@ -157,7 +166,8 @@ REPORTING_JOBS = {"Tests": ("hand-over", "merge-ready"),
                   "Daily component check": ("update-issue", "start-arch", "ledger"),
                   ARCH: ("hand-over", "merge-ready"),
                   ARCH_TESTING: ("hand-over", "merge-ready"),
-                  SECURITY: ("hand-over", "advisories-issue", "sandbox-issue", "merge-ready")}
+                  SECURITY: ("hand-over", "advisories-issue", "sandbox-issue", "merge-ready"),
+                  PROOF: ("hand-over", "merge-ready", "tell")}
 INFRA_STEP = re.compile(r"^(Set up job|Complete job|Post |Check out|Run actions/(checkout|setup-|upload-artifact"
                         r"|download-artifact|cache)|Upload |Download |Validate downloaded|Rust$|Test environment$"
                         r"|Packaging tools$)")
@@ -799,6 +809,8 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=()):
         return plan
     if name == SECURITY:
         return decide_security(run, failed_jobs, plan, open_issues)
+    if name == PROOF:
+        return _proof_plan(run, branch, failed_jobs, plan)
     failed_jobs = without_gate(name, failed_jobs)
     job_names = [j["name"] for j in failed_jobs]
     if name in HANDLED:
@@ -809,6 +821,29 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=()):
     if target is None:
         return plan
     return _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr)
+
+
+def _proof_plan(run, branch, failed_jobs, plan):
+    """The weekly fingerprinting proof failed (rule 8 of tools/automat-rules.py, the owner, 2026-12-07): "Nothing gets
+    worse" no longer catches a weakened copy, or a repair of it measures less than main's. On main, and again on its
+    own fix branch, an AI repairs tools/no-regression.py there; anywhere else the run only informs."""
+    if branch not in ("main", PROOF_FIX):
+        plan["reason"] = "the fingerprinting proof failed on %s: it only informs there" % (branch or "?")
+        return plan
+    again = branch == PROOF_FIX
+    if again and run.get("_tip") != run.get("head_sha"):
+        plan["reason"] = "the branch has moved since this run: an older failure"
+        return plan
+    steps = [st for j in failed_jobs if j["name"] == PROOF_JOB for st in failed_steps(j)]
+    if not steps or any(INFRA_STEP.match(st) for st in steps):
+        plan["reason"] = ("the fingerprinting proof did not fail in its own steps (%s): GitHub or the runner, its next "
+                          "run tries again" % ", ".join(steps or [j["name"] for j in failed_jobs]))
+        return plan
+    plan.update(action="fix", kind="main", checkout=run["_tip"] if again else run["_main_tip"], push_branch=PROOF_FIX,
+                attempt=str(run["_attempts"] + 1 if again else 1),
+                reason="the fingerprinting proof failed on %s (%s): an AI repairs tools/no-regression.py on %s, only to "
+                       "see more" % (branch, ", ".join(steps), PROOF_FIX))
+    return plan
 
 
 def _handled_failure(run, name, branch, failed_jobs, plan):
@@ -939,8 +974,8 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
         # at once (2026-12-07): no report and no open pull request holds it back; with automation/autofix-main's pull
         # request open the fix goes onto that branch (the simple chain pushes with a lease on the branch's tip)
         plan.update(kind="main", checkout=run["_main_tip"], push_branch=FIX_MAIN, attempt="1")
-    elif target == FIX_MAIN:
-        plan.update(kind="main", checkout=run["_tip"], push_branch=FIX_MAIN,
+    elif target in (FIX_MAIN, PROOF_FIX):
+        plan.update(kind="main", checkout=run["_tip"], push_branch=target,
                     attempt=str(run["_attempts"] + 1))
     elif target.startswith(SECURITY_PREFIX):
         # WP6: the tests of a security fix's isolated branch failed (after its cargo update, or
@@ -1134,6 +1169,14 @@ SECURITY_NOTE = (
     "(UNSAFE_SWITCHES, UNSAFE_FEATURES, UNSAFE_ENV, NOTICE_SWITCHES, LNA_FEATURES in ike/app.py), "
     "ENGINE_SAFETY or the functions that decide them, the security tests (the files security.yml runs), "
     "ike-adblock/deny.toml, or anything that names a RustSec advisory. Weakening a protection is never a fix.\n")
+# rule 8: what the AIs repair on the proof's own fix branch, naming the tool so that its code is shown
+# (tools/autofix-context.py files_named; tools/automat-fix.py keeps it when the failing tests run again)
+PROOF_NOTE = (
+    "\n## The weekly fingerprinting proof found \"Nothing gets worse\" blind\n\n"
+    "A weakened copy of ike/resources/fingerprint.js (tests/test_no_regression_weakened.py) was not caught, or a "
+    "repair measured less than main's. Repair \"tools/no-regression.py\" so that it catches every copy: it may only "
+    "see more, and must still measure every key main's copy measures (the merge compares them). Never the proof, "
+    "never ike/resources/fingerprint.js (tools/automat-rules.py rule 8).\n")
 
 
 
@@ -1361,7 +1404,7 @@ def _failed_run(repo, run_id, event):
     run["_event"] = event
     run["_tip"] = tip(branch) if branch else ""
     run["_main_tip"] = tip("main")
-    run["_own_branch"] = branch == FIX_MAIN or branch.startswith(SECURITY_PREFIX) or isolated(branch)
+    run["_own_branch"] = branch in (FIX_MAIN, PROOF_FIX) or branch.startswith(SECURITY_PREFIX) or isolated(branch)
     run["_attempts"] = autofix_commits(branch) if run["_own_branch"] else 0
     if run["name"] in DAILY:
         newer, before = daily_history(repo, run)
@@ -1441,6 +1484,8 @@ def _failure_text(repo, run, failed, plan, arch):
         parts.append(refusal_notes(pr_comments(repo, branch)))
     if plan["security"] == "true" and plan["action"] == "fix":
         parts.insert(1, SECURITY_NOTE)
+    if run["name"] == PROOF and plan["action"] == "fix":
+        parts.insert(1, PROOF_NOTE)
     return plan, "".join(parts)
 
 

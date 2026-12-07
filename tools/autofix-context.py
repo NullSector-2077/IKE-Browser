@@ -58,9 +58,10 @@ def never_changed(path):
     """A file no AI may change wherever AUTOMAT found the error (tools/automat-rules.py allowed_path, the one list):
     never brought in or shown as a file to change, so no assistant is led to change one (a refusal for safety stops
     every reserve). What an AI may and must repair is shown: I.K.E.'s own code (the ad blocker's wrapper too),
-    YouTube's ad blocking, AUTOMAT's own tools, a test adapted to an update."""
+    YouTube's ad blocking, AUTOMAT's own tools, "Nothing gets worse" on the weekly proof's branch (rule 8), a test
+    adapted to an update."""
     adapt = RULES.adaptable(RULES.ADAPT_ON[0], [path])
-    return bool(RULES.allowed_path(path, youtube=True, own=True, adapt=adapt))
+    return bool(RULES.allowed_path(path, youtube=True, own=True, adapt=adapt, proof=True))
 MAX_EXAMPLES = 3            # other places that use a missing name (1.1.16)
 KEPT_CHARS = 6000           # the fixes earlier rounds left on the branch, the newest first
 EXAMPLE_AROUND = 4

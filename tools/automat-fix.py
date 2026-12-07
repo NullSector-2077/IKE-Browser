@@ -240,7 +240,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
              "```\n" % ("\nFAILED ".join(tests), output.strip()))
     sig = mem.signature(probe)
     (auto / "failure-core.md").write_text(probe, "utf-8")
-    (auto / "failure.md").write_text(probe + every_error(whole) + upstream(workdir, component, probe, root)
+    (auto / "failure.md").write_text(probe + proof_note(component, root) + every_error(whole)
+                                     + upstream(workdir, component, probe, root)
                                      + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("\n".join(tests) + "\n", "utf-8")
@@ -255,6 +256,14 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     (auto / "failed.txt").write_text("".join(t + "\n" for t in sorted(tests_failed(whole))), "utf-8")
     return _context(workdir, auto, root, wide,
                     {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
+
+
+def proof_note(component, root=ROOT):
+    """On the weekly fingerprinting proof's own fix branch (tools/automat-rules.py rule 8), the plan's note of what the
+    AIs repair there (tools/autofix-plan.py PROOF_NOTE), kept when the failing tests run again here: it names
+    "Nothing gets worse", whose code the AIs are then shown; "" on any other branch."""
+    plan = _tool("autofix-plan", root)
+    return plan.PROOF_NOTE if component == plan.PROOF_FIX else ""
 
 
 # the failure of a run on Arch Linux's own packages, as tools/autofix-plan.py writes it ("Arch Linux (testing)" too)
@@ -394,9 +403,9 @@ def left_failing(workdir, tests, whole):
     return "; ".join(said)
 
 
-def judge(workdir, patch, root=ROOT, status=None):
+def judge(workdir, patch, root=ROOT, status=None, branch=""):
     """(verdict, detail, files) of one AI's answer on the branch's copy: AUTOMAT's simple rules, ruff, the failing
-    tests, I.K.E.'s start. No key here."""
+    tests, I.K.E.'s start. No key here. branch: where the fix goes (the weekly proof's own branch: rule 8)."""
     import re
     workdir = Path(workdir)
     bench = _bench(root)
@@ -407,7 +416,7 @@ def judge(workdir, patch, root=ROOT, status=None):
     files = sorted(set(re.findall(r"^diff --git a/(\S+) b/", text, re.M)))
     rules = [sys.executable, str(Path(root) / "tools" / "automat-rules.py"), "--repo", str(workdir), "--patch",
              str(patch)]
-    rules += bench.found_in(workdir)
+    rules += bench.found_in(workdir, branch)
     rules += ["--adapt", str(workdir / ".autofix" / ADAPT_LIST)]
     code, out = bench._run(rules, workdir)
     if code != 0:
@@ -640,7 +649,7 @@ def main(argv=None):
             except (OSError, ValueError):
                 status = None
         given = Path(a.patch).read_text("utf-8", "replace") if a.patch and Path(a.patch).is_file() else ""
-        verdict, detail, files = judge(a.workdir, a.patch, root, status)
+        verdict, detail, files = judge(a.workdir, a.patch, root, status, a.component)
         outcome = _bench(root).OUTCOME[verdict]
         may = _rules(root).listed(Path(a.workdir) / ".autofix" / ADAPT_LIST)
         judged = Path(a.patch).read_text("utf-8", "replace") if given else ""

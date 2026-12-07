@@ -217,6 +217,16 @@ def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature()
     text = notice.body("1.1.50", "o/r", "owner", {"changes": [change]})
     assert "**Riparazione di un'AI**: revisione di un'AI indipendente (scritta da Groq): Z.AI approva." in text
     assert "Riparazione di un'AI**:" not in notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, ai=False)]})
+    # rule 8 (the owner, 2026-12-07): "Nothing gets worse" repaired after the weekly proof, said and marked on its own
+    rules = load("automat-rules")
+    fake = FakeReserve({"Z.AI": touched})
+    assert rv.review("d", "f", "Groq", [], ENV, None, fake, proof=[rules.PROOF_TOOL])["verdict"] == "approve"
+    user = fake.asked[0][1][1]["content"]
+    assert "found \"Nothing gets worse\" blind" in user and "Approve it only when it makes the tool see more" in user
+    assert user.index("# \"Nothing gets worse\", repaired") > user.rindex("DATA")
+    blind = "Niente peggiora\" riparato dopo la prova settimanale"
+    assert blind in notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, tier_b=[rules.PROOF_TOOL])]})
+    assert blind not in text
 
 
 def test_the_reviewer_is_never_the_author():
@@ -442,7 +452,14 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
         return {}
     request = rv.prepare("o/r", SHA, tmp_path, api=api, diff=lambda sha, files: "DIFF")
     assert request["needed"] == rv.LIGHT and request["files"] == ["ike/tabs.py", "tests/test_ai_tabs.py"]
-    assert request["added"] == ["tests/test_ai_tabs.py"] and request["adapted"] == request["own"] == []
+    assert request["added"] == ["tests/test_ai_tabs.py"] and request["adapted"] == request["own"] == \
+        request["proof"] == []
+    # a repaired tool is named only when every commit touching it carries the workflow's line (rules 7 and 8)
+    rules = load("automat-rules")
+    said = {"commit": {"message": rules.PROOF_FOUND}, "files": [rules.PROOF_TOOL]}
+    seer = (lambda f: f == rules.PROOF_TOOL, rules.PROOF_FOUND)
+    assert rv.marked([rules.PROOF_TOOL, "ike/tabs.py"], [said], *seer) == [rules.PROOF_TOOL]
+    assert rv.marked([rules.PROOF_TOOL], [said, dict(said, commit={"message": "x"})], *seer) == []
     shown = (tmp_path / "failure.md").read_text()
     assert shown.startswith("The change below holds 2 attempts") and "# Failure to fix" in shown
     assert "FAILED tests/test_tabs.py::test_audio" in shown             # the end of the log says what failed

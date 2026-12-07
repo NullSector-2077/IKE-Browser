@@ -53,7 +53,7 @@ name: Merge green fixes
 
 on:
   workflow_run:
-    workflows: ["Tests", "Security", "Arch Linux"]
+    workflows: ["Tests", "Security", "Arch Linux", "Fingerprinting proof"]
     types: [completed]
   workflow_dispatch:
     inputs:

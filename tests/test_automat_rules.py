@@ -550,6 +550,44 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     assert bench.found_in(tmp_path / "nowhere") == []
 
 
+def test_nothing_gets_worse_changes_only_on_the_proofs_own_branch(tmp_path):
+    """Rule 8 (the owner, 2026-12-07): tools/no-regression.py, one of what judges the AIs, may be repaired only on the
+    weekly fingerprinting proof's own fix branch (--proof, which AUTOMAT gives from the branch alone); everywhere else,
+    and for every other judge, never. The danger checks hold there too."""
+    tool = rules.PROOF_TOOL
+    assert tool in rules.OWN_NEVER and not rules.own_tool(tool)
+    assert rules.allowed_path(tool) and rules.allowed_path(tool, own=True, youtube=True)       # rule 7 is not enough
+    assert rules.allowed_path(tool, proof=True) == "" and rules.allowed_path(tool, proof=True, new=True)
+    for judge in sorted(rules.OWN_NEVER - {tool}) + [".github/workflows/fingerprint-proof.yml",
+                                                       "tests/test_no_regression_weakened.py"]:
+        assert rules.allowed_path(judge, proof=True), judge
+    repo = _repo(tmp_path)
+    (repo / "tools").mkdir()
+    (repo / tool).write_text("x = 1\n")
+    subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "t"],
+                   check=True)
+    patch = _patch(repo, tool, "x = 2\n")
+    assert any("never changed by an AI" in r for r in rules.check(repo, patch, own=True))
+    assert rules.check(repo, patch, proof=True) == []
+    (repo / tool).write_text("import socket\nx = 2\n")
+    out = subprocess.run(["git", "-C", str(repo), "diff"], capture_output=True, text=True).stdout
+    assert any("socket" in r for r in rules.check(repo, out, proof=True))
+    # the option comes from the branch the fix goes to, never from where an AI says the error is
+    spec = importlib.util.spec_from_file_location("bench_proof", ROOT / "tools" / "automat-bench.py")
+    bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bench)
+    assert bench.found_in(tmp_path / "nowhere", rules.PROOF_FIX) == ["--proof"]
+    assert bench.found_in(tmp_path / "nowhere", "automation/autofix-main") == []
+    spec = importlib.util.spec_from_file_location("reserve_proof", ROOT / "tools" / "autofix-reserve.py")
+    reserve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reserve)
+    assert not reserve.editable(tool) and "only so that it sees more" not in reserve.simple_rules()
+    reserve.SIMPLE.update(proof=True)
+    assert reserve.editable(tool) and "only so that it sees more" in reserve.simple_rules()
+    reserve.SIMPLE.update(proof=False)
+
+
 def test_the_ai_reads_the_very_rules_the_checks_apply():
     """2026-12-03, the cleanup: the simple chain's AIs read the old prompt ("at most 5 files", "never the ad
     blocker", "change a test when it is wrong") beside the new rules (8 files, I.K.E.'s wrapper may change, never a

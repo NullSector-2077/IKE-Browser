@@ -30,6 +30,11 @@ ROOT = Path(__file__).resolve().parent.parent
 # (IKE_TEST_APP=/usr/lib/ike-browser python3 -m pytest)
 APP = Path(os.environ.get("IKE_TEST_APP") or ROOT)
 HARNESS = Path(__file__).resolve().parent / "harness.py"
+# The proof that "Nothing gets worse" catches every kind of weakened fingerprint.js (the owner, 2026-12-07): the real
+# engine for a long while, so it runs only in its own workflow (.github/workflows/fingerprint-proof.yml: weekly, and when
+# the page scripts or tools/no-regression.py change), which names the file; never in the shards or in any other run of
+# the whole suite (a file named on pytest's command line is still collected)
+collect_ignore = ["test_no_regression_weakened.py"]
 
 # AUTOMAT's watch on where an error happens (tests/automat_raised/sitecustomize.py, the owner, 2026-12-01): every
 # exception raised in I.K.E.'s own code during a test, caught or not, in this process and in the browsers it starts

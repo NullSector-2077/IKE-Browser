@@ -92,7 +92,10 @@ decisions, status) and CHANGELOG.md.
   and an AI may repair one of AUTOMAT's own tools when AUTOMAT found the
   error there (rule 7; the owner: "stiamo costruendo automat per essere
   indipendente", and: "non possono cambiare le regole di firma e le
-  regole"): never the rules that judge the AIs, what decides the tests,
+  regole"): never the rules that judge the AIs (one exception, the owner
+  2026-12-07: tools/no-regression.py may be repaired by the AIs only to see
+  more, when the weekly fingerprinting proof found it blind, under the
+  conditions in docs/MAINTENANCE.md), what decides the tests,
   the signing and the release, the owner's own rules (`OWN_NEVER`), never
   a workflow; the reviewing AI must approve that very change and the
   signing notice marks it among the reserved files.

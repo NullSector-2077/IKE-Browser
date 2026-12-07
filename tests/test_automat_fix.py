@@ -476,6 +476,15 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     judge = dict(tool, filename="tools/automerge.py")
     got = merge.ai_requirements(pr, [_commit(said, [judge["filename"]])], [judge], None)
     assert got[0] == "person" and "never changed by an AI" in got[1]
+    # rule 8 (2026-12-07): "Nothing gets worse" only on the weekly proof's own fix branch, with the workflow's line
+    blind, seer = SIMPLE + rules.PROOF_FOUND + "\n", dict(tool, filename=rules.PROOF_TOOL)
+    proof = {"head": {"ref": rules.PROOF_FIX, "sha": "a" * 40}}
+    got = merge.ai_requirements(proof, [_commit(blind, [seer["filename"]])], [seer], None)
+    assert "simple rules" not in got[1]                                   # the review, the tests and the proof decide
+    for where, line in ((pr, blind), (proof, SIMPLE), (proof, said)):
+        got = merge.ai_requirements(where, [_commit(line, [seer["filename"]])], [seer], None)
+        assert got[0] == "person" and "simple rules" in got[1], (where, line)
+    assert merge.found_mark(rules.PROOF_TOOL) == rules.PROOF_FOUND
     assert merge.found_mark(tool["filename"]) == rules.OWN_FOUND and merge.found_mark("tools/automerge.py") == ""
     assert merge.found_mark("ike/resources/videoads.js") == merge.SIMPLE_YOUTUBE and merge.found_mark("ike/a.py") == ""
     assert merge.found_there(tool["filename"], [_commit(said, [tool["filename"]])])
@@ -485,8 +494,12 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     # the workflow writes the line from what is committed, and passes where the error was found to the reserves
     text = WORKFLOW.read_text()
     assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.py$'" in text
-    assert 'automat-bench.py found --workdir "$RUNNER_TEMP/copy" > "$RUNNER_TEMP/found"' in text
-    assert "--simple $found --lint" in text and "--youtube --own \\\n" in text
+    assert 'automat-bench.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"' in text
+    assert "--simple $found --lint" in text and "--youtube --own $proof \\\n" in text
+    # rule 8: the proof's own branch gives --proof (the check job's judge reads the branch too), and the line
+    assert 'if [ "$PUSH_BRANCH" = %s ]; then proof="--proof"; fi' % rules.PROOF_FIX in text
+    assert 'blind="%s"' % rules.PROOF_FOUND in text and "grep -qx 'tools/no-regression.py'" in text
+    assert text.count('--component "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"') == 1
 
 
 def test_the_round_lists_the_tests_an_answer_may_adapt(tmp_path):
@@ -861,7 +874,7 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
         OUTPUT_TAIL = 4000
         def _run(self, cmd, cwd):
             return 0, ""
-        def found_in(self, workdir):
+        def found_in(self, workdir, branch=""):
             return []
         def _last(self, text):
             return text[-80:]
@@ -918,7 +931,7 @@ def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_pa
     class Bench:
         def _run(self, cmd, cwd):
             return 0, ""
-        def found_in(self, workdir):
+        def found_in(self, workdir, branch=""):
             return []
         def _last(self, out):
             return out[-80:]
