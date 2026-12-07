@@ -585,7 +585,8 @@ def step():
         QTimer.singleShot(round(flash.long * 1000) + 300, gone)
     def gone():
         seen["gone"] = ce.running(win) is None
-        seen["uncovered"] = seen.pop("room") in repainted       # its place drawn again (the black buttons)
+        room = seen.pop("room")                    # its place drawn again (the black buttons): the whole window
+        seen["uncovered"] = any(r.contains(room) for r in repainted)
         step()
     if flash is None:
         QTimer.singleShot(10, step)
