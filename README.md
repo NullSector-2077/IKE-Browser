@@ -127,9 +127,9 @@ AI reviewer of another provider approves it. Nothing is given up: what does
 not pass is tried again until it does. The one human step is the signature:
 the owner signs and publishes each release. See [docs/MAINTENANCE.md](docs/MAINTENANCE.md).
 
-### Light enough for old computers, any graphics card
+### Any graphics card
 
-I.K.E. is made to run on old PCs, about 10 to 15 years old, and on
+I.K.E. is made to run on
 any graphics card, NVIDIA, AMD or Intel, old or new. By default the web engine
 chooses how to use the graphics card and I.K.E. forces nothing on it; one
 switch, off by default, asks for the card wherever it can help (see

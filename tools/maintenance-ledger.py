@@ -245,16 +245,15 @@ def _first_state(rec):
 UPDATE_RESULTS = ("update available", "changed since last tested", "builder refused", "vulnerable")
 
 
-def _candidate_verdict(status, kinds):
-    """(state, reason, run url) of the candidate's tests for components of these kinds, or None
-    when there is no candidate."""
+def _candidate_verdict(status):
+    """(state, reason, run url) of the candidate's tests (every required category), or None when there is
+    no candidate."""
     cand = (status or {}).get("candidate") or {}
     if not cand.get("sha"):
         return None
     tc = _tool("test-categories")
     runs = cand.get("runs") or {}
-    required = tc.required_for(kinds)
-    rows = tc.verify(required, tc.results_from_runs(runs), cand.get("skips"))
+    rows = tc.verify(tc.CATEGORIES, tc.results_from_runs(runs), cand.get("skips"))
     url = ((runs.get("tests.yml") or {}).get("url") or cand.get("url") or "")
     failed = [r["category"] for r in rows if r["state"] == "failed"]
     waiting = [r["category"] for r in rows if r["state"] == "not verified"
@@ -571,7 +570,7 @@ def _candidate_flow(day):
                 and cand_installed.get(e["component"]) == e["to"]:
             by_kind.setdefault(e["kind"], []).append(e)
     if by_kind:
-        verdict = _candidate_verdict(status, sorted(by_kind))
+        verdict = _candidate_verdict(status)
         if verdict:
             state, reason, url = verdict
             for group in by_kind.values():
@@ -599,7 +598,7 @@ def _branch_flow(day):
             info = branches.get(uc.branch_for(cid)) or branches.get(uc.builder_branch(cid)) if cid else None
             if not info:
                 continue
-            verdict = _candidate_verdict({"candidate": info}, [e["kind"]])
+            verdict = _candidate_verdict({"candidate": info})
             if not verdict:
                 continue
             state, reason, url = verdict
