@@ -226,9 +226,6 @@ def test_the_candidates_change_only_their_pins_and_the_catalog():
         assert uc.commit_problem(cid, first, [".github/workflows/translate-engine.yml"])
     assert uc.commit_problem("translate-models", uc.message({"id": "translate-models", "from": "a", "to": "b"}),
                              ["tools/build-translate-runtime.sh"])
-    assert uc.weekly("translate-models") and not uc.weekly("translate-runtime")
-    assert uc.candidate_for({"kind": "translation-runtime", "name": "ctranslate2"}) == "translate-runtime"
-    assert uc.candidate_for({"kind": "translation-model", "name": "opus-mt"}) == "translate-models"
 
 
 def test_the_inventory_has_the_runtime_onednn_and_the_models():

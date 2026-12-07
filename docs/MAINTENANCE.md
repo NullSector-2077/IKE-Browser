@@ -1087,7 +1087,7 @@ mirror is never news.
 | Wednesdays, 04:23 UTC, and whenever the daily check finds a package of the tested closure new in Arch's `[testing]` (job `start-arch-testing` of `daily-check.yml`, `arch_testing_news`, the last `ARCH_TESTING_HOURS`) | `arch.yml` with Arch's `[core-testing]` and `[extra-testing]` on | `arch-testing.yml` | A failure on `main` is fixed on `automation/update/arch-testing-<date>`, merged only when it passes on stable and testing |
 | Every day, 04:23 UTC, and on every PR and push to `main` | The security tests with the engine's sandbox really on (as a normal user), and the RustSec advisories of every crate of the AdBlock engine | `security.yml` | Checks on the PR; on `main` the issue "Rust advisories" when one is found; since 2026-11-22 a finding goes to an analysis and a fix on an isolated branch `automation/update/security-<id>`, never on `main`, or is blocked and the owner told (see "Security findings and vulnerability sources") |
 | Mondays, 07:41 UTC | The automation itself: every scheduled check (also the Arch and security ones, 1.1.19), one tiny question to each reserve of the automatic fix, and (WP9) whether every AI provider, Gemini included, answers and is free | `health.yml` | Issue "Automation health" when something stopped, failed, waits too long, a reserve's key or model no longer works, or a provider is not free (marked unavailable: the automatic fix skips it); artifact `ai-providers` |
-| Once a month | New versions of the GitHub actions used (a double check: `tools/ci-pins.py` moves them on Mondays, `WEEKLY` and `WEEKLY_DAY` of `tools/update-candidates.py`) | Dependabot | One PR labelled `maintenance`, for a person |
+| Once a month | New versions of the GitHub actions used (a double check: `tools/ci-pins.py` moves them the day a release is out) | Dependabot | One PR labelled `maintenance`, for a person |
 | When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's re-anchoring (`automation/builder/<id>`), the single combined candidate (`automation/daily-maintenance`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, no open security finding, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow the 1.1.19 rules, or on a candidate of the engine the wrapper's rules, or on a builder's branch the re-anchoring rule. Arch Linux is started on the commit when it has not run there. A fix of ChatGPT (`chatgpt/...`) that passes the 1.1.19 rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day (only an open security finding blocks it and names the owner); ChatGPT: one comment, ready and waiting for the owner's order |
 | When the tests of `main` pass (after a merge by itself: when its Tests and Security pass), and every day at 08:13 UTC | A version in `main` that is not published yet, with `tests` and `sandbox` green on its last commit | `release-ready.yml` | An issue "LA RELEASE E' PRONTA DA FIRMARE: I.K.E. <version>" (until 2026-11-22: "C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"), its first line the same words and right under it the one command, in `bash -c '...'` so it is the same in fish, with the exact command, assigned to the owner and naming the owner (GitHub mails it), listing what was merged by itself since the last release (fully verified, so the owner knows what the signature covers); a reminder comment each week; closed by itself once the version is published; never opened again for a version whose notice the owner closed |
 
@@ -1178,7 +1178,7 @@ group of them, `--only <id>`):
 | KDE's Breeze icons, the icon set "Breeze (KDE)" (only the icons I.K.E. uses; 1.1.24) | `breeze-icons` | `ike/resources/icons/sets/breeze/` and its record `breeze-icons.json` (`tools/build-breeze-icons.py`) | A newer stable release tag (`v*`) of KDE's breeze-icons whose rebuilt icons differ from the ones in use, not merely a new tag; checked every day. A release that lost an icon I.K.E. uses is "builder refused" (below) |
 | Brave's debounce list (skipping a tracker's stop on the way to a page, AMP pages; read by `ike/debounce.py`) | `brave-debounce` | `ike/resources/brave-debounce.json`, its commit and sha256 in `components.json` (a plain download, `tools/component-manifest.py`, `"fetched_by_browser": true`) | **No candidate** (1.1.34): the browser fetches the list itself once a day (`ike/debounce.py`: https from raw.githubusercontent.com only, no cookies, a size cap, JSON of rules only, refused when more than a fifth of its rules break I.K.E.'s limits or it is much shorter than the bundled copy, the last good copy kept); the daily check only notes a newer commit "(the browser fetches it itself)". The bundled copy, still checked against its sha256, serves a new profile or one that could not fetch the list yet |
 | The packages of the automatic tests: Qt's wheels; pytest, ruff and theirs; the other libraries | `test-qt`, `test-tools`, `test-libs` | `tools/test-requirements.txt` | A newer package set on PyPI (no new version of I.K.E.: nothing ships) |
-| The workflows' pins: every GitHub Action, cargo-deny, setup-python's and setup-node's versions, the Rust toolchain, GitHub's Ubuntu runner (to the one GitHub names `ubuntu-latest`) | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
+| The workflows' pins: every GitHub Action, every cargo tool (cargo-deny), setup-python's and setup-node's versions, the Rust toolchain, GitHub's Ubuntu runner (to the one GitHub names `ubuntu-latest`) | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
 | The Translation Engine's runtime: CTranslate2 (without Intel MKL), oneDNN, SentencePiece (1.1.41) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json` | A newer stable CTranslate2 tag (with the oneDNN its own build script names) or a SentencePiece with a wheel for every Python the runtime ships for; checked every day. See "The Translation Engine" below |
 | The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.41) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read on Mondays only |
 | The PKGBUILD's depends, optdepends and minima | `pkgbuild` | `PKGBUILD` (`tools/pkgbuild-sync.py`) | A module, Qt module or program the code uses and no package declares, a package needed at run time that is only optional, or a `# needs: <package> >= <version>` the code declares (see "Arch Linux's own packages") |
@@ -1304,7 +1304,7 @@ Some components are not copied but built: uBlock Origin's scriptlets
 
 | What happened | Called | What it does |
 |---|---|---|
-| An upstream source could not be read: the network, crates.io, PyPI, npm, GitHub, `git clone`, a download's hash that does not match | **source unreachable** | Infrastructure. The report's row says "check failed: source unreachable: ..."; `--apply` applies **nothing** and exits 1 (fail closed); the maintenance's check step fails and the automatic fix opens "GitHub or the runner failed: Daily maintenance candidate", no AI. The next daily run tries again. |
+| An upstream source could not be read: the network, crates.io, PyPI, npm, GitHub, `git clone`, a download's hash that does not match | **source unreachable** | Only that component waits (the owner, 2026-12-07: an update found is integrated, nothing holds it back). The report's row says "check failed: source unreachable: ..."; `--apply` applies every other component and exits 0; the plan marks that candidate `unreachable`, the ledger `retry-later`, and the next daily run tries it again. |
 | The new version was downloaded, but I.K.E.'s builder does not accept it: uBlock Origin's library moved, the builder stopped, found no scriptlets, or a scriptlet needs an entry the library does not have; Dark Reader's lists hold what could be a script, lack the common fix first or are much shorter than the copy in use; a Breeze release lost an icon I.K.E. uses | **builder refused**: a component incompatibility | That component **stays at the version in use, with I.K.E.'s changes** (never replaced by the unchecked upstream). Every other component is still applied and tested (the crates' security updates included); `--apply` exits 0. The report has a section for the owner; for uBlock Origin since 2026-11-22 the builders' path starts (below): an AI may re-anchor the library's path on `automation/builder/ubo-scriptlets` only; the guard refuses `tools/build-*` to every other run. Dark Reader's lists and Breeze have nothing to re-anchor: they stay at the version in use, the daily report says why, and the daily check tries every new upstream version again. |
 
 **How to read the report** (the `components` issue, the run's summary, and the
@@ -2011,14 +2011,17 @@ changes the browser gets its version when the owner orders the merge.
 
 ## One candidate per component
 
-**Low-risk candidates once a week** (2026-11-27, AUTOMAT made simpler at the owner's request). `crates`,
-`test-tools`, `test-libs` and every `ci-*` pin are made on Mondays only (`WEEKLY`, `WEEKLY_DAY`): in the week of
-2026-11-20 crates and ci-cargo-deny alone started 26 runs of Tests and 25 of Arch Linux, rebuilt as an upstream
-moved by a patch release. On other days the plan says `weekly`, and an open weekly candidate stays as it is (it
-still merges by itself when verified). Daily as before: the AdBlock engine, pyo3, a crate's new major version,
-uBlock Origin's scriptlets, Breeze, the PKGBUILD and test-qt (the early warning of a Qt release);
-security fixes are their own branches and never wait. Dark Reader's lists make no candidate at all (the browser
-fetches them itself every day: see "Dark Reader's lists").
+**An update found is integrated** (the owner, 2026-12-07: "Quando Automat trova degli aggiornamenti devono
+essere integrati nel browser. Punto."). Every kind of component whose version is written in the repository has a
+candidate that rewrites it (`candidate_for` of `tools/update-candidates.py`: the engine and its crates, the
+components of `components.json`, the test packages, every pin of the workflows, the Translation Engine, the
+PKGBUILD), made the day its new version is found; the AIs step in only when its tests fail. Only the serial
+groups wait (one change of the same file at a time), and a major version of a crate only adblock brings comes
+with a new adblock. A source unreachable today stops only its own component. What has no version here has no
+candidate: Arch's packages (users get them with `pacman -Syu`, `arch.yml` tests them), the lists the browser
+fetches itself (Dark Reader's, Brave's debounce list, the filter lists), the runner's apt packages, a container
+at its tag `latest`. Until 2026-12-07 the low-risk candidates (`crates`, `test-tools`, `test-libs`, every
+`ci-*` pin) waited for Monday: no more.
 
 Since 2026-11-22 (WP5) the daily maintenance makes **one isolated candidate per
 component**, or per small coherent group, instead of one combined candidate
@@ -2033,8 +2036,8 @@ component**, or per small coherent group, instead of one combined candidate
    `Cargo.lock`, shared with the security fixes' branches, and the test
    packages' pins; the first by priority goes first, the others wait until
    it is merged or closed), **builder** (the builders' path, above),
-   **unreachable** (its source could not be read today: nothing made, tried
-   again tomorrow) or skip. The plan is in the run's summary and in the
+   **unreachable** (its source could not be read today: nothing made of that
+   component, tried again tomorrow; every other candidate goes on) or skip. The plan is in the run's summary and in the
    artifact `component-report`.
 2. **candidate (<id>)**, one job per candidate (at most three at a time), with
    **no credentials** (the code of others runs here: the builders, `cargo
@@ -2086,9 +2089,9 @@ mode=combined`). It works as before 2026-11-22:
 
 1. `daily-maintenance.yml` starts `automation/daily-maintenance` from the
    current `main` every time and applies the component updates
-   (`--apply`; if any upstream source cannot be reached, nothing is applied;
-   a component whose builder refuses the new version stays as it is and the
-   others are applied: see "When a builder refuses a new upstream version").
+   (`--apply`; a component whose source cannot be reached today, or whose
+   builder refuses the new version, stays as it is and the others are
+   applied: see "When a builder refuses a new upstream version").
    When the candidate's engine builds, today's default filter lists are
    checked against it and the result is added to the pull request.
 2. `tools/prepare-maintenance.py` raises the patch version (1.1.10 → 1.1.11, or
@@ -2182,8 +2185,8 @@ never touched.
    of the job's log was 23 KB of noise around two lines of ruff). A setting or
    workflow problem becomes an issue directly, and so (1.1.18) does a daily
    maintenance whose step "Check and apply component updates" failed (an
-   upstream source could not be reached: nothing on `main` to fix, the next
-   daily run tries again) or whose engine step stopped (crates not
+   unreachable source no longer fails it since 2026-12-07: only its component
+   waits for the next daily run) or whose engine step stopped (crates not
    downloaded, or an unchanged engine that does not build; a new engine that
    does not build is published and fixed on its branch, see "The maintenance
    candidate").
@@ -2469,7 +2472,7 @@ the owner on the real system.
 ## The workflows' pins
 
 The workflows pin every GitHub Action by the commit of a release (with the
-release as a comment), cargo-deny's version, the Python and Node.js versions
+release as a comment), every cargo tool's version, the Python and Node.js versions
 of setup-python and setup-node, and the Rust toolchain (`stable`, which
 follows Rust's releases by itself: nothing to pin). Since 2026-11-22
 `tools/ci-pins.py`, a deterministic tool and **never an AI**, keeps them
@@ -2479,7 +2482,7 @@ current, one candidate per pin on `automation/update/ci-<name>`:
   pre-release) of the **same** action, read with `git ls-remote` from
   github.com (an annotated tag peeled to its commit), the comment moved to
   that tag;
-- cargo-deny to its newest release on crates.io; Python to the version Arch
+- every cargo tool (cargo-deny today) to its newest release on crates.io; Python to the version Arch
   ships (users run Arch's Python) when setup-python offers it; Node.js to the
   newest LTS line; a numeric Rust toolchain to the newest stable release.
 

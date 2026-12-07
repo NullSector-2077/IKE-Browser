@@ -5,11 +5,11 @@
 # new pyo3 or major crate, uBlock Origin's scriptlets, KDE's Breeze icons,
 # Brave's debounce list and every other entry of components.json, the test
 # packages in three groups, every pin of the workflows by tools/ci-pins.py, the
-# PKGBUILD's dependencies by tools/pkgbuild-sync.py; the low-risk ones, the
-# crates, test-tools, test-libs and the pins ci-*, on Mondays only: WEEKLY and
-# WEEKLY_DAY of tools/update-candidates.py; Dark Reader's lists never, the
-# browser fetches them itself), its own draft pull
-# request, and Tests, Security and Arch Linux on it. A failure there goes to the
+# PKGBUILD's dependencies by tools/pkgbuild-sync.py; Dark Reader's lists never,
+# the browser fetches them itself), its own draft pull request, and Tests,
+# Security and Arch Linux on it. The owner, 2026-12-07: an update found is
+# integrated the same day; a source that cannot be reached today waits for
+# tomorrow alone (the ledger's retry-later), every other component goes on. A failure there goes to the
 # automatic fix of that branch (autofix.yml); when everything is green and
 # verified tools/automerge.py merges it, and release-ready.yml tells the owner.
 # Idempotent: an open candidate is rebuilt from main and pushed only when it
@@ -514,12 +514,12 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
-      # 1.1.20: a source that cannot be reached stops everything (exit 1,
-      # infrastructure, the next daily run tries again); a builder that refuses
-      # a new upstream version (uBlock Origin's scriptlets, Dark Reader's
-      # lists) keeps that component at the version in use, says why in
-      # the report, and the other components are still applied and tested.
-      - name: Check and apply component updates (an unreachable source stops all, a refused builder keeps its component)
+      # a source that cannot be reached, or a builder that refuses a new
+      # upstream version (uBlock Origin's scriptlets, Dark Reader's lists),
+      # keeps only its own component at the version in use (the next daily run
+      # tries it again) and says why in the report; every other component is
+      # still applied and tested (2026-12-07).
+      - name: Check and apply component updates (an unreachable source or a refused builder keeps only its component)
         run: |
           python3 tools/check-components.py --json component-report.json --markdown component-report.md --apply
           cat component-report.md

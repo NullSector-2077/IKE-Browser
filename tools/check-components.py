@@ -49,8 +49,9 @@ and testing are handled by the daily GitHub Actions maintenance workflow.
 Two kinds of trouble are kept apart (1.1.20, the owner's decision):
 
 - "source unreachable": an upstream source could not be read (the network,
-  the site, git, a download's hash). Infrastructure: --apply applies nothing and
-  exits 1, the next daily run tries again;
+  the site, git, a download's hash). Only that component waits: --apply
+  applies every other one and exits 0, and the next daily run tries it again
+  (the owner, 2026-12-07: an update found is integrated, nothing holds it back);
 - "builder refused": I.K.E.'s builder of a customised component
   (tools/build-ubo-scriptlets.mjs, tools/build-darkreader-lists.py,
   tools/build-breeze-icons.py) does not accept the new upstream version (the
@@ -1621,8 +1622,8 @@ def check_translate_runtime(root):
 
 
 def check_translate_models(root, forced=False, today=None):
-    """The models' metadata are read once a week (Mondays, tools/update-candidates.py WEEKLY_DAY), or when
-    the candidate is made (--only translate-models): about a hundred Hugging Face pages, not every day."""
+    """The models' metadata are read once a week (Mondays), or when the candidate is made (--only
+    translate-models): about a hundred Hugging Face pages, not every day."""
     if not forced and (today or datetime.date.today()).weekday() != 0:
         return {"current": "pinned revisions", "latest": "pinned revisions", "update": False,
                 "note": "read on Mondays"}
@@ -1916,11 +1917,10 @@ def main(argv=None):
             if arch:
                 f.write("arch=%s\n" % arch["state"])
                 f.write("arch_testing=%s\n" % ("new" if arch.get("testing_news") else "none"))
+    for r in results:
+        if r["error"]:
+            print("::notice::%s: source unreachable today, tried again tomorrow (the others go on)" % r["name"])
     if args.apply and args.only:
-        # WP5: one candidate alone; its own source unreachable stops it (the next run tries again)
-        if errors:
-            print("::error::not applying %s: its source could not be reached or checked" % args.only)
-            return 1
         try:
             cand = apply_candidate(root, results, args.only)
         except LookupError as e:
@@ -1930,11 +1930,6 @@ def main(argv=None):
         refresh_licences(root)
         return 0
     if args.apply:
-        if errors:
-            # infrastructure (a source unreachable): fail closed, the next daily run tries again
-            print("::error::not applying any updates: a component source could not be reached or checked "
-                  "(source unreachable, not a builder that refused)")
-            return 1
         if updates:
             for r in results:
                 if (r["update"] or r["also"]) and not r.get("refused"):

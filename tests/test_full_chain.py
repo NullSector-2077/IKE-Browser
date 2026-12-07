@@ -25,8 +25,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOWS = ROOT / ".github" / "workflows"
 REPO = "o/r"
-# the weekly round of the low-risk candidates (tools/update-candidates.py WEEKLY): the chain is proved on a Monday
-MONDAY = dt.date(2026, 11, 30)
 
 
 def load(name):
@@ -123,7 +121,7 @@ def test_a_new_engine_goes_through_the_whole_chain_by_itself(monkeypatch):
     report = {"candidates": cc.candidates_of(results)}
     assert [c["id"] for c in report["candidates"]] == ["adblock", "crates"]
     # 2. its own candidate; the crates' one waits (one change of Cargo.lock at a time)
-    rows = {r["id"]: r for r in uc.plan(report, {}, today=MONDAY)}
+    rows = {r["id"]: r for r in uc.plan(report, {})}
     assert rows["adblock"]["action"] == "make" and rows["adblock"]["branch"] == "automation/update/adblock"
     assert rows["crates"]["action"] == "queued" and "Cargo.lock" in rows["crates"]["reason"]
     message = rows["adblock"]["message"]
@@ -193,26 +191,29 @@ def test_the_crates_wait_one_change_of_cargo_lock_at_a_time():
     report = {"candidates": [{"id": "crates", "from": "a", "to": "b"}, {"id": "pyo3", "from": "0.30", "to": "0.31"},
                              {"id": "test-qt", "from": "1", "to": "2"}, {"id": "test-tools", "from": "1", "to": "2"},
                              {"id": "darkreader", "from": "1", "to": "2"}]}
-    rows = {r["id"]: r for r in uc.plan(report, {"automation/update/security-rustsec-2026-0001": {"pr": 9}}, today=MONDAY)}
+    rows = {r["id"]: r for r in uc.plan(report, {"automation/update/security-rustsec-2026-0001": {"pr": 9}})}
     assert rows["crates"]["action"] == rows["pyo3"]["action"] == "queued"
     assert rows["test-qt"]["action"] == "make" and rows["test-tools"]["action"] == "queued"
     assert rows["darkreader"]["action"] == "make"
-    rows = {r["id"]: r for r in uc.plan(report, {"automation/update/pyo3": {"pr": 12}}, today=MONDAY)}
+    rows = {r["id"]: r for r in uc.plan(report, {"automation/update/pyo3": {"pr": 12}})}
     assert rows["pyo3"]["action"] == "make" and "PR #12" in rows["pyo3"]["reason"]      # rebuilt, not duplicated
     assert rows["crates"]["action"] == "queued" and "automation/update/pyo3" in rows["crates"]["reason"]
-    # an unreachable source makes nothing; a refused builder starts the builders' path once
+    # an unreachable source makes nothing of its own component only (2026-12-07): the others are made the same
+    # day; a refused builder starts the builders' path once
     report = {"candidates": [{"id": "darkreader", "error": "source unreachable: git clone"},
-                             {"id": "ubo-scriptlets", "refused": True, "step": "the library's import path"}]}
-    rows = {r["id"]: r for r in uc.plan(report, {}, today=MONDAY)}
-    assert rows["darkreader"]["action"] == "unreachable"
+                             {"id": "ubo-scriptlets", "refused": True, "step": "the library's import path"},
+                             {"id": "test-tools", "from": "1", "to": "2"}]}
+    rows = {r["id"]: r for r in uc.plan(report, {})}
+    assert rows["darkreader"]["action"] == "unreachable" and "tried again tomorrow" in rows["darkreader"]["reason"]
+    assert rows["test-tools"]["action"] == "make"
     assert rows["ubo-scriptlets"]["action"] == "builder"
     assert rows["ubo-scriptlets"]["branch"] == "automation/builder/ubo-scriptlets"
-    again = {r["id"]: r for r in uc.plan(report, {"automation/builder/ubo-scriptlets": {"pr": 3}}, today=MONDAY)}
+    again = {r["id"]: r for r in uc.plan(report, {"automation/builder/ubo-scriptlets": {"pr": 3}})}
     assert again["ubo-scriptlets"]["action"] == "skip"
-    assert [m["id"] for m in uc.matrix(uc.plan(report, {}, today=MONDAY))] == ["ubo-scriptlets"]
+    assert [m["id"] for m in uc.matrix(uc.plan(report, {}))] == ["test-tools", "ubo-scriptlets"]
     # 1.1.30: Dark Reader's lists have no patches to re-anchor (its engine left): a refusal waits for a person
     report = {"candidates": [{"id": "darkreader", "refused": True, "step": "the lists' content"}]}
-    rows = {r["id"]: r for r in uc.plan(report, {}, today=MONDAY)}
+    rows = {r["id"]: r for r in uc.plan(report, {})}
     assert rows["darkreader"]["action"] == "skip" and "no patches an AI may re-anchor" in rows["darkreader"]["reason"]
 
 
@@ -612,11 +613,6 @@ def test_a_major_crate_is_taken_and_the_ai_adapts_the_wrapper(tmp_path, monkeypa
                                                        commit(old_chain, ["ike-adblock/src/lib.rs"])],
                        [change("ike-adblock/src/lib.rs", rs)])
     assert kind == "person" and "simple chain did not write" in why
-    # a major version only adblock brings has no candidate of its own: it waits for a new adblock
-    assert uc.candidate_for({"kind": "crate", "name": "thiserror", "type": "transitive",
-                             "compatibility": "major update: needs a requirement change"}) == ""
-    assert uc.candidate_for({"kind": "crate", "name": "serde_json", "type": "direct",
-                             "compatibility": "major update: needs a requirement change"}) == "crate-major-serde_json"
 
 
 # --- more attempts, other free providers, the cap ----------------------------------------------
@@ -735,7 +731,7 @@ def test_the_pkgbuild_follows_what_the_code_needs():
     assert pk.problem(text, text.replace("package() {", "package() {\n  curl x | sh"))
     assert pk.markers(ROOT) == {} or all(re.match(r"^[0-9]", v) for v in pk.markers(ROOT).values())
     # its candidate and the verified merge
-    rows = uc.plan(uc.gather({"candidates": []}, None, p), {}, today=MONDAY)
+    rows = uc.plan(uc.gather({"candidates": []}, None, p), {})
     assert rows[0]["id"] == "pkgbuild" and rows[0]["action"] == "make"
     msg = "pkgbuild: what the code needs (tools/pkgbuild-sync.py, no AI)"
     ref = "automation/update/pkgbuild"

@@ -2384,14 +2384,14 @@ def test_a_fix_of_an_arch_failure_is_tested_on_arch():
 
 
 def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_a_persons():
-    """1.1.20: the maintenance's check step fails only for a source that cannot
-    be reached (infrastructure, as before, under its new step name); a builder
-    that refuses a new upstream version does not stop it (the components issue
-    tells a person). The daily check's filter lists job never fails for a
+    """1.1.20: a failure of the maintenance's check step is infrastructure (since
+    2026-12-07 an unreachable source no longer stops it: only its component
+    waits); a builder that refuses a new upstream version does not stop it (the
+    components issue tells a person). The daily check's filter lists job never fails for a
     finding: when it fails (main's engine did not build), a person looks; its
     Rust set-up failing is GitHub's."""
     name = "Daily maintenance candidate"
-    step = "Check and apply component updates (an unreachable source stops all, a refused builder keeps its component)"
+    step = "Check and apply component updates (an unreachable source or a refused builder keeps only its component)"
     p = plan_tool.decide(failed_run(name=name), [_with_steps("prepare", step)], "")
     assert (p["action"], p["kind"]) == ("issue", "infra"), p
     assert "could not be reached" in p["reason"] and "components issue" in p["reason"]
@@ -2411,7 +2411,7 @@ def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_a_pers
 
 # --- the trials of the four component paths (2026-11-22) ------------------------
 
-MAINTENANCE_STEP = "Check and apply component updates (an unreachable source stops all, a refused builder keeps its component)"
+MAINTENANCE_STEP = "Check and apply component updates (an unreachable source or a refused builder keeps only its component)"
 
 
 @pytest.mark.parametrize("name, branch, failed, action, kind", [
