@@ -211,7 +211,7 @@ class StoreInstaller(QObject):
     def install_data(self, ext_id, data):
         try:
             folder, manifest = unpack(ext_id, data)
-        except Exception as exc:
+        except Exception as exc:    # a package breaks in many ways (zip, zlib, JSON, disk...): all are told
             self.finished.emit(False, T("This is not a valid extension: %s") % exc)
             return
         name = manifest.get("name", ext_id)
@@ -242,7 +242,7 @@ class StoreInstaller(QObject):
                 for k, v in msgs.items():
                     if k.lower() == key.lower():
                         return v.get("message")
-            except Exception:
+            except (OSError, ValueError, AttributeError):   # missing, damaged, or not {key: {"message": ...}}
                 continue
         return None
 
