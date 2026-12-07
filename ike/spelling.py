@@ -34,7 +34,7 @@ def dictionary_dir():
     try:
         from PyQt6.QtCore import QLibraryInfo
         return Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.DataPath)) / "qtwebengine_dictionaries"
-    except Exception:
+    except ImportError:
         return Path("/usr/share/qt6/qtwebengine_dictionaries")
 
 
@@ -86,12 +86,12 @@ def wanted_languages():
     try:
         from PyQt6.QtCore import QLocale
         tags.append(QLocale.system().name())
-    except Exception:
+    except ImportError:
         pass
     try:
         from .i18n import current
         tags.append(current())
-    except Exception:
+    except ImportError:
         pass
     tags.append(os.environ.get("LANG", ""))
     return tags
