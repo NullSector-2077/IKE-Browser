@@ -276,6 +276,16 @@ to show that the comparison sees it. The comparisons run outside the repository.
    window extension on or off, the new tab page, the desktop's apps or none), every entry with its
    text, state, tip and icon, and each of the 63,501 entries chosen did the same calls; a fault put in on
    purpose (one spelling suggestion fewer) was seen at once.
+5. **`SettingsDialog.apply`** (164 lines), the Settings' OK and Apply. Its tests first: the lines of the
+   old `apply` the tests reached were traced inside the browser, 145 of 153; one test was added for the
+   other 8 (`tests/test_settings.py`: the hidden tiles shown again, dark mode, the Dark Engine's look, the
+   search engines' colours, a photo that cannot be used). Then the split: `apply` takes the pages in
+   their old order, each a method (general, appearance, extensions, window, dark mode, search,
+   protection, tabs and system, new tab page, background photo), and then saves and tells the windows.
+   Inside the real browser, the same random choices on every page of Settings (switches, lists, sliders,
+   texts, the filter lists, a city, a photo) were applied by the old code and by the new, 300 times: the
+   same settings, the same calls in the same order and the same state of the dialog afterwards; a fault
+   put in on purpose (a change of the weather's unit no longer noticed) was seen at once.
 
 ## Left for the owner
 

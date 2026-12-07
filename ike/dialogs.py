@@ -2714,6 +2714,44 @@ class SettingsDialog(QDialog):
 
     # --- apply -------------------------------------------------------
     def apply(self):
+        """OK and Apply: every page's choices into the settings, in the order of the pages; the
+        settings saved; then what changed is shown (themes, the new tab pages, the extensions)."""
+        cfg = self.cfg
+        self._apply_general()
+        look, page_look = self._looks(), self._newtab_look()
+        self._apply_appearance(look)
+        switched = self._apply_extensions()
+        self._apply_window()
+        self._apply_dark()
+        theme_was = self._apply_search()
+        self._apply_protection()
+        self._apply_tabs_and_system()
+        self._apply_newtab()
+        cfg["download_dir"] = self.dl_dir.text().strip()
+        cfg["ask_download_location"] = self.dl_ask.isChecked()
+        bg_look = self._apply_background()
+        from . import ikeextensions, newtabbg
+        cfg.save()
+        self.app.settings_changed()
+        if theme_was != cfg["search_theme"]:
+            self.app.search_theme_changed()
+        if switched:
+            ikeextensions.changed(self.app, switched, settings_applied=True)
+        if bg_look != newtabbg.style(cfg) or page_look != self._newtab_look():
+            self.app.reload_newtabs()
+
+    def _looks(self):
+        """What the icons and the colours follow: changed, they are drawn again."""
+        return [self.cfg[k] for k in ("icon_theme", "ui_scheme")]
+
+    def _newtab_look(self):
+        """What the new tab pages show: changed, the open ones are drawn again."""
+        cfg = self.cfg
+        return [cfg[k] for k in ("newtab_tiles", "blocked_counter", "ui_scheme", "newtab_arcs", "newtab_earth_grid")] \
+            + [list(cfg["newtab_tiles_hidden"])]
+
+    def _apply_general(self):
+        """General and Language: the language, the start, mail, the graphics card, home, tabs."""
         cfg = self.cfg
         cfg["language"] = self.language.currentData()
         cfg["accept_language"] = self.accept_lang.text().strip()          # empty: the system's languages
@@ -2723,13 +2761,10 @@ class SettingsDialog(QDialog):
         cfg["gpu_nvidia_video"] = self.nvidia_video.isChecked()
         cfg["homepage"] = self.homepage.text().strip() or "ike:newtab"
         cfg["tabs_position"] = self.tabs_pos.currentData()
-        def looks():
-            return [cfg[k] for k in ("icon_theme", "ui_scheme")]
 
-        def newtab_look():
-            return [cfg[k] for k in ("newtab_tiles", "blocked_counter", "ui_scheme", "newtab_arcs", "newtab_earth_grid")] \
-                + [list(cfg["newtab_tiles_hidden"])]
-        look, page_look = looks(), newtab_look()
+    def _apply_appearance(self, look):
+        """The icons, the colours and the new tab page's tiles; icons and colours drawn again if changed."""
+        cfg = self.cfg
         cfg["icon_theme"] = self.icon_theme.currentData()
         cfg["ui_scheme"] = self.ui_scheme.currentData()
         cfg["newtab_tiles"] = self.nt_tiles.currentData()
@@ -2737,12 +2772,15 @@ class SettingsDialog(QDialog):
         if self.nt_unhide.property("clear"):
             cfg["newtab_tiles_hidden"] = []
             self.nt_unhide.setProperty("clear", False)
-        if look != looks():
+        if look != self._looks():
             from . import icons, themes
             icons.apply_scheme(cfg)
             themes.apply(cfg)
             icons.setup(cfg)
-        # I.K.E. extensions: each switch is its own setting (ikeextensions.py)
+
+    def _apply_extensions(self):
+        """I.K.E. extensions: each switch is its own setting (ikeextensions.py); the ones switched."""
+        cfg = self.cfg
         from . import ikeextensions
         switched = []
         for e in ikeextensions.EXTENSIONS:
@@ -2750,6 +2788,11 @@ class SettingsDialog(QDialog):
             if ikeextensions.on(cfg, e.id) != on:
                 switched.append(e.id)
             cfg[e.key] = on
+        return switched
+
+    def _apply_window(self):
+        """The window: menu bar, bookmarks bar, title bar, effects, toolbar, zoom, dark PDFs."""
+        cfg = self.cfg
         cfg["show_menubar"] = self.menubar.isChecked()
         cfg["bookmarks_bar"] = self.bookbar.currentData()
         cfg["system_titlebar"] = self.titlebar.isChecked()
@@ -2770,6 +2813,10 @@ class SettingsDialog(QDialog):
             for win in self.app.windows:              # the PDFs already open change at once
                 for view in win.all_views():
                     dark_pdf(view, cfg["dark_pdf"])
+
+    def _apply_dark(self):
+        """Dark mode: its choice and engine (after OK, by the application) and the engine's look."""
+        cfg = self.cfg
         dark_choice, dark_engine = self.dark.currentData(), self.dark_engine.currentData()
         if dark_choice != cfg["dark_mode"] or dark_engine != cfg["dark_engine"]:
             app, win = self.app, self.parent()          # after OK the window is gone (done)
@@ -2780,6 +2827,10 @@ class SettingsDialog(QDialog):
         if look != darkengine.clean_look(cfg["dark_engine_look"]):
             cfg["dark_engine_look"] = look
             self.app.engine_look_changed()
+
+    def _apply_search(self):
+        """Search: the engines, the suggestions and the theme's colours; the theme's choice before."""
+        cfg = self.cfg
         engines = self._engine_rows()
         if engines:
             cfg["search_engines"] = engines
@@ -2787,6 +2838,11 @@ class SettingsDialog(QDialog):
         cfg["search_suggestions"] = self.suggest.isChecked()
         theme_was = cfg["search_theme"]
         cfg["search_theme"] = self.search_theme.isChecked()
+        return theme_was
+
+    def _apply_protection(self):
+        """Protection: the level, its switches, passwords, DNS, the filter lists."""
+        cfg = self.cfg
         cfg["shield_level"] = self.level.currentData()
         for key, c in {**self.checks, **self.comp}.items():
             cfg[key] = c.isChecked()
@@ -2803,6 +2859,10 @@ class SettingsDialog(QDialog):
         cfg["custom_filters"] = self.custom.toPlainText()
         cfg["auto_update"] = self.auto_update.isChecked()
         cfg["login_compat"] = self.login_compat.isChecked()
+
+    def _apply_tabs_and_system(self):
+        """Tabs, updates, spelling, translation, history, pages, permissions (blocked at once), containers."""
+        cfg = self.cfg
         cfg["lazy_restore"] = self.lazy.isChecked()
         for key, c in self.di.items():
             cfg[key] = c.isChecked()
@@ -2826,6 +2886,10 @@ class SettingsDialog(QDialog):
         names = [n.strip() for n in self.containers.text().split(",") if n.strip()]
         cfg["containers"] = [{"name": n, "color": old.get(n, palette[i % len(palette)])}
                              for i, n in enumerate(dict.fromkeys(names))]
+
+    def _apply_newtab(self):
+        """The new tab page's clock, greeting and weather (forgotten when its place or unit changed)."""
+        cfg = self.cfg
         cfg["newtab_clock"] = self.nt_clock.isChecked()
         cfg["newtab_greeting"] = self.nt_greeting.isChecked()
         cfg["newtab_greeting_tone"] = self.nt_tone.currentData()
@@ -2845,8 +2909,10 @@ class SettingsDialog(QDialog):
             cfg["weather_city"], cfg["weather_lat"], cfg["weather_lon"] = "", None, None
         if before != (cfg["weather_city"], cfg["weather_lat"], cfg["weather_lon"], cfg["weather_unit"]):
             self.app.weather.forget()
-        cfg["download_dir"] = self.dl_dir.text().strip()
-        cfg["ask_download_location"] = self.dl_ask.isChecked()
+
+    def _apply_background(self):
+        """The new tab page's photo and its look; the look before."""
+        cfg = self.cfg
         from . import newtabbg
         look = newtabbg.style(cfg)
         problem = ""
@@ -2864,14 +2930,7 @@ class SettingsDialog(QDialog):
         cfg["newtab_bg_veil"] = self.bg_veil.value()
         cfg["newtab_arcs"] = self.bg_arcs.currentData()
         cfg["newtab_earth_grid"] = self.bg_grid.isChecked()
-        cfg.save()
-        self.app.settings_changed()
-        if theme_was != cfg["search_theme"]:
-            self.app.search_theme_changed()
-        if switched:
-            ikeextensions.changed(self.app, switched, settings_applied=True)
-        if look != newtabbg.style(cfg) or page_look != newtab_look():
-            self.app.reload_newtabs()
+        return look
 
 
 class UserScriptsDialog(QDialog):

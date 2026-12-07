@@ -195,7 +195,6 @@ LONG_KNOWN = {
     "ike.app:IkeApp.__init__": 111,
     "ike.app:main": 161,
     "ike.darkenginepanel:EnginePanel.__init__": 119,
-    "ike.dialogs:SettingsDialog.apply": 164,
     "ike.printpreview:PrintPreview.__init__": 205,
     "ike.shieldpanel:ShieldPanel.__init__": 153,
     "ike.shields:Shields.apply_settings": 120,
