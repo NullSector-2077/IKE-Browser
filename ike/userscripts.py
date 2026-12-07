@@ -166,11 +166,11 @@ def _behind_proxy(host, network=None):
     try:
         if network is not None and network.proxy().type() in real:
             return True
-    except Exception:
+    except Exception:    # Qt's connection object, failing in any way: the system's proxy is asked next
         pass
     try:
         found = QNetworkProxyFactory.systemProxyForQuery(QNetworkProxyQuery(QUrl("https://%s/" % host)))
-    except Exception:
+    except Exception:    # Qt and the desktop's proxy settings, in their own ways: no proxy, the name is checked
         return False
     return any(p.type() not in (QNetworkProxy.ProxyType.NoProxy, QNetworkProxy.ProxyType.DefaultProxy)
                for p in found)
@@ -498,7 +498,7 @@ class Fetcher(QThread):
                     self.done.emit(None, "")
                     return
             self.done.emit(gather(text, self.url), "")
-        except Exception as exc:
+        except Exception as exc:     # network or a script's own text, anything: done must always come back
             self.done.emit(None, str(exc) or exc.__class__.__name__)
 
 
@@ -791,7 +791,7 @@ class UserScripts(QObject):
                 continue
             try:
                 source = self.build(sid)
-            except Exception:
+            except Exception:    # a stored script broken in any way is left out; the others still run
                 continue
             q = QWebEngineScript()
             q.setName("ike-us:" + sid)
@@ -847,7 +847,7 @@ class UserScripts(QObject):
         if sid not in self._patterns:
             try:
                 self.build(sid)
-            except Exception:
+            except Exception:    # on a page's message: a script that cannot be built is refused, never an error
                 return False
         inc, exc = self._patterns.get(sid, ([], []))
         if inc is None or exc is None:           # a pattern Python cannot read: the frame check only
