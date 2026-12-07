@@ -13,8 +13,8 @@ at the pointer; a choice is saved and the new tab pages are shown again.
 - "greet": on or off, its tone, how often its line changes, the holidays;
 - "robot" (1.1.48): on or off, its dance, calm after a while, its moods;
 - "search", "name", "settings": nothing of their own.
-One moved in "Edit page" has "Back to its place" (1.1.48). Out of "Edit page" each ends with "Remove" and
-"Enter Edit Mode", as a widget of KDE's.
+One moved or resized in "Edit page" has "Back to its place" (1.1.48; 1.2.0: its size too). Out of "Edit
+page" each ends with "Remove" and "Enter Edit Mode", as a widget of KDE's.
 """
 
 from PyQt6.QtGui import QAction
@@ -277,7 +277,7 @@ def enter_edit(win):
 
 def _back(win, el):
     """"Back to its place" (1.1.48, the owner: an element moved never went back): the page's own ikeHome
-    puts it where the page has it, its size kept, and saves the layout as "Edit page" does."""
+    puts it where the page has it, at its own size (1.2.0), and saves the layout as "Edit page" does."""
     _in_page(win, "window.ikeHome && window.ikeHome('%s')" % el)
 
 
@@ -324,7 +324,8 @@ def build(win, which, editing=False):
             a = m.addAction(T("Show the hidden tiles again"))
             a.triggered.connect(lambda _c=False: _set(win, "newtab_tiles_hidden", "clear"))
     from . import newtab
-    moved = which in newtab.layout(cfg)["at"]
+    now = newtab.layout(cfg)
+    moved = which in now["at"] or which in now["size"]
     if m.actions() and (moved or not editing):
         m.addSeparator()
     if moved:
