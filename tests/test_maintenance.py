@@ -794,13 +794,19 @@ def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
     assert plan["action"] == "fix"                        # from the step names alone it looked like the code's
     log = plan_tool.clean_log(LOG_403)
     assert plan_tool.git_network_failure(log)
-    first = plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 1)
+    # GitHub's, not known to be the code's: once more; on main then an informational issue; on a candidate's
+    # branch, where the update may be what broke it, once more again and then the AI fix (2026-12-07)
+    candidate = run["head_branch"]
+    first = plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 1, candidate)
     assert first["action"] == "rerun" and first["kind"] == "infra" and first["push_branch"] == ""
-    again = plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 2)
+    again = plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 2, "main")
     assert again["action"] == "issue" and again["kind"] == "infra" and "git exit 128" in again["reason"]
+    assert "person" not in again["reason"]
     starting = plan_tool.infra_in_logs(plan, "Tests", _failed("The starting commit's tests on this code"),
-                                       {"tests": log}, 2)
+                                       {"tests": log}, 2, "main")
     assert starting["action"] == "issue"
+    assert plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 2, candidate)["action"] == "rerun"
+    assert plan_tool.infra_in_logs(plan, "Tests", jobs, {"tests": log}, 3, candidate) == plan
     # still the code's: tests really lost, another step failed too, git's error with another exit code,
     # an error that is not git reaching GitHub, no log
     lost = "##[group]Run x\n::error::2 test(s) of abc are no longer run here\n##[error]Process completed with exit code 1."
@@ -810,10 +816,11 @@ def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
                         (jobs, {"tests": log.replace("fatal: unable to access", "error: pathspec").replace(
                             "The requested URL returned error: 403", "x")}),
                         (jobs, {})):
-        assert plan_tool.infra_in_logs(plan, "Tests", jobs_, logs, 2)["action"] == "fix", logs
+        assert plan_tool.infra_in_logs(plan, "Tests", jobs_, logs, 2, "main")["action"] == "fix", logs
     # only "Tests" and only a planned fix
-    assert plan_tool.infra_in_logs(dict(plan, action="skip"), "Tests", jobs, {"tests": log}, 2)["action"] == "skip"
-    assert plan_tool.infra_in_logs(plan, "Arch Linux", jobs, {"tests": log}, 2)["action"] == "fix"
+    assert plan_tool.infra_in_logs(dict(plan, action="skip"), "Tests", jobs, {"tests": log}, 2, "main")["action"] == \
+        "skip"
+    assert plan_tool.infra_in_logs(plan, "Arch Linux", jobs, {"tests": log}, 2, "main")["action"] == "fix"
 
 
 def test_a_failed_ledger_job_is_never_an_automatic_fix():
@@ -1166,6 +1173,17 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     plan = plan_tool.decide(security_run("automation/update/security-sandbox", _attempts=2),
                             SANDBOX_JOB, "")
     assert plan["action"] == "fix" and plan["attempt"] == "3"
+    # any other job of Security (2026-12-07: until then "a person looks"): the simple chain's AI fix on that branch,
+    # on main on an isolated branch of its own
+    other = [failed_job("sbom", "Write the SBOM")]
+    plan = plan_tool.decide(security_run(), other, "")
+    assert (plan["action"], plan["kind"], plan["push_branch"], plan["checkout"]) == (
+        "fix", "security", "automation/update/security-sbom", "abc123")
+    plan = plan_tool.decide(security_run("automation/daily-maintenance", _attempts=1), other, "")
+    assert (plan["action"], plan["push_branch"], plan["checkout"], plan["attempt"]) == (
+        "fix", "automation/daily-maintenance", "abc123", "2")
+    assert plan_tool.decide(security_run(_security_prs={"automation/update/security-sbom": "9"}), other,
+                            "")["action"] == "skip"
     # never a person's pull request, a fork or a branch that moved; never main itself
     for run in (security_run("fix/1.1.23"), security_run(head_repository={"full_name": "x/fork"}),
                 security_run(_tip="newer")):
@@ -1238,9 +1256,10 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo, monkeypatch)
     report = [{"title": plan_tool.ISSUE_TITLE % "Security", "shas": ["abc123"]}]
     assert plan_tool.decide(security_run(_advisories=nofix), ADVISORY_JOB, "", report)["action"] == "skip"
     # findings that cannot be read are tried again the next day, never a clean result; a job the plan does not know
-    # (a workflow's matter) the same
+    # goes to the AI fix (on main on an isolated branch of its own)
     assert plan_tool.decide(security_run(_advisories=None), ADVISORY_JOB, "")["action"] == "retry"
-    assert plan_tool.decide(security_run(), [failed_job("new-job", "x")], "")["action"] == "retry"
+    other = plan_tool.decide(security_run(), [failed_job("new-job", "x")], "")
+    assert (other["action"], other["push_branch"]) == ("fix", plan_tool.security_branch("new-job"))
     # still reported on its own security branch (the update did not clear it): the AI fix there, no cap; with no
     # fixed version anywhere: blocked
     own = plan_tool.decide(security_run("automation/update/security-rustsec-2021-0003", _attempts=1,

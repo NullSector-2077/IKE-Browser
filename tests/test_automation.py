@@ -316,18 +316,31 @@ def test_only_the_last_line_of_a_report_names_its_commit(monkeypatch):
     assert "branch: ${{ steps.plan.outputs.branch }}" in jobs_of(text)["plan"]
 
 
-def test_an_unreachable_source_of_the_maintenance_is_an_issue_not_a_fix():
-    """1.1.18: check-components.py exits 1 when an upstream source cannot be
-    checked; an AI fix of main cannot help. A test failure of the candidate is
-    still fixed."""
+TOOL_TRACEBACK = ('Traceback (most recent call last):\n  File "/home/runner/work/r/r/tools/%s.py", line 12, in main\n'
+                  "KeyError: 'x'\n##[error]Process completed with exit code 1.")
+
+
+def test_a_daily_failure_is_made_again_and_fixed_when_it_repeats(monkeypatch):
+    """1.1.18: check-components.py exits 1 when an upstream source cannot be checked; an AI fix of main cannot
+    help. Since 2026-12-07 (the owner: "deve riprovare tutti i giorni finché non lo trova") nothing of a daily
+    workflow waits for a person: its next daily run makes it again, a newer run counts instead of it, and the
+    same jobs failing in its run before too is an AI fix of main where the log shows code to fix (AUTOMAT's own
+    tool, rule 7, or the engine's wrapper). A test failure of the candidate is still fixed on its branch."""
     def prepare_failed(step):
         return {"name": "prepare", "conclusion": "failure",
                 "steps": [{"name": "Rust", "conclusion": "success"}, {"name": step, "conclusion": "failure"}]}
     name = "Daily maintenance candidate"
-    p = plan_tool.decide(failed_run(name=name), [prepare_failed("Check and apply component updates (fail closed)")], "")
-    assert p["action"] == "issue" and "could not be checked" in p["reason"]
-    p = plan_tool.decide(failed_run(name=name), [prepare_failed("Build AdBlock engine before creating candidate")], "")
-    assert p["action"] == "issue" and "wrapper" in p["reason"]
+    sources, engine = prepare_failed("Check and apply component updates (fail closed)"), \
+        prepare_failed("Build AdBlock engine before creating candidate")
+    for jobs_, kind, said in (([sources], "infra", "could not be checked"), ([engine], "", "engine"),
+                              ([_with_steps("candidate (dark-reader)", "Make the candidate")], "", "per component"),
+                              ([job("retire-combined")], "", "per component")):
+        p = plan_tool.decide(failed_run(name=name), jobs_, "")
+        assert (p["action"], p["kind"]) == ("retry", kind) and said in p["reason"], p
+        assert "the next daily run makes it again" in p["reason"] and "person" not in p["reason"], p
+        p = plan_tool.decide(failed_run(name=name, _again=True), jobs_, "")
+        assert p["action"] == "retry" and "the same jobs failed in its run before" in p["reason"], p
+        assert plan_tool.decide(failed_run(name=name, _newer=True), jobs_, "")["action"] == "skip"
     p = plan_tool.decide(failed_run(name=name), [prepare_failed("Prepare the IKE patch release candidate")], "")
     assert p["action"] == "fix" and p["kind"] == "main"
     p = plan_tool.decide(failed_run(branch="automation/daily-maintenance"), [job("tests")], "")
@@ -335,6 +348,38 @@ def test_an_unreachable_source_of_the_maintenance_is_an_issue_not_a_fix():
     workflow = (WORKFLOWS / "daily-maintenance.yml").read_text()
     for step in (plan_tool.SOURCES_STEP, plan_tool.ENGINE_STEP):
         assert "- name: " + step in workflow, step
+    # the same failure again: an AI fix of main only where the log shows code an AI may repair
+    retry = plan_tool.decide(failed_run(name=name, _again=True), [engine], "")
+    for log, run, fixed in ((TOOL_TRACEBACK % "update-candidates", {}, True),
+                            ("error[E0599]: no method\n  --> src/lib.rs:3:1\n", {}, True),
+                            (TOOL_TRACEBACK % "automerge", {}, False),            # what judges the AIs: never
+                            ("curl: (6) Could not resolve host", {}, False),
+                            (TOOL_TRACEBACK % "update-candidates", {"_again": False}, False),
+                            (TOOL_TRACEBACK % "update-candidates", {"head_branch": "trial/x"}, False)):
+        p = plan_tool.repeat_fix(dict(retry), failed_run(**dict({"name": name, "_again": True}, **run)), [log])
+        assert (p["action"] == "fix") == fixed, (log, run, p)
+        if fixed:
+            assert (p["kind"], p["push_branch"], p["checkout"]) == ("main", plan_tool.FIX_MAIN, "main1"), p
+    assert "tools/update-candidates.py" in plan_tool.repeat_fix(
+        dict(retry), failed_run(name=name, _again=True), [TOOL_TRACEBACK % "update-candidates"])["reason"]
+    # what the plan reads of the runs before: whether a newer one ended, and the jobs the one before failed in
+    days = [{"id": n, "created_at": "2026-12-0%dT06:17:00Z" % n} for n in (3, 2, 1)]
+
+    def api(path, raw=False):
+        if "/workflows/9/runs?branch=main&status=completed" in path:
+            return {"workflow_runs": days}
+        n = int(path.split("/runs/")[1].split("/")[0])
+        return {"jobs": [job("candidate (x%d)" % n), {"name": "plan-candidates", "conclusion": "success"}]}
+    monkeypatch.setattr(plan_tool, "gh_api", api)
+    run = {"workflow_id": 9, "head_branch": "main"}
+    assert plan_tool.daily_history("o/r", dict(run, **days[0])) == (False, {"candidate (x2)"})
+    assert plan_tool.daily_history("o/r", dict(run, **days[1])) == (True, {"candidate (x1)"})
+    assert plan_tool.daily_history("o/r", dict(run, **days[2])) == (True, set())
+
+    def down(path, raw=False):
+        raise RuntimeError("HTTP 502")
+    monkeypatch.setattr(plan_tool, "gh_api", down)
+    assert plan_tool.daily_history("o/r", dict(run, **days[0])) == (False, set())
 
 
 def test_plan_settings_and_workflow_problems_become_an_issue():
@@ -1519,7 +1564,7 @@ def test_the_marked_candidate_is_fixed_on_its_branch():
     stopped = {"name": "prepare", "conclusion": "failure",
                "steps": [{"name": "Build AdBlock engine of the candidate", "conclusion": "failure"}]}
     p = plan_tool.decide(failed_run(name="Daily maintenance candidate"), [stopped], "")
-    assert p["action"] == "issue" and "not a matter for I.K.E.'s wrapper" in p["reason"]
+    assert p["action"] == "retry" and "does not change does not build" in p["reason"]
 
 
 # --- final review of 1.1.18: error simulations --------------------------------------
@@ -1626,9 +1671,10 @@ def _with_steps(name, *steps):
     ("Daily maintenance candidate", "main", [_with_steps("prepare", "Rust")], "issue", "infra"),
     ("Daily maintenance candidate", "main",
      [_with_steps("publish-candidate", "Download prepared candidate")], "issue", "infra"),
-    ("Daily maintenance candidate", "main",
-     [_with_steps("prepare", "Check and apply component updates (fail closed)")], "issue", "infra"),
     ("Daily component check", "main", [_with_steps("update-issue", 'Update the "components" issue')], "issue", "infra"),
+    # an unreachable source: its next daily run tries again, no issue (2026-12-07)
+    ("Daily maintenance candidate", "main",
+     [_with_steps("prepare", "Check and apply component updates (fail closed)")], "retry", "infra"),
     # real failures: fixed as before
     ("Tests", "main", [_with_steps("tests", "Tests")], "fix", "main"),
     ("Tests", "main", [_with_steps("tests", "Lint"), _with_steps("hand-over", "Hand the failure")], "fix", "main"),
@@ -1647,8 +1693,9 @@ def test_a_failure_of_github_or_a_report_is_never_maintenance_failed(workflow, b
 
 def test_logs_that_cannot_be_read_make_no_blind_fix(monkeypatch, tmp_path, capsys):
     """GitHub may answer 404 for the logs of a run that just closed: asked
-    three times, then an issue of GitHub's title instead of a fix that would
-    only guess."""
+    three times, then no fix that would only guess: read again tomorrow, the
+    maintenance ledger starts the plan again (2026-12-07: until then a person
+    had to start it by hand)."""
     run = {"name": "Tests", "head_branch": "main", "conclusion": "failure", "status": "completed",
            "head_sha": "abc", "head_repository": {"full_name": "o/r"}, "html_url": "u", "run_attempt": 2}
     asked = []
@@ -1670,8 +1717,8 @@ def test_logs_that_cannot_be_read_make_no_blind_fix(monkeypatch, tmp_path, capsy
     logs = tmp_path / "failure.md"
     plan_tool.main(["--run-id", "1", "--logs", str(logs), "--repo", "o/r"])
     plan = json.loads(capsys.readouterr().out.split("::warning::")[-1].split("\n", 1)[1])
-    assert plan["action"] == "issue" and plan["kind"] == "infra" and "logs" in plan["reason"], plan
-    assert plan["push_branch"] == "" and plan["checkout"] == ""
+    assert plan["action"] == "retry" and plan["kind"] != "infra" and "read again tomorrow" in plan["reason"], plan
+    assert plan["push_branch"] == "" and plan["checkout"] == "" and "by hand" not in plan["reason"]
     assert asked.count("repos/o/r/actions/jobs/7/logs") == plan_tool.LOG_TRIES
     # a log that comes at the second try is used, and the fix goes on
     tries = []
@@ -2386,23 +2433,23 @@ def test_a_fix_of_an_arch_failure_is_tested_on_arch():
             '              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"') in text
 
 
-def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_a_persons():
+def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_made_again():
     """1.1.20: a failure of the maintenance's check step is infrastructure (since
     2026-12-07 an unreachable source no longer stops it: only its component
     waits); a builder that refuses a new upstream version does not stop it (the
-    components issue tells a person). The daily check's filter lists job never fails for a
-    finding: when it fails (main's engine did not build), a person looks; its
-    Rust set-up failing is GitHub's."""
+    components issue tells it). The daily check's filter lists job never fails for a
+    finding: when it fails (main's engine did not build), its next daily run makes it
+    again (2026-12-07: until then a person looked); its Rust set-up failing is GitHub's."""
     name = "Daily maintenance candidate"
     step = "Check and apply component updates (an unreachable source or a refused builder keeps only its component)"
     p = plan_tool.decide(failed_run(name=name), [_with_steps("prepare", step)], "")
-    assert (p["action"], p["kind"]) == ("issue", "infra"), p
+    assert (p["action"], p["kind"]) == ("retry", "infra"), p
     assert "could not be checked" in p["reason"] and "components issue" in p["reason"]
     workflow = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert "- name: " + step + "\n" in workflow
     p = plan_tool.decide(failed_run(name="Daily component check"), [_with_steps("lists", "AdBlock engine")], "")
-    assert p["action"] == "issue" and p["kind"] != "infra" and "filter lists" in p["reason"], p
-    assert "a person looks" in p["reason"]
+    assert p["action"] == "retry" and p["kind"] != "infra" and "filter lists" in p["reason"], p
+    assert "the next daily run makes it again" in p["reason"]
     p = plan_tool.decide(failed_run(name="Daily component check"), [_with_steps("lists", "Rust")], "")
     assert (p["action"], p["kind"]) == ("rerun", "infra"), p          # GitHub's own step: once more (2026-11-30)
     p = plan_tool.decide(failed_run(name="Daily component check", run_attempt=2), [_with_steps("lists", "Rust")], "")
@@ -2425,8 +2472,8 @@ MAINTENANCE_STEP = "Check and apply component updates (an unreachable source or 
      "fix", "main"),
     ("Daily maintenance candidate", "automation/component-tests",
      [_with_steps("prepare", "Prepare the IKE patch release candidate")], "skip", ""),
-    # an unreachable source, or GitHub's own failure, is an issue wherever it happened
-    ("Daily maintenance candidate", "trial/components-c", [_with_steps("prepare", MAINTENANCE_STEP)], "issue", "infra"),
+    # an unreachable source waits for the next daily run, GitHub's own failure runs once more, wherever it happened
+    ("Daily maintenance candidate", "trial/components-c", [_with_steps("prepare", MAINTENANCE_STEP)], "retry", "infra"),
     ("Daily component check", "trial/components-d", [_with_steps("check", "Set up job")], "rerun", "infra"),
 ])
 def test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main(name, branch, failed, action, kind):

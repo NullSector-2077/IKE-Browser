@@ -312,6 +312,35 @@ def test_nothing_ends_a_branchs_rounds_but_a_fix_or_a_newer_failure():
     # the resume sees the rounds only, as far back as their waiting inputs are kept
     assert "event=workflow_dispatch" in jobs["resume"] and "-14 days" in jobs["resume"]
     assert re.search(r"name: automat-waiting\n(?:.*\n){1,5}?\s+retention-days: 14\n", jobs["decide"])
+    # 2026-12-07 (the owner: "non si deve arrendere"): a round stopped short of a fix leaves the next one waiting too,
+    # in every round: the branch not brought up to date, the failed run not started again, the answer refused by
+    # the last check of AUTOMAT's rules (until then each ended with nothing pending)
+    decide = jobs["decide"]
+    for stop in ('wait_round "${refreshed:-not brought up to date}"\n            exit 0',
+                 'wait_round "the failing tests pass here and the failed run could not start again"',
+                 'wait_round "the chosen answer does not keep to AUTOMAT\'s rules"\n            exit 1',
+                 'wait_round "nobody could be asked now'):
+        assert stop in decide, stop
+    assert '[ "$ROUND" = "1" ]' not in decide and "sys.exit(0 if commit else 1)" in decide
+
+
+def test_the_waiting_round_holds_what_the_resume_starts_again(tmp_path):
+    """The waiting artifact one function writes for every stop of decide: the round's inputs, the next round."""
+    import os
+    import subprocess
+    import textwrap
+    body = re.search(r"\n( +wait_round\(\) \{\n.*?\n +\}\n)", _jobs(WORKFLOW.read_text())["decide"], re.S).group(1)
+    env = dict(os.environ, RUNNER_TEMP=str(tmp_path), GITHUB_STEP_SUMMARY=str(tmp_path / "summary"), SOURCE="1",
+               FAILED="2", CHECKOUT="c" * 40, PUSH_BRANCH="automation/update/x", PUSH_TIP="", WORKFLOW="Tests",
+               KIND="update", ATTEMPT="3", ROUND="4")
+    subprocess.run(["bash", "-ec", textwrap.dedent(body) + 'wait_round "stopped"'], env=env, check=True,
+                   capture_output=True)
+    row = json.loads((tmp_path / "waiting" / "automat-waiting.json").read_text())
+    assert row == {"source_run": "1", "failed_run": "2", "checkout": "c" * 40, "push_branch": "automation/update/x",
+                   "push_tip": "", "workflow": "Tests", "kind": "update", "attempt": "3", "round": "5"}
+    assert fix.resume([_run(10, "automation/update/x", "2026-12-02T05:37:00Z")], {"10": row},
+                      {"automation/update/x": "c" * 40}, "2026-12-02T08:29:00") == [row]
+    assert "stopped: the next round waits" in (tmp_path / "summary").read_text()
 
 
 def test_the_resume_has_four_chances_an_hour_and_waits_its_hour():
@@ -627,7 +656,13 @@ def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
     text = (ROOT / "tools" / "automat-fix.py").read_text()
     assert '(workdir / t.split("::", 1)[0]).is_file()' in text
     out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
-    assert out["tests"] == ["tests/test_here.py::test_a"]                    # (it passes here: flaky, no AI)
+    assert out["tests"] == ["tests/test_here.py::test_a"] and out["flaky"]   # it passes here: flaky, no AI
+    # but a failure on Arch Linux's own packages, which this machine has not, is no chance (2026-12-07): the AIs
+    # get it as Arch's log says it
+    (tmp_path / "f.md").write_text("- Workflow: Arch Linux\n\nFAILED tests/test_here.py::test_a - ImportError: qt\n")
+    out = fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})
+    assert out["untested"] and not out["flaky"] and out["ok"], out
+    assert "ImportError: qt" in (tmp_path / ".autofix" / "failure.md").read_text()
 
 
 def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):
@@ -896,8 +931,10 @@ def test_the_ais_read_what_changed_upstream_on_an_update_branch(monkeypatch):
     assert fix.upstream(ROOT, "automation/update/broken", "x") == ""           # it cannot be read: the AIs go on
     assert asked == ["automation/update/drill-rust", "automation/update/broken"]
     # both ways of preparing a round add it to what the AIs read
-    prepare = (ROOT / "tools" / "automat-fix.py").read_text().split("def prepare(", 1)[1].split("\ndef ", 1)[0]
-    assert prepare.count("upstream(workdir, component,") == 2
+    text = (ROOT / "tools" / "automat-fix.py").read_text()
+    prepare, logged = (text.split("def %s(" % f, 1)[1].split("\ndef ", 1)[0] for f in ("prepare", "_as_logged"))
+    assert "upstream(workdir, component," in prepare and "upstream(workdir, component," in logged
+    assert "_as_logged(" in prepare
 
 
 def test_a_pushed_fix_starts_every_check_its_branch_needs():
