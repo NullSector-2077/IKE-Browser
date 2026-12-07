@@ -428,10 +428,14 @@ def test_an_action_pin_takes_the_tool_path_and_merges(tmp_path):
     kind, why = decide(ref, [commit(msg, [".github/workflows/t.yml"])],
                        [change(".github/workflows/t.yml", "@@", old, sneaky)], tags=tags)
     assert kind == "person" and "not the pin" in why
-    # the AI never edits a workflow: an AI's commit on that branch, or a workflow on another branch, waits
+    # the AI never edits a workflow: an AI's commit on that branch that touches one, or a workflow on another
+    # branch, waits; an AI's fix of I.K.E.'s code beside the pin does not hold the pin (2026-12-07)
     kind, why = decide(ref, [commit(msg, [".github/workflows/t.yml"]), commit(AUTOFIX, [".github/workflows/t.yml"])],
                        [f], tags=tags)
     assert kind == "person" and "a workflow" in why
+    kind, why = decide(ref, [commit(msg, [".github/workflows/t.yml"]), commit(AUTOFIX, ["ike/window.py"])],
+                       [f, change("ike/window.py", "@@ -1 +1 @@\n-a\n+b")], tags=tags)
+    assert "a workflow" not in why, (kind, why)
     kind, why = decide("automation/update/darkreader", [commit(msg, [".github/workflows/t.yml"])], [f], tags=tags)
     assert kind == "person" and "a workflow" in why
     # the guard refuses any workflow to every AI; the plan fixes the CI pins' branch like any update's (2026-12-07:
