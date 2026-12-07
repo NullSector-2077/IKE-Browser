@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 from . import darkengine
 from .i18n import T
 from .panelkit import MARGINS, WIDTH, dim, link_button, title_row
+from .uistyle import Switch
 
 LIVE_MS = 120          # a slider moved: the page of this tab shows it after this pause
 KEEP_MS = 500          # moved with the keys or by a click beside its handle: then it is kept
@@ -172,15 +173,24 @@ class EnginePanel(QWidget):
 
     def __init__(self, window):
         super().__init__(window)
-        from .uistyle import Switch
         self.win = window
         self._busy = False
         self._dirty = False
         lay = QVBoxLayout(self)
         lay.setContentsMargins(*MARGINS)
         lay.setSpacing(8)
+        self._head(lay)
+        self._this_site(lay)
+        self._styles(lay)
+        self._sliders(lay)
+        self._dark_already_and_reset(lay)
+        self._settings_link(lay)
+        self.setMinimumWidth(WIDTH)
+        self._timers()
+        self._connect()
 
-        # 1. the engine's name and its moon, dark mode for every site
+    def _head(self, lay):
+        """The engine's name and its moon, dark mode for every site."""
         head, self.head_icon, self.title = title_row(
             self, _icon(("weather-clear-night-symbolic", "weather-clear-night")), T("I.K.E. Dark Engine"))
         self.master = Switch(self)
@@ -192,7 +202,8 @@ class EnginePanel(QWidget):
         self.tagline.setWordWrap(True)
         lay.addWidget(self.tagline)
 
-        # 2. this site
+    def _this_site(self, lay):
+        """This site: its name and its own switch."""
         site = QHBoxLayout()
         site.setSpacing(8)
         self.site_label = QLabel(self)
@@ -204,7 +215,8 @@ class EnginePanel(QWidget):
         site.addWidget(self.site)
         lay.addLayout(site)
 
-        # 3. the styles
+    def _styles(self, lay):
+        """The styles, drawn as cards."""
         sep = QFrame(self)
         sep.setFrameShape(QFrame.Shape.HLine)
         lay.addWidget(sep)
@@ -217,7 +229,8 @@ class EnginePanel(QWidget):
         self.style_label.setBuddy(self.cards)
         lay.addWidget(self.cards)
 
-        # 4. the sliders
+    def _sliders(self, lay):
+        """The sliders, each with its name and its value."""
         grid = QGridLayout()
         grid.setHorizontalSpacing(10)
         grid.setVerticalSpacing(4)
@@ -245,7 +258,8 @@ class EnginePanel(QWidget):
         grid.setColumnStretch(1, 1)
         lay.addLayout(grid)
 
-        # 5. sites dark already; back to the defaults
+    def _dark_already_and_reset(self, lay):
+        """Sites dark already; back to the defaults."""
         detect = QHBoxLayout()
         detect.setSpacing(8)
         self.detect_label = QLabel(T("Leave sites that are dark already as they are"), self)
@@ -267,14 +281,16 @@ class EnginePanel(QWidget):
         reset_row.addWidget(self.reset)
         lay.addLayout(reset_row)
 
-        # 6. I.K.E.'s own Settings (nothing outside I.K.E.)
-        sep2 = QFrame(self)
-        sep2.setFrameShape(QFrame.Shape.HLine)
-        lay.addWidget(sep2)
+    def _settings_link(self, lay):
+        """I.K.E.'s own Settings (nothing outside I.K.E.)."""
+        sep = QFrame(self)
+        sep.setFrameShape(QFrame.Shape.HLine)
+        lay.addWidget(sep)
         self.settings = link_button(self, _icon(("configure", "preferences-system")), T("Dark mode settings…"))
         lay.addWidget(self.settings, 0, Qt.AlignmentFlag.AlignLeft)
-        self.setMinimumWidth(WIDTH)
 
+    def _timers(self):
+        """A slider moved shows on this tab after a pause, and is kept after a longer one."""
         self._live = QTimer(self)
         self._live.setSingleShot(True)
         self._live.setInterval(LIVE_MS)
@@ -284,6 +300,8 @@ class EnginePanel(QWidget):
         self._keep.setInterval(KEEP_MS)
         self._keep.timeout.connect(self.commit)
 
+    def _connect(self):
+        """What the switches, the cards and the Settings link do."""
         self.master.clicked.connect(self._master_clicked)
         self.site.clicked.connect(self._site_clicked)
         self.cards.changed.connect(self._style_chosen)

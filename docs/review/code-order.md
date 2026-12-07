@@ -307,6 +307,19 @@ to show that the comparison sees it. The comparisons run outside the repository.
    (its kind, order, text, font, place and size, state, buddy) with the settings written and the calls
    made: all identical; a fault put in on purpose (a level's line 1 pixel closer to the next) was seen at
    once.
+8. **`EnginePanel.__init__`** (119 lines), the Dark Engine's panel under the toolbar's button. Its test
+   first (`tests/test_dark_engine_panel.py`): the panel's rows in their order, each control with its name
+   for a screen reader, and what this site's switch, the one for sites dark already, a slider moved with
+   the keys, Reset, the Settings link and the switch for every site do; of 14 faults put in the old
+   constructor on purpose, all are caught. Then the split: the constructor lays out its six numbered
+   parts, each now a method (the head, this site, the styles, the sliders, sites dark already with Reset,
+   the Settings link), then its timers and what each control does. Put back in place, the methods give
+   the old constructor statement for statement, but for `Switch`, imported once at the top as the other
+   panels do. The old and the new panel, on the same settings (dark mode on, off or automatic, each
+   method, looks in and out of range, a site or none, a web page or not, four languages), were compared
+   after 4,408 random actions in 300 panels: every widget and timer, the settings and every call into
+   the window and the application, all identical; a fault put in on purpose (the sliders' rows 1 pixel
+   further apart) was seen at once.
 
 ## Left for the owner
 
