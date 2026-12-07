@@ -340,6 +340,20 @@ next to the code it guards.
 - **Guard**: `tests/test_merge_and_mail.py`, `test_a_green_fix_of_interface_code_is_merged`.
 - **Rule**: one rule in one place; a branch kind never gets a stricter copy of it.
 
+### 26. A fully checked fix with no verdict: GitHub lost the judge's runs (2026-12-07, #540)
+
+- **Sign**: #540's 40 checks all ended at 19:28 UTC; the two "Merge green fixes" runs they started stayed
+  "queued" for good during an outage of GitHub Actions, and no verdict came. The next judge was the daily check,
+  the next morning.
+- **Cause**: the judge is started only by the end of a check (workflow_run) or by a dispatch; an event GitHub
+  loses is never sent again.
+- **Done**: every hour `automerge.yml` judges each open pull request of the automation whose checks all ended
+  more than half an hour ago with no verdict for its last commit (`tools/automerge.py --unjudged`); it only reads
+  and starts the judge.
+- **Guard**: `tests/test_full_auto.py`, `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`;
+  `tests/test_merge_and_mail.py`, `test_the_token_rights_are_the_least_needed`.
+- **Rule**: a step that waits for an event also has a slower path that finds the work by itself.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

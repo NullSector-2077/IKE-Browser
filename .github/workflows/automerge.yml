@@ -60,6 +60,11 @@ on:
       sha:
         description: "last commit of the pull request"
         required: true
+  # a judge's run GitHub lost (2026-12-07: an outage left a fully checked fix with no verdict until the daily
+  # check): every hour, a pull request of the automation checked with no verdict is judged (tools/automerge.py
+  # --unjudged)
+  schedule:
+    - cron: "23 * * * *"
 
 permissions: {}
 
@@ -70,6 +75,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  unjudged:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read      # the open pull requests of the automation
+      issues: read             # their verdicts
+      checks: read             # when their checks ended
+      actions: write           # the judge started for one with no verdict
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: A checked pull request with no verdict is judged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --unjudged
   merge:
     if: >-
       github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success'
