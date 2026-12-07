@@ -8,7 +8,8 @@ goes to main. The tests are the judge; a light review; simple, effective, fast."
 A failed run of the tests on main or on an automation branch: the plan (tools/autofix-plan.py) says which branch and
 writes the failure (failure.md). Then automat-fix.yml, a round at a time, every free AI at once:
 
-    prepare  the failing tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
+    prepare  once a round, in the job base (no key; its result kept for the other jobs: prepared): the failing
+             tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
              happened, caught or not): when they pass the failure was not the code's (flaky: the run is started
              again, no AI), but for a failure on Arch Linux's own packages, which this machine has not, and one
              that came back when its run was started again (both given as the log says it); otherwise .autofix/
@@ -21,15 +22,18 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), nothing that
              runs changed (no-effect: never taken), ruff, the failing tests, I.K.E.'s start (with no test named:
              those checks and the engine's wrapper compiled; untested, the failed job must then pass on the fix's
-             commit before the merge, tools/automerge.py unproven_jobs)
+             commit before the merge, tools/automerge.py unproven_jobs); the same answer twice is judged once (same)
     choose   by what the judge proved, never by who answered first: solved, else the most progress, else untested;
              among equals the answer more AIs agreed on, then the smaller (choose)
     record   every answer in AUTOMAT's memory, the chosen one "published", the others that passed "candidate"; the
              fix is pushed to the branch and its whole tests start; when nobody solved it the next round starts
 
     automat-fix.py prepare --workdir DIR --failure FILE --component BRANCH --memory FILE --out FILE
+                           [--round N] [--keep DIR | --reuse DIR [--shown]]   (once a round: prepared)
     automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
+    automat-fix.py same --answers DIR --names JSON --provider NAME   (prints who wrote the same answer before NAME)
+    automat-fix.py fill --answers DIR --verdicts DIR --names JSON    (their verdict for the same answers: same)
     automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
                           --out FILE
     automat-fix.py resume --runs FILE --waiting DIR --tips FILE [--now ISO]   (the rounds to start again, JSON)
@@ -669,6 +673,33 @@ def choose(verdicts, names):
     return max(found, key=rank)[0] if found else ""
 
 
+def same_answer(answers, names, name):
+    """The provider asked before name (the round's order) whose answer is name's own, byte for byte, else "": the
+    same patch on the same copy is judged once (2026-12-07, the drill "sistema": Groq and Cloudflare wrote the same
+    219 lines, and two machines judged them), and that verdict is name's too (fill)."""
+    def patch(who):
+        try:
+            return (Path(answers) / ("bench-" + who) / "fix.patch").read_bytes()
+        except OSError:
+            return b""
+    mine = patch(name)
+    if not mine.strip() or name not in names:
+        return ""
+    return next((other for other in names[:names.index(name)] if patch(other) == mine), "")
+
+
+def fill(answers, verdicts, names):
+    """Every answer judged as another's (same_answer) gets that one's verdict as its own, when there is one: a
+    check that did not finish there leaves it without, as its own would have."""
+    import shutil
+    for name in names:
+        first, mine = same_answer(answers, names, name), Path(verdicts) / ("verdict-" + name)
+        if first and not (mine / "verdict.json").is_file() \
+                and (Path(verdicts) / ("verdict-" + first) / "verdict.json").is_file():
+            shutil.copytree(Path(verdicts) / ("verdict-" + first), mine, dirs_exist_ok=True)
+            print("%s: the same answer as %s's, judged once" % (name, first))
+
+
 # a round waits this long before it is started again: the resume is scheduled four times an hour, as GitHub drops
 # many scheduled runs (2026-12-03: three of the hourly resumes ran in the whole day), still about one round an hour
 MIN_WAIT_MINUTES = 50
@@ -715,9 +746,39 @@ def resume(runs, waiting, tips, now):
     return out
 
 
+def prepared(a, root=ROOT):
+    """prepare, once a round (2026-12-07): the job base prepares the copy and keeps the result (--keep); the AIs'
+    jobs take it as it is (--shown: they run no code of the branch, nothing is prepared there), and each check job
+    takes it when its own machine and code are the same (--reuse), else prepares its copy again itself."""
+    bench, mem = _bench(root), _tool("automat-memory", root)
+    wide = a.round > 1
+
+    def digest(path):
+        try:
+            return bench._digest(Path(path).read_bytes()) if path else ""
+        except OSError:
+            return ""
+    inputs = {"failure": digest(a.failure), "listed": digest(Path(a.failure).with_name(ENV_LIST)),
+              "memory": digest(a.memory), "component": a.component, "wide": wide}
+    now = bench.basis(a.workdir, inputs, root)
+    info = bench.reuse(a.reuse, a.workdir, now, same_machine=not a.shown) if a.reuse else None
+    if info is not None:
+        print("the round's preparation taken: the same code, inputs%s" % ("" if a.shown else " and machine"))
+        if not a.shown:
+            _tool("automat-drill", root).install_shim(a.workdir)     # as prepare installs it for the tests
+        return info
+    if a.shown:
+        return {"ok": False, "flaky": False, "tests": [], "why": "the round's preparation is not of this copy"}
+    info = prepare(a.workdir, a.failure, a.component, mem.load(a.memory) if a.memory else mem.empty(), root, wide)
+    if a.keep:
+        bench.keep(a.workdir, a.keep, info, now)
+    return info
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record", "resume", "behind"))
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record", "resume", "behind", "same", "fill"))
+    ap.add_argument("--provider", default="")
     ap.add_argument("--checkout", default="")
     ap.add_argument("--runs")
     ap.add_argument("--waiting")
@@ -736,13 +797,14 @@ def main(argv=None):
     ap.add_argument("--names", default="[]")
     ap.add_argument("--out")
     ap.add_argument("--round", type=int, default=1, help="prepare: this round of the same failure")
+    ap.add_argument("--keep", help="prepare: where its result goes for the round's other jobs")
+    ap.add_argument("--reuse", help="prepare: the result kept by the round's job base, taken when made the same way")
+    ap.add_argument("--shown", action="store_true", help="prepare: only what the AI is shown, nothing run here")
     a = ap.parse_args(argv)
     root = Path(a.repo)
     names = json.loads(a.names) if a.names.startswith("[") else [n for n in a.names.split(",") if n]
     if a.cmd == "prepare":
-        mem = _tool("automat-memory", root)
-        memory = mem.load(a.memory) if a.memory else mem.empty()
-        info = prepare(a.workdir, a.failure, a.component, memory, root, wide=a.round > 1)
+        info = prepared(a, root)
         Path(a.out).write_text(json.dumps(info, indent=1) + "\n", "utf-8")
         print(info["why"] or "prepared: %s" % ", ".join(info["tests"]))
         return 0 if info["ok"] else 1
@@ -768,6 +830,12 @@ def main(argv=None):
         return 0
     if a.cmd == "choose":
         print(choose(a.verdicts, names))
+        return 0
+    if a.cmd == "same":
+        print(same_answer(a.answers, names, a.provider))
+        return 0
+    if a.cmd == "fill":
+        fill(a.answers, a.verdicts, names)
         return 0
     if a.cmd == "behind":
         print("yes" if behind_main(a.checkout, root) else "")

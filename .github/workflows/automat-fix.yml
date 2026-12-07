@@ -7,12 +7,16 @@
 #
 # prep:    no AI: the plan's failure, AUTOMAT's memory, what real work is pending, who can be asked, the tests
 #          GitHub's machines broke (tools/automat-rules.py rule 9).
-# ask:     one job per free provider, at once: the branch's code, the failing tests run again (AUTOMAT's watch
-#          names where each error happened; tests that pass now were not the code's fault: no AI), the code at
-#          the error with the lines around it; that provider answers (tools/autofix-reserve.py --simple). The
-#          keys are in that one step; its only output is the patch.
+# base:    no AI, no key, once a round (2026-12-07): the tests' environment, the failing tests run again on the
+#          branch's code (AUTOMAT's watch names where each error happened; tests that pass now were not the code's
+#          fault: no AI), the code at the error with the lines around it; kept with what it was made from
+#          (tools/automat-fix.py prepared).
+# ask:     one job per free provider, at once, as soon as base is ready: what base prepared, nothing of the branch
+#          run there; that provider answers (tools/autofix-reserve.py --simple). The keys are in that one step;
+#          its only output is the patch.
 # check:   one job per provider, no key, a token that only reads: AUTOMAT's simple rules, ruff, the failing tests,
-#          I.K.E.'s start.
+#          I.K.E.'s start, against base's preparation when this machine is the same (else prepared again here);
+#          an answer byte for byte the same as one asked before is judged once, there.
 # decide:  no AI, nothing an AI wrote runs here: every answer in AUTOMAT's memory; the answer the proofs chose is
 #          committed ("autofix: attempt ..." with the line of the simple chain) and pushed to the branch by a step that
 #          only pushes (the owner's IKE_WORKFLOW_TOKEN there alone, and only for a workflow repaired: rule 10; a
@@ -309,28 +313,25 @@ jobs:
           # the review of the fix reads its failure from here (tools/ai-review.py failure_of), also when asked again
           retention-days: 14
 
-  ask:
+  # once a round (2026-12-07): until then every provider's job set up the tests' environment and ran the failing
+  # tests again, the same work N times, and in the job that holds the keys. No key and no AI here; the branch's
+  # code runs here, as in check, with a token that only reads
+  base:
     needs: prep
     if: needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes'
     runs-on: ubuntu-26.04
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        provider: ${{ fromJSON(needs.prep.outputs.providers) }}
+    timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      ready: ${{ steps.prep.outputs.ready }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}     # the round's tools, the same in base, ask and check (tools/automat-bench.py basis)
           persist-credentials: false
       - name: Test environment
         uses: ./.github/actions/ike-test-env
-      # OpenCode's free models answer its own program only (tools/opencode-cli.py): installed on its machine alone
-      - name: OpenCode's program
-        if: matrix.provider == 'OpenCode'
-        uses: ./.github/actions/opencode-cli
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: fix-context
@@ -343,15 +344,74 @@ jobs:
           # the first round of a failure gets the precise job when AUTOMAT can name it; a later one the whole
           # failure and the code around it (checked to be a number by the job prep)
           ROUND: ${{ github.event.inputs.round }}
+        run: |
+          git fetch -q --depth 30 origin "$CHECKOUT"   # the AI's earlier fixes on the branch: its whole change is judged
+          git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
+          # kept with its basis (the code, the inputs, this machine): the asks take it, a check takes it when its own
+          # machine is the same (tools/automat-fix.py prepared)
+          if python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
+              --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --round "$ROUND" \
+              --keep "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/prepare.json"; then
+            echo "ready=yes" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$RUNNER_TEMP/prepare.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fix-base
+          path: ${{ runner.temp }}/base/
+          retention-days: 14
+
+  ask:
+    needs: [prep, base]
+    if: needs.base.outputs.ready == 'yes'
+    runs-on: ubuntu-26.04
+    # the AI's answer, 15 minutes at most, and the few seconds of setting up: no provider holds the round longer
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(needs.prep.outputs.providers) }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # no tests' environment: nothing of the branch runs where the keys are. The AI's own checks need Python, ruff
+      # at the version of the tests and git (tools/autofix-reserve.py --lint, --checker)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: ruff, at the tests' version
+        run: python -m pip install --disable-pip-version-check -q "$(grep -E '^ruff==' tools/test-requirements.txt)"
+      # OpenCode's free models answer its own program only (tools/opencode-cli.py): installed on its machine alone
+      - name: OpenCode's program
+        if: matrix.provider == 'OpenCode'
+        uses: ./.github/actions/opencode-cli
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix-context
+          path: ${{ runner.temp }}/context
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix-base
+          path: ${{ runner.temp }}/base
+      - name: What the AI is shown, prepared once
+        id: prep
+        env:
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          ROUND: ${{ github.event.inputs.round }}
           PROVIDER: ${{ matrix.provider }}
         run: |
           b="$RUNNER_TEMP/answer"
           mkdir -p "$b"
-          git fetch -q --depth 30 origin "$CHECKOUT"   # the AI's earlier fixes on the branch: its whole change is judged
+          git fetch -q --depth 30 origin "$CHECKOUT"
           git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
           if python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
               --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --round "$ROUND" \
-              --out "$b/prepare.json"; then
+              --reuse "$RUNNER_TEMP/base" --shown --out "$b/prepare.json"; then
             cp "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$b/"
             # and the whole of what the AIs read (the failure with what changed upstream and the memory, the code
             # shown), kept with the answer: who checks a round afterwards sees what the AI saw (2026-12-07: the
@@ -359,7 +419,6 @@ jobs:
             cp "$RUNNER_TEMP/copy/.autofix/failure.md" "$RUNNER_TEMP/copy/.autofix/context.md" "$b/" || true
             echo "ready=yes" >> "$GITHUB_OUTPUT"
           fi
-          cat "$b/prepare.json" >> "$GITHUB_STEP_SUMMARY"
           python3 tools/automat-bench.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
           echo "$PROVIDER" > "$b/provider.txt"
           python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"
@@ -414,10 +473,10 @@ jobs:
           retention-days: 14
 
   check:
-    needs: [prep, ask]
+    needs: [prep, base, ask]
     # not after a cancel (2026-12-05: a run stopped by hand still ran its check and decide, and decide could
     # start the next round; only a forced cancel stopped the chain). A failed ask is still judged
-    if: (!cancelled()) && needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes' && needs.prep.result == 'success'
+    if: (!cancelled()) && needs.prep.result == 'success' && needs.base.outputs.ready == 'yes'
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     strategy:
@@ -429,28 +488,45 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: fix-context
           path: ${{ runner.temp }}/context
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fix-base
+          path: ${{ runner.temp }}/base
+      # every answer of the round (a few kB each): the same answer as one asked before is judged there, once
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
-          name: bench-${{ matrix.provider }}
-          path: ${{ runner.temp }}/answer
-      # no answer (the quota spent, nothing written): judged without the tests' environment, in seconds
+          pattern: bench-*
+          path: ${{ runner.temp }}/answers
+      # no answer (the quota spent, nothing written): judged without the tests' environment, in seconds. The same
+      # answer, byte for byte, as a provider asked before: judged by that one's check, whose verdict decide gives
+      # it too (tools/automat-fix.py same, fill)
       - name: Is there an answer
         id: answer
+        env:
+          NAMES: ${{ needs.prep.outputs.providers }}
+          PROVIDER: ${{ matrix.provider }}
         run: |
           mkdir -p "$RUNNER_TEMP/answer" "$RUNNER_TEMP/verdict"
-          if [ -s "$RUNNER_TEMP/answer/fix.patch" ]; then echo "patch=yes" >> "$GITHUB_OUTPUT"; fi
+          cp -R "$RUNNER_TEMP/answers/bench-$PROVIDER/." "$RUNNER_TEMP/answer/" 2> /dev/null || true
+          same=$(python3 -I tools/automat-fix.py same --answers "$RUNNER_TEMP/answers" --names "$NAMES" --provider "$PROVIDER")
+          if [ -n "$same" ]; then
+            echo "same=yes" >> "$GITHUB_OUTPUT"
+            echo "the same answer as $same's, byte for byte: judged once, by $same's check" | tee -a "$GITHUB_STEP_SUMMARY"
+          elif [ -s "$RUNNER_TEMP/answer/fix.patch" ]; then
+            echo "patch=yes" >> "$GITHUB_OUTPUT"
+          fi
       - name: Test environment
         if: steps.answer.outputs.patch == 'yes'
         uses: ./.github/actions/ike-test-env
       - name: No answer to judge
-        if: steps.answer.outputs.patch != 'yes'
+        if: steps.answer.outputs.patch != 'yes' && steps.answer.outputs.same != 'yes'
         run: |
           python3 tools/automat-fix.py judge --workdir "$RUNNER_TEMP" --patch "$RUNNER_TEMP/answer/fix.patch" \
               --status "$RUNNER_TEMP/answer/reserve.json" --out "$RUNNER_TEMP/verdict/verdict.json" \
@@ -460,11 +536,15 @@ jobs:
         env:
           CHECKOUT: ${{ github.event.inputs.checkout }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          ROUND: ${{ github.event.inputs.round }}
         run: |
           git fetch -q --depth 30 origin "$CHECKOUT"   # the AI's earlier fixes on the branch: its whole change is judged
           git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
+          # the job base's preparation, the very one the AI was shown, when this machine is the same as base's (the
+          # same Python, packages, system and image: tools/automat-bench.py basis); else made again here, as before
           python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
-              --component "$PUSH_BRANCH" --out "$RUNNER_TEMP/verdict/prepare.json" || true
+              --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --round "$ROUND" \
+              --reuse "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/verdict/prepare.json" | tee -a "$GITHUB_STEP_SUMMARY" || true
           python3 tools/automat-fix.py judge --workdir "$RUNNER_TEMP/copy" --patch "$RUNNER_TEMP/answer/fix.patch" \
               --status "$RUNNER_TEMP/answer/reserve.json" --out "$RUNNER_TEMP/verdict/verdict.json" \
               --component "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -476,7 +556,7 @@ jobs:
           retention-days: 14
 
   decide:
-    needs: [prep, check]
+    needs: [prep, base, check]
     if: (!cancelled()) && needs.prep.result == 'success'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
@@ -508,6 +588,11 @@ jobs:
         with:
           name: fix-context
           path: ${{ runner.temp }}/context
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: fix-base
+          path: ${{ runner.temp }}/base
       # rule 9 of tools/automat-rules.py: a failing test not proven to be GitHub's machines' asks for the proof, at
       # most once a day: main's last green run of Tests started again (main's tools/automerge.py ask_proof; no AI, and
       # nothing an AI wrote is read: the plan's failure and the job prep's list). This round goes on as before (the
@@ -538,6 +623,9 @@ jobs:
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
           NAMES: ${{ needs.prep.outputs.providers }}
         run: |
+          # the same answer as one asked before was judged once, there: its verdict is this one's too
+          python3 -I tools/automat-fix.py fill --answers "$RUNNER_TEMP/answers" --verdicts "$RUNNER_TEMP/verdicts" \
+              --names "$NAMES" | tee -a "$GITHUB_STEP_SUMMARY"
           data="$RUNNER_TEMP/memory-branch"
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           remote="https://github.com/$GITHUB_REPOSITORY"
@@ -621,10 +709,9 @@ jobs:
             exit 0
           fi
           winner=$(python3 -I tools/automat-fix.py choose --verdicts "$RUNNER_TEMP/verdicts" --names "$NAMES")
-          flaky=$(cat "$RUNNER_TEMP"/answers/bench-*/prepare.json 2> /dev/null | python3 -I -c 'import json,sys
-          text = sys.stdin.read().replace("}\n{", "}\x00{")
-          rows = [json.loads(x) for x in text.split("\x00") if x.strip()]
-          print("yes" if rows and all(r.get("flaky") for r in rows) else "")')
+          # the job base's preparation: the failing tests passed there (no AI was asked)
+          flaky=$(python3 -I -c 'import json,sys; print("yes" if json.load(open(sys.argv[1])).get("flaky") else "")' \
+              "$RUNNER_TEMP/base/prepare.json" 2> /dev/null || true)
           if [ -z "$winner" ]; then
             if [ "$flaky" = "yes" ]; then
               # the failing tests pass when run again: not the code's fault, no AI; the failed run once more (its
