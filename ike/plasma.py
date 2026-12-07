@@ -703,7 +703,7 @@ class DesktopIntegration(QObject):
               "descriptionLabel2": ("s", T("Destination")), "descriptionValue2": ("s", str(path)),
               "destUrl": ("s", QUrl.fromLocalFile(str(path.parent)).toString()),
               "infoMessage": ("s", path.name),
-              "totalFiles": ("u", 1), "processedFiles": ("u", 1 if item.isFinished() else 0),
+              "totalFiles": ("u", 1), "processedFiles": ("u", 1 if self.app.download_ready(item) is not None else 0),
               "processedBytes": ("t", max(0, done))}
         if total > 0:
             st["totalBytes"] = ("t", total)
@@ -763,7 +763,7 @@ class DesktopIntegration(QObject):
             if job[1] == path:
                 item = job[0]
                 if member == "cancelRequested":
-                    item.cancel()
+                    self.app.cancel_download(item)
                 elif member == "suspendRequested":
                     item.pause()
                 elif member == "resumeRequested":

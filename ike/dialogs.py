@@ -1173,6 +1173,8 @@ class DownloadsDialog(QDialog):
     def __init__(self, app, parent=None):
         super().__init__(parent)
         self.app = app
+        self.private = bool(getattr(parent, "private", False))
+        self._items = []
         self.setWindowTitle(T("Downloads") + " — I.K.E.")
         self.resize(720, 420)
         lay = QVBoxLayout(self)
@@ -1200,6 +1202,7 @@ class DownloadsDialog(QDialog):
             row.addWidget(b)
         # 1.1.24: "Show in folder" only with a file manager; an archive or a
         # calendar file also gets its app's button (Ark, the calendar)
+        self.open_button, self.cancel_button = buttons["open"], buttons["cancel"]
         self.folder_button, self.app_button = buttons["folder"], buttons["app"]
         self.app_button.hide()
         row.addStretch(1)
@@ -1207,58 +1210,73 @@ class DownloadsDialog(QDialog):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.fill)
         self.timer.start(700)
+        self.app.download_log.changed.connect(self.fill)
         self.fill()
 
     def _state(self, d):
+        from .downloadlist import status
+        transfer = getattr(d, "_ike_transfer", None)
+        if transfer is not None and transfer.entry is not None:
+            entry = transfer.entry
+            if entry.state == "done":
+                return status(entry) if entry.integrity else T("Completed")
+            if entry.state not in ("running", "paused"):
+                return status(entry)
         S = QWebEngineDownloadRequest.DownloadState
         return {S.DownloadInProgress: T("In progress"), S.DownloadCompleted: T("Completed"),
                 S.DownloadCancelled: T("Cancelled"), S.DownloadInterrupted: T("Failed"),
                 S.DownloadRequested: T("Waiting")}.get(d.state(), "")
 
     def fill(self):
-        cur = self.tree.indexOfTopLevelItem(self.tree.currentItem())
-        self.tree.clear()
+        from .downloadverify import display_name
         from .polish import FRACTION_ROLE, part
-        S = QWebEngineDownloadRequest.DownloadState
+        current = self._current()
+        self.tree.clear()
+        self._items = []
         for d in self.app.downloads:
-            total = d.totalBytes()
-            got = d.receivedBytes()
+            if bool(getattr(d, "_ike_private", False)) != self.private:
+                continue
+            try:
+                total, got = d.totalBytes(), d.receivedBytes()
+                label = self._state(d)
+            except RuntimeError:     # the private profile or originating page might be gone
+                continue
             prog = ("%s / %s" % (_fmt_size(got), _fmt_size(total))) if total > 0 else _fmt_size(got)
             name = self.app.download_path(d).name
-            item = QTreeWidgetItem(self.tree, [name, prog, self._state(d)])
+            row = QTreeWidgetItem(self.tree, [display_name(name), prog, label])
+            self._items.append(d)
             if part("download_rows"):
-                item.setIcon(0, self._file_icon(name))
-                if d.state() == S.DownloadCompleted:
-                    item.setData(1, FRACTION_ROLE, 1.0)
-                elif d.state() == S.DownloadInProgress and total > 0:
-                    item.setData(1, FRACTION_ROLE, got / total)
-        if cur >= 0:
-            self.tree.setCurrentItem(self.tree.topLevelItem(cur))
+                row.setIcon(0, self._file_icon(name))
+                if total > 0:
+                    row.setData(1, FRACTION_ROLE, min(1.0, got / total))
+            if d is current:
+                self.tree.setCurrentItem(row)
         self._handoff_buttons()
 
     def _handoff_buttons(self):
-        """Show the handoffs the desktop has an app for (handoff.py): the file
-        manager, and for a finished archive or calendar file its app."""
         from . import handoff
-        S = QWebEngineDownloadRequest.DownloadState
-        self.folder_button.setVisible(handoff.app_for("inode/directory") is not None)
+        from .downloadlist import LIVE
         d = self._current()
+        path = self.app.download_ready(d) if d is not None else None
+        transfer = getattr(d, "_ike_transfer", None)
+        review = transfer is not None and transfer.state == "review"
+        self.open_button.setText(T("Keep anyway") + "…" if review else T("Open file"))
+        self.open_button.setEnabled(review or path is not None)
+        self.cancel_button.setEnabled(d is not None and (
+            transfer.state in ("", *LIVE) if transfer is not None else not d.isFinished()))
+        self.folder_button.setVisible(handoff.app_for("inode/directory") is not None)
+        self.folder_button.setEnabled(d is None or path is not None)
         text = ""
-        if d is not None and d.state() == S.DownloadCompleted:
-            path = self.app.download_path(d)
-            kind = handoff.kind_of(handoff.file_type(path)) if path.is_file() else ""
-            if kind in ("archive", "calendar"):
-                found = handoff.app_for(handoff.file_type(path).name())
-                if found is not None:
-                    text = T("Add to calendar") if kind == "calendar" else T("Open with %s") % found.name
-        if self.app_button.text() != text:
-            self.app_button.setText(text)
+        if path is not None and path.is_file():
+            mime = handoff.file_type(path)
+            kind = handoff.kind_of(mime)
+            if kind in ("archive", "calendar") and (found := handoff.app_for(mime.name())) is not None:
+                text = T("Add to calendar") if kind == "calendar" else T("Open with %s") % found.name
+        self.app_button.setText(text)
         self.app_button.setVisible(bool(text))
 
     def _open_with_app(self):
-        d = self._current()
-        if d is not None and self.app.download_path(d).is_file():
-            self.app.handoff.open_file(self.app.download_path(d), self)
+        self._open(False, allow_review=False)
 
     def _file_icon(self, name):
         """The icon of the file's kind, from the icon theme (kept: the list is filled often)."""
@@ -1275,38 +1293,44 @@ class DownloadsDialog(QDialog):
         return self._icons[key]
 
     def _current(self):
-        """The selected download, or the most recent one when nothing is selected."""
-        i = self.tree.indexOfTopLevelItem(self.tree.currentItem())
-        if 0 <= i < len(self.app.downloads):
-            return self.app.downloads[i]
-        return self.app.downloads[0] if self.app.downloads else None
+        """The selected download, or the most recent one in this window."""
+        index = self.tree.indexOfTopLevelItem(self.tree.currentItem())
+        if self._items:
+            item = self._items[max(0, index)]
+            if item in self.app.downloads:
+                return item
+        return None
 
-    def _open(self, folder):
-        """Open the file, or show it in its folder, through the desktop (handoff.py)."""
+    def _open(self, folder, allow_review=True):
+        """Hand only verified downloads to the desktop."""
         d = self._current()
         handoff = self.app.handoff
         if d is None:
-            if folder:        # nothing downloaded yet: show the download folder itself
+            if folder:
                 handoff.open_file(self.app.download_dir(), self)
             return
-        path = self.app.download_path(d)
+        path = self.app.download_ready(d)
+        if path is None:
+            if not folder and allow_review:
+                self.app.download_flow.review(d)
+            return
         if folder and path.is_file():
             handoff.show_in_folder(path, self)
-            return
-        target = path.parent if folder else path
-        if not target.exists():
-            target = path.parent if path.parent.exists() else self.app.download_dir()
-        handoff.open_file(target, self)
+        elif not folder and path.is_file():
+            handoff.open_file(path, self)
+        elif folder:
+            handoff.open_file(path.parent if path.parent.exists() else self.app.download_dir(), self)
 
     def _cancel(self):
         d = self._current()
-        if d:
-            d.cancel()
+        if d is not None:
+            self.app.cancel_download(d)
 
     def _clear(self):
-        S = QWebEngineDownloadRequest.DownloadState
-        self.app.downloads[:] = [d for d in self.app.downloads
-                                 if d.state() == S.DownloadInProgress]
+        from .downloadlist import LIVE
+        removable = {d for d in self._items if d.isFinished()
+                     and getattr(getattr(d, "_ike_transfer", None), "state", None) not in LIVE}
+        self.app.downloads[:] = [d for d in self.app.downloads if d not in removable]
         self.fill()
 
 

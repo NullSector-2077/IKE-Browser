@@ -204,6 +204,10 @@ def files_site():
                     body = b"x" * 2048
                     self.send(body, path[1:])
                     self.wfile.write(body)
+                elif path == "/manual.txt":
+                    body = b"#!/bin/sh\n# inert sample\n"
+                    self.send(body, "manual.txt", kind="text/plain")
+                    self.wfile.write(body)
                 elif path == "/slow.bin":
                     self.send(b"", "slow.bin", length=SLOW)
                     for _ in range(SLOW // PIECE):
@@ -475,7 +479,88 @@ def steps(ike, qapp, out):
     pw.close()
     yield 300
 
-    # 10. a download still going on when I.K.E. closes
+    # 10. While verification is running, both managers and desktop handoff
+    # wait. A second download can finish receiving bytes in the meantime.
+    from threading import Event
+    from ike import downloadflow
+    from ike.dialogs import DownloadsDialog
+    from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest as DR
+    release = Event()
+    actual_check = downloadflow.analyse_file
+
+    def hold_first(source, names, mime, expected, cancelled):
+        if names[0] == "manual.txt":
+            release.wait(10)
+        return actual_check(source, names, mime, expected, cancelled)
+
+    downloadflow.analyse_file = hold_first
+    page.download(QUrl(SITE + "/manual.txt"))
+    ok = yield from wait(lambda: E[0].name == "manual.txt" and E[0].state == "checking")
+    checking = E[0]
+    stage = checking.item._ike_transfer.directory
+    dlg = DownloadsDialog(ike, win)
+    dlg.fill()
+    opened = []
+    original_open = ike.handoff.open_file
+    original_folder = ike.handoff.show_in_folder
+    ike.handoff.open_file = lambda path, _parent: opened.append(str(path))
+    ike.handoff.show_in_folder = lambda path, _parent: opened.append(str(path))
+    panel.act(checking, "open")
+    panel.act(checking, "folder")
+    dlg._open(False)
+    dlg._open(True)
+    dlg._open_with_app()
+    out["quarantine"] = [ok, dlg._current() is checking.item, dlg.open_button.isEnabled(),
+                         dlg.folder_button.isEnabled(), checking.path, stage.stat().st_mode & 0o777,
+                         (Path(FOLDER) / "manual.txt").exists(), list(opened),
+                         checking.item.state() == DR.DownloadState.DownloadCompleted]
+    dlg.close()
+    ike.handoff.open_file = original_open
+    ike.handoff.show_in_folder = original_folder
+
+    # Drive the existing row menu with a checksum copied by the user.
+    QGuiApplication.clipboard().setText("0" * 64)
+    win.show_downloads_panel()
+    yield 200
+    row = panel.rows[0]
+    action_menu = panel.row_menu(row, row.mapToGlobal(row.rect().center()))
+    hash_action = [a for a in action_menu.actions() if a.text() == T("Verify SHA-256 from clipboard")][0]
+    hash_action.trigger()
+    action_menu.hide()
+    page.download(QUrl(SITE + "/small.txt?simultaneous"))
+    concurrent = yield from wait(lambda: E[0].url.endswith("?simultaneous") and E[0].state == "checking")
+    other = E[0]
+    release.set()
+    pending_review = yield from wait(lambda: checking.state == "review")
+    box = ike._risk_box
+    out["verify_two"] = [concurrent, pending_review, "expected SHA-256" in box.text(),
+                         "program or script" in box.text()]
+    box.defaultButton().click()
+    discarded = yield from wait(lambda: checking.state == "cancelled" and other.state == "done")
+    out["content_cancelled"] = [discarded, not stage.exists(), not (Path(FOLDER) / "manual.txt").exists(),
+                               Path(other.path).read_bytes() == b"x" * 2048,
+                               Path(other.path).name == "small (1).txt"]
+    downloadflow.analyse_file = actual_check
+
+    # 11. Qt can finish while the existing Save File chooser is open.
+    import os
+    os.environ["IKE_TEST_NOASK"] = ""
+    ike.config["ask_download_location"] = True
+    page.download(QUrl(SITE + "/small.txt?choose"))
+    waiting = yield from wait(lambda: E[0].url.endswith("?choose") and E[0].state == "waiting")
+    choice = E[0]
+    dlg = choice.item._ike_transfer.dialog
+    target = Path(FOLDER, "chosen.txt")
+    unpublished = not target.exists() and not choice.path
+    from PyQt6.QtWidgets import QLineEdit
+    dlg.findChild(QLineEdit, "fileNameEdit").setText(target.name)
+    dlg.accept()
+    saved = yield from wait(lambda: choice.state == "done")
+    out["chosen"] = [waiting, unpublished, saved, target.read_bytes() == b"x" * 2048]
+    os.environ["IKE_TEST_NOASK"] = "1"
+    ike.config["ask_download_location"] = False
+
+    # 12. a download still going on when I.K.E. closes
     page.download(QUrl(SITE + "/slow.bin?cut"))
     yield from wait(lambda: E[0].url.endswith("?cut") and E[0].got > 0)
     ike.storage.flush()
@@ -552,6 +637,10 @@ def test_the_panel_in_the_browser(run_ike, files_site, tmp_path):
     assert out["cancelled"] == [True, True]
     ok, private, rows, in_normal, written = out["private"]
     assert ok and private and rows == ["notes.txt"] and not in_normal and not written, out["private"]
+    assert out["quarantine"] == [True, True, False, False, "", 0o700, False, [], True]
+    assert out["verify_two"] == [True, True, True, True]
+    assert out["content_cancelled"] == [True, True, True, True, True]
+    assert out["chosen"] == [True, True, True, True]
     end = out["db_end"]
     assert end[0][1] == "running" and end[0][2].endswith("?cut") and len(end) <= 50, end
     assert not any(r[0] == "notes.txt" for r in end)

@@ -6,6 +6,10 @@
 
 ## 1.2.1
 
+- Experimental download protection checks received bytes locally before making
+  files available. The existing Downloads warning can show mismatched content,
+  misleading names, archive findings and an optional SHA-256 mismatch.
+
 ### The Cyber Effects exactly in the middle
 
 The padlock's effect is centred on what the padlock really draws, measured
