@@ -79,17 +79,12 @@ jobs:
       checkout: ${{ steps.plan.outputs.checkout }}
       push_branch: ${{ steps.plan.outputs.push_branch }}
       attempt: ${{ steps.plan.outputs.attempt }}
-      allow_adblock: ${{ steps.plan.outputs.allow_adblock }}
       workflow: ${{ steps.plan.outputs.workflow }}
       head_sha: ${{ steps.plan.outputs.head_sha }}
       branch: ${{ steps.plan.outputs.branch }}
       push_tip: ${{ steps.plan.outputs.push_tip }}
-      security: ${{ steps.plan.outputs.security }}
       findings: ${{ steps.plan.outputs.findings }}
-      mode: ${{ steps.plan.outputs.mode }}
-      recorded: ${{ steps.plan.outputs.recorded }}
       work: ${{ steps.plan.outputs.work }}
-      builder: ${{ steps.plan.outputs.builder }}
       # "all": the whole run once more (a gate of the tests that failed alone), else its failed jobs
       rerun: ${{ steps.plan.outputs.rerun }}
       # AUTOMAT's simple chain (2026-12-01): "simple" when this failure goes to automat-fix.yml instead

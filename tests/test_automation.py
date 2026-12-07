@@ -1,7 +1,5 @@
 """The automation around updates and fixes (no browser, no network).
 
-- tools/check-autofix-patch.py: what an automatic fix may and may not change,
-  on real git repositories in a temporary folder;
 - tools/autofix-plan.py: which failures are fixed, where the fix goes, the
   limit of attempts, forks and the standby branches left alone;
 - tools/automation-health.py: the problems the weekly check reports;
@@ -32,7 +30,6 @@ def load(name):
     return mod
 
 
-guard = load("check-autofix-patch")
 plan_tool = load("autofix-plan")
 health = load("automation-health")
 
@@ -69,120 +66,12 @@ def repo(tmp_path):
     return r
 
 
-def make_patch(repo, change):
-    """The patch of `change(repo)`, with the repository put back as it was."""
-    change(repo)
-    git(repo, "add", "-A")
-    patch = git(repo, "diff", "--cached", "--binary")
-    git(repo, "reset", "-q", "--hard")
-    git(repo, "clean", "-qfd")
-    return patch
-
-
-def edit(rel, text, mode="w"):
-    def change(repo):
-        p = repo / rel
-        p.parent.mkdir(parents=True, exist_ok=True)
-        with open(p, mode) as f:
-            f.write(text)
-    return change
-
-
-def run_guard(repo, patch, tmp_path, *extra):
-    pf = tmp_path / "fix.patch"
-    pf.write_text(patch)
-    report = tmp_path / "guard.md"
-    code = guard.main(["--repo", str(repo), "--patch", str(pf), "--report", str(report), *extra])
-    return code, report.read_text() if report.exists() else ""
-
-
-# --- the patch check ---------------------------------------------------------
-
-def test_a_small_fix_of_the_code_is_applied(repo, tmp_path):
-    patch = make_patch(repo, edit("ike/window.py", "def width():\n    return 12\n"))
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 0 and "ike/window.py" in report
-    assert "return 12" in (repo / "ike/window.py").read_text()          # applied
-    assert git(repo, "diff", "--cached", "--name-only").split() == ["ike/window.py"]
-
-
-def test_a_test_may_be_corrected_without_weakening_it(repo, tmp_path):
-    patch = make_patch(repo, edit("tests/test_window.py", "def test_width():\n    assert 1\n    assert len(\"ab\") == 2\n"))
-    assert run_guard(repo, patch, tmp_path)[0] == 0
-
-
-@pytest.mark.parametrize("rel", [".github/workflows/tests.yml", "PKGBUILD", "data/update.json",
-                                 "ike/__init__.py", "ike/updater.py", "tests/conftest.py",
-                                 "README.md", "launcher/x.c", "ike_boot.py", "pyproject.toml"])
-def test_protected_files_are_refused(repo, tmp_path, rel):
-    patch = make_patch(repo, edit(rel, "# changed\n", "a"))
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and rel in report          # a safety refusal: no other assistant is asked
-    assert (repo / "ike/window.py").read_text() == "def width():\n    return 10\n"   # nothing applied
-    assert git(repo, "status", "--porcelain") == ""
-
-
-def test_the_ad_blocker_only_with_an_engine_update(repo, tmp_path):
-    for rel in ("ike-adblock/src/lib.rs", "ike/blocker.py"):
-        patch = make_patch(repo, edit(rel, "// fixed\n", "a"))
-        code, report = run_guard(repo, patch, tmp_path)
-        assert code == 3 and "ad blocker" in report
-        code, _ = run_guard(repo, patch, tmp_path, "--allow-adblock")
-        assert code == 0
-        git(repo, "reset", "-q", "--hard")
-
-
-@pytest.mark.parametrize("line", ["    pytest.skip('flaky')\n", "@pytest.mark.xfail\n",
-                                  "    pytest.importorskip('x')\n"])
-def test_skips_and_xfails_are_refused(repo, tmp_path, line):
-    patch = make_patch(repo, edit("tests/test_window.py", line, "a"))
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and "skip or xfail" in report
-
-
-def test_removed_assertions_and_tests_are_refused(repo, tmp_path):
-    patch = make_patch(repo, edit("tests/test_window.py", "def test_width():\n    assert 1\n"))
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and "assertion(s) removed" in report
-    patch = make_patch(repo, lambda r: (r / "tests/test_window.py").unlink())
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and "test file removed" in report
-
-
-def test_keys_binaries_links_and_size_are_refused(repo, tmp_path):
-    key = "AIza" + "B" * 35
-    patch = make_patch(repo, edit("ike/window.py", "KEY = '%s'\n" % key, "a"))
-    assert "key or token" in run_guard(repo, patch, tmp_path)[1]
-    pem = "-----BEGIN " + "PRIVATE" + " KEY-----"       # built here: no key marker in this file
-    patch = make_patch(repo, edit("docs/MAINTENANCE.md", pem + "\nMC4CAQAwBQYDK2VwBCIEI\n", "a"))
-    assert "key or token" in run_guard(repo, patch, tmp_path)[1]
-    patch = make_patch(repo, lambda r: (r / "ike/icon.bin").write_bytes(b"\0\1\2\3" * 50))
-    assert "binary" in run_guard(repo, patch, tmp_path)[1]
-    patch = make_patch(repo, lambda r: (r / "ike/link.py").symlink_to("/etc/passwd"))
-    assert "link" in run_guard(repo, patch, tmp_path)[1]
-    # no limit of size (the owner, 2026-12-05): many files and many lines pass like a few
-    patch = make_patch(repo, lambda r: [edit("ike/m%d.py" % i, "x = 1\n" * 100)(r) for i in range(12)])
-    assert run_guard(repo, patch, tmp_path, "--check-only")[0] == 0
-
-
-def test_paths_outside_the_repository_are_refused(repo, tmp_path):
-    patch = ("diff --git a/../evil.py b/../evil.py\nnew file mode 100644\n--- /dev/null\n"
-             "+++ b/../evil.py\n@@ -0,0 +1 @@\n+x = 1\n")
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3
-    assert not (repo.parent / "evil.py").exists()
-
-
-def test_an_empty_patch_is_not_a_fix(repo, tmp_path):
-    assert run_guard(repo, "", tmp_path)[0] == 2
-
-
 # --- the plan ------------------------------------------------------------------
 
 def failed_run(name="Tests", branch="main", **kw):
     run = {"name": name, "head_branch": branch, "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc",
-           "_main_tip": "main1", "_attempts": 0, "_engine_update": False}
+           "_main_tip": "main1", "_attempts": 0}
     run.update(kw)
     return run
 
@@ -198,11 +87,9 @@ def test_plan_tests_failing_on_main_get_a_fix_branch():
 
 
 def test_plan_maintenance_candidate_is_fixed_on_its_branch():
-    p = plan_tool.decide(failed_run(branch="automation/daily-maintenance", _attempts=1,
-                                    _engine_update=True), [job("tests")], "")
+    p = plan_tool.decide(failed_run(branch="automation/daily-maintenance", _attempts=1), [job("tests")], "")
     assert p["action"] == "fix" and p["kind"] == "maintenance" and p["attempt"] == "2"
     assert p["push_branch"] == "automation/daily-maintenance" and p["checkout"] == "abc"
-    assert p["allow_adblock"] == "true"
 
 
 def test_plan_stops_after_two_attempts():
@@ -240,8 +127,7 @@ def test_a_lists_branch_whose_tests_fail_is_fixed_there_in_lists_mode():
     p = plan_tool.decide(run, failed_tests_jobs(), "")
     assert (p["action"], p["kind"], p["mode"], p["push_branch"], p["checkout"], p["attempt"]) == (
         "fix", "update", "lists", LISTS, "abc", "2")
-    # never more of the ad blocker than the lists mode (I.K.E.'s adapter) allows; no new recorded rules
-    assert p["allow_adblock"] == "false" and p["recorded"] == "" and p["security"] == "false"
+    assert p["security"] == "false"
     # a fresh context per attempt, the next free provider first, as on the other isolated branches
     providers = load("ai-providers")
     assert plan_tool.first_provider(p) == providers.first_provider(2) != providers.first_provider(1)
@@ -250,15 +136,10 @@ def test_a_lists_branch_whose_tests_fail_is_fixed_there_in_lists_mode():
                          [{"name": "Arch Linux", "conclusion": "failure",
                            "steps": [{"name": "Lint", "conclusion": "failure"}]}], "")
     assert (p["action"], p["mode"], p["attempt"]) == ("fix", "lists", "2")
-    # every attempt up to the cap of tools/ai-providers.py, not MAX_ATTEMPTS of main
-    assert plan_tool.ISOLATED_ATTEMPTS > plan_tool.MAX_ATTEMPTS
-    for done in range(1, plan_tool.ISOLATED_ATTEMPTS):
+    # no cap a day since 2026-12-03 (the owner): every attempt goes on
+    for done in (1, 2, 40):
         p = plan_tool.decide(failed_run(branch=LISTS, _attempts=done, run_attempt=2), failed_tests_jobs(), "")
         assert p["action"] == "fix" and p["attempt"] == str(done + 1), done
-    # no cap a day since 2026-12-03 (the owner): past the old cap it goes on
-    p = plan_tool.decide(failed_run(branch=LISTS, _attempts=plan_tool.ISOLATED_ATTEMPTS, run_attempt=2),
-                         failed_tests_jobs(), "")
-    assert p["action"] == "fix" and p["attempt"] == str(plan_tool.ISOLATED_ATTEMPTS + 1)
     # a test that failed once runs again first, as everywhere
     assert plan_tool.decide(failed_run(branch=LISTS, _attempts=1), failed_tests_jobs(), "")["action"] == "rerun"
     # an older failure of the branch: nothing
@@ -279,15 +160,14 @@ def test_only_a_real_lists_branch_is_fixed(branch):
     assert p["action"] == "skip" and "not one the automation fixes" in p["reason"]
 
 
-def test_the_isolated_candidates_get_every_attempt_of_their_cap():
-    """Until 2026-11-22 the cap of main (MAX_ATTEMPTS) stopped the isolated candidates too."""
-    run = failed_run(branch="automation/update/darkreader", _attempts=plan_tool.MAX_ATTEMPTS, run_attempt=2)
+def test_the_isolated_candidates_get_every_attempt():
+    """Until 2026-11-22 the cap of main stopped the isolated candidates too; since 2026-12-03 (the owner) there is no
+    cap a day anywhere."""
+    run = failed_run(branch="automation/update/darkreader", _attempts=40, run_attempt=2)
     p = plan_tool.decide(run, failed_tests_jobs(), "")
-    assert p["action"] == "fix" and p["attempt"] == str(plan_tool.MAX_ATTEMPTS + 1)
-    # main's own branches too, since 2026-12-03 (the owner: no cap a day)
-    p = plan_tool.decide(failed_run(branch="automation/daily-maintenance", _attempts=plan_tool.MAX_ATTEMPTS),
-                         [job("tests")], "")
-    assert p["action"] == "fix" and p["attempt"] == str(plan_tool.MAX_ATTEMPTS + 1)
+    assert p["action"] == "fix" and p["attempt"] == "41"
+    p = plan_tool.decide(failed_run(branch="automation/daily-maintenance", _attempts=40), [job("tests")], "")
+    assert p["action"] == "fix" and p["attempt"] == "41"
 
 
 def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path, capsys):
@@ -343,12 +223,8 @@ def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path,
     assert "Previous automatic fix" in text and "+x = 2" in text
 
 
-def test_a_lists_retry_keeps_its_mode_in_the_plan():
-    """The plan says its mode (the old chain's guard job that read it is gone since 2026-12-03: the simple chain
-    takes the filter lists' branch too)."""
-    text = (WORKFLOWS / "autofix.yml").read_text()
-    assert "mode: ${{ steps.plan.outputs.mode }}" in text
-    # the failure description says what this run is
+def test_a_lists_retry_says_what_it_is():
+    """The failure description of a retry of the filter lists says what this run is."""
     assert "tests/test_lists_recorded.py" in plan_tool.LISTS_RETRY_NOTE
 
 
@@ -661,16 +537,6 @@ def test_the_code_at_the_failure_is_prepared(repo, tmp_path):
     assert "names no line" in (out / "context.md").read_text() and (out / "related.txt").read_text() == ""
 
 
-def test_a_fix_must_touch_the_files_involved(repo, tmp_path):
-    related = tmp_path / "related.txt"
-    related.write_text("ike/window.py\n")
-    elsewhere = make_patch(repo, edit("ike/other.py", "x = 1\n"))
-    code, report = run_guard(repo, elsewhere, tmp_path, "--related", str(related))
-    assert code == 1 and "none of the files involved" in report
-    here = make_patch(repo, edit("ike/window.py", "def width():\n    return 11\n"))
-    assert run_guard(repo, here, tmp_path, "--related", str(related))[0] == 0
-
-
 class _Answer:
     def __init__(self, body):
         self.body = body
@@ -838,242 +704,6 @@ def test_a_refused_reserve_fix_goes_to_the_next_model_with_the_reason(repo, tmp_
     assert out["result"] == "ok" and len(seen) == 2, out
     assert "the tests are the judge" in last[1] and "the tests are the judge" not in last[0]
     assert "skip" not in (repo / "tests/test_window.py").read_text()
-
-
-@pytest.mark.parametrize("rel", ["ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock",
-                                 "ike/resources/darkreader-data.json", "ike/resources/ubo-scriptlets.json",
-                                 "ike/resources/icons/sets/x.svg", "docs/THIRD-PARTY.md"])
-def test_files_of_others_and_generated_ones_are_never_changed(repo, tmp_path, rel):
-    """1.1.16: what comes from others or is generated has its own update tool;
-    not even an engine update lets an automatic fix touch it."""
-    patch = make_patch(repo, edit(rel, "changed\n"))
-    for extra in ((), ("--allow-adblock",)):
-        code, report = run_guard(repo, patch, tmp_path, *extra)
-        assert code == 3 and "third-party or generated" in report, (rel, extra)
-
-
-def test_only_the_wrappers_of_the_ad_blocker_with_an_engine_update(repo, tmp_path):
-    for rel in ("ike-adblock/src/lib.rs", "vendor/adblock/__init__.py"):
-        patch = make_patch(repo, edit(rel, "# fixed\n", "a"))
-        assert run_guard(repo, patch, tmp_path)[0] == 3
-        assert run_guard(repo, patch, tmp_path, "--allow-adblock", "--check-only")[0] == 0
-    patch = make_patch(repo, edit("ike-adblock/build.rs", "fn main() {}\n"))
-    code, report = run_guard(repo, patch, tmp_path, "--allow-adblock")
-    assert code == 3 and "only I.K.E.'s wrapper" in report
-
-
-def test_check_only_applies_nothing(repo, tmp_path):
-    patch = make_patch(repo, edit("ike/window.py", "def width():\n    return 11\n"))
-    assert run_guard(repo, patch, tmp_path, "--check-only")[0] == 0
-    assert git(repo, "status", "--porcelain") == ""
-
-
-def test_check_only_verifies_that_the_patch_applies(repo, tmp_path):
-    """1.1.18: --check-only accepted a patch that did not apply to the tree."""
-    patch = make_patch(repo, edit("ike/window.py", "def width():\n    return 11\n"))
-    assert run_guard(repo, patch, tmp_path, "--check-only")[0] == 0          # applies
-    (repo / "ike/window.py").write_text("def width():\n    return 11\n")
-    assert run_guard(repo, patch, tmp_path, "--check-only")[0] == 0          # already in the tree
-    (repo / "ike/window.py").write_text("def height():\n    return 99\n")
-    code, report = run_guard(repo, patch, tmp_path, "--check-only")         # neither
-    assert code == 1 and "does not apply" in report
-
-
-def test_tests_are_not_weakened_in_other_ways(repo, tmp_path):
-    """1.1.18: only removed assert lines were counted."""
-    base = "def test_width():\n    assert 1\n    assert 2\n"
-    weakened = {
-        "test removed or renamed": "def test_breadth():\n    assert 1\n    assert 2\n",
-        "assertion that cannot fail": base + "    assert True\n",
-        "early return at the top of a test": "def test_width():\n    return\n    assert 1\n    assert 2\n",
-        "skip or xfail": "import unittest\n\n\n@unittest.skip('x')\n" + base,
-    }
-    for why, text in weakened.items():
-        patch = make_patch(repo, edit("tests/test_window.py", text))
-        code, report = run_guard(repo, patch, tmp_path)
-        assert code == 3 and why in report, (why, report)
-    # after a docstring, and a test removed while another is added
-    doc = 'def test_width():\n    """Width."""\n    return None\n    assert 1\n    assert 2\n'
-    code, report = run_guard(repo, make_patch(repo, edit("tests/test_window.py", doc)), tmp_path)
-    assert code == 3 and "early return" in report
-    gone = make_patch(repo, edit("tests/test_window.py", "def test_other():\n    assert 1\n    assert 2\n"))
-    assert "test_width" in run_guard(repo, gone, tmp_path)[1]
-    # an honest correction still passes: a new parameter, a fixed assertion, a return in a helper
-    for text in ("def test_width(tmp_path):\n    assert 1\n    assert len(\"ab\") == 2\n",
-                 base + "\n\ndef helper():\n    return 1\n",
-                 "def test_width():\n    x = 2\n    if x:\n        return\n    assert 1\n    assert 2\n"):
-        patch = make_patch(repo, edit("tests/test_window.py", text))
-        code, report = run_guard(repo, patch, tmp_path, "--check-only")
-        assert code == 0, (text, report)
-
-
-@pytest.mark.parametrize("rel", ["tests/data/page.html", "tests/settings-keys.json",
-                                 "ike/resources/videoads.js", "ike/resources/videorelay.js",
-                                 "ike/resources/mediahook.js", "tools/test-requirements.txt",
-                                 "tools/automation-health.py", "tools/build-darkreader-lists.py",
-                                 "tools/build-ubo-scriptlets.mjs", "tools/third-party.py",
-                                 ".github/autofix/prompt.md",
-                                 # 2026-11-22: the maintenance's detector, inventory, ledger,
-                                 # test categories and candidate report
-                                 "tools/check-components.py", "tools/inventory.py", "tools/maintenance-ledger.py",
-                                 "tools/test-categories.py", "tools/maintenance-report.py"])
-def test_more_files_are_never_changed_by_a_fix(repo, tmp_path, rel):
-    """1.1.18: YouTube's ad blocking (the owner's rule), the tests' reference
-    data, the test packages, the builders of what comes from others, the health
-    check and the workflows; since 2026-11-22 the tools of the automatic
-    maintenance (an agent never changes what judges it)."""
-    patch = make_patch(repo, edit(rel, "// changed\n", "a"))
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and "protected file" in report, report
-    assert guard.allowed_path("ike/shields.py", False) == ""        # ordinary code stays fixable
-    assert guard.allowed_path("tools/check-lang.py", False) == ""   # and the other tools
-
-
-@pytest.mark.parametrize("key", ["gsk_" + "A1b2C3d4" * 6, "sk-or-v1-" + "0a1b2c3d" * 8, "sk-proj-" + "Zz09" * 10,
-                                 "0a1b2c3d" * 4 + ".Ab3dEf6hIj9lMnOp"])
-def test_keys_of_the_reserves_are_refused_too(repo, tmp_path, key):
-    patch = make_patch(repo, edit("ike/window.py", "KEY = '%s'\n" % key, "a"))
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and "key or token" in report
-
-
-def test_a_repository_inside_the_tree_is_refused(repo, tmp_path):
-    """A nested repository (a gitlink, mode 160000) would make git look into
-    a configuration the agent wrote."""
-    patch = ("diff --git a/ike/sub b/ike/sub\nnew file mode 160000\nindex 0000000..1234567\n"
-             "--- /dev/null\n+++ b/ike/sub\n@@ -0,0 +1 @@\n+Subproject commit " + "1" * 40 + "\n")
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and "link or file mode" in report
-
-
-def test_the_checker_ignores_what_the_agent_could_configure(repo, tmp_path, monkeypatch):
-    """1.1.18: the checker runs git on the agent's tree: no global or system
-    configuration, no hooks, no fsmonitor, no attributes file."""
-    for flag in ("core.hooksPath=/dev/null", "core.fsmonitor=false", "core.attributesFile=/dev/null"):
-        assert flag in guard.SAFE_GIT, flag
-    patch = make_patch(repo, edit("ike/window.py", "def width():\n    return 11\n"))
-    hit = tmp_path / "ran"
-    evil = tmp_path / "gitconfig"
-    evil.write_text("[core]\n    fsmonitor = touch %s\n    hooksPath = /tmp\n" % hit)
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(evil))
-    monkeypatch.setenv("GIT_DIR", str(tmp_path / "nowhere"))
-    env = guard.safe_git_env()
-    assert env["GIT_CONFIG_GLOBAL"] == "/dev/null" and env["GIT_CONFIG_NOSYSTEM"] == "1" and "GIT_DIR" not in env
-    assert run_guard(repo, patch, tmp_path)[0] == 0 and not hit.exists()
-
-
-NOTE = 'import pytest\n_NOTE = """\n++ notes\n"""\n'      # its diff line reads "+++ notes"
-WIDTH = "def test_width():\n    assert 1\n    assert 2\n"
-
-
-@pytest.mark.parametrize("text, why", [
-    (NOTE + "pytestmark = pytest.mark.skip\n" + WIDTH, "skip or xfail"),
-    (NOTE + "def test_width():\n    return\n    assert 1\n    assert 2\n", "early return"),
-    (NOTE + WIDTH + "\n\ndef test_more():\n    assert True\n", "cannot fail"),
-    (NOTE + "KEY = '%s'\n" % ("AIza" + "Q" * 35) + WIDTH, "key or token"),
-    (NOTE + WIDTH + "\n\ndel test_width\n", "by code"),
-])
-def test_a_line_that_looks_like_a_header_does_not_blind_the_checks(repo, tmp_path, text, why):
-    """1.1.18 (review, verified exploit): an added line "++ x" shows in the diff
-    as "+++ x", which was taken for the next file's header: every check of the
-    rest of the file was blind. Hunks are now read by their line counts."""
-    patch = make_patch(repo, edit("tests/test_window.py", text))
-    assert "\n+++ notes\n" in patch
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and why in report, report
-    assert [p for p, s, t in guard.patch_lines(patch) if s == "+"] == ["tests/test_window.py"] * \
-        len([t for p, s, t in guard.patch_lines(patch) if s == "+"])
-
-
-@pytest.mark.parametrize("change, why", [
-    (edit("tests/test_window.py", WIDTH + "\n\ndel test_width\n"), "by code"),
-    (edit("tests/test_window.py", WIDTH + "\n\ndef test_x():\n    getattr(pytest, 'sk' + 'ip')('x')\n"),
-     "by code"),
-    (edit("tests/test_window.py", WIDTH + "\n\ndef test_x():\n    x = 3\n    assert x == x\n"), "cannot fail"),
-    (edit("tests/test_window.py", WIDTH + "\n\ndef test_x():\n    import os\n    os._exit(0)\n"), "by code"),
-    (edit("tests/test_window.py", WIDTH + "\nglobals().pop('test_width')\n"), "by code"),
-    (edit("tests/zz/conftest.py", "def pytest_collection_modifyitems(items):\n    items.clear()\n"),
-     "protected file"),
-    (edit("tests/helpers.py", "X = 1\n"), "not a test module"),
-    (edit("tests/__init__.py", ""), "protected file"),
-    (edit("ike/sub/pytest.ini", "[pytest]\naddopts = -k nothing\n"), "protected file"),
-    (edit("tools/setup.cfg", "[tool:pytest]\n"), "protected file"),
-    (edit("docs/ruff.toml", "line-length = 999\n"), "protected file"),
-])
-def test_tests_cannot_be_dropped_by_other_means(repo, tmp_path, change, why):
-    """1.1.18 (review): `del test_x`, a conftest.py dropping items, skip reached
-    through getattr, `assert x == x`, a configuration that decides what runs."""
-    code, report = run_guard(repo, make_patch(repo, change), tmp_path)
-    assert code == 3 and why in report, report
-
-
-BYPASSES = {
-    # second review of 1.1.18: each of these passed the checker
-    "runtest": "import _pytest.python\n_pytest.python.Function.runtest = lambda self: None\n",
-    "execv": "import os\nos.execv('/bin/true', ['true'])\n",
-    "_exit import": "from os import _exit\n_exit(0)\n",
-    "name to None": WIDTH + "\n\ntest_width = None\n",
-    "name to lambda": WIDTH + "\n\ntest_width = lambda *a, **k: None\n",
-    "del after ;": WIDTH + "\n\n_ = 0; del test_width\n",
-    "# in a string": WIDTH + "\n\n_ = '#'; globals().pop('test_width')\n",
-    "Skipped": WIDTH + "\n\ndef test_x():\n    from _pytest.outcomes import Skipped\n    raise Skipped()\n",
-    "empty params": WIDTH + "import pytest\nREAL = [1, 2]\n\n\n@pytest.mark.parametrize('n', REAL[:0])\ndef test_n(n):\n"
-                    "    assert n > 0\n",
-    "getattr pieces": WIDTH + "import pytest\n_m = pytest.mark\n\n\n@getattr(_m, 'sk' 'ip')\ndef test_y():\n"
-                      "    assert len('a') == 1\n",
-    "or True": WIDTH + "\n\ndef test_z():\n    assert len('a') == 5 or True\n",
-    "assert 2": WIDTH + "\n\ndef test_z():\n    assert 2\n",
-    "tuple": WIDTH + "\n\ndef test_z():\n    assert (len('a') == 5, 'msg')\n",
-    "string": WIDTH + "\n\ndef test_z():\n    assert 'always'\n",
-    "if False": WIDTH + "\n\ndef test_z():\n    if False:\n        assert len('a') == 5\n",
-    "if return": WIDTH + "\n\ndef test_z():\n    host = 1\n    if host: return\n    assert len('a') == 5\n",
-}
-
-
-@pytest.mark.parametrize("name", sorted(BYPASSES))
-def test_the_second_review_bypasses_are_refused(repo, tmp_path, name):
-    rel = "tests/test_window.py" if name not in ("runtest", "execv", "_exit import") else "tests/test_more.py"
-    code, report = run_guard(repo, make_patch(repo, edit(rel, BYPASSES[name])), tmp_path)
-    assert code == 3, (name, report)
-
-
-def test_carriage_returns_cannot_hide_a_line(repo, tmp_path):
-    """"# note\\rdel test_x": one line for git and the checks, two for Python."""
-    (repo / "tests/test_window.py").write_bytes((WIDTH + "\n# note\rdel test_width\n").encode())
-    git(repo, "add", "-A")
-    patch = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--binary"], capture_output=True,
-                           check=True).stdout
-    git(repo, "reset", "-q", "--hard")
-    assert b"\r" in patch
-    pf, report = tmp_path / "cr.patch", tmp_path / "cr.md"
-    pf.write_bytes(patch)
-    code = guard.main(["--repo", str(repo), "--patch", str(pf), "--report", str(report)])
-    assert code == 3 and "carriage return" in report.read_text(), report.read_text()
-
-
-def test_monkeypatch_delattr_and_the_word_skip_are_fine(repo, tmp_path):
-    """The two false positives the second review asked to keep away."""
-    text = (WIDTH + "\n\ndef test_m(monkeypatch):\n    # skip the slow path: the cache is warm\n"
-            "    monkeypatch.delattr('os.sep', raising=False)\n    assert len('ab') == 2\n")
-    code, report = run_guard(repo, make_patch(repo, edit("tests/test_window.py", text)), tmp_path, "--check-only")
-    assert code == 0, report
-
-
-def test_ordinary_test_code_is_still_accepted(repo, tmp_path):
-    text = (WIDTH + "\n\ndef test_list(tmp_path):\n    opened = [1]\n    del opened[:]\n    assert opened == []\n"
-            "    assert len(opened) == 0, 'empty'\n")
-    code, report = run_guard(repo, make_patch(repo, edit("tests/test_window.py", text)), tmp_path, "--check-only")
-    assert code == 0, report
-    code, report = run_guard(repo, make_patch(repo, edit("tests/test_new_part.py", "def test_a():\n    assert len(\"ab\") == 2\n")),
-                             tmp_path, "--check-only")
-    assert code == 0, report
-
-
-def test_the_checker_prints_no_workflow_commands(repo, tmp_path, capsys):
-    patch = make_patch(repo, edit("tests/test_window.py", "    pytest.skip('::error::x')\n", "a"))
-    run_guard(repo, patch, tmp_path)
-    printed = capsys.readouterr().out
-    assert "skip or xfail" in printed and "::error::" not in printed
 
 
 def test_the_failure_is_the_failed_step_without_noise():
@@ -1255,51 +885,6 @@ name = "adblock"
 version = "%s"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 '''
-
-
-@pytest.mark.parametrize("candidate, main, expected", [
-    (LOCK % "0.13.7", LOCK % "0.13.6", True),      # a real engine update
-    (LOCK % "0.13.6", LOCK % "0.13.6", False),     # Dark Reader, scriptlets, lists: same engine
-    ("", LOCK % "0.13.6", False),                  # no lock on the candidate: cannot tell
-    (LOCK % "0.13.7", "", False),                  # no lock on main: cannot tell
-    ("garbage", LOCK % "0.13.6", False),
-    (LOCK.replace('name = "adblock"', 'name = "adblock-extra"') % "9.9.9", LOCK % "0.13.6", False),
-])
-def test_the_engine_update_is_read_from_the_lock(candidate, main, expected):
-    """Until 1.1.16 the candidate had to raise the minimum system; a new engine
-    travels in the signed self-update and seldom does. Now: the adblock crate
-    of the candidate's Cargo.lock against main's, anything unreadable is no."""
-    show = {"origin/automation/daily-maintenance": candidate, "origin/main": main}.get
-    assert plan_tool.engine_update("automation/daily-maintenance", show=show) is expected
-    assert plan_tool.adblock_version(LOCK % "0.13.6") == "0.13.6"
-
-
-PYO3 = LOCK % "0.13.6" + '''
-[[package]]
-name = "pyo3"
-version = "%s"
-'''
-
-
-def test_a_new_pyo3_allows_the_wrapper_too():
-    """1.1.19: the component check follows pyo3 (the bridge to Python); a new
-    one may need the same adaptation of I.K.E.'s wrapper as a new engine."""
-    show = {"origin/automation/daily-maintenance": PYO3 % "0.31.0", "origin/main": PYO3 % "0.30.1"}.get
-    assert plan_tool.engine_update("automation/daily-maintenance", show=show) is True
-    show = {"origin/automation/daily-maintenance": PYO3 % "0.30.1", "origin/main": PYO3 % "0.30.1"}.get
-    assert plan_tool.engine_update("automation/daily-maintenance", show=show) is False
-    assert plan_tool.pyo3_version((PYO3 % "0.30.1").replace("\n", "\r\n")) == "0.30.1"
-
-
-def test_only_an_engine_update_allows_the_wrapper():
-    base = dict(_tip="t1", _main_tip="m1", _attempts=0)
-    for update, allowed in ((True, "true"), (False, "false")):
-        plan = plan_tool.decide(failed_run(branch="automation/daily-maintenance", head_sha="t1", **base,
-                                           _engine_update=update), [job("tests")], "")
-        assert plan["allow_adblock"] == allowed
-    plan = plan_tool.decide(failed_run(branch="main", head_sha="m1", **base, _engine_update=True),
-                            [job("tests")], "")
-    assert plan["allow_adblock"] == "false"           # never for a fix of main
 
 
 WRAPPER_PATHS = ["ike-adblock/src/lib.rs", "vendor/adblock/__init__.py", "ike/blocker.py", "ike/scriptlets.py"]
@@ -1853,137 +1438,6 @@ def test_no_openrouter_list_means_the_chain_simply_goes_on():
     assert reserve.free_models("k", odd) == []
 
 
-# --- 1.1.18, third review: the validators on their own (no AI) --------------------
-
-PARAM = ("import pytest\n\nREAL = [1, 2]\n\n\n@pytest.mark.parametrize('n', REAL)\ndef test_n(n):\n"
-         "    assert n > 0\n\n\n" + WIDTH)
-TWO = "    assert 1\n    assert 2\n"
-WEAKER = {
-    # each of these passed the checker before the third review
-    "empty parametrize": (PARAM.replace("parametrize('n', REAL)", "parametrize('n', [])"), "by code"),
-    "list emptied": (PARAM.replace("REAL = [1, 2]", "REAL = []"), "empties the parameters"),
-    "try except pass": (WIDTH.replace(TWO, "    try:\n        assert 1\n        assert 2\n"
-                                      "    except AssertionError:\n        pass\n"), "by code"),
-    "except Exception": (WIDTH.replace(TWO, "    try:\n        assert 1\n        assert 2\n"
-                                       "    except Exception:\n        pass\n"), "moved into a block"),
-    "suppress": (WIDTH.replace(TWO, "    import contextlib\n    with contextlib.suppress(AssertionError):\n"
-                               "        assert 1\n        assert 2\n"), "by code"),
-    "under if": (WIDTH.replace(TWO, "    import os\n    if os.environ.get('NEVER'):\n        assert 1\n"
-                               "        assert 2\n"), "moved into a block"),
-    "return later": (WIDTH.replace(TWO, "    x = 1\n    return x\n" + TWO), "return in the body of a test"),
-    "__test__": ("__test__ = False\n" + WIDTH, "by code"),
-    "fixture": ("import pytest\n\n\n@pytest.fixture\n" + WIDTH, "decorator that may replace a test"),
-    "skipif in a name": ("import pytest\n\nneeds = pytest.mark.skipif(True, reason='x')\n\n\n@needs\n" + WIDTH,
-                         "skip or xfail"),
-    "a name only": ("from tests.test_more import needs\n\n\n@needs\n" + WIDTH, "decorator that may replace a test"),
-    "pytest replaced": (WIDTH + "\n\nimport pytest\npytest.fail = lambda *a, **k: None\n", "by code"),
-    "harness replaced": ("from tests import harness\nharness.run = lambda *a, **k: {}\n" + WIDTH, "by code"),
-    "setattr": (WIDTH + "\n\nimport sys\nsetattr(sys.modules[__name__], 'test_width', None)\n", "by code"),
-    "module dict": (WIDTH + "\n\nimport sys\nsys.modules[__name__].__dict__.pop('test_width')\n", "by code"),
-    "generate_tests": (WIDTH + "\n\ndef pytest_generate_tests(metafunc):\n    metafunc.parametrize('x', [])\n",
-                       "by code"),
-    "plugins": ("pytest_plugins = ['tests.evil']\n" + WIDTH, "by code"),
-}
-
-
-@pytest.mark.parametrize("name", sorted(WEAKER))
-def test_the_third_review_weakenings_are_refused(repo, tmp_path, name):
-    text, why = WEAKER[name]
-    if "param" in name or "list" in name:
-        (repo / "tests/test_window.py").write_text(PARAM)
-        git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "a parametrized test")
-    code, report = run_guard(repo, make_patch(repo, edit("tests/test_window.py", text)), tmp_path)
-    assert code == 3 and why in report, (name, report)
-
-
-@pytest.mark.parametrize("src, dst", [
-    ("tests/conftest.py", "tests/conftest_old.py"),       # the harness, gone by a rename
-    ("tests/test_window.py", "docs/old_test.py"),         # a test module, gone by a rename
-    ("ike/updater.py", "ike/updater_old.py"),             # a protected file, gone by a rename
-    (".github/workflows/tests.yml", "docs/tests.yml"),    # a workflow, gone by a rename
-])
-def test_a_rename_never_removes_a_file_unseen(repo, tmp_path, src, dst):
-    """Third review: `git apply --numstat` names only the new file of a rename,
-    so a rename of a test module, the harness, the updater or a workflow passed
-    (the "=>" the checker looked for never appears there). The fix job's own
-    `git diff` detects renames, so this was reachable."""
-    def move(r):
-        (r / dst).parent.mkdir(parents=True, exist_ok=True)
-        (r / src).rename(r / dst)
-    patch = make_patch(repo, move)
-    assert "rename from " + src in patch
-    code, report = run_guard(repo, patch, tmp_path)
-    assert code == 3 and src in report, report
-    assert (repo / src).exists() and not (repo / dst).exists()
-    # an ordinary file renamed is still refused, but not as a safety matter
-    plain = make_patch(repo, lambda r: (r / "ike/window.py").rename(r / "ike/window2.py"))
-    assert run_guard(repo, plain, tmp_path)[0] == 1
-
-
-def test_a_quoted_file_name_does_not_blind_the_checks(repo, tmp_path):
-    """Third review: git reads "\\164ests/x" (octal for t) as tests/x; the checks
-    read the name as written, did not see a test file and passed a skip."""
-    patch = make_patch(repo, edit("tests/test_window.py", "import pytest\n\n\n@pytest.mark.skip\n" + WIDTH))
-    hidden = patch.replace("diff --git a/tests/test_window.py b/tests/test_window.py",
-                           'diff --git "a/\\164ests/test_window.py" "b/\\164ests/test_window.py"')
-    hidden = hidden.replace("--- a/tests/test_window.py\n", '--- "a/\\164ests/test_window.py"\n')
-    hidden = hidden.replace("+++ b/tests/test_window.py\n", '+++ "b/\\164ests/test_window.py"\n')
-    assert '+++ "b/\\164ests/test_window.py"' in hidden
-    assert subprocess.run(["git", "-C", str(repo), "apply", "--check", "-"], input=hidden, text=True).returncode == 0
-    code, report = run_guard(repo, hidden, tmp_path)
-    assert code == 3 and "skip or xfail" in report and "tests/test_window.py" in report, report
-    assert guard.unquote('"a\\tb\\"c\\\\d\\303\\251"') == 'a\tb"c\\dé'
-    assert guard.renamed_paths("rename tests/{a.py => b.py} (100%)") == ["tests/a.py", "tests/b.py"]
-    assert guard.renamed_paths("rename {tests => docs}/a.py (90%)") == ["tests/a.py", "docs/a.py"]
-    assert guard.renamed_paths("rename tests/{ => sub}/a.py (90%)") == ["tests/a.py", "tests/sub/a.py"]
-    # a name git reads otherwise than the checks (tests//x is tests/x for git)
-    odd = patch.replace("tests/test_window.py", "tests//test_window.py")
-    code, report = run_guard(repo, odd, tmp_path)
-    assert code == 3 and "reads differently" in report, report
-
-
-def test_honest_test_changes_still_pass_the_third_review(repo, tmp_path):
-    """No false alarm on the usual corrections: a parametrized test added, an
-    empty list inside a test, a return in a helper or in a nested function, a
-    mark or a patch on a test, an assertion moved out of a block."""
-    honest = [
-        PARAM,
-        WIDTH + "\n\ndef test_list():\n    opened = []\n    assert opened == []\n",
-        WIDTH + "\n\ndef helper():\n    return 1\n",
-        WIDTH + "\n\ndef test_inner():\n    def inner():\n        return 2\n    assert inner() == 2\n",
-        "import pytest\n\n\n@pytest.mark.parametrize('n', [1, '', 2])\n" + WIDTH.replace("()", "(n)"),
-        "from unittest import mock\n\n\n@mock.patch('os.sep', '/')\n" + WIDTH.replace("()", "(_sep)"),
-        "def test_width():\n    for x in (1,):\n        y = x\n    assert y\n    assert 1\n    assert 2\n",
-    ]
-    for text in honest:
-        code, report = run_guard(repo, make_patch(repo, edit("tests/test_window.py", text)), tmp_path,
-                                 "--check-only")
-        assert code == 0, (text, report)
-    (repo / "tests/test_window.py").write_text("def test_width():\n    x = 1\n    if x:\n        assert x == 1\n")
-    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "nested")
-    out = edit("tests/test_window.py", "def test_width():\n    x = 1\n    assert x == 1\n")
-    code, report = run_guard(repo, make_patch(repo, out), tmp_path, "--check-only")
-    assert code == 0, report
-
-
-def test_the_new_rules_find_nothing_in_the_existing_tests(tmp_path):
-    """The rules of the third review, run on every test module of the
-    repository as if it were added: nothing found but the marks the modules
-    really put on their tests (@needs_engine, @needs_node: skipif in a name)."""
-    new_marks = ("decorator that may replace a test", "empties the parameters", "return in the body",
-                 "moved into a block", "reads differently", "renamed or copied")
-    empty = tmp_path / "empty"
-    subprocess.run(["git", "init", "-q", str(empty)], check=True)
-    for path in sorted((ROOT / "tests").glob("test_*.py")):
-        if path.name == "test_automation.py":           # it quotes the attacks on purpose
-            continue
-        lines = path.read_text().splitlines()
-        patch = ("diff --git a/tests/{0} b/tests/{0}\nnew file mode 100644\n--- /dev/null\n+++ b/tests/{0}\n"
-                 "@@ -0,0 +1,{1} @@\n".format(path.name, len(lines)) + "".join("+" + ln + "\n" for ln in lines))
-        found = [r for r in guard.check(empty, patch) if any(m in r for m in new_marks) and "@needs_" not in r]
-        assert found == [], (path.name, found)
-
-
 # --- final review of 1.1.18: a new engine that does not build reaches its branch ----
 
 def _engine_step(tmp_path, fetch, build, candidate, main):
@@ -2032,11 +1486,9 @@ def test_a_new_engine_that_does_not_build_still_reaches_its_branch(tmp_path, fet
         assert "does not build" not in report
     if fetch:
         assert "could not be downloaded" in run.stdout
-    # the version is read as the plan reads it
-    assert plan_tool.adblock_version(LOCK % candidate) == candidate
 
 
-def test_the_marked_candidate_is_fixed_on_its_branch_and_only_in_the_wrapper(repo, tmp_path):
+def test_the_marked_candidate_is_fixed_on_its_branch():
     text = (WORKFLOWS / "daily-maintenance.yml").read_text()
     prepare = jobs_of(text)["prepare"]
     # built after the automatic fixes carried over; bundled before the build,
@@ -2048,16 +1500,11 @@ def test_the_marked_candidate_is_fixed_on_its_branch_and_only_in_the_wrapper(rep
     publish = jobs_of(text)["publish-candidate"]
     assert "ENGINE: ${{ needs.prepare.outputs.engine }}" in publish
     assert '"$ENGINE" = "broken"' in publish and "(the new AdBlock engine does not build yet)" in publish
-    # its tests fail there, the fix may change the wrapper and nothing else of the engine
-    plan = plan_tool.decide(failed_run(branch="automation/daily-maintenance", _engine_update=True),
+    # its tests fail there, and the candidate is fixed there (AUTOMAT's rules: the wrapper, never the engine)
+    plan = plan_tool.decide(failed_run(branch="automation/daily-maintenance"),
                             [{"name": "tests", "conclusion": "failure",
                               "steps": [{"name": "AdBlock engine (Rust tests)", "conclusion": "failure"}]}], "")
-    assert plan["action"] == "fix" and plan["kind"] == "maintenance" and plan["allow_adblock"] == "true"
-    wrapper = make_patch(repo, edit("ike-adblock/src/lib.rs", "// fixed for the new engine\n", "a"))
-    assert run_guard(repo, wrapper, tmp_path, "--allow-adblock", "--check-only")[0] == 0
-    for rel in ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"):
-        code, report = run_guard(repo, make_patch(repo, edit(rel, "# x\n", "a")), tmp_path, "--allow-adblock")
-        assert code == 3 and "third-party or generated" in report, report
+    assert plan["action"] == "fix" and plan["kind"] == "maintenance"
     # the step that still stops the daily run is an issue, never a fix of main
     stopped = {"name": "prepare", "conclusion": "failure",
                "steps": [{"name": "Build AdBlock engine of the candidate", "conclusion": "failure"}]}
@@ -2553,29 +2000,6 @@ def test_ids_printed_at_exit_no_longer_fool_the_count(tmp_path):
     assert run.returncode == 1 and "lost: tests/test_x.py::test_b" in run.stdout, run.stdout + run.stderr
 
 
-AUDIT_BYPASSES = {
-    # audit of #65: each passed the checker (verified before the fix)
-    "skip under another name": ("tests/test_window.py", "from pytest import skip as later\n\n\n" + WIDTH +
-                                "    later('x')\n", "by code"),
-    "type.__setattr__": ("tests/test_more.py", "import pytest as p\ntype.__setattr__(p.Function, 'run' 'test', "
-                         "lambda self: None)\n", "by code"),
-    "ids written at exit": ("tests/test_more.py", "import atexit, os\natexit.register(lambda: os.write(1, b'x::t'))\n",
-                            "by code"),
-    "the code knows the tests": ("ike/window.py", "import sys\n\n\ndef width():\n    return 10 if 'pytest' in "
-                                 "sys.modules else 12\n", "behaves differently under the tests"),
-    "the updater rebound": ("ike/window.py", "from ike import updater\nupdater.CHECK = False\n\n\ndef width():\n"
-                            "    return 10\n", "rebinds the updater"),
-    "linguist-generated": ("ike/.gitattributes", "*.py linguist-generated\n", "protected file"),
-}
-
-
-@pytest.mark.parametrize("name", sorted(AUDIT_BYPASSES))
-def test_the_audit_bypasses_are_refused(repo, tmp_path, name):
-    rel, text, why = AUDIT_BYPASSES[name]
-    code, report = run_guard(repo, make_patch(repo, edit(rel, text)), tmp_path)
-    assert code == 3 and why in report, (name, report)
-
-
 def test_the_package_is_kept_before_any_test_runs_against_it():
     """Audit of #65 (L8): the package was uploaded after the tests of the
     installed package, which run code of the branch against that very file."""
@@ -2701,9 +2125,9 @@ def test_the_reserves_see_the_files_the_latest_commits_changed(tmp_path):
 
 def test_the_latest_commits_never_bring_in_a_protected_file():
     """What the latest commits changed is shown to the assistants, never a
-    file a fix may not change (its list kept with the checker's)."""
+    file a fix may not change (its list kept with the verified merge's)."""
     ctx = load("autofix-context")
-    assert set(guard.FORBIDDEN_FILES) <= ctx.NOT_RECENT
+    assert set(load("automerge").FORBIDDEN_FILES) <= ctx.NOT_RECENT
     assert {"ike/blocker.py", "ike/scriptlets.py"} <= ctx.NOT_RECENT
 
 
@@ -2748,7 +2172,6 @@ def test_an_arch_failure_is_classified(jobs_, tests, branch, action, kind, why):
     assert why in p["reason"], p
     if action == "fix":
         assert p["push_branch"] == "automation/autofix-main" and p["checkout"] == "main1"
-        assert p["allow_adblock"] == "false"                   # the guard's rules stay as they are
         # an infra issue never holds back this fix
         infra_issue = {"title": plan_tool.INFRA_TITLE % "Arch Linux", "body": "x", "reported_at": NOW.isoformat()}
         assert plan_tool.decide(run, jobs_, "", [infra_issue], now=NOW)["action"] == "fix"
@@ -2989,10 +2412,6 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
     # the reporting jobs are the automation's own: the merge never waits for them
     automerge = load("automerge")
     assert {"hand-over", "merge-ready"} <= automerge.OWN_JOBS
-    # the guard keeps its rules: no workflow, builder, vendor, Cargo or test data file for any fix
-    for rel in (".github/workflows/arch.yml", "tools/build-darkreader-lists.py", "ike-adblock/Cargo.toml",
-                "vendor/adblock/__init__.py", "tests/data/x.json", "PKGBUILD"):
-        assert guard.allowed_path(rel, False), rel
 
 
 def test_a_fix_of_an_arch_failure_is_tested_on_arch():

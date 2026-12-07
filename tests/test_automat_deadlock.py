@@ -346,7 +346,7 @@ def test_the_watchdog_reaches_the_signing_notice_and_the_reserves_message(tmp_pa
 
 def test_the_proofs_of_the_deadlock_stay_protected_and_documented():
     # the new proofs are the AIs' to keep, never to change (a test keeps the two lists together)
-    assert "tests/test_automat_deadlock.py" in (ROOT / "tools/check-autofix-patch.py").read_text("utf-8")
+    assert "tests/test_automat_deadlock.py" in (ROOT / "tools/automerge.py").read_text("utf-8")
     assert "tests/test_automat_deadlock.py" in (ROOT / "tools/autofix-context.py").read_text("utf-8")
     doc = (ROOT / "docs/MAINTENANCE.md").read_text("utf-8")
     assert "No deadlock of the free quotas" in doc and "tests/test_automat_deadlock.py" in doc

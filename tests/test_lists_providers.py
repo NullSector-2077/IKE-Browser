@@ -5,9 +5,6 @@
   (tests/data/filter-lists-classes.txt, tests/data/filter-lists-snapshot.txt);
   an unknown scriptlet becomes an AI plan on an isolated branch, a YouTube rule
   needs a person;
-- tools/check-autofix-patch.py --lists: the AI analysis may change only
-  I.K.E.'s adapter (never the lists, the bundled resources, YouTube's code or
-  the tests, never less protection);
 - tools/provider-check.py and the reserves: only free providers (OpenRouter's
   ":free" models priced zero, no billing error, no cost in an answer), Gemini
   asked too, no key ever written;
@@ -44,7 +41,6 @@ def load(name):
 lists_tool = load("filter-lists")
 work_tool = load("ai-work")
 registry = load("ai-providers")
-guard = load("check-autofix-patch")
 ledger_tool = load("maintenance-ledger")
 
 UBO = "https://ublockorigin.github.io/uAssets/filters/filters.txt"
@@ -240,11 +236,9 @@ def test_an_unknown_scriptlet_becomes_an_ai_plan_on_an_isolated_branch():
     # the work id passes the workflow's own check and the queue's
     assert re.fullmatch(_decide_regex(), work) and work_tool.WORK_ID.match(work)
     outputs, failure, recorded = lists_tool.plan(info, work, "abc123main")
-    assert outputs["action"] == "fix" and outputs["kind"] == "lists" and outputs["mode"] == "lists"
+    assert outputs["action"] == "fix" and outputs["kind"] == "lists"
     assert outputs["push_branch"] == "automation/update/lists-2026-11-22" != "main"
-    assert outputs["checkout"] == "abc123main" and outputs["attempt"] == "1" and outputs["allow_adblock"] == "true"
-    assert outputs["recorded"] == "tests/data/lists-recorded/2026-11-22-breaking-unknown-scriptlet-no-such-scriptlet.txt"
-    assert re.fullmatch(r"tests/data/lists-recorded/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9.-]+\.txt", outputs["recorded"])
+    assert outputs["checkout"] == "abc123main" and outputs["attempt"] == "1"
     assert "other.example##+js(no-such-scriptlet, x)" in failure and "other.example##+js(no-such-scriptlet, x)" in recorded
     for path in ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/lib.rs"):
         assert path in failure
@@ -341,83 +335,11 @@ def test_a_youtube_rule_needs_a_person():
                                         True, scr.Library(), scr)[0] == "youtube", rule
 
 
-# --- WP8: the guard of the lists' analysis -------------------------------------------------
-
-def _git(cwd, *args):
-    out = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False)
-    assert out.returncode == 0, out.stderr
-    return out.stdout
-
-
-@pytest.fixture
-def adapter_repo(tmp_path):
-    r = tmp_path / "repo"
-    for rel in ("ike/scriptlets.py", "ike/blocker.py", "ike/config.py", "ike/resources/videoads.js",
-                "ike/resources/ubo-scriptlets.json", "tests/test_adblock.py", "tests/data/filter-lists-snapshot.txt"):
-        (r / rel).parent.mkdir(parents=True, exist_ok=True)
-        if rel == "ike/resources/ubo-scriptlets.json":
-            (r / rel).write_text('{"scriptlets": {}}\n')
-        else:
-            shutil.copy(ROOT / rel, r / rel)
-    (r / "ike-adblock/src").mkdir(parents=True)
-    (r / "ike-adblock/src/lib.rs").write_text("// I.K.E.'s wrapper\nfn add_filter_list() {}\n")
-    _git(tmp_path, "init", "-q", str(r))
-    _git(r, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
-    _git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
-    return r
-
-
-def _patch(repo, rel, old, new):
-    path = repo / rel
-    text = path.read_text()
-    assert old in text, (rel, old)
-    path.write_text(text.replace(old, new, 1))
-    _git(repo, "add", "-A")
-    patch = _git(repo, "diff", "--cached")
-    _git(repo, "reset", "-q", "--hard")
-    return patch
-
-
-def test_the_guard_of_the_lists_analysis(adapter_repo, tmp_path):
-    repo = adapter_repo
-    alias = _patch(repo, "ike/scriptlets.py", "        name = self._alias.get(name, name)\n",
-                   "        name = self._alias.get(name, name)\n        name = MAPPED.get(name, name)\n")
-    assert guard.check(repo, alias, lists=True) == []                   # the adapter: accepted
-    assert guard.check(repo, alias)                                     # without --lists: the ad blocker is not
-    refused = {
-        "the lists": _patch(repo, "ike/config.py", "easylist.txt", "easylist-lite.txt"),
-        "the bundled resources": _patch(repo, "ike/resources/ubo-scriptlets.json", "{}", '{"noeval.js": {}}'),
-        "YouTube's script": _patch(repo, "ike/resources/videoads.js", "\n", "\n// x\n"),
-        "a test": _patch(repo, "tests/test_adblock.py", "\n", "\n# x\n"),
-        "the tests' data": _patch(repo, "tests/data/filter-lists-snapshot.txt", "\n", "\nx.example##.ad\n"),
-        "YouTube's code in the adapter": _patch(
-            repo, "ike/scriptlets.py", "        split = {h: self._split(h) for h in hosts}\n",
-            "        split = {h: self._split(h) for h in hosts}  # all hosts\n"),
-        "a YouTube rule": _patch(repo, "ike/blocker.py", "||youtube.com/ptracking^\n", "||youtube.com/ptracking^$xhr\n"),
-        "a protection removed": _patch(repo, "ike/scriptlets.py",
-                                       '            if lib.entry(name).get("trust") and not trusted:\n'
-                                       "                continue\n", ""),
-    }
-    for what, patch in refused.items():
-        reasons = guard.check(repo, patch, lists=True)
-        assert reasons and guard.safety_refusal(reasons), (what, reasons)
-    assert any("YouTube" in r for r in guard.check(repo, refused["YouTube's code in the adapter"], lists=True))
-    assert any("weakens blocking" in r for r in guard.check(repo, refused["a protection removed"], lists=True))
-    # the command line: a refusal for safety (exit 3), nothing applied
-    patch_file = tmp_path / "p.patch"
-    patch_file.write_text(refused["a test"])
-    assert guard.main(["--repo", str(repo), "--patch", str(patch_file), "--lists", "--check-only"]) == 3
-    patch_file.write_text(alias)
-    assert guard.main(["--repo", str(repo), "--patch", str(patch_file), "--lists", "--check-only"]) == 0
-
-
 def test_the_new_tools_are_protected():
     ctx = load("autofix-context")
     for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py",
                  "tests/test_lists_recorded.py"):
-        assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
-        assert guard.allowed_path(path, True), path
-    assert set(guard.FORBIDDEN_FILES) <= ctx.NOT_RECENT
+        assert path in load("automerge").FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
     # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
     rules = load("automat-rules")
     for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py"):

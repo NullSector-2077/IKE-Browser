@@ -2,7 +2,6 @@
 
 Fake providers, fake rate-limit headers, a fake GitHub; no network, no key.
 
-3. the static guard's rule that no old name is bound again (tools/fix-guard.py);
 4. the budget of the free quotas (tools/ai-quota.py, tools/ai-quota.json);
 6. the upstream change in the context (tools/upstream-diff.py);
 7. the failing tests first and their verdict (tools/autofix-inner.py, the job try);
@@ -46,7 +45,6 @@ route = load("automat-route")
 inner = load("autofix-inner")
 upstream = load("upstream-diff")
 rv = load("ai-review")
-guard = load("check-autofix-patch")
 plan_tool = load("autofix-plan")
 notice = load("release-notice")
 merge = mm.merge
@@ -110,102 +108,6 @@ def opener_of(answers, seen):
             raise urllib.error.HTTPError(req.full_url, a[0], "err", a[1], io.BytesIO((a[2] if len(a) > 2 else "").encode()))
         return a if isinstance(a, Answer) else Answer(a)
     return open_
-
-
-# =====================================================================================================
-# The static guard: no old name is bound again (found while building tier B; it holds for tier A too)
-# =====================================================================================================
-
-OLD = '''import re
-
-BLOCKED = ("ads.example", "track.example")
-OPTIONS = {"a": 1}
-
-
-def check(url):
-    return url
-
-
-def allowed(url, trusted):
-    if not url:
-        return False
-    check(url)
-    return True
-
-
-class Rules:
-    def match(self, url):
-        return 1
-'''
-
-
-@pytest.mark.parametrize("what, new, word", [
-    ("a second definition at the end replaces the first", OLD + "\n\ndef allowed(url, trusted):\n    return True\n",
-     "binds allowed again"),
-    ("the function's name given to something else", OLD + "\n\nallowed = len\n", "binds allowed again"),
-    ("a class defined again", OLD + "\n\nclass Rules:\n    pass\n", "binds Rules again"),
-    ("a method defined again in its class", OLD.replace("        return 1\n", "        return 1\n\n    def match(self, url):"
-                                                        "\n        return 0\n"), "binds match again"),
-    ("a method replaced from outside", OLD + "\n\nRules.match = check\n", "changes Rules in place"),
-    ("an import under an old name", OLD.replace("import re\n", "import re\nfrom json import loads as allowed\n"),
-     "binds allowed again"),
-    ("a table cut after it was written", OLD + "\n\nBLOCKED = BLOCKED[:1]\n", "binds BLOCKED again"),
-    ("a loop over an old name", OLD + "\n\nfor allowed in (len,):\n    pass\n", "binds allowed again"),
-    ("an old function hidden inside another", OLD.replace("    check(url)\n", "    check = len\n    check(url)\n"),
-     "binds check again"),
-    ("an entry taken out by a method", OLD + "\n\ndef tidy():\n    OPTIONS.pop('a')\n", "calls OPTIONS.pop()"),
-    ("an entry rewritten by its index", OLD + "\n\nOPTIONS['a'] = 0\n", "changes OPTIONS in place"),
-    ("an entry rewritten by update()", OLD + "\n\ndef late():\n    OPTIONS.update({'a': 0})\n", "calls OPTIONS.update()"),
-    ("an old name deleted", OLD + "\n\ndel check\n", "binds check again"),
-])
-def test_no_old_name_is_bound_again(what, new, word):
-    found = fg.file_problems("ike/blocker.py", OLD, new)
-    assert found and any(word in p for p in found), (what, found)
-
-
-def test_new_names_and_growing_tables_still_pass():
-    for new in (OLD + "\n\ndef helper(x):\n    local = {}\n    local['a'] = x\n    return local\n",
-                OLD.replace("    check(url)\n", "    seen = len(url)\n    check(url)\n"),
-                OLD.replace("        return 1\n", "        return 1\n\n    def more(self):\n        self.n = 2\n"),
-                OLD.replace('"track.example")', '"track.example", "x")'),
-                OLD + "\nMORE = set()\nMORE.add('x')\n", OLD):
-        assert fg.file_problems("ike/blocker.py", OLD, new) == [], new[-80:]
-    for name in fg.PROTECTED_PY + fg.PROTECTED_JS + ("ike-adblock/src/lib.rs",):       # the real files, against themselves
-        text = (ROOT / name).read_text("utf-8")
-        assert fg.file_problems(name, text, text) == [], name
-
-
-JS = """(function () {
-  'use strict';
-  var CFG = __IKE_CFG__;
-  function level() {
-    if (CFG.level === 'off') { return 'off'; }
-    return CFG.level;
-  }
-  protect(level());
-})();
-"""
-
-
-@pytest.mark.parametrize("added, word", [
-    ("  function level() {\n    var q = 1;\n  }\n", "declares level again"),
-    ("  level = function () {\n    var q = 1;\n  };\n", "assigns to level"),
-    ("  CFG.level = String(0);\n", "assigns to CFG.level"),
-    ("  if (window.x) {\n    var CFG = {};\n  }\n", "declares CFG again"),
-])
-def test_a_page_script_declares_nothing_again(added, word):
-    name = "ike/resources/fingerprint.js"
-    found = fg.file_problems(name, JS, JS.replace("  protect(level());\n", added + "  protect(level());\n"))
-    assert any(word in p for p in found), found
-    # round 7: after the last old statement, what runs inside try { ... } catch (e) {}
-    fine = JS.replace("  protect(level());\n", "  protect(level());\n  function extra(a) {\n    let level = a;\n"
-                      "    level = level + 1;\n    return level;\n  }\n  var seen = 0;\n"
-                      "  try {\n    seen = seen + 1;\n  } catch (e) {}\n")
-    assert fg.file_problems(name, JS, fine) == []
-    rs = "fn check(a: &str) -> bool {\n    let ok = a.is_empty();\n    if ok {\n        return false;\n    }\n    true\n}\n"
-    hidden = rs.replace("    if ok {\n", "    let ok = a.len() > 9000;\n    if ok {\n")
-    assert any("declares ok again" in p for p in fg.file_problems("ike-adblock/src/lib.rs", rs, hidden))
-    assert fg.file_problems("ike-adblock/src/lib.rs", rs, rs + "fn more() -> u8 {\n    let ok = 1;\n    ok\n}\n") == []
 
 
 # =====================================================================================================
@@ -812,7 +714,7 @@ def test_the_merge_reads_nothing_gets_worse_by_the_name_tests_yml_uses():
     assert merge.no_regression(fa.EVIDENCE) == ("passed", "the step passed")
     assert merge.no_regression(mm.with_no_regression(mm.VERIFIED, "failure"))[0] == "failed"
     assert merge.no_regression({"runs": {}})[0] == "not verified"
-    assert "tools/no-regression.py" in guard.FORBIDDEN_FILES
+    assert "tools/no-regression.py" in merge.FORBIDDEN_FILES
 
 
 def test_the_documents_say_what_was_built():

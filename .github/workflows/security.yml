@@ -10,12 +10,11 @@
 #   automation/update/security-sandbox(-<candidate>);
 # - no fixed version upstream, or no safe fix: blocked, and the owner is told
 #   (the autofix issue and the ledger issue "Maintenance ledger").
-# The 1.1.18 property stays: a security finding can never make an AI change a
-# protection. Every AI fix of a security finding goes through
-# tools/check-autofix-patch.py --security, read from main: it refuses any line
-# that names the sandbox and isolation switches or ENGINE_SAFETY
-# (ike/app.py, in any file), the security tests, ike-adblock/deny.toml and any
-# line naming a RustSec advisory, and stops every other assistant (exit 3).
+# Every AI fix of a security finding goes through AUTOMAT's one rule set
+# (tools/automat-rules.py and tools/fix-guard.py danger_problems, read from
+# main; the old chain's checker was removed on 2026-12-07): never the tests,
+# ike-adblock/deny.toml or a workflow, nothing new that reaches out; the
+# security tests, "Nothing gets worse" and the reviewing AI judge the rest.
 # A security branch merges by itself only through the verified merge
 # (tools/automerge.py, read from main) when it is fully verified, like every
 # isolated branch of the automation; with no safe fix it stays blocked and the

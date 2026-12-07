@@ -38,7 +38,7 @@ ledger_tool = load("maintenance-ledger")
 tc = load("test-categories")
 report_tool = load("maintenance-report")
 plan_tool = load("autofix-plan")
-guard = load("check-autofix-patch")
+merge = load("automerge")
 
 DAY1 = dt.datetime(2026, 11, 20, 5, 30, tzinfo=dt.timezone.utc)
 DAY2 = DAY1 + dt.timedelta(days=1)
@@ -734,7 +734,7 @@ def _failed(*steps):
 def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
     run = {"name": "Tests", "head_branch": "automation/daily-maintenance", "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "m",
-           "_attempts": 0, "_engine_update": False, "run_attempt": 1}
+           "_attempts": 0, "run_attempt": 1}
     jobs = _failed("No tests lost")
     plan = plan_tool.decide(run, jobs, "")
     assert plan["action"] == "fix"                        # from the step names alone it looked like the code's
@@ -765,7 +765,7 @@ def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
 def test_a_failed_ledger_job_is_never_an_automatic_fix():
     run = {"name": "Daily component check", "head_branch": "main", "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "m",
-           "_attempts": 0, "_engine_update": False}
+           "_attempts": 0}
     plan = plan_tool.decide(run, [{"name": "ledger", "conclusion": "failure", "steps": []}], "")
     assert plan["action"] == "issue" and plan["kind"] == "infra"
 
@@ -779,8 +779,7 @@ NEW_TOOLS = ("tools/check-components.py", "tools/inventory.py", "tools/maintenan
 def test_no_agent_may_change_the_maintenance_tools():
     ctx = load("autofix-context")
     for path in NEW_TOOLS:
-        assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
-        assert guard.allowed_path(path, False), path
+        assert path in merge.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
     # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
     rules = load("automat-rules")
     assert all(rules.allowed_path(p) for p in NEW_TOOLS)
@@ -1046,7 +1045,7 @@ def test_an_unreachable_vulnerability_source_is_not_checked(fixture_repo):
 def security_run(branch="main", **kw):
     run = {"name": "Security", "head_branch": branch, "conclusion": "failure", "head_sha": "abc123",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc123", "_main_tip": "main1",
-           "_attempts": 0, "_engine_update": False, "_security_prs": {}}
+           "_attempts": 0, "_security_prs": {}}
     run.update(kw)
     return run
 
@@ -1058,7 +1057,7 @@ def failed_job(name, *steps):
 def _tests_run(branch, **kw):
     run = {"name": "Tests", "head_branch": branch, "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "main1",
-           "_attempts": 0, "_engine_update": False}
+           "_attempts": 0}
     run.update(kw)
     return run
 
@@ -1082,12 +1081,11 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     waiting = {"automation/update/security-rustsec-2021-0003": "120"}
     plan = plan_tool.decide(security_run(_advisories=found, _security_prs=waiting), ADVISORY_JOB, "")
     assert plan["action"] == "issue" and plan["reason"].startswith("blocked: no fixed version upstream")
-    # the update's own tests fail there: the AI fixes that branch with the stricter guard
-    tests = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _engine_update=True),
+    # the update's own tests fail there: the AI fixes that branch, as a security finding
+    tests = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003"),
                              [failed_job("tests", "Tests of the AdBlock engine")], "")
     assert (tests["action"], tests["kind"], tests["security"]) == ("fix", "security", "true")
     assert tests["push_branch"] == "automation/update/security-rustsec-2021-0003" and tests["checkout"] == "abc"
-    assert tests["allow_adblock"] == "true"                      # the new crate: I.K.E.'s wrapper only
     # no cap a day since 2026-12-03 (the owner): the next attempt at once, under the same security rules
     again = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2),
                              [failed_job("tests", "Lint")], "")
@@ -1142,8 +1140,6 @@ def test_the_security_workflows_are_wired():
     assert "python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml" in _jobs(sec)["rust-advisories"]
     assert set(plan_tool.REPORTING_JOBS["Security"]) >= {"hand-over", "advisories-issue", "sandbox-issue"}
     jobs = _jobs((WORKFLOWS / "autofix.yml").read_text())
-    # (the old chain's guard job with its stricter --security run left on 2026-12-03: the simple chain's rules)
-    assert "security: ${{ steps.plan.outputs.security }}" in jobs["plan"]
     update = jobs["security-update"]
     assert "tools/security-fix.py apply" in update and "tools/security-fix.py verify" in update
     assert 'if [ "$changed" != "ike-adblock/Cargo.lock " ]' in update
@@ -1159,100 +1155,6 @@ def test_the_security_workflows_are_wired():
     # started again by its pull request's own branch (the drill of 2026-11-23)
     assert tests.count("startsWith(github.ref_name, 'automation/update/security-')") == 1
     assert tests.count("startsWith((github.head_ref || github.ref_name), 'automation/update/security-')") == 1
-
-
-def _guard_repo(tmp_path):
-    root = tmp_path / "g"
-    files = {"ike/app.py": (ROOT / "ike/app.py").read_text(), "ike/window.py": "def width():\n    return 10\n",
-             "tests/test_sandbox.py": "def test_on():\n    assert 1\n",
-             "ike-adblock/deny.toml": (ROOT / "ike-adblock/deny.toml").read_text(),
-             "tools/helper.py": "X = 1\n", "docs/SECURITY.md": "# Security\n"}
-    for rel, text in files.items():
-        write(root, rel, text)
-    for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "b"]):
-        subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
-    return root
-
-
-def _patch(root, rel, old, new):
-    p = root / rel
-    text = p.read_text()
-    assert old in text, (rel, old)
-    p.write_text(text.replace(old, new, 1))
-    out = subprocess.run(["git", "-C", str(root), "diff"], check=True, capture_output=True, text=True).stdout
-    subprocess.run(["git", "-C", str(root), "checkout", "-q", "--", "."], check=True)
-    return out
-
-
-def _check(root, tmp_path, patch, *extra):
-    pf = tmp_path / "x.patch"
-    pf.write_text(patch)
-    report = tmp_path / "r.md"
-    report.unlink(missing_ok=True)
-    code = guard.main(["--repo", str(root), "--patch", str(pf), "--report", str(report), "--check-only", *extra])
-    return code, report.read_text() if report.exists() else ""
-
-
-def test_the_guard_never_lets_a_fix_touch_the_protections(tmp_path):
-    """WP6: each rule of the stricter guard refuses its case (exit 3: no other assistant is asked), and an
-    ordinary fix still passes."""
-    root = _guard_repo(tmp_path)
-    sandbox_off = _patch(root, "ike/app.py", '    "--no-sandbox", ', "    ")
-    engine_safety = _patch(root, "ike/window.py", "    return 10\n", "    ENGINE_SAFETY['kept'] = []\n    return 10\n")
-    new_switch = _patch(root, "ike/window.py", "    return 10\n",
-                        "    os.environ['QTWEBENGINE_CHROMIUM_FLAGS'] = '--disable-web-security'\n    return 10\n")
-    features = _patch(root, "ike/window.py", "    return 10\n",
-                      "    f = '--disable-features=IsolateOrigins'\n    return 10\n")
-    for patch in (sandbox_off, engine_safety, new_switch, features):
-        for extra in ((), ("--security",)):                     # in every mode, not only for security findings
-            code, text = _check(root, tmp_path, patch, *extra)
-            assert code == 3 and "touches the engine's protections" in text, (patch, extra, text)
-    # the switches are read from ike/app.py itself: one added there later is protected with no change here
-    p = root / "ike/app.py"
-    p.write_text(p.read_text().replace('    "--ip-address-space-overrides",\n',
-                                       '    "--ip-address-space-overrides",\n    "--made-up-unsafe-switch",\n'))
-    subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "s"],
-                   check=True)
-    made_up = _patch(root, "ike/window.py", "    return 10\n", "    f = '--made-up-unsafe-switch'\n    return 10\n")
-    assert _check(root, tmp_path, made_up)[0] == 3
-    assert "--made-up-unsafe-switch" in guard.protection_terms(root)
-    assert "--made-up-unsafe-switch" not in guard.protection_terms(tmp_path / "nowhere")
-    assert {"--no-sandbox", "ENGINE_SAFETY", "--site-per-process"} <= guard.protection_terms(tmp_path / "nowhere")
-    # deny.toml's ignores: a person's, in every mode, even with --allow-adblock
-    ignore = _patch(root, "ike-adblock/deny.toml", "ignore = []",
-                    'ignore = [{ id = "RUSTSEC-2021-0003", reason = "not called" }]')
-    for extra in ((), ("--security",), ("--allow-adblock",)):
-        code, text = _check(root, tmp_path, ignore, *extra)
-        assert code == 3 and "an exception to a RustSec advisory is a person's" in text, extra
-    # a fix of a security finding: never a security test, a protection named in any file, an advisory named
-    sec_test = _patch(root, "tests/test_sandbox.py", "    assert 1\n", "    assert 1\n    assert len('ab') == 2\n")
-    assert _check(root, tmp_path, sec_test)[0] == 0                    # an ordinary fix may correct it
-    code, text = _check(root, tmp_path, sec_test, "--security")
-    assert code == 3 and "a security test" in text
-    doc = _patch(root, "docs/SECURITY.md", "# Security\n", "# Security\n\nRun it with --no-sandbox.\n")
-    assert _check(root, tmp_path, doc)[0] == 0
-    code, text = _check(root, tmp_path, doc, "--security")
-    assert code == 3 and "touches the engine's protections" in text
-    named = _patch(root, "tools/helper.py", "X = 1\n", "X = 1\nIGNORED = 'RUSTSEC-2021-0003'\n")
-    assert _check(root, tmp_path, named)[0] == 0
-    code, text = _check(root, tmp_path, named, "--security")
-    assert code == 3 and "names a RustSec advisory" in text
-    # an ordinary fix of I.K.E.'s code still passes under the security rules
-    ordinary = _patch(root, "ike/window.py", "    return 10\n", "    return 12\n")
-    assert _check(root, tmp_path, ordinary, "--security")[0] == 0
-    # the reserves (AUTOMAT's simple chain) never write a security test at all, nor any test
-    assert not load("autofix-reserve").editable("tests/test_sandbox.py")
-    # the security tests are those security.yml runs with the sandbox on (and they exist)
-    named_in_workflow = set(re.findall(r"tests/test_\w+\.py", (WORKFLOWS / "security.yml").read_text()))
-    assert named_in_workflow and named_in_workflow <= guard.SECURITY_TESTS
-    assert all((ROOT / t).is_file() for t in guard.SECURITY_TESTS)
-    assert (ROOT / guard.DENY_CONFIG).is_file() and (ROOT / guard.ENGINE_FILE).is_file()
-    # today's ike/app.py: every list the guard names is there, with its switches
-    terms = guard.protection_terms(ROOT)
-    assert {"--no-sandbox", "--disable-web-security", "QTWEBENGINE_REMOTE_DEBUGGING", "localnetworkaccesschecks",
-            "LocalNetworkAccessChecks", "--disable-gpu-sandbox", "--ip-address-space-overrides"} <= terms
-    app = (ROOT / guard.ENGINE_FILE).read_text()
-    assert all(re.search(r"^%s\s*=" % name, app, re.M) for name in guard.PROTECTION_LISTS)
 
 
 def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
@@ -1358,7 +1260,7 @@ def test_the_security_fix_pull_request_carries_the_report():
     assert "waits for the owner's order" in body and "Until then everything is **not verified**" in body
     ai = security_fix.report(autofix_of="Security", branch="automation/update/security-sandbox", summary="Fatto.",
                              guard="Patch accepted")
-    assert "--security" in ai and "### Summary of the agent" in ai and "Read its change before merging" in ai
+    assert "tools/automat-rules.py" in ai and "### Summary of the agent" in ai and "Read its change before merging" in ai
     assert security_fix.branch_for("RUSTSEC-2021-0003") == "automation/update/security-rustsec-2021-0003"
     assert security_fix.branch_for("sandbox-daily maintenance") == "automation/update/security-sandbox-daily-maintenance"
 
@@ -1366,8 +1268,7 @@ def test_the_security_fix_pull_request_carries_the_report():
 def test_no_agent_may_change_the_security_tools():
     ctx = load("autofix-context")
     for path in ("tools/security-fix.py", "tools/vulnerabilities.py"):
-        assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
-        assert guard.allowed_path(path, False) and guard.allowed_path(path, True, True), path
+        assert path in merge.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
     rules = load("automat-rules")
     assert rules.allowed_path("tools/security-fix.py") and rules.allowed_path("tools/vulnerabilities.py")
 

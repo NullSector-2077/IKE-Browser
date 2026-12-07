@@ -47,7 +47,7 @@ owner. An advisory no longer reported by a source that answered is "passed".
         passes them).
 
 No AI, no code of others runs here; the automatic fix may never change this
-file (tools/check-autofix-patch.py).
+file (tools/automat-rules.py OWN_NEVER).
 """
 
 import argparse
@@ -101,7 +101,7 @@ WORK_KINDS = ("filter-list", "ai-work")
 REPORT_WORKFLOWS = ("Tests", "Security")
 SECURITY_PREFIX = "automation/update/security-"
 DRILL_PREFIX = "automation/update/drill-"          # tools/automat-drill.py: an exercise, never in the ledger
-SECURITY_FIX_ATTEMPTS = 2      # tools/autofix-plan.py MAX_ATTEMPTS: then the fix is blocked
+SECURITY_FIX_ATTEMPTS = 2      # the fixes of a security finding the ledger counts: then it is blocked
 SANDBOX = {"id": "security:sandbox", "name": "Engine sandbox and isolation tests (security.yml)",
            "kind": "security-test", "installed": "", "update_mode": "the automatic fix on an isolated branch "
            "(automation/update/security-*), under the guard's security rules"}

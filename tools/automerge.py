@@ -23,8 +23,8 @@ Only the automation's own pull requests, and only when FULLY VERIFIED:
   licence files), and no skipped test that no other check of the commit runs
   (unexpected_skips);
 - no test file changed or removed (but the simple chain's one new test and a test it adapted to an update:
-  ai_test), no protected file (the guard's
-  FORBIDDEN_FILES) and no workflow; the update's commits change only what an
+  ai_test), no protected file
+  (FORBIDDEN_FILES) and no workflow; the update's commits change only what an
   update may change (UPDATE_COMMITS, as daily-maintenance.yml checks), the
   version files only by the version; the automatic fix's files follow the
   1.1.19 rules below;
@@ -163,6 +163,59 @@ PERSON_LINES = re.compile(
     r"|\bctypes\b|\bpickle\b|\bmarshal\b|\bsignal\b|\bthreading\b|QProcess|QNetwork|runJavaScript"
     r"|setUrlRequestInterceptor|setFeaturePermission|QWebEngineScript")
 
+# the files no automatic change may touch (decide: "a protected file"; the simple chain's own files are judged
+# by its rules, simple_requirements). Kept here since 2026-12-07, when the old chain's checker was removed.
+FORBIDDEN_FILES = {
+    "ike/__init__.py",            # version and minimum system: set by the release tools
+    "ike/updater.py",             # signature and hash checks of the self-update
+    "tests/conftest.py", "tests/harness.py",   # the test harness itself
+    "tests/settings-keys.json",   # what the settings tests compare against (1.1.18)
+    "tools/make-release.py", "tools/publish.py", "tools/prepare-maintenance.py",
+    "tools/autofix-plan.py", "tools/autofix-agent.py",
+    "tools/autofix-context.py", "tools/autofix-reserve.py", "tools/autofix-selftest.py",
+    # 1.1.18: the owner's rule, YouTube's ad blocking never changes by itself
+    "ike/resources/videoads.js", "ike/resources/videorelay.js", "ike/resources/mediahook.js",
+    # 1.1.18: the test packages, the weekly health check, the notices of others
+    "tools/test-requirements.txt", "tools/automation-health.py", "tools/third-party.py",
+    # 1.1.19: the rules of the merge by itself
+    "tools/automerge.py",
+    # 2026-11-22 (the owner's decisions): the automatic maintenance's detector, inventory,
+    # ledger, test categories and candidate report; an agent never changes what judges it
+    "tools/check-components.py", "tools/inventory.py", "tools/maintenance-ledger.py",
+    "tools/test-categories.py", "tools/maintenance-report.py",
+    # WP6/WP7: the security findings' tools (the deterministic update, the vulnerability sources)
+    "tools/security-fix.py", "tools/vulnerabilities.py",
+    # WP8, WP9: the filter lists' classes, the AI work's queue and cap, the
+    # providers' registry and their weekly check (an agent never chooses its own
+    # providers or limits), and the test that proves the lists' new support
+    "tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py",
+    "tests/test_lists_recorded.py",
+    # the last block of the full chain (2026-11-22): one candidate per component, the
+    # workflows' pins (a deterministic tool, never an AI), the builders' re-anchoring rule,
+    # the PKGBUILD's dependencies and the proofs of the whole chain
+    "tools/update-candidates.py", "tools/ci-pins.py", "tools/builder-anchor.py", "tools/pkgbuild-sync.py",
+    "tests/test_full_chain.py",
+    # full automation (2026-11-22): the static guard, the AI reviewers, the component manifest's tool, the
+    # signing notice and their proofs; the rules the AIs are judged by are never an AI's
+    "tools/fix-guard.py", "tools/ai-review.py", "tools/component-manifest.py", "tools/release-notice.py",
+    "tools/no-regression.py", "tests/test_full_auto.py", "tests/test_inventory_guard.py",
+    # round 6 of "Nothing gets worse" (2026-11-25): the static guard's parser of the page scripts, and the
+    # users' configurations the measurement covers and the guard's conditions may read
+    "tools/js-parse.py", "tools/env-axes.py",
+    # part 2 of AUTOMAT: the budget of the free quotas and its data, AUTOMAT's
+    # memory, the recipes, the routing, the inner loop, the upstream change, and
+    # their proofs: an agent never changes what judges it, feeds it or counts it
+    "tools/ai-quota.py", "tools/ai-quota.json", "tools/automat-memory.py",
+    "tools/automat-recipes.py", "tools/automat-route.py", "tools/autofix-inner.py",
+    "tools/upstream-diff.py", "tests/test_automat_part2.py",
+    # 2026-11-24: the proofs of the priority of the free quotas; the cleanup of the branches and its proofs
+    "tests/test_automat_priority.py", "tools/branch-sweep.py", "tests/test_branch_sweep.py",
+    # 2026-11-25: the proofs that the free quotas can no longer deadlock AUTOMAT (PR #111)
+    "tests/test_automat_deadlock.py",
+    # 2026-11-27: AUTOMAT's playbook, what the AIs are told (never changed by them)
+    "tools/automat-playbook.py", "tests/test_automat_playbook.py",
+}
+
 
 # What a change to a Python module may not add without a person (review 4 of
 # 1.1.19, N1: a list of words did not see an alias, a name built from parts,
@@ -245,13 +298,6 @@ def tree_problem(name, old, new):
     if more:
         return "%s: %s (a person reads it)" % (name, sorted(more)[0])
     return ""
-
-
-def _guard():
-    spec = importlib.util.spec_from_file_location("guard", ROOT / "tools" / "check-autofix-patch.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 _HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
@@ -347,9 +393,10 @@ def rust_risky():
     return _RUST_RISKY[0]
 
 
-def protected_problem(f, ref="", sha_of=None):
+def protected_problem(f):
     """Why the static guard (tools/fix-guard.py) refuses an AI's change of the wrapper on a candidate of the
-    engine, or "": tier B never, tier A only added to (the wrapper follows the new engine)."""
+    engine, or "": tier B never, an existing file only, and nothing dangerous (danger_problems, the one rule set
+    simple_requirements judges the AI's files with; the wrapper follows the new engine)."""
     name = f.get("filename", "")
     fg = _fix_guard()
     if fg.tier(name) == "B":
@@ -358,8 +405,7 @@ def protected_problem(f, ref="", sha_of=None):
         return "%s: the static guard refuses it: added, removed or renamed" % name
     if "old_source" not in f or "new_source" not in f:
         return "%s: the whole file could not be read" % name
-    engine = is_wrapper(name) and _candidates().wrapper_allowed(ref)
-    why = fg.file_problems(name, f["old_source"], f["new_source"], "modified", engine, sha_of)
+    why = fg.danger_problems(name, f["old_source"], f["new_source"])
     return "the static guard refuses it: %s" % why[0] if why else ""
 
 
@@ -596,7 +642,7 @@ def verified_file_problem(f, by, repo, ref="", tags=None, sha_of=None):
         return "%s: an AI's change that AUTOMAT's simple chain did not write" % name
     if by == {"update", "autofix"} and is_wrapper(name) and _candidates().wrapper_allowed(ref):
         # item 2: the engine's own file the update moved (ENGINE_VERSION in lib.rs) adapted by the fix
-        return wrapper_problem(f) or (protected_problem(f, ref, sha_of) if "new_source" in f else "")
+        return wrapper_problem(f) or (protected_problem(f) if "new_source" in f else "")
     return "%s: changed by the update and by the automatic fix" % name
 
 
@@ -793,7 +839,7 @@ def refresh_problem(sha, ref, cwd=ROOT, main_ref="origin/main"):
 
 
 # the filter lists' recorded evidence the workflow itself writes (tools/filter-lists.py RECORDED_DIR;
-# the AI may not: tools/check-autofix-patch.py LISTS_ALLOWED): a NEW file there is not a test change
+# never an AI: tools/automat-rules.py refuses tests/): a NEW file there is not a test change
 RECORDED_DIR = "tests/data/lists-recorded/"
 
 
@@ -871,7 +917,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     if why:
         return "person", why
     if protected is None:
-        protected = _guard().FORBIDDEN_FILES
+        protected = FORBIDDEN_FILES
     # AUTOMAT's simple chain (2026-12-02): its AI's files are judged by the same rules as its quick check
     # (simple_requirements: tools/automat-rules.py and fix-guard's danger_problems), never by the rules of the
     # old fix, which refused at the merge what the quick check had accepted after the whole tests had run
@@ -1741,7 +1787,6 @@ def main(argv=None):
     pr = prs[0]
     n, ref = pr["number"], pr["head"]["ref"]
     commits, files = _pr_contents(a.repo, pr, a.sha)
-    guard = _guard()
     main_version = version_of_main()
     published = released(a.repo, "v" + main_version)
     # a refresh commit is judged from git: fetched, and computed again from its parents
@@ -1758,7 +1803,7 @@ def main(argv=None):
     if not a.dry_run and conflicts_with_main(a.repo, n):
         _refresh_conflicting(a.repo, pr, a.sha)
         return 0
-    given = dict(published=published, protected=guard.FORBIDDEN_FILES, main_version=main_version,
+    given = dict(published=published, protected=FORBIDDEN_FILES, main_version=main_version,
                  sha_of=lambda path: _sha_at(a.repo, a.sha, path))
     verdict = _judged(a.repo, pr, a.sha, commits, files, given, a.dry_run)
     if verdict is None:

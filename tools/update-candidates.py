@@ -74,7 +74,7 @@ LICENCE_FILES = ("docs/THIRD-PARTY.md", "licenses/")
 VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
 # id (or prefix ending in "-") -> what its own commit may change, its serial group, whether it
 # ships to users (then the version is raised), and whether the automatic fix may adapt I.K.E.'s
-# wrapper of the engine on its branch (allow_adblock)
+# wrapper of the engine on its branch (wrapper_allowed, read by the verified merge)
 SPECS = {
     "adblock": {"files": ENGINE_FILES + ("ike-adblock/src/lib.rs",), "serial": "cargo", "ships": True,
                 "wrapper": True, "kinds": ("adblock-engine", "crate")},

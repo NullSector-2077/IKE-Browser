@@ -568,7 +568,7 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
 def _run(name="Tests", attempt=1):
     return {"name": name, "head_branch": "main", "conclusion": "failure", "head_sha": "abc", "run_attempt": attempt,
             "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "main1",
-            "_attempts": 0, "_engine_update": False, "_tests": "success"}
+            "_attempts": 0, "_tests": "success"}
 
 
 def _job(name, *steps):

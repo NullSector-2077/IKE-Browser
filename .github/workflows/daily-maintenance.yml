@@ -570,8 +570,8 @@ jobs:
       # The candidate's engine, after the automatic fixes carried over (1.1.18).
       # A new engine that does not build with I.K.E.'s wrapper still reaches its
       # branch, marked in its pull request: its tests fail there, and the
-      # automatic fix of the candidate may change only the wrapper
-      # (tools/autofix-plan.py, engine_update). Crates that cannot be
+      # automatic fix of the candidate may change I.K.E.'s wrapper
+      # (tools/automat-rules.py). Crates that cannot be
       # downloaded, or an engine that does not build although it did not
       # change, stop here: nothing for the wrapper, a person looks.
       - name: Build AdBlock engine of the candidate
@@ -587,7 +587,7 @@ jobs:
             echo "engine=builds" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # the adblock crate in a Cargo.lock (as engine_update() of tools/autofix-plan.py reads it)
+          # the adblock crate in a Cargo.lock
           lockver() { awk '/^\[\[package\]\]/ {p = 0; next} /^name = "adblock"$/ {p = 1; next} p && /^version = / {gsub(/"/, ""); print $3; exit}'; }
           new=$(lockver < ike-adblock/Cargo.lock)
           old=$(git show origin/main:ike-adblock/Cargo.lock | lockver)

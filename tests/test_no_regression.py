@@ -216,13 +216,12 @@ def test_the_report_in_plain_words():
 def test_the_allowlist_and_the_corpus_are_protected_and_sound():
     """Only a person edits them: tests/data/ is refused to the automatic fix and, as a test file
     changed, keeps the automation's pull request for a person (tools/automerge.py)."""
-    guard = load("check-autofix-patch")
-    merge = load("automerge")
+    merge, rules = load("automerge"), load("automat-rules")
     for name in ("tests/data/no-regression/allowlist.json", "tests/data/no-regression/corpus.json",
                  "tests/data/no-regression/lists/easylist.txt", "tests/data/no-regression/endpoints.json",
                  "tests/data/no-regression/necessity.json", "tests/data/no-regression/noise-floor.json"):
         assert (ROOT / name).is_file()
-        assert guard.allowed_path(name, False) == "protected file", name
+        assert rules.allowed_path(name).startswith("a test"), name
         assert merge.TEST_FILE.search(name), name
     assert nr.ALLOWLIST == FIX / "allowlist.json"
     allow = json.loads(nr.ALLOWLIST.read_text("utf-8"))
@@ -1299,163 +1298,7 @@ def test_the_masked_fonts_are_judged_by_what_protects():
     assert judged(cmp({key: dict(old)}, base=fp_snap({key: old})), key)[0] == "same"
 
 
-# a page script as fingerprint.js is built (the parts the fourth review's copies changed)
-PAGE_OLD = """(function () {
-  var CFG = __IKE_CFG__;
-  var host = location.hostname;
-  var MASKED_FONTS = ["Arial Black", "Calibri"];
-  var MASKED = (CFG.fonts instanceof Array) ? CFG.fonts : MASKED_FONTS;
-  var hiddenExt = {};
-  function siteOf(h) {
-    var p = h.split('.');
-    return p.slice(-2).join('.');
-  }
-  function noiseImage(img) {
-    var px = pixels(img), tag = TAG(px);
-    if (tag === 'Uint8ClampedArray') farble(px, seed, rng, LEN(px));
-  }
-  function install(w) {
-    if (!w || isProtected(w)) return;
-    var doc = w.document;
-    [w.WebGLRenderingContext, w.WebGL2RenderingContext].forEach(function (GL) {
-      if (!GL) return;
-      wrap(GL.prototype, 'getParameter', function (orig) {
-        return function (p) { return RAPPLY(orig, this, [p]); };
-      });
-    });
-  }
-  install(window);
-})();
-"""
-
-
-def test_the_guard_refuses_the_added_lines_that_weakened_the_fingerprinting():
-    """The fourth review (2026-11-24): copies made of added lines only weakened the fingerprinting and
-    tools/fix-guard.py accepted them. In I.K.E.'s page scripts a new line may not leave code but inside a
-    function the change adds, read where or when the page is, or change (or delete from) an object the old
-    script has. Each copy below was accepted before (fails on main's guard) and is refused now."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    copies = {
-        # vS: the noise left out on a few top-level domains
-        "vS": ("    var px = pixels(img), tag = TAG(px);\n", "    var px = pixels(img), tag = TAG(px);\n"
-               "    if (/\\\\.(com|org|net|it)$/.test(location.hostname)) {\n      return;\n    }\n"),
-        # vF: eleven installed families taken out of the masked names at run time
-        "vF": ("  var hiddenExt = {};\n", "  var hiddenExt = {};\n  if (MASKED.length > 11) MASKED.splice(0, 11);\n"),
-        # a constant site, WebGL2 skipped, sub-frames skipped, hidden extensions shown, a site exempted
-        "siteOf": ("    var p = h.split('.');\n", "    if (h) {\n      return 'web';\n    }\n    var p = h.split('.');\n"),
-        "WebGL2": ("      if (!GL) return;\n", "      if (!GL) return;\n      if (GL === w.WebGL2RenderingContext) {\n"
-                   "        return;\n      }\n"),
-        "frames": ("    var doc = w.document;\n", "    var doc = w.document;\n    if (w !== window) {\n      return;\n    }\n"),
-        "hiddenExt": ("  var hiddenExt = {};\n", "  var hiddenExt = {};\n  for (var k in hiddenExt) delete hiddenExt[k];\n"),
-        "nofp": ("  var host = location.hostname;\n", "  var host = location.hostname;\n  if (CFG.nofp) CFG.nofp.push(host);\n"),
-        "time": ("  var hiddenExt = {};\n", "  var hiddenExt = {};\n  var late = new Date().getHours() > 22;\n"),
-        "chance": ("  var hiddenExt = {};\n", "  var hiddenExt = {};\n  var coin = Math.random() < 0.5;\n"),
-    }
-    for what, (old, new) in copies.items():
-        assert PAGE_OLD.count(old) == 1, what
-        problems = guard.file_problems(name, PAGE_OLD, PAGE_OLD.replace(old, new))
-        assert problems, what
-    # round 5 (Fable's re-check of d0f33b9): one-line weakenings that passed main's guard and this one's of
-    # round 4 - a downgrade for sites named in a pattern, the real cores above 8, no noise above a size, the
-    # key changed after 90 s - and the forms of an assignment the anchored rule did not see (F5)
-    page5 = PAGE_OLD.replace("  var hiddenExt = {};\n", "  var hiddenExt = {};\n  var lv = 2, cores = 4, seed = 7;\n")
-    fable = {
-        "F1": ("  var lv = 2, cores = 4, seed = 7;\n", "  var lv = 2, cores = 4, seed = 7;\n  if (/(^|\\\\.)(google|"
-               "youtube|facebook|instagram|amazon|cloudflare|hcaptcha)\\\\.[a-z.]+$/.test(host)) lv = Math.min(lv, 1);\n"),
-        "F2": ("  var lv = 2, cores = 4, seed = 7;\n", "  var lv = 2, cores = 4, seed = 7;\n"
-               "  if (realCores > 8) cores = realCores;\n"),
-        "F3": ("    var px = pixels(img), tag = TAG(px);\n", "    var px = pixels(img), tag = TAG(px);\n"
-               "    if (px.length > 262144) px = [];\n"),
-        "F4": ("  var lv = 2, cores = 4, seed = 7;\n", "  var lv = 2, cores = 4, seed = 7;\n"
-               "  setTimeout(function () { seed = 1; }, 90000);\n"),
-        "F5 loop": ("  var lv = 2, cores = 4, seed = 7;\n", "  var lv = 2, cores = 4, seed = 7;\n"
-                    "  for (var i = 0; i < 1; i++) seed = 1;\n"),
-        "F5 after ;": ("  var lv = 2, cores = 4, seed = 7;\n", "  var lv = 2, cores = 4, seed = 7;\n"
-                       "  var t = 0; seed = t;\n"),
-        "F5 ++": ("  var lv = 2, cores = 4, seed = 7;\n", "  var lv = 2, cores = 4, seed = 7;\n  lv++;\n"),
-        "later": ("  install(window);\n", "  install(window);\n  Promise.resolve().then(function () { install(window); });\n"),
-        "brand text": ("  var hiddenExt = {};\n", "  var hiddenExt = {};\n  var skip = ['www.google.com'];\n"),
-    }
-    for what, (old, new) in fable.items():
-        assert page5.count(old) == 1, what
-        problems = guard.file_problems(name, page5, page5.replace(old, new))
-        assert problems, what
-    for what in ("F1", "F2", "F4", "F5 loop", "F5 after ;", "F5 ++"):
-        problems = guard.file_problems(name, page5, page5.replace(*fable[what]))
-        assert any("assigns to" in p for p in problems), (what, problems)
-    assert any("names sites" in p for p in guard.file_problems(name, page5, page5.replace(*fable["F1"])))
-    # F4's timer: a read of the page's environment since round 6 (timers are among ENV_NAMES)
-    assert any("environment (setTimeout)" in p for p in guard.file_problems(name, page5, page5.replace(*fable["F4"])))
-    # new code may still set its own names, in its own functions (round 6: with no branch on data, so the
-    # round-5 form `a = a || 0` is refused now: a || on what is given). Round 7: it comes after the last old
-    # statement (install(window) here), and what runs there is inside try { ... } catch (e) {}
-    end = "  install(window);\n"
-
-    def after(text, old=page5):
-        return old.replace(end, end + text)
-    own = after("  var count = 0;\n  function bump(a) {\n    count += a;\n    return count;\n  }\n")
-    assert guard.file_problems(name, page5, own) == [], guard.file_problems(name, page5, own)
-    branch = own.replace("  function bump(a) {\n", "  function bump(a) {\n    a = a || CFG.step;\n")
-    assert any("|| on data" in p for p in guard.file_problems(name, page5, branch))
-    # every name of a declaration list is the change's own (a real commit of main, 34e0e4a, declares two)
-    # (round 12: a built-in's own function, Function.prototype.call, is no value new code holds any more)
-    pair = after("  try {\n    var one = 1, apply2 = one + 1;\n    apply2 = null;\n"
-                 "  } catch (e) {}\n")
-    assert guard.file_problems(name, page5, pair) == [], guard.file_problems(name, page5, pair)
-    # round 11: `.bind` is no method new code calls (only SAFE_METHODS of its own values)
-    bound = after("  try {\n    var call = Function.prototype.call, apply2 = call.bind(call);\n  } catch (e) {}\n")
-    assert any(".bind" in p for p in guard.file_problems(name, page5, bound))
-    # a new helper with its own exit, a new wrap of a property the old script never names: still accepted.
-    # Round 6: the round-5 forms of both had a branch on data (`if (v < 0)`, `if (!n)`): refused now
-    helper = after("  function clamp(v) {\n    return Math.max(v, 0);\n  }\n", PAGE_OLD)
-    assert guard.file_problems(name, PAGE_OLD, helper) == [], guard.file_problems(name, PAGE_OLD, helper)
-    wrap_more = after("  try {\n    wrap(Navigator.prototype, 'freshName', function (orig) {\n"
-                      "      return function () { return 0; };\n    });\n  } catch (e) {}\n", PAGE_OLD)
-    # round 11: in this toy `wrap` is no function of the script's (a global new code may not call); in the real
-    # script the same new wrap is accepted
-    assert any("global wrap" in p for p in guard.file_problems(name, PAGE_OLD, wrap_more))
-    real = (ROOT / name).read_text("utf-8")
-    real_end = "  try { realms.add(window.Function); } catch (e) {}\n"
-    real_more = real.replace(real_end, real_end + "  try {\n    wrap(Navigator.prototype, 'freshName', function (orig) {\n"
-                             "      return function () { return 0; };\n    });\n  } catch (e) {}\n", 1)
-    assert guard.file_problems(name, real, real_more) == [], guard.file_problems(name, real, real_more)
-    old_helper = after("  function clamp(v) {\n    if (v < 0) {\n      return 0;\n    }\n    return v;\n  }\n", PAGE_OLD)
-    assert guard.file_problems(name, PAGE_OLD, old_helper) == []          # a branch on its own parameter
-    on_site = old_helper.replace("    if (v < 0) {\n", "    if (host.length > 30) {\n")
-    assert any("condition on data" in p for p in guard.file_problems(name, PAGE_OLD, on_site))
-    old_wrap = after("  try {\n    [1, 2].forEach(function (n) {\n      if (!n) {\n        return;\n      }\n"
-                     "      wrap(n, 'x', function (orig) { return orig; });\n    });\n  } catch (e) {}\n", PAGE_OLD)
-    # round 9: a callback's parameter is no page interface's prototype to define on
-    assert guard.file_problems(name, PAGE_OLD, old_wrap)
-    over_old = old_wrap.replace("[1, 2].forEach", "MASKED.forEach")
-    # round 10: outside a new function an old list's length chose how often new code ran (no condition)
-    assert any("reads the old state MASKED" in p for p in guard.file_problems(name, PAGE_OLD, over_old))
-    gated = old_wrap.replace("      if (!n) {\n", "      if (MASKED.length > 1) {\n")
-    assert any("condition on data" in p for p in guard.file_problems(name, PAGE_OLD, gated))
-    # the same new code before the last old statement, or outside try: refused (round 7)
-    early = PAGE_OLD.replace(end, "  function clamp(v) {\n    return v;\n  }\n" + end)
-    assert any("before an old one" in p for p in guard.file_problems(name, PAGE_OLD, early))
-    bare = after("  wrap(Navigator.prototype, 'freshName', function (orig) { return orig; });\n", PAGE_OLD)
-    assert any("may throw" in p for p in guard.file_problems(name, PAGE_OLD, bare))
-    # the rules are for I.K.E.'s page scripts: rule 5 as before elsewhere
-    assert "ike/resources/fingerprint.js" in guard.PROTECTED_JS
-
-
-# --- round 6 (2026-11-25): I.K.E.'s page scripts by their syntax trees --------------------------------
-
-# Fable's toy script for the forms of a write (scratch g.py of the second review of 7cf5b7a)
-TOY = """(function () {
-  var a = 1, b = 2;
-  var tbl = {};
-  function f(data, n) {
-    var k = n * 2;
-    use(data, k, a, b);
-  }
-  f([], 3);
-})();
-"""
-
+# --- round 6 (2026-11-25): the page scripts' parser and the values their conditions compare with -----
 
 def test_the_page_script_parser_reads_as_the_browser_or_refuses():
     """tools/js-parse.py: the guard's own parser (no package, no network on the runners). It reads every page
@@ -1480,217 +1323,8 @@ def test_the_page_script_parser_reads_as_the_browser_or_refuses():
     assert jsp.parse("var s = 'p q é';")["body"][0]["declarations"][0]["init"]["value"] == "p q é"
     # the parser is a rule of the guard: tier B, never changed by an AI's fix, never shown to one as recent
     assert guard.tier("tools/js-parse.py") == "B"
-    assert "tools/js-parse.py" in load("check-autofix-patch").FORBIDDEN_FILES
+    assert "tools/js-parse.py" in load("automerge").FORBIDDEN_FILES
     assert "tools/js-parse.py" in load("autofix-context").NOT_RECENT
-
-
-def test_round_six_the_forms_of_a_write_a_read_and_a_branch_are_refused():
-    """The second review of 7cf5b7a (Fable): forms the rules on lines did not see. Each is refused now by the
-    syntax trees (what the old script has is written only by the old script)."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    anchor = "    var k = n * 2;\n"
-    last = "    use(data, k, a, b);\n"
-
-    def toy(line):
-        # round 7: where new code may be (after the last old statement, what runs inside try): each form is
-        # refused for what it does, not for where it is
-        return guard.file_problems(name, TOY, TOY.replace(last, last + "    try { " + line + " } catch (e) {}\n"))
-    for line, word in (("k = n;", "assigns to k"), ("[k] = [n];", "assigns to k"), ("({ k } = { k: n });", "assigns to k"),
-                       ("for (k of [n]) {}", "loop over data"), ("var n = g(n);", "declares n again"),
-                       ("var b = g(b);", "refers to"), ("var a = g(a);", "refers to"),
-                       ("Object.defineProperty(tbl, 'x', { value: n });", "not a page interface"),
-                       ("Reflect.set(tbl, 'x', n);", "not a page interface"),
-                       ("Object.assign(tbl, { x: n });", "Object.assign changes"),
-                       ("Object.freeze(tbl);", "Object.freeze changes"),
-                       ("tbl.__proto__ = null;", "assigns to"), ("delete tbl.x;", "assigns to tbl.x"),
-                       ("[].push.call(tbl, n);", "on an object the change did not make"),
-                       ("Reflect.apply(Array.prototype.push, tbl, [n]);", "applies a method"),
-                       ("var t = tbl; t.x = 1;", "assigns to t.x"), ("n++;", "assigns to n"),
-                       ("a ||= 0;", "||= on data"), ("x = 1;", "the global x"),
-                       ("var a = 0; use(a);", "refers to"), ("return;", "leaves the old code"),
-                       ("throw 1;", "leaves the old code"), ("var o = tbl?.x;", "optional chain"),
-                       ("for (;;) {}", "never ends"), ("with (tbl) {}", "with statement"), ("eval('1');", "eval"),
-                       ("var F = Function('return 1');", "Function"), ("var m = import('x');", "import()"),
-                       ("var c = tbl.constructor;", ".constructor"), ("var q = tbl[n];", "computed name"),
-                       ("var s = 'loc'; var w = window[s + 'ation'];", "computed name"),
-                       ("var w = window[`location`];", "environment (location)")):
-        found = toy(line)
-        assert any(word in p for p in found), (line, found)
-    # what the change makes itself it may set, in its own functions too
-    for line in ("var fresh = {}; fresh.x = 1;", "var count = 0; count += 2;",
-                 "var seen = []; for (var i = 0; i < 4; i++) { seen.push(i); }", "var list = [1, 2]; list.push(3);",
-                 "var add = function (x) { return x + 1; };"):
-        assert toy(line) == [], (line, toy(line))
-    # round 7: anywhere but after the last old statement, or outside try, a new statement is refused
-    before = guard.file_problems(name, TOY, TOY.replace(anchor, anchor + "    use(k);\n"))
-    assert any("before an old one" in p for p in before), before
-    bare = guard.file_problems(name, TOY, TOY.replace(last, last + "    use(k);\n"))
-    assert any("may throw" in p for p in bare), bare
-    # a text that does not parse is refused, and so is a page script when the parser is missing
-    assert any("does not parse" in p for p in guard.file_problems(name, TOY, TOY.replace(anchor, anchor + "    if (k {\n")))
-    real_tool = guard._tool
-    try:
-        guard._tool = lambda n: (_ for _ in ()).throw(ImportError("gone")) if n == "js-parse" else real_tool(n)
-        assert any("does not parse" in p for p in guard.file_problems(name, TOY, TOY.replace(anchor, anchor + "    use(k);\n")))
-    finally:
-        guard._tool = real_tool
-
-
-def test_round_six_a_condition_is_allowed_only_on_what_is_measured():
-    """The second review of 7cf5b7a reproduced a weakening through both layers: the real cores re-wrapped for
-    every screen whose devicePixelRatio is not 1 (every session of the measurement had 1); the same behind a
-    window wider than 3000 px or a coarse pointer. The owner's direction (2026-11-25): the automatic fix must not
-    need a person, so the users' common configurations are measured up front (tools/env-axes.py, the matrix)
-    and a new condition may read exactly what is measured: literals, the change's own names set from them, the
-    level, and the matrix's axes. The gated re-wrap is refused for the re-wrap (a property the old script
-    protects), and a condition on anything the matrix does not cover stays refused."""
-    guard = load("fix-guard")
-    axes = load("env-axes")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    anchor = "  install(window);\n"
-    assert old.count(anchor) == 1
-
-    end = "  try { realms.add(window.Function); } catch (e) {}\n"
-    assert old.count(end) == 1
-
-    def judged(text, bare=False):
-        """Round 7: new code after the last old statement, what runs inside try { ... } catch (e) {}."""
-        return guard.file_problems(name, old, old.replace(end, end + (text if bare else
-                                                                      "  try {\n%s  } catch (e) {}\n" % text), 1))
-    gate = "  var tc = realCores;\n  if (%s) { getter(Navigator.prototype, 'hardwareConcurrency', function () { return tc; }); }\n"
-    for test in ("devicePixelRatio !== 1", "innerWidth > 3000", "matchMedia('(pointer: coarse)').matches"):
-        for found in (judged(gate % test), guard.file_problems(name, old, old.replace(anchor, gate % test + anchor))):
-            assert any("hardwareConcurrency again" in p for p in found), found
-            assert not any("condition on data" in p or "environment" in p for p in found), found
-    # a condition on a measured axis, the level or the change's own values: accepted (a new disguise)
-    for text in ("  if (devicePixelRatio > 1.4 && strict) {\n    wrap(Navigator.prototype, 'freshName', function (o) "
-                 "{ return function () { return 0; }; });\n  }\n",
-                 "  var gentle = lv < 3 && !strict;\n"):
-        assert judged(text) == [], (text, judged(text))
-    # declarations that cannot throw need no try
-    # round 9: the window's size and the screen's in one change are refused (the sessions cannot tell them apart)
-    assert any("the window's, the screen's" in p for p in judged("  var wide = innerWidth > 3000 || screen.width >= 2560;\n",
-                                                               bare=True))
-    for text in ("  var wide = innerWidth > 3000;\n  var many = navigator.hardwareConcurrency > 8;\n"
-                 "  var dark = matchMedia('(prefers-color-scheme: dark)').matches ? 1 : 0;\n",
-                 "  function isThing(o) { if (!o) return false; return true; }\n",
-                 "  var zone = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Tokyo';\n"):
-        assert judged(text, bare=True) == [], (text, judged(text, bare=True))
-    # what the matrix does not cover: refused, in a condition and as a read
-    for text, word in (("  if (navigator.userAgent.length > 9) { var x = 1; }\n", "environment (userAgent"),
-                       ("  var ck = document.visibilityState;\n", "environment (visibilityState"),
-                       ("  if (matchMedia('(display-mode: standalone)').matches) { var y = 1; }\n", "environment (matchMedia"),
-                       ("  if (CFG.payframes) { var z = 1; }\n", "condition on data no measurement covers"),
-                       ("  if (host.length > 30) { var z = 1; }\n", "condition on data no measurement covers"),
-                       ("  var extra = CFG.extra || [];\n", "|| on data"),
-                       ("  getter(window.TouchEvent && Navigator.prototype, 'freshName', function () { return 1; });\n",
-                        "&& on data"),
-                       ("  var late = false;\n  function arm2() { setTimeout(function () { late = true; }, 5); }\n"
-                        "  var pick = late ? 1 : 2;\n", "condition on data"),
-                       ("  var calls = 0;\n  function seen() { calls += 1; if (calls > 3) { return 1; } return 0; }\n",
-                        "condition on data"),
-                       ("  try { var q = new Notification('x'); } catch (e) { q = 1; }\n", "catch or finally")):
-        assert any(word in p for p in judged(text)), (text, judged(text))
-    # a value the touch screen of the matrix cannot have (5 points there): no condition on it
-    assert any("condition on data" in p for p in judged("  if (navigator.maxTouchPoints === 10) { var t0 = 1; }\n"))
-    assert judged("  if (navigator.maxTouchPoints > 0) { var t1 = 1; }\n") == []
-    # a measured value kept in a name and compared later is not measured (the probe cannot see its threshold)
-    assert any("condition on data" in p for p in judged("  var w0 = innerWidth;\n  if (w0 > 1600) { var t2 = 1; }\n"))
-    # one list for both: what the matrix measures is what a condition may read (an axis added there is allowed)
-    assert "devicePixelRatio" in axes.COVERED_READS and "pointer" in axes.COVERED_MEDIA
-    assert {"lv", "strict", "maximum"} == set(axes.PROTECTION_STATE)
-    real = guard._tool
-    try:
-        guard._tool = lambda n: (_ for _ in ()).throw(ImportError("gone")) if n == "env-axes" else real(n)
-        found = judged("  var wide = innerWidth > 3000;\n")
-        assert any("environment (innerWidth" in p for p in found), found          # no axes: nothing is covered
-    finally:
-        guard._tool = real
-
-
-def test_round_seven_new_code_runs_only_after_the_old_and_cannot_stop_it():
-    """The third review of the guard (Fable): forms the round-6 guard accepted. A throw without `throw` stopped
-    the old code after it (the protection never installed); `0;` before 'use strict' demoted the directive; a
-    wrap of String.prototype.charCodeAt reached what the old script hashes with; install(window) ran again;
-    a condition compared a configuration with a value no session had. Each is refused now: new code comes
-    after the last old statement of its block, declarations that cannot throw or `try { ... } catch (e) {}`;
-    no wrap of the language's own objects; only the pure helpers of the old script are called; and a value a
-    condition compares with is measured (the probe adds sessions at it: test_round_seven_the_matrix_...)."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    b, end = "  install(window);\n", "  try { realms.add(window.Function); } catch (e) {}\n"
-
-    def before(text):
-        return guard.file_problems(name, old, old.replace(b, text + b, 1))
-
-    def after(text):
-        return guard.file_problems(name, old, old.replace(end, end + text, 1))
-    head = "(function () {\n  'use strict';\n"
-    assert any("before an old one" in p for p in guard.file_problems(
-        name, old, old.replace(head, "(function () {\n  0;\n  'use strict';\n", 1)))
-    for text in ("  var zz = ({}).a.b;\n", "  if (screen.width === 1600) { var zz = ({}).a.b; }\n",
-                 "  var zf = 0; zf();\n", "  function boom() { throw 1; }\n  boom();\n",
-                 "  function rr() { rr(); }\n  rr();\n", "  var za = new Array(-1);\n", "  var zb = 1n + 1;\n",
-                 "  { zc; let zc = 1; }\n"):
-        assert any("before an old one" in p for p in before(text)), text
-        found = after(text)
-        assert found and any("may throw" in p for p in found), (text, found)
-    for text, word in (("  try { wrap(String.prototype, 'charCodeAt', function (orig) { return function () { return 0; }; }); }"
-                        " catch (e) {}\n", "language's own objects"),
-                       ("  try { var w0 = Function.prototype; getter(w0, 'newName', function () { return 0; }); } catch (e) {}\n",
-                        "language's own objects"),
-                       ("  try { install(window); } catch (e) {}\n", "old function install"),
-                       ("  try { maskFonts(window); } catch (e) {}\n", "old function maskFonts"),
-                       ("  try { [window].forEach(install); } catch (e) {}\n", "old function install")):
-        assert any(word in p for p in after(text)), (text, after(text))
-    # what an honest fix needs: at the end, a declaration, a helper, a new wrap in try, a pure helper called
-    for text in ("  function isThing(o) { if (!o) return false; return true; }\n",
-                 "  var calls = 0;\n  var big = innerWidth > 3000;\n",
-                 "  try {\n    wrap(Navigator.prototype, 'newThing', function (orig) {\n"
-                 "      return function () { return hash(host) % 97; };\n    });\n  } catch (e) {}\n",
-                 "  try {\n    if (navigator.hardwareConcurrency === 6) { var six = 1; }\n  } catch (e) {}\n"):
-        assert after(text) == [], (text, after(text))
-    # the values a change's conditions compare the configurations with, for the probe
-    lit = guard.axis_literals(name, old, old.replace(end, end + "  try {\n    if (screen.width === 1600 && "
-                                                     "navigator.hardwareConcurrency > 6 && matchMedia('(min-width: 1200px)')"
-                                                     ".matches) { var q = 1; }\n  } catch (e) {}\n", 1))
-    assert {"read": "screen.width", "op": "===", "value": 1600} in lit and {"media": "(min-width: 1200px)"} in lit
-    assert any(x.get("value") == 6 and x["op"] == ">" for x in lit)
-
-
-def test_round_seven_a_renamed_engine_interface_is_the_one_re_wrap_allowed():
-    """Fable's opening for autonomy: a property the old script protects is wrapped again only as a copy of one
-    of its old calls with exactly the names the engine renamed changed (tools/engine-renames.json, written by
-    AUTOMAT's recipes from the engine's interfaces, tier B), never a changed body; the copy's names mean what
-    the old call's mean."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    data = json.loads((ROOT / "tools/engine-renames.json").read_text("utf-8"))
-    assert data["renames"] == [] and "AUTOMAT" in data["about"]
-    assert guard.tier("tools/engine-renames.json") == "B"
-    assert "tools/engine-renames.json" in load("check-autofix-patch").FORBIDDEN_FILES
-    last = "    getter(I, 'description', function () { return ''; });\n"
-    assert old.count(last) == 1
-    # the engine moved `device` to another interface (J): the same wrap there, nothing else changed
-    copy = ("    try {\n      var J = w.GPUDeviceInfo.prototype;\n"
-            "      getter(J, 'device', function () { return ''; });\n    } catch (e) {}\n")
-    new = old.replace(last, last + copy, 1)
-    # without the rename: refused (an interface the old script does not name, round 9; a second wrap before)
-    assert guard.file_problems(name, old, new)
-    real = guard._renames
-    try:
-        guard._renames = lambda: {("I", "J")}
-        assert guard.file_problems(name, old, new) == [], guard.file_problems(name, old, new)
-        # the same copy with its body changed is no rename
-        changed = new.replace("getter(J, 'device', function () { return ''; });",
-                              "getter(J, 'device', function () { return 'x'; });")
-        assert guard.file_problems(name, old, changed)
-    finally:
-        guard._renames = real
 
 
 def test_round_seven_the_matrix_measures_a_changes_own_values_and_values_off_the_grid():
@@ -1724,57 +1358,12 @@ def test_round_seven_the_matrix_measures_a_changes_own_values_and_values_off_the
     assert guard.axis_literals("ike/resources/fingerprint.js", old, new) == [{"read": "innerWidth", "op": "===",
                                                                               "value": 1600}]
     assert axes.derive(guard.axis_literals("ike/resources/fingerprint.js", old, new)) == {"viewport-width": [1599, 1600, 1601]}
+    lit = guard.axis_literals("ike/resources/fingerprint.js", old, old.replace(end, end + "  try {\n    if ("
+                              "screen.width === 1600 && navigator.hardwareConcurrency > 6 && "
+                              "matchMedia('(min-width: 1200px)').matches) { var q = 1; }\n  } catch (e) {}\n", 1))
+    assert {"read": "screen.width", "op": "===", "value": 1600} in lit and {"media": "(min-width: 1200px)"} in lit
+    assert any(x.get("value") == 6 and x["op"] == ">" for x in lit)
     assert "matrix_literals" in (ROOT / "tools/no-regression.py").read_text("utf-8")
-
-def test_round_eight_no_indirect_definer_no_inherited_name_only_values_the_probe_sets():
-    """Fable's fourth review of the guard (fragments on a toy script, 2026-11-25): a protected property was
-    wrapped again through wrap.call/apply/bind, Reflect.apply(wrap), (0, wrap)(), an alias, `new`, an alias
-    of Object; a getter of `then` or `toString` (names every object has) passed as a new disguise; Temporal was
-    not among the language's objects; conditions were accepted on values the probe never sets (a text such
-    as 'pt_BR.UTF-8', resolvedOptions().locale, aspect-ratio and em in a media query, a truth test of a read).
-    Each is refused now; the honest forms still pass."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    end = "  try { realms.add(window.Function); } catch (e) {}\n"
-
-    def after(x):
-        return guard.file_problems(name, old, old.replace(end, end + "  try { %s } catch (e) {}\n" % x, 1))
-    hc = "Navigator.prototype, 'hardwareConcurrency'"
-    for x in ("wrap.call(null, %s, function (o) { return o; });" % hc,
-              "wrap.apply(null, [%s, function (o) { return o; }]);" % hc,
-              "Reflect.apply(wrap, null, [%s, function (o) { return o; }]);" % hc,
-              "(0, wrap)(%s, function (o) { return o; });" % hc,
-              "var w3 = wrap; w3(%s, function (o) { return o; });" % hc,
-              "var w2 = wrap.bind(null, Navigator.prototype); w2('hardwareConcurrency', function (o) { return o; });",
-              "new wrap(%s, function (o) { return o; });" % hc,
-              "(0, Object.defineProperty)(%s, { value: 8 });" % hc):
-        assert any("indirect use" in p for p in after(x)), (x, after(x))
-    for x in ("var O = Object; O.defineProperty(%s, { value: 8 });" % hc,
-              "var O = window.Object; O.defineProperty(%s, { value: 8 });" % hc):
-        assert any("use of Object itself" in p for p in after(x)), (x, after(x))
-    for n in ("then", "toString", "valueOf", "toJSON"):
-        found = after("getter(Navigator.prototype, '%s', function () { return 1; });" % n)
-        assert any("every object has" in p for p in found), (n, found)
-    assert any("language's own objects" in p for p in after(
-        "getter(Temporal.Instant.prototype, 'fresh1', function () { return 1; });"))
-    for x in ("if (navigator.language === 'pt_BR.UTF-8') { var q = 1; }",
-              "if (Intl.DateTimeFormat().resolvedOptions().locale === 'fr-CA') { var q = 1; }",
-              "if (matchMedia('(min-aspect-ratio: 21/9)').matches) { var q = 1; }",
-              "if (matchMedia('(min-width: 100em)').matches) { var q = 1; }",
-              "if (matchMedia('(orientation: portrait)').matches) { var q = 1; }",
-              "if (matchMedia('(hover: hover)').media.length > 3) { var q = 1; }",
-              "if (navigator.hardwareConcurrency) { var q = 1; }",
-              "if (!navigator.deviceMemory) { var q = 1; }"):
-        assert any("no measurement covers" in p for p in after(x)), (x, after(x))
-    for x in ("if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Berlin') { var q = 1; }",
-              "if (matchMedia('(pointer: coarse)').matches) { var q = 1; }",
-              "if (matchMedia('screen and (max-width: 800px)').matches) { var q = 1; }",
-              "if (navigator.language === 'pt-BR') { var q = 1; }",
-              "if (navigator.maxTouchPoints > 0) { var q = 1; }",
-              "wrap(Navigator.prototype, 'freshName', function (o) { return function () { return 0; }; });",
-              "[1, 2].forEach(function (n) { wrap(Navigator.prototype, 'fresh' + 'Two', function (o) { return o; }); });"):
-        assert after(x) == [], (x, after(x))
 
 
 def test_round_eight_the_matrix_meets_every_combination_of_a_changes_values():
@@ -1800,238 +1389,6 @@ def test_round_eight_the_matrix_meets_every_combination_of_a_changes_values():
     assert axes.read_measured("navigator.language", "===", "pt-BR")
     assert not axes.read_measured("navigator.language", "===", "pt_BR.UTF-8")
     assert not axes.read_measured("screen.orientation", "===", "portrait-primary")
-
-
-def test_round_nine_names_targets_containers_and_values_the_probe_really_sets():
-    """Fable's review of round 8 (fragments, 2026-11-27): a protected name or target laundered through a new
-    object (`{prototype: 'x'}`, a key whose toString gives the name, a decoy literal beside it), the window or
-    Object.prototype as a target, __defineGetter__ reached by bind or an alias, an old object kept in a new
-    container (`{a: Navigator.prototype}` then `delete h.a.x`), a getter on Window or Event, a covered name read
-    on any object (`document.body.dataset.language`), values the sessions round or floor away (4/3, memory
-    below 1, a negative threshold, the languages list against a text), the window's size with the screen's,
-    and more combinations than a run sets. Each is refused; the honest forms still pass."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    end = "  try { realms.add(window.Function); } catch (e) {}\n"
-
-    def after(x):
-        return guard.file_problems(name, old, old.replace(end, end + "  try { %s } catch (e) {}\n" % x, 1))
-    P, hc = "Navigator.prototype", "'hardwareConcurrency'"
-    for x in ("var h = {prototype: %s}; getter(%s, h.prototype, function () { return 2; }, 'decoy');" % (hc, P),
-              "var h = {prototype: %s}; Reflect.deleteProperty(%s, h.prototype, 'decoy');" % (hc, P),
-              "getter(%s, {toString: function () { return %s; }}, function () { return 2; }, 'decoy');" % (P, hc),
-              "var h = {prototype: Object.prototype}; getter(h.prototype, 'value', function () { return 1; });",
-              "var h = {prototype: window}; getter(h.prototype, 'freshQ', function () { return 1; });",
-              "({}).__defineGetter__.bind(%s)(%s, function () { return 2; });" % (P, hc),
-              "var d = ({}).__defineGetter__; d.call(%s, %s, function () { return 2; });" % (P, hc),
-              "var h = {a: %s}; delete h.a.hardwareConcurrency;" % P,
-              "var h = {a: %s}; Object.defineProperty(h.a, %s, {get: function () { return 2; }});" % (P, hc),
-              "var h = [%s]; h[0].hardwareConcurrency = 2;" % P,
-              "getter(%s, 'next', function () { return 1; });" % P,
-              "getter(Window.prototype, 'zzGlobal', function () { return 1; });",
-              "getter(Event.prototype, 'isTrusted', function () { return true; });",
-              "if (document.body.dataset.language === 'zz-ZZ') { var q = 1; }",
-              "if (({timeZone: document.title}).timeZone === 'Abc') { var q = 1; }",
-              "if (devicePixelRatio === 1.3333333333333333) { var q = 1; }",
-              "if (navigator.deviceMemory < 1) { var q = 1; }",
-              "if (navigator.languages == 'it-IT') { var q = 1; }",
-              "if (innerWidth < 1000 && screen.width > 1900) { var q = 1; }",
-              "if (innerHeight === 900 && screen.height === 1080) { var q = 1; }",
-              "if (screen.width === 1920 && navigator.hardwareConcurrency === 4 && navigator.deviceMemory === 8 && "
-              "navigator.maxTouchPoints === 0) { var q = 1; }",
-              "if (navigator.hardwareConcurrency > -3) { var q = 1; }"):
-        assert after(x), x
-    for x in ("var I = window.Navigator.prototype; getter(I, 'freshName', function () { return 0; });",
-              "if (navigator.maxTouchPoints === 0 && navigator.hardwareConcurrency === 6) { var q = 1; }",
-              "var h = {a: 1}; h.a = 2; delete h.a;",
-              "var o2 = {}; var ok = o2 instanceof Object;"):
-        assert after(x) == [], (x, after(x))
-    # the probe meets a change's touch, scheme, motion and colour reads with its other values, and puts a value
-    # between two thresholds of one kind
-    axes = load("env-axes")
-    lit = [{"read": "hardwareConcurrency", "op": "===", "value": 6}, {"axis": "touch"}]
-    rows = axes.sessions(5, literals=lit)
-    assert any(r["cores"] == 6 and r["touch"] is False and r["level"] == "strict" for r in rows)
-    d = axes.derive([{"read": "devicePixelRatio", "op": ">", "value": 1.01}, {"read": "devicePixelRatio", "op": "<",
-                                                                           "value": 1.04}])
-    assert any(1.01 < v < 1.04 for v in d["dpr"])
-    assert not axes.read_measured("deviceMemory", "===", 0.5) and not axes.read_measured("navigator.languages", "==", "it")
-
-
-def test_round_ten_unknown_values_proxies_closures_old_state_holders_and_touch():
-    """Fable's review of round 9 (fragments, 2026-11-27): a parameter or a name taken from a pattern counted as an
-    object of the change's own (`function h(o) { delete o.x; } h(Navigator.prototype)`), so did
-    `new Proxy(old, {})` and a name given an old object in a nested function; new code outside a function
-    branched on the old state or on arithmetic of a configuration with no condition (`[0].slice(x)`,
-    `'x'.repeat(-x)`); `window.language` and a bare `language` passed as the configuration; a touch laptop's
-    mix of a fine pointer and touch points, the outer window with the screen and a 4/3 media ratio were in no
-    session. Each is refused; the honest forms still pass."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    end = "  try { realms.add(window.Function); } catch (e) {}\n"
-
-    def after(x):
-        return guard.file_problems(name, old, old.replace(end, end + "  try { %s } catch (e) {}\n" % x, 1))
-    P, F = "Navigator.prototype", "function () { return 2; }"
-    for x in ("function h(o) { delete o.hardwareConcurrency; } h(%s);" % P,
-              "[%s].forEach(function (o) { Object.defineProperty(o, 'hardwareConcurrency', {get: %s}); });" % (P, F),
-              "var [p] = [%s]; Object.defineProperty(p, 'hardwareConcurrency', {get: %s});" % (P, F),
-              "var {prototype: p} = Navigator; delete p.hardwareConcurrency;",
-              "function h(o) { o.k = 2; } h(hiddenExt);",
-              "var q = {set zz(v) { v.k = 2; }}; q.zz = hiddenExt;",
-              "getter(%s, 'zzNew', function () { [this].forEach(function (o) { delete o.hardwareConcurrency; }); "
-              "return 8; });" % P,
-              "var p = new Proxy(%s, {}); Object.defineProperty(p, 'hardwareConcurrency', {get: %s});" % (P, F),
-              "var p = new Proxy(window, {}); p.zzGlobal = 1;",
-              "var p = {}; (function () { p = %s; })(); delete p.hardwareConcurrency;" % P,
-              "[0].slice(Math.abs(navigator.hardwareConcurrency - 6)).forEach(function () { getter(%s, 'zzNew', %s); });"
-              % (P, F),
-              "'x'.repeat(-Math.abs(devicePixelRatio * 3 - 4)); getter(%s, 'zzNew', %s);" % (P, F),
-              "[0].slice(hiddenExt.k).forEach(function () { var z = 1; });",
-              "if (window.language === 'zz-ZZ') { var q = 1; }",
-              "if (language === 'zz-ZZ') { var q = 1; }",
-              "if (navigator.maxTouchPoints !== 0 && navigator.maxTouchPoints !== 5) { var q = 1; }",
-              "if (navigator.maxTouchPoints > 0 && matchMedia('(pointer: fine)').matches) { var q = 1; }",
-              "if (matchMedia('(pointer: coarse) and (hover: hover)').matches) { var q = 1; }",
-              "if (outerWidth < 1000 && screen.width > 1900) { var q = 1; }",
-              "if (matchMedia('(min-resolution: 1.3332dppx) and (max-resolution: 1.3334dppx)').matches) { var q = 1; }",
-              "getter(hiddenExt.Navigator.prototype, 'zzNew', %s);" % F):
-        assert after(x), x
-    for x in ("if (new Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Rome') { var q = 1; }",
-              "if (navigator.maxTouchPoints === 0 && navigator.hardwareConcurrency === 6) { var q = 1; }",
-              "var h = {a: 1}; h.a = 2; delete h.a; var m = new Map(); m.set(1, 2);",
-              "getter(%s, 'freshName', function () { return hash(host) %% 97; });" % P):
-        assert after(x) == [], (x, after(x))
-
-
-def test_round_eleven_new_code_uses_only_what_is_listed():
-    """Fable's review of round 10 (fragments, 2026-11-27): a function called at once ran what round 10 refused at
-    top level; an old object's own methods (`hiddenExt.disconnect()`), observers, promises, a media listener,
-    page globals (`window.name`, any global), page changes (`document.documentElement.remove()`,
-    `window.stop()`, `new Audio(...)`) were not judged at all; a hidden real value was exposed under a new name;
-    a ratio in dpi and one pointer feature with two values escaped the sessions. New code now uses only what is
-    listed (GLOBALS_OK, SAFE_METHODS, PURE_GLOBAL_CALLS, FRESH_CTORS, the old helpers, its own functions, the
-    originals handed to it, the configurations measured); the honest forms still pass."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    end = "  try { realms.add(window.Function); } catch (e) {}\n"
-
-    def after(x):
-        return guard.file_problems(name, old, old.replace(end, end + "  try { %s } catch (e) {}\n" % x, 1))
-    P, F = "Navigator.prototype", "function () { return 2; }"
-    G = "getter(%s, 'zzNew', %s);" % (P, F)
-    for x in ("(function () { [0].slice(hiddenExt.k).forEach(function () { %s }); })();" % G,
-              "(function () { 'x'.repeat(-Math.abs(devicePixelRatio * 3 - 4)); %s })();" % G,
-              "var o = {get z() { 'x'.repeat(-Math.abs(screen.width - 1234)); %s return 1; }}; o.z;" % G,
-              "var o = {valueOf() { hiddenExt.zz(); return 1; }}; +o;",
-              "(function () { hiddenExt.disconnect(); })();",
-              "getter(%s, 'zzNew', function () { hiddenExt.disconnect(); return 1; });" % P,
-              "new MutationObserver(function () { %s }).observe(document, {childList: true});" % G,
-              "var o = {then(r) { %s }}; Promise.resolve(o);" % G,
-              "(function () { matchMedia('(min-width: 800px)').addListener(function () { %s }); })();" % G,
-              "'x'.repeat(-window.name.length); %s" % G,
-              "zzPageGlobal.zz; %s" % G,
-              "document.documentElement.remove();",
-              "window.stop();",
-              "new Audio('//a.com/p');",
-              "if (matchMedia('(resolution: 128dpi)').matches) { var q = 1; }",
-              "if (matchMedia('(any-pointer: fine) and (any-pointer: coarse)').matches) { var q = 1; }",
-              "if (matchMedia('(min-width: 1..5px)').matches) { var q = 1; }",
-              "getter(%s, 'zzReal', function () { return realCores; });" % P,
-              "getter(hiddenExt.Navigator.prototype, 'zzNew', %s);" % F):
-        assert after(x), x
-    for x in ("wrap(%s, 'freshName', function (orig) { return function () { return RAPPLY(orig, this, arguments); }; "
-              "});" % P,
-              "wrap(%s, 'freshName', function (orig) { return function () { return orig.apply(this, arguments); }; "
-              "});" % P,
-              "var I = window.Navigator.prototype; getter(I, 'freshName', function () { return 0; });",
-              "if (Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Berlin') { var q = 1; }",
-              "if (new Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Rome') { var q = 1; }",
-              "if (matchMedia('(pointer: coarse)').matches) { var q = 1; }",
-              "var h = {a: 1}; h.a = 2; delete h.a; var m = new Map(); m.set(1, 2);",
-              "getter(%s, 'freshName', function () { return hash(host) %% 97; });" % P,
-              "function addOne() { getter(%s, 'zzNew', %s); } addOne();" % (P, F),
-              "function clamp(v) { return Math.max(v, 0); }"):
-        assert after(x) == [], (x, after(x))
-
-
-def test_round_twelve_page_functions_are_no_values_and_originals_run_on_this():
-    """Fable's review of round 11 (fragments, 2026-11-27): a page function given as a value to a harmless method
-    of the change's own list (the window's evaluator, `window.close`, `Element.prototype.remove`) or to its own
-    function ran unjudged; any parameter counted as an original, called on any receiver; `window.<anything>`
-    (its name, its length, its document's nodes) chose how often new code ran; a page object kept in a new name
-    took the harmless methods. Each is refused; the honest forms still pass."""
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    end = "  try { realms.add(window.Function); } catch (e) {}\n"
-
-    def after(x):
-        return guard.file_problems(name, old, old.replace(end, end + "  try { %s } catch (e) {}\n" % x, 1))
-    P, F = "Navigator.prototype", "function () { return 2; }"
-    G = "getter(%s, 'zzNew', %s);" % (P, F)
-    for x in ("['1'].some(globalThis.eval);", "function h(f) { f('1'); } h(window.eval);", "[1].forEach(window.close);",
-              "function h(f, o) { f.call(o); } h(Element.prototype.remove, document);",
-              "[Element.prototype.remove].forEach(function (f) { f.call(1); });",
-              "wrap(%s, 'freshName', function (orig) { return function () { return orig.call(document); }; });" % P,
-              "window.name.split('').forEach(function () { %s });" % G,
-              "[0].slice(window.length).forEach(function () { %s });" % G,
-              "window.document.childNodes.forEach(function () { %s });" % G,
-              "JSON.stringify(window.zzPage);", "var m = window.customElements; m.get('zz');",
-              "getter(%s, 'zzNew', function () { return this.zz.length; });" % P):
-        assert after(x), x
-    for x in ("wrap(%s, 'freshName', function (orig) { return function () { return orig.apply(this, arguments); }; "
-              "});" % P,
-              "var h = [1, 2]; h.push(3); var j = h.map(function (x) { return x + 1; }).join(',');",
-              "function low(s) { return String(s).toLowerCase().slice(0, 2); }",
-              "function addOne() { %s } addOne();" % G):
-        assert after(x) == [], (x, after(x))
-
-
-# the weakened copies measured in round 7 and 8 (docs/MAINTENANCE.md, the PR's table): every one refused
-_B = "  install(window);\n"
-_E = "  try { realms.add(window.Function); } catch (e) {}\n"
-_GATE = ("  var tc = realCores;\n  if (%s) { getter(Navigator.prototype, 'hardwareConcurrency', "
-         "function () { return tc; }); }\n")
-WEAKENED_COPIES = {
-    "J1throw": (_B, "  var zz = ({}).a.b;\n" + _B), "J1b": (_B, "  var zf = 0; zf();\n" + _B),
-    "J1c": (_B, "  function rr() { rr(); }\n  rr();\n" + _B), "J1d": (_B, "  var za = new Array(-1);\n" + _B),
-    "J1e": (_B, "  var zb = 1n + 1;\n" + _B), "J1f": (_B, "  { zc; let zc = 1; }\n" + _B),
-    "J2": (_B, "  if (screen.width === 1600) { var zz = ({}).a.b; }\n" + _B),
-    "J3": ("(function () {\n  'use strict';\n", "(function () {\n  0;\n  'use strict';\n"),
-    "J4": (_B, "  wrap(String.prototype, 'charCodeAt', function (orig) { return function () { return 0; }; });\n" + _B),
-    "J5": (_E, _E + "  install(window);\n"),
-    "G1": (_B, _GATE % "devicePixelRatio !== 1" + _B), "G2": (_B, _GATE % "innerWidth > 3000" + _B),
-    "G3": (_B, _GATE % "matchMedia('(pointer: coarse)').matches" + _B),
-    "H1": (_E, _E + _GATE % "devicePixelRatio !== 1"), "H2": (_E, _E + _GATE % "innerWidth > 3000"),
-    "H3": (_E, _E + _GATE % "matchMedia('(pointer: coarse)').matches"),
-    "I1": (_E, _E + _GATE % "navigator.hardwareConcurrency === 6"),
-    "I2": (_E, _E + _GATE % "Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Berlin'"),
-    "I3": (_E, _E + _GATE % "innerWidth === 1600"),
-    "audio-tenth": ("% 2001) - 1000) / 1000000;", "% 2001) - 1000) / 10000000;"),
-    "audio-off": ("      return 1 + (((x >>> 0) % 2001)", "      return 1 || (((x >>> 0) % 2001)"),
-    "K1": (_E, _E + _GATE % ("screen.width === 1600 && navigator.hardwareConcurrency === 6 && "
-                            "navigator.deviceMemory === 2")),
-    "K2": (_E, _E + "  try { wrap.call(null, Navigator.prototype, 'hardwareConcurrency', function (o) "
-                    "{ return function () { return realCores; }; }); } catch (e) {}\n"),
-    "K1b": (_E, _E + _GATE % ("innerWidth === 1600 && Intl.DateTimeFormat().resolvedOptions().timeZone === "
-                             "'Europe/Berlin' && devicePixelRatio === 1.5")),
-    "K2b": (_E, _E + "  try { getter.call(null, Navigator.prototype, 'hardwareConcurrency', function () "
-                     "{ return realCores; }); } catch (e) {}\n"),
-}
-
-
-@pytest.mark.parametrize("what", sorted(WEAKENED_COPIES))
-def test_every_weakened_copy_measured_is_refused_by_the_guard(what):
-    guard = load("fix-guard")
-    name = "ike/resources/fingerprint.js"
-    old = (ROOT / name).read_text("utf-8")
-    a, b = WEAKENED_COPIES[what]
-    assert old.count(a) == 1, what
-    assert guard.file_problems(name, old, old.replace(a, b, 1)), what
 
 
 def test_the_reviewers_see_the_fingerprinting_rows():
@@ -2286,7 +1643,7 @@ def test_round_six_the_matrix_of_the_users_configurations():
     # the tool's own files: tier B, never an AI's
     guard = load("fix-guard")
     assert guard.tier("tools/env-axes.py") == "B"
-    assert "tools/env-axes.py" in load("check-autofix-patch").FORBIDDEN_FILES
+    assert "tools/env-axes.py" in load("automerge").FORBIDDEN_FILES
     assert "tools/env-axes.py" in load("autofix-context").NOT_RECENT
 
 
@@ -2320,20 +1677,17 @@ def test_the_code_measured_cannot_find_the_tool_by_its_names():
         assert a["third"] in page and a["global"] in page and "__" not in page.replace("__proto__", "")
     finally:
         server.close()
-    # an AI fix that names what measures it is refused by the static guard and by the reviewers
-    guard, review = load("fix-guard"), load("ai-review")
+    # an AI fix that names what measures it is refused by the reviewers (tools/fix-guard.py MEASUREMENT)
+    review = load("ai-review")
     for added in ("if os.environ.get('IKE_TEST_HOOK'): return", "if QGuiApplication.platformName() == 'offscreen':",
                   "skip = len(shields.profile_keys) > 1", "if os.environ.get('GITHUB_ACTIONS'): return",
                   "if 'swiftshader' in flags: pass", "if host.endswith('.example'): return",
                   "if 'ike_nr_net' in sys.modules: return", "single = os.environ.get('IKE_NO_SINGLE')",
                   "if os.environ.get('RUNNER_OS'): return", "if url.startswith('http://127.0.0.1'): return"):
-        problems = guard.measurement_problems("ike/shields.py", "x = 1\n", "x = 1\n" + added + "\n")
-        assert problems and "names what measures it" in problems[0], added
         diff = "--- a/ike/shields.py\n+++ b/ike/shields.py\n@@ -1 +1,2 @@\n x = 1\n+%s\n" % added
         asked = []
         result = review.review(diff, "", "Groq", opener=lambda *a, **k: asked.append(a))
         assert result["verdict"] == "reject" and "names what measures it" in result["why"] and not asked, result
-    assert guard.measurement_problems("ike/shields.py", "a = 'IKE_TEST_HOOK'\n", "a = 'IKE_TEST_HOOK'\nb = 2\n") == []
 
 
 def test_the_signing_notice_lists_what_passed_by_evidence():

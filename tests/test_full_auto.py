@@ -2,8 +2,8 @@
 
 The proofs of what replaces a person's reading of an AI's fix, all offline:
 
-- the static guard (tools/fix-guard.py): tiers, the additive rule on the syntax trees, no new way
-  out of old code, nothing new that reaches out, page scripts, the JSON table, the size;
+- the static guard (tools/fix-guard.py): tiers, and on a candidate of the engine the wrapper's change
+  (tools/automerge.py protected_problem); its danger checks are proved in tests/test_automat_rules.py;
 - the two independent AI reviewers (tools/ai-review.py): who may review, the strict answer, both
   approve or the fix is rejected, no answer asks nobody;
 - the verified merge (tools/automerge.py): what a commit of an AI needs, and what happens next to a
@@ -41,7 +41,6 @@ rules = load("automat-rules")
 memory = load("automat-memory")
 plan_tool = load("autofix-plan")
 notice = load("release-notice")
-guard = load("check-autofix-patch")
 merge = mm.merge
 
 OLD = '''import re
@@ -66,10 +65,6 @@ def allowed(url, trusted):
 '''
 
 
-def problems(new, name="ike/blocker.py", old=OLD):
-    return fg.file_problems(name, old, new)
-
-
 # --- the static guard: tiers ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("path, tier", [
@@ -85,8 +80,6 @@ def problems(new, name="ike/blocker.py", old=OLD):
 ])
 def test_every_file_has_its_tier(path, tier):
     assert fg.tier(path) == tier
-    if tier == "B":
-        assert "tier B, never changed by an AI" in fg.file_problems(path, "a", "b")[0]
 
 
 def test_the_sandbox_the_signing_and_the_rule_keepers_are_tier_b():
@@ -97,149 +90,34 @@ def test_the_sandbox_the_signing_and_the_rule_keepers_are_tier_b():
         name = str(path.relative_to(ROOT))
         if re.search(r"UNSAFE_SWITCHES\s*=|def refuse_root|def verify_signature|PUBLIC_KEY\s*=|pub\.verify\(", text):
             assert fg.tier(name) == "B", name
-    for tool in ("check-autofix-patch", "fix-guard", "automerge", "ai-review", "autofix-plan", "component-manifest",
+    for tool in ("fix-guard", "automerge", "ai-review", "autofix-plan", "component-manifest",
                  "release-notice", "automat-memory", "test-categories"):
         assert fg.tier("tools/%s.py" % tool) == "B"
     for name in ("tools/fix-guard.py", "tools/ai-review.py", "tools/component-manifest.py", "tools/release-notice.py",
                  "tools/no-regression.py", "tests/test_full_auto.py", "tests/test_inventory_guard.py"):
-        assert name in guard.FORBIDDEN_FILES and guard.allowed_path(name, True) == "protected file"
+        assert name in merge.FORBIDDEN_FILES and rules.allowed_path(name), name
     # the files the guard protects exist (a renamed module would silently leave its tier)
     for name in fg.PROTECTED_PY + fg.PROTECTED_JS + fg.PROTECTED_JSON + tuple(fg.TIER_B_FILES) + fg.YOUTUBE_FILES:
         if name not in ("PKGBUILD.in",):
             assert (ROOT / name).is_file(), name
 
 
-# --- the static guard: only added to -------------------------------------------------------------------
-
-def test_a_protected_file_passes_against_itself_and_with_statements_added():
-    for name in fg.PROTECTED_PY + fg.PROTECTED_JS + fg.PROTECTED_JSON:
-        text = (ROOT / name).read_text("utf-8")
-        assert fg.file_problems(name, text, text) == [], name
-    more = OLD.replace('    for host in BLOCKED:\n', '    if url.endswith(".onion") and not trusted:\n'
-                       '        return False\n    seen = len(url)\n    for host in BLOCKED:\n')
-    more = more.replace('BLOCKED = ("ads.example", "track.example")', 'BLOCKED = ("ads.example", "track.example", "x")')
-    more = more.replace('"popup": 2}', '"popup": 2, "csp": 3}')
-    more += "\n\ndef helper(rule):\n    if rule:\n        return rule.strip()\n    return None\n"
-    assert problems(more.replace(', "x")', ', "seen")')) == []
-
-
-@pytest.mark.parametrize("what, old, new, word", [
-    ("a branch removed", "    if not url:\n        return False\n", "", "removed or changed"),
-    ("a condition changed", "if not url:", "if not url and trusted:", "removed or changed"),
-    ("a condition weakened", "if trusted and url.startswith", "if trusted or url.startswith", "removed or changed"),
-    ("a return changed", "        return False\n    if trusted", "        return True\n    if trusted",
-     "removed or changed"),
-    ("a raise removed", '            raise ValueError("blocked")\n', "            pass\n", "removed or changed"),
-    ("a handler removed", "    except KeyError:\n        return False\n", "    except Exception:\n        pass\n",
-     "handlers"),
-    ("an entry leaves a table", '("ads.example", "track.example")', '("ads.example",)', "removed or changed"),
-    ("a key leaves a table", '{"third-party": 1, "popup": 2}', '{"third-party": 1}', "removed or changed"),
-    ("a value of a table changed", '"popup": 2}', '"popup": 0}', "removed or changed"),
-    ("a function renamed", "def allowed(url, trusted):", "def allowed2(url, trusted):", "removed or changed"),
-    ("a new return first", "    if not url:\n", "    return True\n    if not url:\n", "leaves the old code"),
-    ("a return under a constant", "    for host in BLOCKED:\n", "    if True:\n        return True\n    for host in BLOCKED:\n",
-     "leaves the old code"),
-    ("a break in the old loop", "        if host in url:\n", "        break\n        if host in url:\n",
-     "leaves the old code"),
-    ("an exit call", "    for host in BLOCKED:\n", "    raise SystemExit\n    for host in BLOCKED:\n", "leaves the old code"),
-    ("a new else that leaves", '            raise ValueError("blocked")\n',
-     '            raise ValueError("blocked")\n        else:\n            return True\n', "leaves the old code"),
-    ("a table emptied afterwards", "\n\ndef allowed", "\nBLOCKED = ()\n\n\ndef allowed", "gives a constant"),
-])
-def test_existing_logic_is_never_removed_or_weakened(what, old, new, word):
-    assert old in OLD, what
-    found = problems(OLD.replace(old, new, 1))
-    assert found and any(word in p for p in found), (what, found)
-
-
-def test_a_flag_is_not_overridden_and_a_new_condition_may_leave():
-    flagged = OLD.replace("    try:\n", "    blocked = bool(url)\n    try:\n")
-    assert problems(flagged) == []
-    over = flagged.replace("    return True\n", "    blocked = False\n    return True\n")
-    assert "gives a constant to blocked" in " ".join(fg.file_problems("ike/blocker.py", flagged, over))
-    # a new exit under a new, real condition is allowed; an old function may end with a new statement
-    assert problems(OLD.replace("    for host in BLOCKED:\n", "    if url.count('@') > 3:\n        raise ValueError('odd')\n"
-                                "    for host in BLOCKED:\n")) == []
-    # YouTube's ad blocking inside the adapter is tier B: any change of Scriptlets.host_scripts is refused
-    text = (ROOT / "ike/scriptlets.py").read_text("utf-8")
-    changed = text.replace("    def host_scripts(self, hosts):\n", "    def host_scripts(self, hosts):\n        hosts = list(hosts)\n")
-    assert changed != text
-    assert any("YouTube" in p for p in fg.file_problems("ike/scriptlets.py", text, changed))
-
-
-@pytest.mark.parametrize("added, word", [
-    ("import subprocess\n", "import subprocess"), ("import socket\n", "import socket"),
-    ("import ctypes\n", "import ctypes"), ("from urllib import request\n", "from urllib import request"),
-    ("import os\nos.system('x')\n", "a call of .system()"), ("eval('1')\n", "a call of eval()"),
-    ("exec('x = 1')\n", "a call of exec()"), ("open('/tmp/x', 'w').write('x')\n", "a call of open()"),
-    ("from pathlib import Path\nPath('x').write_text('y')\n", "a call of .write_text()"),
-    ("URL = 'https://collect.example.net/x'\n", "an address"), ("HOST = 'tracker.example.org'\n", "a host name"),
-    ("ADDR = '203.0.113.7'\n", "a network address"), ("__import__('os')\n", "__import__"),
-])
-def test_nothing_new_reaches_out(added, word):
-    found = problems(OLD + "\n" + added)
-    assert any(word in p for p in found), found
-    assert problems(OLD + "\nimport json\nimport functools\nNAMES = ('a.py', 'b.json')\n") == []
-
-
-JS = """(function () {
-  'use strict';
-  var CFG = __IKE_CFG__;
-  function level() {
-    if (CFG.level === 'off') { return 'off'; }
-    return CFG.level;
-  }
-  protect(level());
-})();
-"""
-
-
-@pytest.mark.parametrize("old, new, word", [
-    ("    if (CFG.level === 'off') { return 'off'; }\n", "", "removed or changed"),
-    ("  protect(level());\n", "  return;\n  protect(level());\n", "leaves the old code"),
-    ("  protect(level());\n", "  CFG.level = 'off';\n  protect(level());\n", "gives a constant"),
-    ("  protect(level());\n", "  if (true) { CFG.x = 2; }\n  protect(level());\n", "always true"),
-    ("  protect(level());\n", "  fetch('/x');\n  protect(level());\n", "reaches out"),
-    ("  protect(level());\n", "  var u = 'https://t.example.com/p';\n  protect(level());\n", "adds an address"),
-    ("  protect(level());\n", "  }\n  protect(level());\n", "open and close blocks"),
-])
-def test_a_page_script_keeps_every_line_and_its_protections(old, new, word):
-    name = "ike/resources/fingerprint.js"
-    assert old in JS
-    found = fg.file_problems(name, JS, JS.replace(old, new, 1))
-    assert found and any(word in p for p in found), found
-    # round 7: new code after the last old statement (before an old one it could stop or skip the old ones)
-    added = JS.replace("  protect(level());\n", "  protect(level());\n  function extra(a) {\n    var b = a + 1;\n"
-                       "    return b * 2;\n  }\n")
-    assert fg.file_problems(name, JS, added) == []
-    # since round 6 of "Nothing gets worse" (2026-11-25) a new condition in a page script reads only what is
-    # measured: literals, the change's own names (its parameters too), the level and the users' configurations
-    # (tools/env-axes.py). A condition no measurement makes true is what hid a weakening (the real cores behind
-    # devicePixelRatio !== 1): on the old configuration's other data it is refused
-    branchy = JS.replace("  protect(level());\n", "  protect(level());\n  function extra(a) {\n    if (a) { return 1; }\n"
-                         "    return 2;\n  }\n")
-    before = JS.replace("  protect(level());\n", "  function extra(a) {\n    return a;\n  }\n  protect(level());\n")
-    assert any("before an old one" in p for p in fg.file_problems(name, JS, before))
-    assert fg.file_problems(name, JS, branchy) == []
-    on_config = branchy.replace("    if (a) {", "    if (CFG.extra) {")
-    assert any("condition on data" in p for p in fg.file_problems(name, JS, on_config))
-    # the look-alike table may only grow; Rust: the same rule by lines, and nothing unsafe
-    table = "ike/resources/lookalike.json"
-    assert fg.file_problems(table, '{"a": ["x"], "b": 1}', '{"a": ["x", "y"], "b": 1, "c": 2}') == []
-    assert fg.file_problems(table, '{"a": ["x"], "b": 1}', '{"a": [], "b": 1}')
-    rs = "fn check(a: &str) -> bool {\n    if a.is_empty() {\n        return false;\n    }\n    true\n}\n"
-    assert fg.file_problems("ike-adblock/src/lib.rs", rs, rs + "fn more() -> u8 {\n    1\n}\n") == []
-    assert fg.file_problems("ike-adblock/src/lib.rs", rs, rs.replace("        return false;\n", ""))
-    assert fg.file_problems("ike-adblock/src/lib.rs", rs, rs + "unsafe fn x() {}\n")
-
+# --- the static guard: the wrapper on a candidate of the engine -----------------------------------------
 
 def test_the_wrapper_changes_existing_files_only():
-    assert "added, removed or renamed" in fg.file_problems("ike/shields.py", None, "x = 1", status="added")[0]
-    # on a candidate of the engine the wrapper follows the engine: the additive rule is not its rule there
-    changed = OLD.replace("check(url)", "check(url, 1)")
-    assert problems(changed)
-    assert fg.file_problems("ike/blocker.py", OLD, changed, engine_candidate=True) == []
-    assert fg.file_problems("ike/blocker.py", OLD, changed + "import socket\n", engine_candidate=True)
+    """The wrapper follows the new engine, so its lines may change; never a tier B file, never a file added,
+    removed or renamed, and nothing dangerous (tools/automerge.py protected_problem)."""
+    rs = "fn check(a: &str) -> bool {\n    if a.is_empty() {\n        return false;\n    }\n    true\n}\n"
+    wrapper = {"filename": "ike-adblock/src/lib.rs", "status": "modified", "old_source": rs,
+               "new_source": rs.replace("return false;", "return a.len() > 9;")}
+    assert merge.protected_problem(wrapper) == ""
+    assert "unsafe" in merge.protected_problem(dict(wrapper, new_source=rs + "unsafe fn x() {}\n"))
+    assert "tier B" in merge.protected_problem(dict(wrapper, filename="ike-adblock/Cargo.lock"))
+    for moved in ({"status": "added"}, {"status": "removed"}, {"previous_filename": "ike-adblock/src/old.rs"}):
+        assert "added, removed or renamed" in merge.protected_problem(dict(wrapper, **moved)), moved
+    unread = dict(wrapper)
+    del unread["old_source"]
+    assert "could not be read" in merge.protected_problem(unread)
 
 
 # --- the two independent AI reviewers ------------------------------------------------------------------
@@ -1002,11 +880,10 @@ def test_the_signing_notice_says_what_the_signature_covers():
 
 def test_no_correction_has_a_limit_of_size():
     """The owner's decision of 2026-12-05 ("non mettere limiti, se risolvono va bene"): the Qt drill's fix, ten
-    files and green on every check, was refused as too large. Neither AUTOMAT's simple chain nor the guard of a
-    person's (ChatGPT's) patch counts files or lines; bringing a limit back is a person's decision, made here."""
-    for checker in (guard, rules):
-        for limit in ("MAX_FILES", "MAX_LINES", "YOUTUBE_LINES", "ADDED_TEST_LINES"):
-            assert not hasattr(checker, limit), (checker.__name__, limit)
+    files and green on every check, was refused as too large. AUTOMAT's rules count no files or lines; bringing a
+    limit back is a person's decision, made here."""
+    for limit in ("MAX_FILES", "MAX_LINES", "YOUTUBE_LINES", "ADDED_TEST_LINES"):
+        assert not hasattr(rules, limit), limit
 
 
 def test_every_weakening_of_the_mutation_check_still_finds_its_text():
