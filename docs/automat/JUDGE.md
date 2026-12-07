@@ -241,11 +241,11 @@ translator's own fix, of the providers' order or of their quotas.
 
 ## Not done here (proposals)
 
-- **Prepare once.** Prepare the broken copy once, in `prep`, instead of once per provider in `check`. The same
-  build and tests would not run again for each answer.
-- **Don't wait for slow providers.** `decide` waits for every `check` job, so one slow provider delays the round
-  by up to its time limit. A round could decide when every provider has either answered or reached a shorter
-  deadline.
+- **Prepare once.** Done on 2026-12-07 (docs/automat/PREPARE.md): the job `base` prepares the copy once, the asks
+  take it, and a check takes it only on the same machine.
+- **Don't wait for slow providers.** Partly done (docs/automat/PREPARE.md): the asks no longer set up the tests'
+  environment, an ask job lasts at most 20 minutes, and the same answer is judged once. `decide` still waits for
+  every check, so that every usable answer reaches the judge.
 - **A re-review that remembers.** A re-review of a later commit on the same branch could read the earlier
   objections. Today it starts fresh.
 - **Faster proof.** A rehearsal could start `automerge.yml` when it ends, instead of waiting for the next
