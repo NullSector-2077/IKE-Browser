@@ -84,6 +84,60 @@ def test_pressure_order_prefers_a_whole_process():
     assert got == [a, d, c, b], got
 
 
+GONE = "wrapped C/C++ object of type WebPage has been deleted"      # what Qt raises for a closed tab
+
+
+class _Page:
+    """A page that goes away while the engine is asked about it."""
+
+    def __init__(self, view, profile_gone=False):
+        from ike.tabmemory import _LS
+        self.view, self.profile_gone, self.state = view, profile_gone, _LS.Active
+
+    def recentlyAudible(self):
+        return False
+
+    def lifecycleState(self):
+        return self.state
+
+    def setLifecycleState(self, state):
+        self.state = state
+
+    def recommendedState(self):
+        self.view.gone = True
+        raise RuntimeError(GONE)
+
+    def profile(self):
+        if self.profile_gone:
+            raise RuntimeError(GONE)
+
+
+class _View:
+    gone = False
+
+    def __init__(self, **page):
+        self._page = _Page(self, **page)
+
+    def page(self):
+        if self.gone:
+            raise RuntimeError(GONE)
+        return self._page
+
+    def url(self):
+        from PyQt6.QtCore import QUrl
+        return QUrl("https://example.com/")
+
+
+def test_a_page_closed_while_it_is_judged():
+    """A tab closed between the freeze and the engine's advice: it is not
+    unloaded, nothing is raised, and a capture that cannot be read counts as
+    one (the tab is kept)."""
+    from ike.tabmemory import capturing, discard
+    view = _View()
+    assert discard(view) is False and view.gone
+    assert capturing(_View(profile_gone=True)) is True
+
+
 def test_suspension_asks_the_engine(run_ike, server):
     """A background tab with text typed in it (a form, an editor as in web
     mail), or the opener of a pop-up still open, is not unloaded (the editor's
