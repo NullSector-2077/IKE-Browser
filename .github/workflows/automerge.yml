@@ -126,7 +126,8 @@ jobs:
         run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --sha "$SHA"
 
       # AUTOMAT's memory (tools/automat-memory.py, the data branch automat/memory): the fix that was merged
-      # solved its error; a later error with the same signature gets it as a hint. Since 2026-11-24 also: any
+      # solved its error; a later error with the same signature gets it as a hint; a merged fix still to be verified
+      # becomes proven once its failed job passed on main after the merge (settle, 2026-12-07). Since 2026-11-24 also: any
       # merge of the automation ends its branch's row of failures, and a pull request that was closed after
       # its row's last failure marks the row closed (never deleted: the count of failures in a row stays;
       # never a long-lived branch such as automation/autofix-main), so that the priority of the free quotas
@@ -161,19 +162,22 @@ jobs:
               python3 -I "$GITHUB_WORKSPACE/tools/automat-memory.py" merged --memory memory.json --component "$COMPONENT" \
                 || return 2
             fi
+            # the merged fixes still to be verified that their failed job, run on main since, now proves (GET)
+            python3 -I "$GITHUB_WORKSPACE/tools/automat-memory.py" settle --memory memory.json --repo "$GITHUB_REPOSITORY" \
+              || echo "the merged fixes still to be verified: not read now, read again at the next run"
             # the closed pull requests (GET), judged against this commit's rows (their last failures)
             rm -f "$RUNNER_TEMP/pending.json"
             if python3 -I "$GITHUB_WORKSPACE/tools/ai-quota.py" pending --repo "$GITHUB_REPOSITORY" --memory memory.json \
                  --no-runs --out "$RUNNER_TEMP/pending.json"; then
               python3 -I "$GITHUB_WORKSPACE/tools/automat-memory.py" closed --memory memory.json --closed "$RUNNER_TEMP/pending.json"
             fi
-            # a run that merged nothing and closed nothing writes nothing
+            # a run that merged, closed or proved nothing writes nothing
             if [ -z "$(git status --porcelain -- memory.json)" ]; then
               echo "nothing to write"
               return 0
             fi
             git add memory.json
-            git -c core.hooksPath=/dev/null commit -q -m "AUTOMAT's memory: ${COMPONENT:-closed pull requests} merged or closed"
+            git -c core.hooksPath=/dev/null commit -q -m "AUTOMAT's memory: ${COMPONENT:-closed pull requests} merged or closed, merged fixes verified"
             git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q "$remote" HEAD:refs/heads/automat/memory \
               || return 1
           }
