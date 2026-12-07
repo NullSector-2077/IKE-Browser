@@ -477,11 +477,13 @@ def test_autofix_workflow_permissions():
     for name in ("simple", "rerun"):
         assert "secrets." not in jobs[name], name
     assert "permissions: {}" in text and "pull_request_target" not in text
-    # WP6: the deterministic security update has no secret, no AI and pushes only its isolated branch
+    # WP6: the deterministic security update has no secret, no AI and pushes only a branch of the automation (its
+    # isolated branch, or since 2026-12-07 the candidate that brought the crate), never main
     update = jobs["security-update"]
     assert "secrets." not in update and "persist-credentials: false" in update
     assert "needs.plan.outputs.action == 'update'" in update
-    assert 'automation/update/security-*) ;; *) echo "::error::not an isolated branch' in update
+    assert 'automation/update/*|automation/daily-maintenance) ;; *) echo "::error::not a branch of the automation' \
+        in update
     assert "--force-with-lease" in update and "main:refs/heads/main" not in update
     for name in ("plan", "report"):
         assert "secrets." not in jobs[name], name
