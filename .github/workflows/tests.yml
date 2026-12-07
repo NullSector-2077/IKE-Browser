@@ -60,7 +60,7 @@ jobs:
   # on every event, its steps only then: GitHub skips every job after a skipped one).
   adopt:
     name: tests already passed
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 100
     permissions:
       contents: read
@@ -133,7 +133,7 @@ jobs:
   # the browser's whole suite; anything else, anything in doubt and every push run everything as before
   scope:
     name: tests scope
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
@@ -151,7 +151,7 @@ jobs:
     name: tests automat
     needs: scope
     if: ${{ needs.scope.outputs.scope == 'automat' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -190,7 +190,7 @@ jobs:
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: [adopt, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -274,7 +274,7 @@ jobs:
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: [adopt, main-results, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       shards: ${{ steps.shards.outputs.list }}
@@ -337,7 +337,7 @@ jobs:
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: [adopt, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     outputs:
       build: ${{ steps.build.outcome }}
@@ -385,7 +385,7 @@ jobs:
   shard:
     name: tests shard ${{ matrix.shard }}/${{ strategy.job-total }}
     needs: plan
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -424,7 +424,7 @@ jobs:
     # main's results never fail their job (anything unread is a notice: no evidence then, nothing lost);
     # no if here, as on every job before the gate (a skipped job would skip merge-ready)
     needs: main-results
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # "Nothing gets worse" has 45 minutes of its own (three runs for an AI's change of the fingerprinting)
     timeout-minutes: 90
     outputs:
@@ -454,7 +454,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-deny
-          key: cargo-deny-0.22.2-${{ runner.os }}
+          key: cargo-deny-0.22.3-${{ runner.os }}
       - name: Licences
         id: licences
         # 1.1.18: every Rust library of the AdBlock engine under a licence
@@ -463,8 +463,8 @@ jobs:
         # sources (tools/third-party.py). A new licence, or one that cannot be
         # read, stops here: docs/THIRD-PARTY.md, "Approving a new licence".
         run: |
-          if [ "$(cargo deny --version 2>/dev/null)" != "cargo-deny 0.22.2" ]; then
-            cargo install --locked cargo-deny@0.22.2
+          if [ "$(cargo deny --version 2>/dev/null)" != "cargo-deny 0.22.3" ]; then
+            cargo install --locked cargo-deny@0.22.3
           fi
           cargo deny --manifest-path ike-adblock/Cargo.toml --locked --config ike-adblock/deny.toml \
               check licenses bans sources
@@ -768,7 +768,7 @@ jobs:
     # a draft of a Claude session's branch runs draft-tests.yml instead (the whole suite when it is ready)
     needs: [adopt, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # the whole suite of the starting commit, in one job
     timeout-minutes: 100
     steps:
@@ -861,7 +861,7 @@ jobs:
   tests:
     needs: [adopt, scope, automat, plan, package, shard, checks, base-tests]
     if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1023,7 +1023,7 @@ jobs:
   hand-over:
     needs: tests
     if: failure() && !cancelled()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
@@ -1049,7 +1049,7 @@ jobs:
   merge-ready:
     needs: tests
     if: success()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write

@@ -18,7 +18,7 @@ permissions: {}
 
 jobs:
   health:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # the check of Chromium's features alone takes six to nine minutes (GitHub's code search, ten questions a
     # minute): with ten minutes for the whole job the run of 2026-12-06 was stopped before "Check the automation"
     timeout-minutes: 25
@@ -180,7 +180,7 @@ jobs:
   # tests let pass fails this job, and the issue "Automation health" of the next run says so. Reads only.
   protections:
     if: github.event.schedule != '41 7 * * 0,2-6'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
       contents: read

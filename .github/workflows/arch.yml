@@ -95,7 +95,7 @@ jobs:
   # steps only then: GitHub skips every job after a skipped one).
   adopt:
     name: Arch Linux already passed
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 100
     permissions:
       contents: read
@@ -157,7 +157,7 @@ jobs:
   # Arch Linux; every other change, anything in doubt and every push run every part as before
   scope:
     name: Arch Linux scope
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -178,7 +178,7 @@ jobs:
     name: Arch Linux plan
     needs: [adopt, scope]
     if: ${{ !cancelled() && needs.adopt.outputs.run == '' && needs.scope.outputs.scope != 'automat' && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     # actions: read for the newest runs' test results (the durations); the code it runs is main's own copy
     permissions:
@@ -279,7 +279,7 @@ jobs:
   part:
     name: ${{ matrix.name }}
     needs: plan
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     container:
       image: archlinux:latest
@@ -575,7 +575,7 @@ jobs:
     name: Arch Linux
     needs: [adopt, scope, plan, part]
     if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && startsWith(github.head_ref, 'claude/')) }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -687,7 +687,7 @@ jobs:
   hand-over:
     needs: arch
     if: failure() && !cancelled()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
@@ -715,7 +715,7 @@ jobs:
   merge-ready:
     needs: arch
     if: success()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write

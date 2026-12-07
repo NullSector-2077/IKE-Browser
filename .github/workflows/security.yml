@@ -55,7 +55,7 @@ concurrency:
 
 jobs:
   sandbox:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,7 +97,7 @@ jobs:
               tests/test_referrer.py
 
   rust-advisories:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -108,7 +108,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cargo/bin/cargo-deny
-          key: cargo-deny-0.22.2-${{ runner.os }}
+          key: cargo-deny-0.22.3-${{ runner.os }}
       - name: Every exception has a reason a person wrote
         # (written to advisories.txt too: the issue below then says why the check stopped)
         run: |
@@ -116,8 +116,8 @@ jobs:
           python3 -I tools/security-fix.py check-ignores ike-adblock/deny.toml 2>&1 | tee advisories.txt
       - name: RustSec advisories (every crate of Cargo.lock)
         run: |
-          if [ "$(cargo deny --version 2>/dev/null)" != "cargo-deny 0.22.2" ]; then
-            cargo install --locked cargo-deny@0.22.2
+          if [ "$(cargo deny --version 2>/dev/null)" != "cargo-deny 0.22.3" ]; then
+            cargo install --locked cargo-deny@0.22.3
           fi
           set -o pipefail
           cargo deny --manifest-path ike-adblock/Cargo.toml --locked --config ike-adblock/deny.toml \
@@ -134,7 +134,7 @@ jobs:
   advisories-issue:
     needs: rust-advisories
     if: failure() && github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       issues: write
@@ -172,7 +172,7 @@ jobs:
   sandbox-issue:
     needs: sandbox
     if: failure() && github.ref_name == 'main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       issues: write
@@ -206,7 +206,7 @@ jobs:
   hand-over:
     needs: [sandbox, rust-advisories]
     if: failure() && !cancelled()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
@@ -231,7 +231,7 @@ jobs:
   merge-ready:
     needs: sandbox
     if: success()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write

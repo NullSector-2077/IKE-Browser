@@ -30,7 +30,7 @@ concurrency:
 jobs:
   proof:
     name: fingerprinting proof
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     # about 20 minutes of the proof and, when the tool changed, two whole snapshots
     timeout-minutes: 100
     permissions:
@@ -81,7 +81,7 @@ jobs:
   tell:
     needs: proof
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       issues: write
@@ -111,7 +111,7 @@ jobs:
   hand-over:
     needs: proof
     if: failure() && !cancelled() && github.ref != 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
@@ -129,7 +129,7 @@ jobs:
   merge-ready:
     needs: proof
     if: success() && github.ref != 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write
