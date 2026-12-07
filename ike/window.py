@@ -1429,7 +1429,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         try:
             import adblock
             name = "I.K.E. AdBlock — " + adblock.BACKEND
-        except Exception:
+        except Exception:  # a native module: whatever its import raises, About must still open
             name = "adblock-rust"
         return name + "<br>" + T("Engine errors this session (let through unfiltered): %d") % blocker.errors
 
@@ -1659,7 +1659,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             view.sleeping = False
             try:
                 view.page().setLifecycleState(QWebEnginePage.LifecycleState.Active)
-            except Exception:
+            except Exception:  # the engine's own call: a tab that cannot wake must still be shown
                 pass
             self._tab_changed(view)
         old = self.current_view()
@@ -3525,7 +3525,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         try:
             import adblock
             rows.append(("I.K.E. AdBlock", adblock.BACKEND))
-        except Exception:
+        except Exception:  # a native module: whatever its import raises, About must still open
             rows.append(("I.K.E. AdBlock", T("not loaded")))
         # 1.1.31 (the owner): only Dark Reader's lists are in I.K.E. (since 1.1.30 its dark mode is the
         # I.K.E. Dark Engine): their date, the one the browser fetched when newer than its own copy
