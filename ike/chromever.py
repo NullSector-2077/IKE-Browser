@@ -144,6 +144,6 @@ class Checker(QThread):
             with doh.urlopen(req, timeout=20) as r:
                 if r.geturl().split("/")[2] == URL.split("/")[2]:        # no redirect elsewhere
                     major = parse(r.read(2 * 1024 * 1024))
-        except Exception:
+        except Exception:    # network, any failure: no answer this time, and done always comes back
             major = None
         self.done.emit(major)
