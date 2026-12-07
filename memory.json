@@ -8874,6 +8874,76 @@
     "provider": "Kilo",
     "sig": "461ad9be6c6795a7",
     "summary": "In una prova il browser non parte: la versione nuova di Arch non ha pi\u00f9 due nomi che il programma dava per scontati. Uno serve a leggere i dati degli indirizzi: l'ho sostituito con una lettura fatta a mano, senza aggiungere nulla. L'altro serve a far partire certi codici prima ch"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); _DOC_CREATION = QWeb",
+    "date": "2026-12-07",
+    "detail": "its tests failed after it (error 461ad9be6c6795a7)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py",
+     "ike/userscripts.py"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "tests-failed",
+    "ph": "bb374feaf1756312",
+    "provider": "Antigravity",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Nella nuova versione di PyQt6, DocumentCreation \u00e8 stato rinominato in DocumentCreated. I tentativi precedenti usavano DocumentReady come ripiego, facendo eseguire gli script di protezione troppo tardi rispetto alle pagine. Ho aggiornato il ripiego da DocumentReady a DocumentCreat"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-07",
+    "detail": "no-patch: no usable fix (error): the lint refused it: -- ike/debounce.py:57:30 | 56 | try: 57 | from urllib.parse import parse_pairs | ^^^^^^^^^^^ 58 | except ImportError: 59 | pass | help: Remove unused import: urllib.parse.parse_pairs F821 Undefined name parse_qsl -",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "provider": "Z.AI",
+    "sig": "461ad9be6c6795a7",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); _DOC_CREATION = QWeb",
+    "date": "2026-12-07",
+    "detail": "its tests failed after it (error 461ad9be6c6795a7)",
+    "files": [
+     "ike/darkengine.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py",
+     "ike/userscripts.py"
+    ],
+    "model": "baidu/ernie-5.5-flash-preview:free",
+    "outcome": "tests-failed",
+    "ph": "2d2f4c0b0cafc977",
+    "provider": "OpenRouter",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Il componente aggiornato ha rinominato DocumentCreation in DocumentCreated. Il codice ripiegava su DocumentReady, che \u00e8 troppo tardi: le pagine non diventavano scure e l'identit\u00e0 del browser cambiava. Ho corretto il ripiego in DocumentCreated in tutti i punti. _(Una riserva (Open"
+   },
+   {
+    "attempt": 0,
+    "change": "s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreated); try:; s.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation); except Attrib",
+    "date": "2026-12-07",
+    "detail": "progress: now passing: tests/test_clean_panel.py: :test_the_broom_panel; tests/test_dark_engine_detect.py: :test_a_dark_page_on_no_list_is_made_dark_and_readable; tests/test_fingerprint_125.py: :test_every_place_gives_the_same; still failing: tests/test_handoff.py: :test_handoffs_are_shown_only_when_the",
+    "files": [
+     "ike/darkengine.py",
+     "ike/debounce.py",
+     "ike/mailto.py",
+     "ike/searchtheme.py",
+     "ike/shields.py",
+     "ike/tabmemory.py",
+     "ike/userscripts.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "published",
+    "ph": "fee9d3da78ae8221",
+    "provider": "Kilo",
+    "sig": "461ad9be6c6795a7",
+    "summary": "Il problema veniva dai nomi cambiati nella versione aggiornata: DocumentCreation \u00e8 diventato DocumentCreated e parse_qsl \u00e8 diventato parse_pairs. Il codice usava ancora i vecchi nomi o un ripiego sbagliato (DocumentReady), quindi script e parsing non funzionavano come prima. Ho a"
    }
   ],
   "automation/update/drill-sistema@476a513ec259f718": [
@@ -10231,9 +10301,9 @@
    "since": "2026-12-04"
   },
   "automation/update/drill-sistema": {
-   "at": "2026-12-06T23:41:29Z",
-   "date": "2026-12-06",
-   "n": 16,
+   "at": "2026-12-07T01:18:55Z",
+   "date": "2026-12-07",
+   "n": 19,
    "sig": "461ad9be6c6795a7",
    "since": "2026-12-06"
   },
