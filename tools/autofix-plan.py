@@ -882,9 +882,9 @@ def _daily_candidate_target(name, branch, failed_jobs, job_names, plan):
     if chain and len(chain) == len(job_names):
         steps = [st for j in failed_jobs if j["name"] in chain for st in failed_steps(j)]
         if any(st.startswith(SOURCES_STEP) for st in steps):
-            plan.update(action="issue", kind="infra", reason="a component source could not be reached or "
-                        "checked (step: %s): nothing on main to fix, the next daily run tries again"
-                        % SOURCES_STEP)
+            plan.update(action="issue", kind="infra", reason="the components could not be checked (step: %s; "
+                        "an unreachable source only waits for the next day): nothing on main to fix, the next "
+                        "daily run tries again" % SOURCES_STEP)
         else:
             plan.update(action="issue", reason="a candidate per component could not be made or published "
                         "(jobs: %s): not main's code; the next daily run tries again, a person looks if it "
@@ -896,9 +896,9 @@ def _daily_candidate_target(name, branch, failed_jobs, job_names, plan):
         return None
     steps = [st for j in failed_jobs if j["name"] == "prepare" for st in failed_steps(j)]
     if any(st.startswith(SOURCES_STEP) for st in steps):
-        plan.update(action="issue", kind="infra", reason="a component source could not be reached or could "
-                    "not be checked (step: %s; a builder that refuses a new version does not stop it: that "
-                    "is reported in the components issue); nothing on main to fix, the next daily run tries "
+        plan.update(action="issue", kind="infra", reason="the components could not be checked (step: %s; an "
+                    "unreachable source only waits for the next day, a builder that refuses a new version is "
+                    "reported in the components issue); nothing on main to fix, the next daily run tries "
                     "again" % SOURCES_STEP)
         return None
     if any(st.startswith(ENGINE_STEP) for st in steps):

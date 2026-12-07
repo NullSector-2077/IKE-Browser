@@ -1621,12 +1621,9 @@ def check_translate_runtime(root):
     return _translate_update().check_runtime(root)
 
 
-def check_translate_models(root, forced=False, today=None):
-    """The models' metadata are read once a week (Mondays), or when the candidate is made (--only
-    translate-models): about a hundred Hugging Face pages, not every day."""
-    if not forced and (today or datetime.date.today()).weekday() != 0:
-        return {"current": "pinned revisions", "latest": "pinned revisions", "update": False,
-                "note": "read on Mondays"}
+def check_translate_models(root):
+    """The models' metadata, read every day like every other component (the owner, 2026-12-07: an update found is
+    integrated; no weekly wait)."""
     return _translate_update().check_models(root)
 
 
@@ -1738,8 +1735,8 @@ def check_all(root, ubo_src=None, work=None, dr_src=None, only=None, get=None, t
         ("Qt WebEngine / PyQt6 (tests)", check_test_packages, apply_test_packages, (), "test-packages"),
         ("Translation Engine runtime (CTranslate2, oneDNN, SentencePiece)", check_translate_runtime,
          apply_translate_runtime, (), "translate-runtime"),
-        ("Translation Engine models (OPUS-MT)", check_translate_models, apply_translate_models,
-         (only == "translate-models",), "translate-models"),
+        ("Translation Engine models (OPUS-MT)", check_translate_models, apply_translate_models, (),
+         "translate-models"),
     ]
     checks += manifest_checks(root, get, tags, work)
     if only:

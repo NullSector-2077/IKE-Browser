@@ -98,7 +98,7 @@ def tool(monkeypatch, tmp_path, repo):
     # the Translation Engine's runtime and models: their own tests (tests/test_translate_update.py)
     monkeypatch.setattr(mod, "check_translate_runtime", lambda root: {
         "current": "same", "latest": "same", "update": False, "note": ""})
-    monkeypatch.setattr(mod, "check_translate_models", lambda root, forced=False: {
+    monkeypatch.setattr(mod, "check_translate_models", lambda root: {
         "current": "same", "latest": "same", "update": False, "note": ""})
     # scriptlets: the repository's file is replaced by one built from a stand-in checkout
     ubo = make_ubo(tmp_path / "ubo")
@@ -795,7 +795,7 @@ def test_the_maintenance_and_the_plan_tell_refused_from_unreachable():
     assert "- name: Check and apply component updates (an unreachable source or a refused builder keeps only" in maint
     plan = (ROOT / "tools/autofix-plan.py").read_text()
     assert 'SOURCES_STEP = "Check and apply component updates"' in plan
-    assert "a component source could not be reached" in plan
+    assert "an unreachable source only waits for the next day" in plan
     daily = (ROOT / ".github/workflows/daily-check.yml").read_text()
     assert "REFUSED: ${{ needs.check.outputs.refused }}" in daily
     assert '"$REFUSED" -gt 0' in daily and "Component incompatibility" in daily

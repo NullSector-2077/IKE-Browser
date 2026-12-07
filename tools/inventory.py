@@ -135,12 +135,12 @@ UPDATE_MODES = {
     "npm-ci": "a person's change: the action's package.json and package-lock.json (npm install "
               "--package-lock-only --ignore-scripts), after the program's own checks run again "
               "(docs/automat/OPENCODE.md); never an AI's, never a candidate",
-    "node": "workflow file (setup-node): a proposal for a person",
+    "node": "candidate: tools/ci-pins.py (setup-node, automation/update/ci-<name>)",
     "integrated": "candidate: tools/check-components.py --apply (rebuilt by I.K.E.'s builder)",
     "filter-list": "runtime: each browser downloads it (ike/blocker.py); checked daily in the bundled engine",
-    "github-action": "workflow file: Dependabot's monthly proposal, merged by a person",
-    "ci-tool": "workflow file: a proposal for a person (version pinned in the workflow)",
-    "ci-runtime": "workflow file: a proposal for a person",
+    "github-action": "candidate: tools/ci-pins.py (automation/update/ci-<name>); Dependabot's monthly check too",
+    "ci-tool": "candidate: tools/ci-pins.py (version pinned in the workflow, automation/update/ci-<name>)",
+    "ci-runtime": "candidate: tools/ci-pins.py (automation/update/ci-<name>)",
     "ci-package": "the runner's apt archive (unpinned)",
     "runtime-tool": "system: its Arch package (pacman -Syu)",
     "translation-runtime": "candidate: tools/translate-update.py (daily; tools/build-translate-runtime.sh "
