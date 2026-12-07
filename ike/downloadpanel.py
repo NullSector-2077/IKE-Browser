@@ -35,7 +35,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from . import downloadlist, panelkit
+from . import downloadlist, downloadverify, panelkit
 from .i18n import T
 
 WIDTH = 400 + 28            # the owner's preview: about 400 pixels of rows
@@ -126,7 +126,12 @@ class SlimBar(QWidget):
 # the actions of a row, in the order of their buttons
 ACTIONS = ("pause", "resume", "cancel", "open", "folder", "retry", "remove")
 SHOWN = {"running": ("pause", "cancel"), "paused": ("resume", "cancel"), "done": ("open", "folder", "remove"),
+         "waiting": ("cancel",), "checking": ("cancel",), "review": ("cancel",), "saving": ("cancel",),
          "failed": ("retry", "remove"), "cancelled": ("retry", "remove"), "stopped": ("remove",)}
+
+
+def review_action(entry):
+    return T("Keep anyway") if entry.state == "review" else T("Download anyway")
 
 
 def action_icon(key):
@@ -185,7 +190,6 @@ class DownloadRow(QWidget):
         mid.addWidget(self.bar)
         self.anyway = panelkit.link_button(self, QIcon(), T("Download anyway") + "…")
         self.anyway.setStyleSheet(self.anyway.styleSheet().replace("padding: 4px 8px 4px 0px", "padding: 0px"))
-        self.anyway.setToolTip(T("If you download it anyway, it is at your own risk."))
         self.anyway.clicked.connect(lambda: panel.download_anyway(self.entry))
         mid.addWidget(self.anyway, 0, Qt.AlignmentFlag.AlignLeft)
         lay.addLayout(mid, 1)
@@ -210,13 +214,13 @@ class DownloadRow(QWidget):
     # --- what it shows -----------------------------------------------------
     def show_entry(self):
         e = self.entry
-        self.name.set_full(e.name or e.url)
-        self.setAccessibleName(e.name)
+        self.name.set_full(downloadverify.display_name(e.name or e.url))
+        self.setAccessibleName(self.name.full)
         icon = file_icon(e.name)
-        self.pic.setPixmap(stopped_icon(icon) if e.state == "stopped" else icon.pixmap(32, 32))
+        self.pic.setPixmap(stopped_icon(icon) if e.state in ("stopped", "review") else icon.pixmap(32, 32))
         self.status.set_full(downloadlist.status(e))
         self.setAccessibleDescription(self.status.full)
-        bad = e.state in ("failed", "stopped")
+        bad = e.state in ("failed", "stopped", "review") or e.integrity == "hash_mismatch"
         pal = QPalette(self._status_palette)
         if bad:
             pal.setColor(QPalette.ColorRole.WindowText, panelkit.negative())
@@ -239,11 +243,16 @@ class DownloadRow(QWidget):
     def sync_actions(self):
         on = self.active()
         keys = SHOWN.get(self.entry.state, ())
+        if self.entry.integrity == "checking":
+            keys = ("remove",)
         for key, b in self.buttons.items():
             # "Retry" of a download that failed is always there (the owner's preview)
             b.setVisible(key in keys and (on or (key == "retry" and self.entry.state == "failed"))
                          and (key != "retry" or self.panel.can_retry(self.entry)))
-        link = self.entry.state == "stopped" and on
+        self.anyway.setText(review_action(self.entry) + "…")
+        self.anyway.setToolTip(T("If you keep it anyway, it is at your own risk.") if self.entry.state == "review"
+                               else T("If you download it anyway, it is at your own risk."))
+        link = self.entry.state in ("stopped", "review") and on
         if link != (not self.anyway.isHidden()):
             self.anyway.setVisible(link)
             # the row is a line taller or shorter: the popup follows (its foot stays in view)
@@ -496,17 +505,20 @@ class DownloadsPanel(QWidget):
         app = self.win.app
         item = entry.item
         if key in ("pause", "resume", "cancel"):
-            if item is None:
+            if item is None or key not in SHOWN.get(entry.state, ()):
                 return
             try:
-                {"pause": item.pause, "resume": item.resume, "cancel": item.cancel}[key]()
+                if key == "cancel":
+                    app.cancel_download(item)
+                else:
+                    (item.pause if key == "pause" else item.resume)()
             except RuntimeError:
                 return
             entry.sync(app.download_path)
             self.log.changed.emit()
             self.refresh()
             return
-        if key == "remove":
+        if key == "remove" and not entry.live:
             self.log.remove(entry)
             if item is not None and item in app.downloads and not entry.live:
                 app.downloads.remove(item)
@@ -515,9 +527,11 @@ class DownloadsPanel(QWidget):
             if app.retry_download(entry, self._page()):
                 self.refresh()
             return
+        if entry.state != "done" or entry.integrity == "checking":
+            return
         from pathlib import Path
         path = Path(entry.path) if entry.path else None
-        if key == "open" and path is not None and path.exists():
+        if key == "open" and path is not None and path.is_file():
             self._close()
             app.handoff.open_file(path, self.win)
         elif key == "folder" and path is not None:
@@ -531,7 +545,11 @@ class DownloadsPanel(QWidget):
         """The same question as when it was stopped, "Cancel" already chosen."""
         self._close()
         app = self.win.app
-        if entry.anyway is not None and entry.risk:
+        if entry.state == "review":
+            app.download_flow.review(entry.item)
+        elif entry.state != "stopped":
+            return
+        elif entry.anyway is not None and entry.risk:
             app._ask_download_risk(entry.risk, entry.anyway)
         else:                       # stopped in an earlier session: through the checks again
             app.retry_download(entry, self._page())
@@ -539,26 +557,33 @@ class DownloadsPanel(QWidget):
     def row_menu(self, row, pos):
         """Every action of a download, on a right click (or the Menu key)."""
         from . import effects, handoff
+        from .downloadflow import hash_available
         e = row.entry
         m = effects.fading(QMenu(self), self.win.app.config)
         m.setToolTipsVisible(True)
-        for key in SHOWN.get(e.state, ()):
+        keys = ("remove",) if e.integrity == "checking" else SHOWN.get(e.state, ())
+        for key in keys:
             if key == "retry" and not self.can_retry(e):
                 continue
             m.addAction(action_icon(key), action_text(key)).triggered.connect(
                 lambda _c=False, k=key: self.act(e, k))
-        if e.state == "stopped":
-            m.addAction(T("Download anyway") + "…").triggered.connect(lambda: self.download_anyway(e))
+        if e.state in ("stopped", "review"):
+            m.addAction(review_action(e) + "…").triggered.connect(lambda: self.download_anyway(e))
         from pathlib import Path
         path = Path(e.path) if e.path else None
-        if e.state == "done" and path is not None and path.is_file():
+        if e.state == "done" and e.integrity != "checking" and path is not None and path.is_file():
             kind = handoff.kind_of(handoff.file_type(path))
             if kind in ("archive", "calendar"):
                 found = handoff.app_for(handoff.file_type(path).name())
                 if found is not None:
                     text = T("Add to calendar") if kind == "calendar" else T("Open with %s") % found.name
                     m.addAction(text).triggered.connect(
-                        lambda: (self._close(), self.win.app.handoff.open_file(path, self.win)))
+                        lambda: self.act(e, "open"))
+        if hash_available(e):
+            clipboard = QApplication.clipboard()
+            if downloadverify.expected_hash(clipboard.text()):
+                m.addAction(T("Verify SHA-256 from clipboard")).triggered.connect(
+                    lambda: self.win.app.download_flow.verify_hash(e))
         if e.url:
             m.addSeparator()
             m.addAction(_icon(("edit-copy",)), T("Copy link address")).triggered.connect(
