@@ -74,6 +74,17 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-07, **A very large update waits behind the others; a refused key and
+  too few providers are said plainly** (the owner's decisions of that day,
+  points 2, 4 and 5). An update whose row of failures reached many failed
+  rounds (`many_failures`, 20, data in `tools/ai-quota.json`) asks the free
+  providers only while no other security fix or update is pending; it is
+  never starved, never closed, retried every day, and the owner is told once.
+  The daily maintenance ledger says which key stops AUTOMAT (a provider's or
+  `IKE_WORKFLOW_TOKEN`, by the secret's name, never its value), and the
+  weekly and daily notices say when fewer than three free providers work
+  (the minimum is two: one writes the fix, one of another provider reviews
+  it).
 - 2026-12-07, **A test broken by GitHub's machines is adapted, with the
   proof** (the owner: "PROCEDI CON TUTTE LE PROPOSTE"). On any of AUTOMAT's
   fix branches, `automation/autofix-main` included, an AI may adapt a failing

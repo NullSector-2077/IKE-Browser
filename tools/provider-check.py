@@ -30,8 +30,12 @@ Groq, Z.AI and Gemini do not say by API whether an account could be charged:
 for them "free" rests on the owner's word (no billing on those accounts,
 2026-11-22) and is shown as "not provable by API", never as proven.
 
-Keys never leave this file: the output holds provider, model, state and a
-reason chosen here (never the text of an answer).
+Keys never leave this file: the output holds provider, model, state, a
+reason chosen here (never the text of an answer) and the name of the key's
+secret (never its value). The artifact also keeps whether GitHub refuses the
+owner's IKE_WORKFLOW_TOKEN (its HTTP code, written by health.yml): the daily
+maintenance ledger says plainly which key stops AUTOMAT (last_info,
+tools/maintenance-ledger.py).
 
     provider-check.py check OUT.json [--markdown FILE]
     provider-check.py unavailable --repo OWNER/NAME     (the plan of autofix.yml:
@@ -286,7 +290,9 @@ def check(env=os.environ, opener=urllib.request.urlopen):
                      "free": FREE_NOT_PROVABLE if state != "unavailable" else "no"})
     keys = [(env.get(k) or "").strip() for k in [REGISTRY.GEMINI_KEY] + [r[2] for r in REGISTRY.RESERVES] +
             list(REGISTRY.ACCOUNTS.values())]
-    for row in rows:                        # nothing of a key, ever
+    secrets = dict([("Antigravity", REGISTRY.GEMINI_KEY)] + [(r[0], r[2]) for r in REGISTRY.RESERVES])
+    for row in rows:                        # nothing of a key, ever: only the name of its secret
+        row["secret"] = secrets.get(row["provider"], "")
         for k in keys:
             if k:
                 for field in ("reason", "model", "free"):
@@ -460,8 +466,11 @@ def gh_api(path, raw=False):
     return out.stdout if raw else json.loads(out.stdout)
 
 
-def _last_info(repo, api=gh_api):
-    """The newest weekly check's ai-providers.json, or None."""
+TOKEN_FILE = "workflow-token.json"      # health.yml: the HTTP code GitHub gave IKE_WORKFLOW_TOKEN, nothing else
+
+
+def last_info(repo, api=gh_api):
+    """The newest daily check's ai-providers.json (with "token": its TOKEN_FILE, when it has one), or None."""
     runs = api("repos/%s/actions/workflows/%s/runs?per_page=10&status=completed" % (repo, HEALTH))
     for run in runs.get("workflow_runs", []):
         arts = api("repos/%s/actions/runs/%s/artifacts?name=%s" % (repo, run["id"], ARTIFACT)).get("artifacts", [])
@@ -470,31 +479,25 @@ def _last_info(repo, api=gh_api):
                 continue
             data = api("repos/%s/actions/artifacts/%s/zip" % (repo, art["id"]), raw=True)
             with zipfile.ZipFile(io.BytesIO(data)) as z:
-                return json.loads(z.read("ai-providers.json").decode("utf-8"))
+                if "ai-providers.json" not in z.namelist():
+                    continue                # the check of the providers stopped that day
+                info = json.loads(z.read("ai-providers.json").decode("utf-8"))
+                if TOKEN_FILE in z.namelist():
+                    info["token"] = json.loads(z.read(TOKEN_FILE).decode("utf-8"))
+                return info
     return None
 
 
 def last_discovered(repo, api=gh_api):
     """AUTOFIX_DISCOVERED of the newest weekly check ("" when there is none)."""
-    return discovered_line((_last_info(repo, api) or {}).get("models"))
+    return discovered_line((last_info(repo, api) or {}).get("models"))
 
 
 def last_unavailable(repo, api=gh_api):
-    """The providers the newest weekly check (with its artifact) marked
+    """The providers the newest daily check (with its artifact) marked
     unavailable. Nothing when it cannot be read: the runtime checks of each
     answer (a billing error, a cost) still skip a provider that is not free."""
-    runs = api("repos/%s/actions/workflows/%s/runs?per_page=10&status=completed" % (repo, HEALTH))
-    for run in runs.get("workflow_runs", []):
-        arts = api("repos/%s/actions/runs/%s/artifacts?name=%s" % (repo, run["id"], ARTIFACT)).get("artifacts", [])
-        for art in arts:
-            if art.get("expired"):
-                continue
-            data = api("repos/%s/actions/artifacts/%s/zip" % (repo, art["id"]), raw=True)
-            with zipfile.ZipFile(io.BytesIO(data)) as z:
-                info = json.loads(z.read("ai-providers.json").decode("utf-8"))
-            names = [n for n in info.get("unavailable", []) if n in REGISTRY.all_names()]
-            return names
-    return []
+    return [n for n in (last_info(repo, api) or {}).get("unavailable", []) if n in REGISTRY.all_names()]
 
 
 def main(argv=None, env=os.environ, opener=urllib.request.urlopen):

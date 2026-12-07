@@ -350,7 +350,8 @@ verified candidate is "retrying", the owner gets one note that says how to
 make the token, and it merges by itself once the token exists. A fine-grained token
 expires: the weekly check (`health.yml`, `tools/automation-health.py` `token_problem`)
 reads GitHub's header `GitHub-Authentication-Token-Expiration` and opens the issue "Automation
-health" 21 days before the date, or at once when GitHub refuses the token (2026-11-25). Branch
+health" 21 days before the date, or at once when GitHub refuses the token (2026-11-25); since 2026-12-07
+the token is read every day and the daily maintenance ledger says when its refusal stops AUTOMAT. Branch
 protection is never changed, no check is faked, no run is approved by API.
 
 **The informed signature** (`tools/release-notice.py`, `release-ready.yml`).
@@ -972,6 +973,15 @@ order of the work: the daily check starts the work waiting in the ledger by clas
   never during the real day's `maintenance_window` (04:00-12:00 UTC: the security tests, the daily check
   and candidates and their automatic fixes). Then they may use **everything left**, with no margin: the
   provider's own limit is the only one.
+
+**A very large update does not eat everyone's quota** (the owner, 2026-12-07). The row of failures counts
+the failed rounds since it began (`n`, on any error signature; a merged fix ends it). An update (class 2)
+whose row reached `many_failures` (20, data: `"priority"` in `tools/ai-quota.json`) asks a provider only
+while no other work of class 1 or 2 is pending (`long_retried`, `Budget.waits_behind`, with
+`--quota-memory`). It is never starved and never closed: it never waits for itself, for another update
+with as many failed rounds, nor for a list that could not be read; it is retried every day like the rest,
+and the owner is told once in the maintenance ledger's comment ("many attempts without a fix; tried after
+the other updates, still retried every day").
 
 A paused fix ends "budget", which is "deferred": it waits like any fix that found no free
 provider, and nothing is lost. **Each provider's use is counted on its own day** (`provider_day`: the date its day began in
@@ -1950,6 +1960,17 @@ day, never a week later):
   account is proven on the free plan (a model of the paid plan refuses it);
 - a refused key or an unknown model is reported as before; a busy provider
   (429, 5xx) is not a fault.
+
+**What stops AUTOMAT, said plainly every day** (the owner, 2026-12-07). Each row
+carries the name of its key's secret (never its value), and the daily artifact
+also keeps the HTTP code GitHub gave the owner's `IKE_WORKFLOW_TOKEN` (the step
+that reads it runs every day now). The maintenance ledger (`tools/maintenance-ledger.py`,
+section "What stops AUTOMAT") reads the newest artifact (`provider-check.py last_info`)
+and says, with the same lines as the weekly issue (`tools/automation-health.py key_problems`):
+which provider's key is refused, by its secret; `IKE_WORKFLOW_TOKEN` refused or
+about to expire; and **fewer than three free providers that work** (`FEW_PROVIDERS`;
+a busy one still works). The minimum is two: one writes the fix, one of another
+provider reviews it; the third is said while it can still be lost.
 
 Whether Groq, Z.AI and Gemini could charge cannot be proven by their APIs: the
 table says "not provable by API: rests on the owner's account without

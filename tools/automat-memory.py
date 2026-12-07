@@ -32,8 +32,10 @@ reviewers get the same text with the failure.
 
 Part 2 of AUTOMAT adds, still written only by the workflow:
 
-- **the row of failures** (streak): per component, the error signature the attempts in a row failed on, and
-  when; a merged fix ends the row. tools/ai-quota.py reads it for the priority of the free quotas;
+- **the row of failures** (streak): per component, the error signature the attempts in a row failed on, when,
+  and how many rounds failed since the row began ("n", on any signature); a merged fix ends the row.
+  tools/ai-quota.py reads it for the priority of the free quotas (an update with many failed rounds asks after
+  the others, long_retried);
 - **the patch's fingerprint** of each record (``ph``: patch_hash, the added and removed lines without what
   changes between runs): a patch that was already tried and failed for this error is recognised before it is
   tried again (tried_hashes, tools/automat-route.py).
@@ -227,17 +229,26 @@ def _stamp(now=None):
     return (now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _failed(memory, component, sig, when, at=""):
-    """One more failed attempt of the component on this signature: the row of failures is renewed, or
-    starts again when the signature is another one."""
+def _row(memory, component, sig, when):
+    """The component's row of failures on this signature: the same row, or one that starts again on another
+    signature and keeps the count of failed rounds ("n": a very large update fails on one error after another)."""
     row = memory.setdefault("streak", {}).get(component)
+    n = row.get("n") if isinstance(row, dict) and isinstance(row.get("n"), int) else 0
     if not isinstance(row, dict) or row.get("sig") != sig:
-        row = {"sig": sig, "since": when}
+        row = memory["streak"][component] = {"sig": sig, "since": when}
+    row["n"] = n
+    return row
+
+
+def _failed(memory, component, sig, when, at=""):
+    """One more failed attempt of the component on this signature: the row of failures is renewed and counts one
+    more failed round (_row)."""
+    row = _row(memory, component, sig, when)
+    row["n"] += 1
     row["date"] = when
     if at:
         row["at"] = at
     row.pop("closed", None)                      # failing again: the work goes on
-    memory["streak"][component] = row
 
 
 def note(memory, component, sig, outcome, provider="", model="", files=(), summary="", detail="", attempt=0,
@@ -283,12 +294,10 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
     if outcome in FAILED:
         _failed(memory, component, sig, when, at)
     elif outcome == "published":
-        row = memory.setdefault("streak", {}).get(component)
-        if not isinstance(row, dict) or row.get("sig") != sig:
-            memory["streak"][component] = {"sig": sig, "since": when, "date": when, "at": at}
-        else:
-            row.pop("closed", None)              # a new fix published: the work goes on
-            row["at"] = at
+        row = _row(memory, component, sig, when)
+        row.setdefault("date", when)
+        row.pop("closed", None)                  # a new fix published: the work goes on
+        row["at"] = at
     return bound(memory)
 
 

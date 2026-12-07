@@ -19,6 +19,11 @@ while they still had quota). The rule is now:
   also while a release is in preparation or waits for its signature (release_work). An update of the CI or the
   tools (class 3) never waits for that signature, a person's step (the owner, 2026-12-07: an update found is
   integrated). A quota answer (429) to work of class 3 or 4 never spends a provider for classes 1 and 2.
+- **A very large update does not eat everyone's quota** (the owner, 2026-12-07): an update (class 2) whose row of
+  failures in AUTOMAT's memory reached many_failures failed rounds ("priority" in tools/ai-quota.json;
+  long_retried) asks a provider only while no other security fix or update is pending (waits_behind). Never
+  starved: the others with as many failed rounds, and a list that could not be read, never hold it; never closed:
+  it is still retried every day, and the owner is told once (tools/maintenance-ledger.py).
 - **The provider's limit per minute** is kept: a request is fitted to it (tools/autofix-reserve.py fitted), a
   request larger than it is not sent (it would be refused at once), and a short wait is waited out
   (wait_seconds). The limits per minute are data (tools/ai-quota.json) corrected by each answer's rate-limit
@@ -47,6 +52,7 @@ while they still had quota). The rule is now:
 """
 
 import argparse
+import base64
 import datetime as dt
 import json
 import math
@@ -74,7 +80,7 @@ CLASSES = {SECURITY: "security fix", UPDATE: "update of what ships", CI: "CI and
 # what is used when tools/ai-quota.json has no "priority" (or a value cannot be read)
 PRIORITY = {"security": ("automation/update/security-",), "ci": ("automation/update/ci-",),
             "background": ("automation/update/drill-", "automation/bench/", "automation/evolve/"),
-            "pending_days": 2}
+            "pending_days": 2, "many_failures": 20}
 # a reset the provider's own headers gave is used only this close to now
 OBSERVED_RESET_MAX = 2 * 86400
 # a branch is only ever made a background one by a prefix of the automation's own work, and never a
@@ -154,6 +160,9 @@ def load_priority(raw):
     value = raw.get("pending_days")
     ok = isinstance(value, (int, float)) and not isinstance(value, bool) and 1 <= value <= 7
     out["pending_days"] = value if ok else PRIORITY["pending_days"]
+    value = raw.get("many_failures")
+    ok = isinstance(value, int) and not isinstance(value, bool) and 2 <= value <= 1000
+    out["many_failures"] = value if ok else PRIORITY["many_failures"]
     return out
 
 
@@ -180,14 +189,18 @@ def _reset(raw):
             "verified": raw.get("verified") is True}
 
 
+def branch_of(candidate):
+    """The branch of a piece of AI work: its branch, or the candidate's id as automation/update/<id>."""
+    ref = str(candidate or "").strip()
+    return "automation/update/" + ref if ref and not ref.startswith("automation/") else ref
+
+
 def priority_of(candidate, limits=None):
-    """The class of a piece of AI work by its branch (or the candidate's id, automation/update/<id>):
+    """The class of a piece of AI work by its branch (branch_of):
     1 security, 2 an update of what ships (also anything unknown: never starved), 3 CI and tools,
     4 background."""
     pr = (limits or {}).get("priority") or PRIORITY
-    ref = str(candidate or "").strip()
-    if ref and not ref.startswith("automation/"):
-        ref = "automation/update/" + ref
+    ref = branch_of(candidate)
     if ref.startswith(tuple(pr.get("security") or PRIORITY["security"])):
         return SECURITY
     if ref.startswith(tuple(pr.get("background") or PRIORITY["background"])):
@@ -214,6 +227,16 @@ def pending_work(memory, limits=None, now=None):
         if re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", str(component)) and priority_of(component, limits) <= UPDATE:
             out.append(str(component))
     return sorted(out)
+
+
+def long_retried(memory, limits=None, now=None):
+    """The updates (class 2) of pending_work whose row of failures reached many_failures failed rounds (its count
+    "n", tools/automat-memory.py): each asks only after the other real work (Budget.waits_behind)."""
+    pr = (limits or {}).get("priority") or PRIORITY
+    many = pr.get("many_failures") or PRIORITY["many_failures"]
+    streak = memory.get("streak") if isinstance(memory, dict) else {}
+    return [c for c in pending_work(memory, limits, now) if priority_of(c, limits) == UPDATE
+            and isinstance(streak[c].get("n"), int) and streak[c]["n"] >= many]
 
 
 STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
@@ -393,6 +416,13 @@ def gh_api(path):
     if out.returncode:
         raise RuntimeError("gh api %s: %s" % (path, out.stderr.strip()[:200]))
     return json.loads(out.stdout) if out.stdout.strip() else {}
+
+
+def read_data(repo, api, name):
+    """A file of AUTOMAT's data branch (BRANCH: quota.json, memory.json), read with one GET; raises when it cannot
+    be read."""
+    data = api("repos/%s/contents/%s?ref=%s" % (repo, name, BRANCH))
+    return json.loads(base64.b64decode(data["content"]).decode("utf-8"))
 
 
 def pending_all(memory, limits=None, now=None, prs=None):
@@ -743,7 +773,7 @@ class Budget:
     changed in memory only; delta() is what the run leaves for the job that writes the data branch."""
 
     def __init__(self, limits=None, state=None, candidate="", now=None, available=None, clock=None,
-                 pending=None, release=""):
+                 pending=None, release="", behind=()):
         self.limits = limits or load_limits()
         self.limits.setdefault("priority", load_priority(None))
         self.state = state if isinstance(state, dict) and isinstance(state.get("days"), dict) else empty_state()
@@ -757,6 +787,7 @@ class Budget:
         self.priority = priority_of(self.candidate, self.limits)
         self.pending = sorted({str(c) for c in pending or () if c == UNKNOWN or priority_of(c, self.limits) <= UPDATE})
         self.release = _text(release, 300)
+        self.behind = sorted({str(c) for c in behind})         # long_retried: the updates that ask after the others
         self.available = tuple(available) if available is not None else NAMES
         self.calls = []                 # [(provider, requests, tokens, purpose)] of this run
         self.recent = {}                # provider -> [(time, requests, tokens)] for the limits per minute
@@ -871,22 +902,34 @@ class Budget:
             if UNKNOWN in self.pending:
                 return ("paused for real updates first: the pending security fixes and real updates could not be "
                         "read (unknown), so the background waits")
-            return ("paused for real updates first: work of class 1 or 2 is pending or retrying (%s)"
-                    % ", ".join(self.pending[:4]) + (" and %d more" % (len(self.pending) - 4)
-                                                     if len(self.pending) > 4 else ""))
+            return "paused for real updates first: work of class 1 or 2 is pending or retrying (%s)" % _names(
+                self.pending)
         if self.release and klass >= BACKGROUND:
             return "paused for the release first: %s" % self.release
         return ""
 
     def priority_why(self, provider=None, requests=1, tokens=0, purpose="fix", klass=None):
         """"" when work of this class may ask now, else why not: security fixes and real updates (classes 1 and 2)
-        always may; the CI's updates and background work (classes 3 and 4) wait while real work is pending, the
-        background also while a release waits (paused)."""
+        always may, an update with many failed rounds after the others (waits_behind); the CI's updates and
+        background work (classes 3 and 4) wait while real work is pending, the background also while a release
+        waits (paused)."""
         klass = self.priority if klass is None else klass
         if klass <= UPDATE:
-            return ""
+            return self.waits_behind() if klass == UPDATE else ""
         why = self.paused(klass)
         return "class %d (%s) waits: %s" % (klass, CLASSES[klass], why) if why else ""
+
+    def waits_behind(self):
+        """Why this update, retried many times without a fix (behind), waits now ("" when it may ask): only while
+        another security fix or update is pending (the owner, 2026-12-07). Never starved: itself, the others with
+        as many failed rounds and a list that could not be read (UNKNOWN) never hold it."""
+        me = branch_of(self.candidate)
+        if me not in self.behind:
+            return ""
+        others = [c for c in self.pending if c not in self.behind and c not in (me, UNKNOWN)]
+        if not others:
+            return ""
+        return "%s: many attempts without a fix, it asks after the other updates (%s)" % (me, _names(others))
 
     def allows(self, provider, tokens, purpose="fix", requests=1):
         """(True, "") when the provider may be asked now, else (False, why). Nothing is predicted: a provider is
@@ -1036,6 +1079,11 @@ class Budget:
                 "accounts": {n: p.get("account") for n, p in mine.items() if p.get("account") in ("free", "not-free")},
                 "observed": {n: p.get("observed") for n, p in mine.items() if p.get("observed")},
                 "skipped": dict(self.skipped), "result": self.result}
+
+
+def _names(items, most=4):
+    """At most `most` names, and how many more."""
+    return ", ".join(items[:most]) + (" and %d more" % (len(items) - most) if len(items) > most else "")
 
 
 def _text(value, limit=160):
@@ -1241,13 +1289,13 @@ def pending_for_run(memory_path=None, pending_path=None, limits=None):
         except OSError:
             lines = [UNKNOWN]
         if UNKNOWN in lines:
-            return sorted(set(pending_work(_read_json(memory_path), limits)) | {UNKNOWN})
+            return sorted(set(pending_work(read_json(memory_path), limits)) | {UNKNOWN})
         return sorted({x for x in lines if re.fullmatch(r"automation/[A-Za-z0-9._/-]{1,110}", x)
                        and priority_of(x, limits) <= UPDATE})
-    return pending_work(_read_json(memory_path), limits)
+    return pending_work(read_json(memory_path), limits)
 
 
-def _read_json(path):
+def read_json(path):
     try:
         return json.loads(Path(path).read_text("utf-8")) if path else None
     except (OSError, ValueError):
@@ -1298,13 +1346,13 @@ def main(argv=None):
     if a.cmd == "pending":
         limits = load_limits(a.limits)
         try:
-            prs = gather_prs(a.repo, gh_api, _read_json(a.memory), limits, runs=not a.no_runs)
+            prs = gather_prs(a.repo, gh_api, read_json(a.memory), limits, runs=not a.no_runs)
         except Exception as e:                   # not read: UNKNOWN (background pauses), and nothing is closed
             print("::warning::the pending work could not be read: %s" % _text(e, 200), file=sys.stderr)
             if not a.out:
                 print(UNKNOWN)
             return 1
-        prs["all"] = pending_all(_read_json(a.memory), limits, None, prs)
+        prs["all"] = pending_all(read_json(a.memory), limits, None, prs)
         if a.out:
             Path(a.out).write_text(json.dumps(prs, indent=1, sort_keys=True) + "\n", "utf-8")
         else:
@@ -1317,7 +1365,7 @@ def main(argv=None):
         print("what=%s" % CLASSES[klass])
         if klass >= CI:
             status = background_status(limits, load_state(a.state) if a.state else empty_state(),
-                                       _read_json(a.memory), klass=klass)
+                                       read_json(a.memory), klass=klass)
             print("background=%s" % status["state"])
             if status["why"]:
                 print("why=%s" % _text(status["why"], 300))
@@ -1349,9 +1397,9 @@ def main(argv=None):
             print("WATCHDOG: %s asked no provider for %d days in a row" % (name, days))
         return 0
     names = tuple(n for n in a.available.split(",") if n) or None
-    ok, why = Budget(limits, state, a.candidate, available=names,
-                     pending=pending_work(_read_json(a.memory), limits)).allows(
-        a.provider, a.tokens, a.purpose, a.requests)
+    memory = read_json(a.memory)
+    ok, why = Budget(limits, state, a.candidate, available=names, pending=pending_work(memory, limits),
+                     behind=long_retried(memory, limits)).allows(a.provider, a.tokens, a.purpose, a.requests)
     print("%s: %s" % (a.provider, "may be asked" if ok else "not asked: " + why))
     return 0 if ok else 1
 

@@ -32,6 +32,13 @@ security entry that becomes blocked or retrying is said once in a comment
 that names the owner. An advisory no longer reported by a source that
 answered is "passed".
 
+AUTOMAT (the owner, 2026-12-07): the body says plainly every day what stops
+AUTOMAT, from the newest daily check of the providers (tools/provider-check.py
+last_info, tools/automation-health.py key_problems): a key that is refused, by
+the name of its secret, never its value, and too few free providers. An update
+retried many times without a fix, which asks the free providers after the
+other updates (tools/ai-quota.py long_retried), is said once in that comment.
+
     maintenance-ledger.py gather --repo OWNER/NAME --out status.json [--advisories FILE]
                                  [--candidate-sha SHA]
         GET calls of GitHub's API only (gh, GH_TOKEN): main's commit, every
@@ -435,6 +442,7 @@ def update(ledger, inv, status=None, report=None, now=None, notices=None, work=N
         notices.extend(told)
     _finished(day)
     _housekeeping(day)
+    _automat(day)
     if work is not None:            # WP8, WP9: the filter lists' findings and the AI work
         _tool("ai-work").merge(ledger, work, now, set_state)
 
@@ -647,6 +655,28 @@ def _housekeeping(day):
             del entries[key]
 
 
+LONG_RETRIED = ("(nota informativa, non serve fare niente) **%s**: many attempts without a fix; tried after the other "
+                "updates, still retried every day")
+
+
+def _automat(day):
+    """8. What stops AUTOMAT (automation-health key_problems), for the body; each update retried many times without
+    a fix told once (LONG_RETRIED), and forgotten when its row of failures ends. Nothing unread is forgotten."""
+    ledger, status = day.ledger, day.status
+    info = status.get("health")
+    ledger["stops"] = _tool("automation-health").key_problems(
+        info.get("providers") or [], info.get("token"), day.now) if isinstance(info, dict) else []
+    found, told = status.get("long_retried"), ledger.setdefault("long_retried", {})
+    if found is None or day.notices is None:
+        return
+    for branch in found:
+        if branch not in told:
+            told[branch] = stamp(day.now)
+            day.notices.append(LONG_RETRIED % branch)
+    for branch in [b for b in told if b not in found]:
+        del told[branch]
+
+
 # --- the issue body -----------------------------------------------------------------------
 
 def _md(text):
@@ -707,6 +737,8 @@ def _body(ledger, inv=None, closed=(), compact=False):
         "one component; the same update is never added twice. States: %s." % (
             ledger["updated"][:16].replace("T", " "), (ledger.get("main") or "?")[:10], ", ".join(STATES)), ""]
     head = "| Component | From → to | State | Reason | Attempts | Last run | Next retry |\n|---|---|---|---|---|---|---|"
+    if ledger.get("stops"):
+        out += ["## What stops AUTOMAT", ""] + ["- " + _md(line) for line in ledger["stops"]] + [""]
     out += ["## Open (%d)" % len(open_), ""]
     if open_:
         out.append(head)
@@ -980,6 +1012,11 @@ def gather(repo, api=None, candidate_sha=None):
     safe("security_branches", lambda: security_branches(repo, api))
     # the full chain: every candidate's own branch (automation/update/<id>, automation/builder/<id>)
     safe("update_branches", lambda: update_branches(repo, api))
+    # AUTOMAT (2026-12-07, _automat): the newest daily check of the providers' keys, and the updates retried many
+    # times without a fix (AUTOMAT's memory on its data branch)
+    safe("health", lambda: _tool("provider-check").last_info(repo, api))
+    quota = _tool("ai-quota")
+    safe("long_retried", lambda: quota.long_retried(quota.read_data(repo, api, "memory.json"), quota.load_limits()))
     for rep in status.get("reports") or []:
         if rep.get("workflow") == "Security":
             for _, b in rep.get("marks") or []:
