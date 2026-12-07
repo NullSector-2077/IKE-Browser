@@ -213,3 +213,34 @@ def test_a_tab_just_left_is_not_suspended(run_ike, server):
     out = run_ike(steps % {"p": server})
     assert out["left"] is False, out
     assert out["idle_s"] < 60, out
+
+
+def test_a_closed_tab_is_left_alone(run_ike, server):
+    """A tab closed between two checks: its page is deleted (Qt raises
+    RuntimeError for it), and the monitor counts it as gone instead of
+    stopping the check."""
+    out = run_ike("""
+        from PyQt6 import sip
+        from ike import resources, tabmemory
+
+        def steps(ike, qapp, out):
+            yield 300
+            win = ike.windows[0]
+            gone = win.add_tab("http://127.0.0.1:%(p)d/", background=True)
+            yield 1500
+            gone.last_active = 0
+            tabmemory.note_left(gone)       # left by the user: what was typed there is known
+            yield 300
+            win.close_tab(gone)
+            yield 500
+            out["deleted"] = sip.isdeleted(gone)
+            mon = ike.resources
+            out["pid"] = resources.pid_of(gone)
+            out["background"] = mon._background(win, gone)
+            out["frozen"] = mon.freeze(gone)
+            gone.frozen = True
+            mon.wake(gone)
+            out["woken"] = gone.frozen
+    """ % {"p": server})
+    seen = {k: out.get(k) for k in ("deleted", "pid", "background", "frozen", "woken")}
+    assert seen == {"deleted": True, "pid": 0, "background": False, "frozen": False, "woken": False}, out
