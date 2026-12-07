@@ -24,7 +24,8 @@ def tu():
 
 @pytest.fixture
 def root(tmp_path):
-    for name in ("tools/build-translate-runtime.sh", "tools/translate-models.py", "ike/resources/translate-catalog.json"):
+    for name in ("tools/build-translate-runtime.sh", "tools/translate-models.py", "ike/resources/translate-catalog.json",
+                 "ike/translatehw.py"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / name, tmp_path / name)
     return tmp_path
@@ -83,12 +84,19 @@ def test_a_sentencepiece_without_a_wheel_for_every_python_waits(root):
     assert not found["update"] and "0.2.4 has no wheel yet" in found["note"]
 
 
-def test_a_new_python_on_arch_is_said(root):
+def test_a_new_python_on_arch_is_taken_when_sentencepiece_has_its_wheel(root):
+    """The owner, 2026-12-07: a new Python on Arch must not stop the translation; the runtime candidate takes it
+    as soon as SentencePiece has its wheel, and the browser takes a runtime for it (ike/translatehw.py)."""
     m = tu()
     pins = m.runtime_pins(root)
-    found = m.check_runtime(root, **sources(m, {"v" + pins["ct2"]: pins["ct2_commit"]},
-                                            pypi(pins["spm"], ["cp314", "cp315"]), arch="3.16.0-1"))
-    assert not found["update"] and "now 3.16.0" in found["note"] and "cp316" in found["note"]
+    same = {"v" + pins["ct2"]: pins["ct2_commit"]}
+    found = m.check_runtime(root, **sources(m, same, pypi(pins["spm"], ["cp314", "cp315"]), arch="3.16.0-1"))
+    assert not found["update"] and "no wheel yet" in found["note"] and "cp316" in found["note"]
+    found = m.check_runtime(root, **sources(m, same, pypi(pins["spm"], ["cp314", "cp315", "cp316"]), arch="3.16.0-1"))
+    assert found["update"] and found["latest"].endswith(", for Python cp316 too") and not found["note"]
+    m.apply_runtime(root, found)
+    assert set(m.runtime_pins(root)["spm_sha256"]) == {"cp314", "cp315", "cp316"}
+    assert 'PYTHON_TAGS = frozenset({"cp314", "cp315", "cp316"})' in (root / m.HW_MODULE).read_text("utf-8")
 
 
 def hf(sha, weights="w1", card="c1", licence="apache-2.0"):

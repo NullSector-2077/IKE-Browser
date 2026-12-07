@@ -67,6 +67,7 @@ CT2_GIT = "https://github.com/OpenNMT/CTranslate2"
 CT2_BUILD_SCRIPT = "https://raw.githubusercontent.com/OpenNMT/CTranslate2/v%s/python/tools/prepare_build_environment_linux.sh"
 PYPI = "https://pypi.org/pypi/sentencepiece/json"
 ARCH_PYTHON = "https://archlinux.org/packages/search/json/?name=python"
+HW_MODULE = "ike/translatehw.py"                 # PYTHON_TAGS: the Pythons a runtime archive is for
 HF_API = "https://huggingface.co/api/models/Helsinki-NLP/%s/revision/%s?blobs=true"
 GITHUB_RELEASE = "https://api.github.com/repos/%s/releases/tags/%s"
 STABLE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
@@ -163,27 +164,40 @@ def check_runtime(root=ROOT, get=fetch_json, text=lambda url: fetch(url).decode(
             # repairs it (tools/check-components.py: an error of AUTOMAT's own tool), tried again every day
             raise ValueError("CTranslate2 %s: its build script names no oneDNN version this tool can read" % newest)
         new.update(ct2=newest, ct2_commit=stable["v" + newest], onednn=found.group(1))
+    abi = arch_abi(get, notes)
     data = get(PYPI)
     spm = data["info"]["version"]
-    if vkey(spm) > vkey(pins["spm"]) and re.fullmatch(r"[0-9.]+", spm):
-        wheels = spm_wheels(data, spm, sorted(pins["spm_sha256"]))
-        if wheels is None:
-            notes.append("SentencePiece %s has no wheel yet for every Python of the runtime (%s)"
-                         % (spm, ", ".join(sorted(pins["spm_sha256"]))))
-        else:
-            new.update(spm=spm, spm_sha256=wheels)
-    try:
-        arch = [r for r in get(ARCH_PYTHON)["results"] if r.get("pkgname") == "python" and r.get("repo") == "core"]
-        abi = "cp%s%s" % tuple(arch[0]["pkgver"].split(".")[:2]) if arch else ""
-        if abi and abi not in pins["spm_sha256"]:
-            notes.append("Arch Linux's Python is now %s: the runtime has no %s archive yet (a person, or "
-                         "AUTOMAT's chain: tools/build-translate-runtime.sh, ike/translatehw.py PYTHON_TAGS)"
-                         % (arch[0]["pkgver"], abi))
-    except (OSError, ValueError, KeyError, IndexError):
-        notes.append("Arch Linux's Python version could not be read today")
+    if not (vkey(spm) > vkey(pins["spm"]) and re.fullmatch(r"[0-9.]+", spm)):
+        spm = pins["spm"]
+    old_tags = sorted(pins["spm_sha256"])
+    wanted = sorted(set(old_tags) | ({abi} if abi else set()))
+    # Arch's new Python is taken as soon as SentencePiece has its wheel (the owner, 2026-12-07: the translation
+    # must not stop working for the users), with the newest SentencePiece that has them all
+    for version, abis in ((spm, wanted), (pins["spm"], wanted), (spm, old_tags)):
+        wheels = spm_wheels(data, version, abis)
+        if wheels and (version, abis) != (pins["spm"], old_tags):
+            new.update(spm=version, spm_sha256=wheels)
+            break
+    missing = [t for t in wanted if t not in new["spm_sha256"]]
+    if spm != new["spm"] or missing:
+        notes.append("SentencePiece %s has no wheel yet for every Python of the runtime (%s): tried again every day"
+                     % (spm, ", ".join(missing or wanted)))
     latest = "CTranslate2 %s, oneDNN %s, SentencePiece %s" % (new["ct2"], new["onednn"], new["spm"])
+    added = sorted(set(new["spm_sha256"]) - set(pins["spm_sha256"]))
+    if added:
+        latest += ", for Python %s too" % ", ".join(added)
     return {"current": current, "latest": latest, "update": latest != current, "note": "; ".join(notes),
             "_pins": new}
+
+
+def arch_abi(get, notes):
+    """The ABI tag of Arch Linux's Python (cp314...), or "" when it cannot be read today (said in notes)."""
+    try:
+        arch = [r for r in get(ARCH_PYTHON)["results"] if r.get("pkgname") == "python" and r.get("repo") == "core"]
+        return "cp%s%s" % tuple(arch[0]["pkgver"].split(".")[:2]) if arch else ""
+    except (OSError, ValueError, KeyError, IndexError):
+        notes.append("Arch Linux's Python version could not be read today")
+        return ""
 
 
 def apply_runtime(root, info):
@@ -204,6 +218,11 @@ def apply_runtime(root, info):
                     "CTranslate2 %s (MIT), oneDNN %s (Apache-2.0), SentencePiece %s"
                     % (pins["ct2"], pins["onednn"], pins["spm"]), source, count=1)
     tool.write_text(source, "utf-8")
+    # the Pythons the browser takes a runtime for: the ones the archives are built for
+    hw = Path(root) / HW_MODULE
+    hw.write_text(re.sub(r"^PYTHON_TAGS = frozenset\(\{[^}]*\}\)$",
+                         "PYTHON_TAGS = frozenset({%s})" % ", ".join('"%s"' % t for t in sorted(pins["spm_sha256"])),
+                         hw.read_text("utf-8"), count=1, flags=re.M), "utf-8")
 
 
 # --- the models -----------------------------------------------------------------

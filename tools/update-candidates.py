@@ -98,7 +98,7 @@ SPECS = {
     # 1.1.41: the Translation Engine (tools/translate-update.py): its pins, and the catalog its build writes
     # (only what changed is built; the files go with the next signed version, tools/publish.py)
     "translate-runtime": {"files": ("tools/build-translate-runtime.sh", "tools/translate-models.py",
-                                    "ike/resources/translate-catalog.json"), "ships": True, "wrapper": False,
+                                    "ike/resources/translate-catalog.json", "ike/translatehw.py"), "ships": True, "wrapper": False,
                           "kinds": ("translation-runtime",)},
     "translate-models": {"files": ("tools/translate-models.py", "ike/resources/translate-catalog.json"),
                          "ships": True, "wrapper": False, "kinds": ("translation-model",)},
