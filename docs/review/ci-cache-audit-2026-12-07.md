@@ -54,20 +54,37 @@ packages are always taken. The tests, the shards and their balancing are untouch
 
 ## 3. Measured
 
-Real rounds of Tests on pull requests, read from the jobs' logs.
+Three real rounds of Tests on pull requests, read from the jobs' logs: the one before the change, the first
+after it (cold: no cache under the new names yet, the worst case there will be) and the second (the caches
+found, every round from now on until a package or the compiler changes).
 
-| | Before (#538, 16:26 UTC) | After, first round (#539, cold: no cache of the new names yet) |
-| --- | --- | --- |
-| Round, first job's start to last job's end | 35 min 21 s | 15 min 24 s |
-| Machine time of the round | 158 min | 120 min |
-| Shards, shortest to longest | 12 min 16 s to 34 min 25 s | 12 min 10 s to 14 min 29 s |
-| Downloaded from Ubuntu's mirror | 102 MB on each of 10 machines | 102 MB on each (cold) |
-| Slowest download | 22 min 26 s | 2 min 54 s (the mirror was slow again for three machines of thirteen: asked again, 174 s, 128 s and 100 s) |
-| Engine's build | 20 to 38 s on every machine | 44 to 61 s where the new name was not kept yet, 0 to 1 s on the three machines that started after it was |
+| | Before (#538, 16:26 UTC) | After, cold (#539, 17:53) | After, caches found (#539, 18:17) |
+| --- | --- | --- | --- |
+| Round, first job's start to last job's end | 35 min 21 s | 15 min 24 s | 14 min 8 s |
+| Machine time of the round | 158 min | 120 min | 108 min |
+| Shards, shortest to longest | 12 min 16 s to 34 min 25 s | 12 min 10 s to 14 min 29 s | 11 min 2 s to 13 min 6 s |
+| Downloaded from Ubuntu's mirror, each machine | 102 MB | 102 MB | 0 B |
+| Slowest download | 22 min 26 s | 2 min 54 s | 0 to 1 s |
+| Installation of the system packages | 9 to 16 s | 9 to 17 s | 10 to 21 s |
+| Python's packages | 7 to 11 s | 8 to 11 s | 7 to 15 s |
+| Engine's build | 20 to 38 s, every machine | 44 to 61 s (0 to 1 s on the three machines that started after it was kept) | 0 to 1 s |
+| The tests themselves, per shard | 8 min 58 s to 13 min 17 s | 10 min 35 s to 12 min 36 s | 10 min 12 s to 12 min 17 s |
 
-The first round after any change of name is the worst case there will be: every job starts within half a
-minute of the others and the first to finish keeps the files. Since then the cache is kept before the
-installation (this round kept it 25 s after the first job's start and the shards looked for it 5 s earlier).
+In the cold round the mirror was slow again for three machines of thirteen: asked again, their downloads
+took 174 s, 128 s and 100 s (one of them: 6 MB in the first two minutes, the other 96 MB in 8 s). The trial
+was 120 s then; it is 45 s now. That round kept apt's files 25 s after its first job started and the shards
+looked for them 5 s earlier; since then they are kept before the installation, about 10 s sooner.
+
+Security's "sandbox" job, which fills main's caches: 5 min 11 s cold (102 MB in 100 s), 3 min 19 s with the
+caches found.
+
+Arch Linux, eight parts: the engine's step went from 24 to 38 s to under 0.1 s in each part (cold round: 48
+to 85 s once, the name having changed). The whole time of the parts that test the installed package is the tests' own
+and pacman's installation, which did not change: 14 min 33 s to 16 min 53 s in the second round, 14 min 45 s
+to 17 min 35 s before.
+
+The difference between the shortest and the longest shard of a round went from 22 minutes to 2: what is
+left is the tests' own time, which the balancing of 2026-12-01 already evens out.
 
 ## 4. Looked at and left as it is
 
