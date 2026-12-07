@@ -171,7 +171,7 @@ class Flash(cardlight.Sheet):
 
 
 def _uncovered(window, room):
-    """The place a sheet covered, drawn again once the sheet is gone. 1.1.50 (the owner: the toolbar's
+    """The place a sheet covered, drawn again once the sheet is gone. 1.2.0 (the owner: the toolbar's
     movable buttons, where the effects play, turned black until the mouse passed over them): a card
     may keep showing the sheet's last empty picture there until the widgets below repaint."""
     from PyQt6 import sip
