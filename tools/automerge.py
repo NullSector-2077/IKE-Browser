@@ -1028,10 +1028,14 @@ def simple_requirements(ref, sha, commits, files, review):
         elif f.get("status") not in (None, "", "modified") and not added:
             bad.append("%s: a file %s (only changes of existing files, and new files of the AI's own)" % (
                 name, f.get("status")))
-        elif not name.startswith("tests/") and name not in rules.BUILDERS:
-            # nothing dangerous in the AI's whole change (fix-guard danger_problems, as the quick check judged it)
+        elif not name.startswith("tests/"):
+            # nothing dangerous in the AI's whole change (fix-guard danger_problems, as the quick check judged it;
+            # a Node builder by tools/builder-anchor.py, the same checks plus Node's own)
             if "new_source" not in f or ("old_source" not in f and f.get("status") != "added"):
                 bad.append("%s: the whole file could not be read" % name)
+            elif name in rules.BUILDERS:
+                why = _tool("builder-anchor").problem(rules.BUILDERS[name], f.get("old_source", ""), f["new_source"])
+                bad += ["%s: %s" % (name, why)] if why else []
             else:
                 bad += _fix_guard().danger_problems(name, f.get("old_source", ""), f["new_source"])
     if bad:

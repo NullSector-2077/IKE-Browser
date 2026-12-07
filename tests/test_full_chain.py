@@ -573,6 +573,11 @@ def test_a_builder_is_repaired_and_merges():
              change("ike/resources/ubo-scriptlets.json", "@@ -1 +1 @@\n-a\n+b")] + VERSION_FILES
     evidence = {"runs": runs(), "skips": EXPECTED}
     assert decide(ref, commits, files, evidence=evidence, published=True) == ("merge", "")
+    # and at the merge the whole builder is judged by tools/builder-anchor.py: a dangerous line is refused there
+    assert merge.simple_requirements(ref, "a" * 40, commits, files, None)[1] == merge.NO_REVIEW
+    files[0] = change(UBO_BUILDER, "@@ -5 +5 @@\n-a\n+b", mjs, refused["runs a program"])
+    kind, why = merge.simple_requirements(ref, "a" * 40, commits, files, None)
+    assert kind == "person" and "runs a program" in why, (kind, why)
     # the builder's path starts from the daily maintenance: the refusal is the failure description
     report = {"components": [{"name": "uBlock Origin scriptlets", "refused": {
         "current": "a1", "latest": "b2", "step": "the library's import path", "reason": "library gone",
