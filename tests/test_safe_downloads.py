@@ -114,7 +114,8 @@ def test_a_site_visited_before(tmp_path):
 
 @pytest.fixture
 def tools_site():
-    files = {"/tool.sh": b"#!/bin/sh\necho hello\n", "/notes.txt": b"just text\n"}
+    files = {"/tool.sh": b"#!/bin/sh\necho hello\n", "/notes.txt": b"just text\n",
+             "/manual.txt": b"#!/bin/sh\n# inert example\n"}
 
     class H(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
@@ -122,11 +123,12 @@ def tools_site():
             if path in files:
                 body = files[path]
                 self.send_response(200)
-                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Type", "text/x-shellscript" if path == "/manual.txt"
+                                 else "application/octet-stream")
                 self.send_header("Content-Disposition", "attachment; filename=%s" % path[1:])
             else:
                 body = (b"<!doctype html><title>page</title><a id=a href='/tool.sh'>tool</a>"
-                        b"<a id=b href='/notes.txt'>notes</a>")
+                        b"<a id=b href='/notes.txt'>notes</a><a id=c href='/manual.txt'>manual</a>")
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html")
             self.send_header("Content-Length", str(len(body)))
@@ -218,6 +220,33 @@ def steps(ike, qapp, out):
     out["text_file"] = [asked, files()]
     type(ike)._ask_download_risk = real
 
+    # Permission to start a transfer does not approve the downloaded bytes.
+    previous = ike._risk_box
+    click(view, "c")
+    for _ in range(60):
+        yield 100
+        if ike._risk_box is not previous and ike._risk_box.isVisible():
+            break
+    before = ike._risk_box
+    yield webview.SAFE_DELAY_MS + 100
+    [b for b in before.buttons() if b.text() == "Download anyway"][0].click()
+    for _ in range(60):
+        yield 100
+        if ike._risk_box is not before and ike._risk_box.isVisible():
+            break
+    after = ike._risk_box
+    buttons = {b.text(): b for b in after.buttons()}
+    out["content_question"] = [after is not before, after.text(), after.defaultButton().text(),
+                               after.escapeButton().text(), sorted(buttons), buttons["Keep anyway"].isEnabled(),
+                               (Path(FOLDER) / "manual.txt").exists()]
+    yield webview.SAFE_DELAY_MS + 100
+    buttons["Keep anyway"].click()
+    for _ in range(60):
+        yield 50
+        if (Path(FOLDER) / "manual.txt").exists():
+            break
+    out["kept_bytes"] = (Path(FOLDER) / "manual.txt").read_text()
+
     # a mixed download (an https page, the file over http): stopped, then let through once
     class Page:
         def __init__(self):
@@ -263,6 +292,11 @@ def test_a_program_from_a_new_site_asks_first(run_ike, tools_site, tmp_path):
     assert out["after_anyway"] == ["tool.sh"]
     assert out["known"] == [[], ["tool.sh"]]
     assert out["text_file"] == [[], ["notes.txt", "tool.sh"]]
+    new_box, warning, default, escape, actions, enabled, published = out["content_question"]
+    assert new_box and "program or script" in warning and "manual.txt" in warning
+    assert default == escape == "Cancel" and actions == ["Cancel", "Keep anyway"]
+    assert not enabled and not published
+    assert out["kept_bytes"] == "#!/bin/sh\n# inert example\n"
     stopped, cancelled, text, default = out["mixed"]
     assert stopped is True and cancelled is True and default == "Cancel"
     assert text.startswith("I.K.E. stopped the download of photo.jpg: the page is secure (https)")
