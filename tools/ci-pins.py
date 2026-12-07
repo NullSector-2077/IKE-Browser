@@ -18,14 +18,21 @@ its own isolated branch ``automation/update/ci-<name>`` (daily-maintenance.yml):
   pin); a numeric toolchain moves to the newest stable release;
 - GitHub's Ubuntu runner (``runs-on: ubuntu-XX.04``) to the one GitHub itself
   names ``ubuntu-latest`` (its runner-images README), so a retired runner never
-  stops the workflows (2026-12-04: tier B kept current without an AI).
+  stops the workflows (2026-12-04: tier B kept current without an AI);
+- a program an action of the repository installs with `npm ci`
+  (``.github/actions/*/package.json``: OpenCode's) to its newest release on
+  npm, its package-lock.json written again by `npm install --package-lock-only
+  --ignore-scripts` (2026-12-07: like every other component; its own checks are
+  the tests, tests/test_opencode_provider.py).
 
 Its commit is ``ci: <name> <old> -> <new> (tools/ci-pins.py, no AI)`` and changes
-one line per pin and nothing else. The tests run on that branch, and the
-verified merge (tools/automerge.py, verify_change below) accepts exactly these
-edits of the workflows: every changed line one pin of the named one, the same
-action, a commit that `git ls-remote` shows is the release tag written beside
-it; any other workflow change keeps the pull request for a person. An AI never
+one line per pin and nothing else (a program of an action: and its package-lock.json).
+The tests run on that branch, and the verified merge (tools/automerge.py,
+verify_change below) accepts exactly these edits of the workflows: every
+changed line one pin of the named one, the same action, a commit that `git
+ls-remote` shows is the release tag written beside it, a lock of the program
+alone from npm's registry by its checksums; any other workflow change keeps
+the pull request for a person. An AI never
 edits a workflow: a workflow change an AI wants is a written proposal for a
 person (tools/autofix-plan.py, WP12).
 
@@ -44,6 +51,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -57,21 +65,32 @@ NODE = re.compile(r"^(?P<lead>\s*node-version:\s*)(?P<q>[\"']?)(?P<version>\d+)(
 RUST = re.compile(r"rustup toolchain install (?P<version>stable|\d+\.\d+(?:\.\d+)?)\b")
 RUNNER = re.compile(r"^(?P<lead>\s*runs-on:\s*ubuntu-)(?P<version>\d+\.04)\s*$")
 RUNNERS = "https://raw.githubusercontent.com/actions/runner-images/main/README.md"
+# a dependency of an action's package.json, at an exact version (`npm ci` installs what package-lock.json fixes)
+NPM_DEP = re.compile(r'^(?P<lead>\s*"(?P<name>@?[a-z0-9][a-z0-9._-]*(?:/[a-z0-9._-]+)?)":\s*")'
+                     r'(?P<version>\d+\.\d+\.\d+)(?P<tail>",?)\s*$')
+NPM_LATEST = "https://registry.npmjs.org/%s/latest"
+NPM_REGISTRY = "https://registry.npmjs.org/"
+LOCK = "package-lock.json"
 COMMIT = re.compile(r"^ci: (ci-[a-z0-9-]+) (\S{1,80}) -> (\S{1,80}) \(tools/ci-pins\.py, no AI\)$")
 UA = {"User-Agent": "ike-browser-ci-pins"}
 
 
-def workflow_files(root):
+def pinned_files(root):
+    """The files that hold pins: the workflows, the actions and the npm programs the actions install."""
     gh = Path(root) / ".github"
-    return sorted(gh.glob("workflows/*.yml")) + sorted(gh.glob("actions/**/action.yml"))
+    return sorted(gh.glob("workflows/*.yml")) + sorted(gh.glob("actions/**/action.yml")) + \
+        sorted(gh.glob("actions/*/package.json"))
 
 
 def slug(text):
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:60]
 
 
-def pin_of_line(line):
-    """(id, kind, name, version, sha) of the pin on one line, or None."""
+def pin_of_line(line, path=""):
+    """(id, kind, name, version, sha) of the pin on one line of the file path, or None."""
+    if str(path).endswith("package.json"):
+        m = NPM_DEP.match(line)
+        return ("ci-" + slug(m.group("name")), "npm", m.group("name"), m.group("version"), "") if m else None
     m = ACTION.match(line)
     if m:
         repo = "/".join(m.group("action").split("/")[:2])
@@ -97,10 +116,10 @@ def pin_of_line(line):
 def scan(root=ROOT):
     """{id: {"kind", "name", "versions": {version}, "shas": {sha}, "lines": [(file, line number)]}}."""
     out = {}
-    for f in workflow_files(root):
+    for f in pinned_files(root):
         rel = str(f.relative_to(root))
         for n, line in enumerate(f.read_text("utf-8").split("\n"), 1):
-            pin = pin_of_line(line)
+            pin = pin_of_line(line, rel)
             if not pin:
                 continue
             pid, kind, name, version, sha = pin
@@ -202,6 +221,11 @@ def latest_runner(get=None):
     return ""
 
 
+def newest_npm(name, get=None):
+    """The newest release of an npm package (npm's "latest")."""
+    return fetch_json(NPM_LATEST % urllib.parse.quote(name, safe="@"), get).get("version", "")
+
+
 def newest_rust(get=None):
     text = (get or _get)("https://static.rust-lang.org/dist/channel-rust-stable.toml")
     m = re.search(r'^\[pkg\.rust\]\s*\nversion = "(\d+\.\d+\.\d+)', text, re.M)
@@ -233,6 +257,10 @@ def check(root=ROOT, tags=ls_remote_tags, get=None):
                 new = newest_node_lts(get)
                 if new and vkey(new) > vkey(current):
                     row["to"] = new
+            elif rec["kind"] == "npm":
+                new = newest_npm(rec["name"], get)
+                if new and vkey(new) > vkey(current):
+                    row["to"] = new
             elif rec["kind"] == "runner":
                 new = latest_runner(get)
                 if new and vkey(new) > vkey(current):
@@ -256,45 +284,56 @@ def candidates(rows):
              "sha": r.get("sha", ""), "error": r.get("error", "")} for r in rows if r.get("to") or r.get("error")]
 
 
-def apply(root, pid, to, sha=""):
-    """Rewrite every line of the pin pid to version `to` (an action: to its commit sha and tag)."""
+def apply(root, pid, to, sha="", run=subprocess.run):
+    """Rewrite every line of the pin pid to version `to` (an action: to its commit sha and tag); an action's
+    package.json changed gets its package-lock.json written again by npm, with no script run."""
     changed = 0
-    for f in workflow_files(root):
+    for f in pinned_files(root):
         lines = f.read_text("utf-8").split("\n")
         new = []
         for line in lines:
-            orig = line
-            pin = pin_of_line(line)
-            if pin and pin[0] == pid:
-                if pin[1] == "action":
-                    if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
-                        raise ValueError("an action needs the release's commit")
-                    m = ACTION.match(line)
-                    line = "%s%s@%s%s%s" % (m.group("lead"), m.group("action"), sha, m.group("gap"), to)
-                elif pin[1] == "cargo-tool":
-                    line = CARGO_TOOL.sub(lambda m: m.group("name") + m.group("sep") + to
-                                          if m.group("name") == pin[2] else m.group(0), line)
-                elif pin[1] in ("python", "node"):
-                    rx = PYTHON if pin[1] == "python" else NODE
-                    m = rx.match(line)
-                    line = "%s%s%s%s" % (m.group("lead"), m.group("q"), to, m.group("q"))
-                elif pin[1] == "runner":
-                    line = RUNNER.match(line).group("lead") + to
-                else:
-                    line = RUST.sub("rustup toolchain install %s" % to, line)
-                changed += line != orig
-            new.append(line)
+            pin = pin_of_line(line, f)
+            new.append(rewrite(line, pin, to, sha) if pin and pin[0] == pid else line)
+            changed += new[-1] != line
         if new != lines:
             f.write_text("\n".join(new), "utf-8")
+            if f.name == "package.json":
+                run(["npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"],
+                    cwd=f.parent, check=True, timeout=600)
     return changed
 
 
-def verify_change(pid, old_text, new_text, tags=ls_remote_tags):
-    """Why the change of one workflow file is more than this tool's edit of the pin pid, or "".
+def rewrite(line, pin, to, sha):
+    """The line of the pin at version `to` (an action: at its release's commit sha)."""
+    kind = pin[1]
+    if kind == "action":
+        if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
+            raise ValueError("an action needs the release's commit")
+        m = ACTION.match(line)
+        return "%s%s@%s%s%s" % (m.group("lead"), m.group("action"), sha, m.group("gap"), to)
+    if kind == "cargo-tool":
+        return CARGO_TOOL.sub(lambda m: m.group("name") + m.group("sep") + to if m.group("name") == pin[2]
+                              else m.group(0), line)
+    if kind in ("python", "node"):
+        m = (PYTHON if kind == "python" else NODE).match(line)
+        return "%s%s%s%s" % (m.group("lead"), m.group("q"), to, m.group("q"))
+    if kind == "npm":
+        m = NPM_DEP.match(line)
+        return m.group("lead") + to + m.group("tail")
+    if kind == "runner":
+        return RUNNER.match(line).group("lead") + to
+    return RUST.sub("rustup toolchain install %s" % to, line)
+
+
+def verify_change(pid, old_text, new_text, tags=ls_remote_tags, path=""):
+    """Why the change of one file of the workflows (path) is more than this tool's edit of the pin pid, or "".
 
     Every changed line must be one pin of pid on both sides, at the same place (same number of
     lines), the same action, only its version (and an action's commit) changed; an action's new
-    commit must be the commit of the release tag written beside it (git ls-remote of that action)."""
+    commit must be the commit of the release tag written beside it (git ls-remote of that action).
+    An action's package-lock.json is judged as a whole (lock_problem)."""
+    if str(path).endswith("/" + LOCK):
+        return lock_problem(pid, old_text, new_text)
     a, b = old_text.split("\n"), new_text.split("\n")
     if len(a) != len(b):
         return "lines added or removed in a workflow"
@@ -302,7 +341,7 @@ def verify_change(pid, old_text, new_text, tags=ls_remote_tags):
     for x, y in zip(a, b):
         if x == y:
             continue
-        px, py = pin_of_line(x), pin_of_line(y)
+        px, py = pin_of_line(x, path), pin_of_line(y, path)
         if not px or not py or px[0] != pid or py[0] != pid or px[1] != py[1]:
             return "a workflow line that is not the pin of %s changed: %s" % (pid, y.strip()[:100])
         if px[1] == "action":
@@ -323,6 +362,31 @@ def verify_change(pid, old_text, new_text, tags=ls_remote_tags):
                 return "more than the version on the line: %s" % y.strip()[:100]
         seen = True
     return "" if seen else "nothing changed"
+
+
+def lock_problem(pid, old_text, new_text):
+    """Why a package-lock.json is more than npm's lock of the pin pid at its new version, or "": the same
+    direct dependencies but pid's, pid's program locked at the version it asks for, and every package that
+    changed one of that program's own, from npm's registry by its sha512 checksum (`npm ci` installs exactly
+    that or stops)."""
+    try:
+        old, new = json.loads(old_text)["packages"], json.loads(new_text)["packages"]
+        a, b = old[""].get("dependencies") or {}, new[""].get("dependencies") or {}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return "not a package-lock.json"
+    mine = [n for n in b if "ci-" + slug(n) == pid]
+    if len(mine) != 1 or sorted(a) != sorted(b) or any(a[n] != b[n] for n in b if n not in mine):
+        return "another direct dependency changed"
+    name = mine[0]
+    if (new.get("node_modules/" + name) or {}).get("version") != b[name]:
+        return "%s is not locked at %s" % (name, b[name])
+    for key, pkg in new.items():
+        if key and old.get(key) != pkg and not (
+                key.startswith("node_modules/" + name) and isinstance(pkg, dict)
+                and str(pkg.get("resolved", "")).startswith(NPM_REGISTRY)
+                and str(pkg.get("integrity", "")).startswith("sha512-")):
+            return "%s: not a package of %s from npm's registry by its checksum" % (key, name)
+    return ""
 
 
 def main(argv=None):
@@ -379,7 +443,7 @@ def main(argv=None):
             return 1
         old = subprocess.run(["git", "show", "%s:%s" % (a.base, name)], capture_output=True, text=True).stdout
         new = subprocess.run(["git", "show", "%s:%s" % (a.head, name)], capture_output=True, text=True).stdout
-        why = verify_change(a.id, old, new)
+        why = verify_change(a.id, old, new, path=name)
         if why:
             print("::error::%s: %s" % (name, why))
             return 1

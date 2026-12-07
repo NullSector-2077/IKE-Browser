@@ -594,11 +594,13 @@ def verified_file_problem(f, by, repo, ref="", tags=None, sha_of=None):
                 return "%s: change not readable" % name
             return version_problem(name, f["patch"], repo)
         if name.startswith(".github/") and cid.startswith("ci-"):
-            # tools/ci-pins.py's own edit: one pin per line, a release of the same action (git ls-remote)
+            # tools/ci-pins.py's own edit: one pin per line, a release of the same action (git ls-remote), an
+            # action's npm program with npm's own lock of it
             if f.get("status") != "modified" or "old_source" not in f or "new_source" not in f:
                 return "%s: the whole workflow could not be read" % name
             ci = _tool("ci-pins")
-            why = ci.verify_change(cid, f["old_source"], f["new_source"], **({"tags": tags} if tags else {}))
+            why = ci.verify_change(cid, f["old_source"], f["new_source"], path=name,
+                                   **({"tags": tags} if tags else {}))
             return "%s: %s" % (name, why) if why else ""
         mf = _tool("component-manifest")
         if name == mf.FILE and name in own:

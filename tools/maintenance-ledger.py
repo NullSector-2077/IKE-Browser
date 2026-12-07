@@ -86,10 +86,9 @@ HISTORY = 8
 MAX_BODY = 60000               # GitHub's limit is 65536 characters
 CANDIDATE_KINDS = ("crate", "adblock-engine", "pypi-test", "pypi-ci", "integrated", "npm")
 ARCH_KINDS = ("arch-package", "arch-optional", "arch-build")
-PROPOSAL_KINDS = ("github-action", "ci-tool", "node", "ci-runtime")
-# a program a workflow's own action installs (tools/inventory.py action_packages: OpenCode's): its version rests
-# on checks of the program's own behaviour, so no tool and no AI moves it; its update mode says who does
-PERSON_KINDS = ("npm-ci",)
+# the pins of the workflows, each moved by its own candidate of tools/ci-pins.py (npm-ci: a program an action
+# installs, tools/inventory.py action_packages)
+PROPOSAL_KINDS = ("github-action", "ci-tool", "npm-ci", "node", "ci-runtime")
 # the AI work of the filter lists and of fixes that found no free provider: their
 # retries are tools/ai-work.py's (WP8, WP9), not step 4's
 WORK_KINDS = ("filter-list", "ai-work")
@@ -220,8 +219,6 @@ def _update_reason(rec):
         return ("workflow file: its pin moves only by tools/ci-pins.py on automation/update/ci-<name> (no AI: an "
                 "AI's change of a workflow is only a proposal a person reads), to a release of the same action; "
                 "Dependabot's monthly pull request stays as a double check")
-    if kind in PERSON_KINDS:
-        return rec["update_mode"]
     if kind in PROPOSAL_KINDS:
         return ("workflow file: its pin moves only by tools/ci-pins.py on automation/update/ci-<name> (no AI: an "
                 "AI's change is only a proposal a person reads)")
@@ -336,11 +333,10 @@ def _advisory_plan(rec, adv, branches):
     if kind in ARCH_KINDS:
         return ("detected", "%s: fixed in Arch %s: users get it with pacman -Syu; arch.yml on main verifies it"
                 % (adv["id"], fixed), "")
-    if kind in PERSON_KINDS:
-        return ("retrying", "%s: fixed in %s: %s; the owner is told" % (adv["id"], fixed, rec["update_mode"]), "")
-    if kind == "github-action":
+    if kind in ("github-action", "npm-ci"):
         return ("detected", "%s: fixed in %s: the pin's own candidate moves it (tools/ci-pins.py, "
-                "automation/update/ci-<name>, no AI; Dependabot proposes monthly too)" % (adv["id"], fixed), "")
+                "automation/update/ci-<name>, no AI%s)" % (adv["id"], fixed, "; Dependabot proposes monthly too"
+                                                         if kind == "github-action" else ""), "")
     return ("detected", "%s: fixed in %s: the daily candidate takes the newer version (tools/check-components.py)"
             % (adv["id"], fixed), "")
 

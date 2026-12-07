@@ -1231,7 +1231,7 @@ group of them, `--only <id>`):
 | KDE's Breeze icons, the icon set "Breeze (KDE)" (only the icons I.K.E. uses; 1.1.24) | `breeze-icons` | `ike/resources/icons/sets/breeze/` and its record `breeze-icons.json` (`tools/build-breeze-icons.py`) | A newer stable release tag (`v*`) of KDE's breeze-icons whose rebuilt icons differ from the ones in use, not merely a new tag; checked every day. A release that lost an icon I.K.E. uses is "builder refused" (below) |
 | Brave's debounce list (skipping a tracker's stop on the way to a page, AMP pages; read by `ike/debounce.py`) | `brave-debounce` | `ike/resources/brave-debounce.json`, its commit and sha256 in `components.json` (a plain download, `tools/component-manifest.py`, `"fetched_by_browser": true`) | **No candidate** (1.1.34): the browser fetches the list itself once a day (`ike/debounce.py`: https from raw.githubusercontent.com only, no cookies, a size cap, JSON of rules only, refused when more than a fifth of its rules break I.K.E.'s limits or it is much shorter than the bundled copy, the last good copy kept); the daily check only notes a newer commit "(the browser fetches it itself)". The bundled copy, still checked against its sha256, serves a new profile or one that could not fetch the list yet |
 | The packages of the automatic tests: Qt's wheels; pytest, ruff and theirs; the other libraries | `test-qt`, `test-tools`, `test-libs` | `tools/test-requirements.txt` | A newer package set on PyPI (no new version of I.K.E.: nothing ships) |
-| The workflows' pins: every GitHub Action, every cargo tool (cargo-deny), setup-python's and setup-node's versions, the Rust toolchain, GitHub's Ubuntu runner (to the one GitHub names `ubuntu-latest`) | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
+| The workflows' pins: every GitHub Action, every cargo tool (cargo-deny), setup-python's and setup-node's versions, the Rust toolchain, GitHub's Ubuntu runner (to the one GitHub names `ubuntu-latest`), the npm program an action installs (OpenCode's) | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
 | The Translation Engine's runtime: CTranslate2 (without Intel MKL), oneDNN, SentencePiece (1.1.41) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json` | A newer stable CTranslate2 tag (with the oneDNN its own build script names) or a SentencePiece with a wheel for every Python the runtime ships for; checked every day. See "The Translation Engine" below |
 | The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.41) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read every day |
 | The PKGBUILD's depends, optdepends and minima | `pkgbuild` | `PKGBUILD` (`tools/pkgbuild-sync.py`) | A module, Qt module or program the code uses and no package declares, a package needed at run time that is only optional, or a `# needs: <package> >= <version>` the code declares (see "Arch Linux's own packages") |
@@ -1592,8 +1592,9 @@ no change of the tool:
 - the Node.js modules of `tools/*.mjs`;
 - the npm programs a workflow's own action installs with `npm ci`, at the
   version of its `package-lock.json` (`.github/actions/*/`: OpenCode's
-  program; since 2026-12-06), compared with npm's newest: a newer one is a
-  person's change, never a candidate;
+  program; since 2026-12-06), compared with npm's newest: a newer one gets
+  its pin's candidate (`tools/ci-pins.py`, `automation/update/ci-<name>`,
+  its `package-lock.json` written again by npm; since 2026-12-07);
 - the PyPI packages the workflows install (`-r tools/test-requirements.txt`
   and single packages), `cargo install` tools (cargo-deny), the Rust,
   Python and Node.js versions, the runner images and apt packages;
@@ -1898,7 +1899,8 @@ is set to "ask", which a run that is not interactive refuses by itself (never
 reached; never no configuration: the actions would run); it starts in an empty
 directory with a home of its own and sees its own key only; `--title` keeps it
 to one request, to the chosen model. It is installed by
-`.github/actions/opencode-cli` at one version with every checksum fixed, on
+`.github/actions/opencode-cli` at one version with every checksum fixed (moved
+by its pin's candidate, `tools/ci-pins.py`), on
 OpenCode's machine alone in the fix and the bench. `docs/automat/OPENCODE.md`
 tells how each of these was verified.
 
@@ -2053,11 +2055,9 @@ and the owner told, while the automatic fix finds no safe fix yet, tried
 again every day under the security rules); an Arch package is "detected" (users get the
 fix with `pacman -Syu`, `arch.yml` verifies it); PyPI and npm are "detected"
 (the daily candidate takes the newer version: its own candidate per
-component); a program of the repository's own actions (OpenCode's) is
-"retrying" and the owner told (its update mode: its pin moves after the
-program's own checks, `docs/automat/OPENCODE.md`); a GitHub Action is "detected" too (its pin moves by
-`tools/ci-pins.py`'s own candidate, no AI: an AI's workflow change is only a
-proposal). A failed sandbox test on `main` is the entry
+component); a GitHub Action and a program of the repository's own actions
+(OpenCode's) are "detected" too (the pin moves by `tools/ci-pins.py`'s own
+candidate, no AI: an AI's workflow change is only a proposal). A failed sandbox test on `main` is the entry
 `security:sandbox@failing on main`. An advisory a source that answered no longer reports is
 "passed". Every entry that becomes blocked or retrying is said **once**
 in a comment on the ledger issue that names the owner (an edited body
@@ -2559,10 +2559,16 @@ current, one candidate per pin on `automation/update/ci-<name>`:
   that tag;
 - every cargo tool (cargo-deny today) to its newest release on crates.io; Python to the version Arch
   ships (users run Arch's Python) when setup-python offers it; Node.js to the
-  newest LTS line; a numeric Rust toolchain to the newest stable release.
+  newest LTS line; a numeric Rust toolchain to the newest stable release;
+- a program an action installs with `npm ci` (`.github/actions/*/package.json`:
+  OpenCode's, since 2026-12-07) to its newest release on npm, its
+  `package-lock.json` written again by `npm install --package-lock-only
+  --ignore-scripts`; the verified merge accepts that lock when only the
+  program's own packages changed, from npm's registry by their sha512
+  checksums.
 
 Its commit is `ci: <name> <old> -> <new> (tools/ci-pins.py, no AI)` and
-changes one line per pin. The tests run on that branch with the new pin (a
+changes one line per pin (and that `package-lock.json`). The tests run on that branch with the new pin (a
 dispatched run uses the branch's own workflows). The verified merge accepts
 exactly these edits (`verify_change`): every changed line of a workflow is a
 pin of that name on both sides, at the same place, the same action, a commit

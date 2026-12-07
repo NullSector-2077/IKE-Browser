@@ -1,7 +1,7 @@
 """The programs a workflow's own action installs with `npm ci` (OpenCode's program), in the daily
 inventory: found at their package-lock.json's version, compared with npm's newest, asked about at
-OSV, and in the maintenance ledger a person's change, never a candidate (tools/inventory.py
-action_packages, tools/vulnerabilities.py, tools/maintenance-ledger.py). No network."""
+OSV, and in the maintenance ledger moved by their pin's own candidate like every component
+(tools/inventory.py action_packages, tools/vulnerabilities.py, tools/maintenance-ledger.py). No network."""
 
 import importlib.util
 import json
@@ -36,9 +36,8 @@ def test_opencodes_program_is_in_the_inventory_at_its_locked_version():
     rec = inv.action_packages(ROOT)["npm-ci:@opencode/cli"]
     assert rec["installed"] == lock["packages"]["node_modules/@opencode/cli"]["version"]
     assert rec["origin"] == [".github/actions/opencode-cli/package-lock.json", ".github/actions/opencode-cli/package.json"]
-    # a person's change, never a candidate: the guard still sees an update path
-    assert inv.update_path(rec) == rec["update_mode"] and "person" in rec["update_mode"]
-    assert "npm-ci" not in inv.CANDIDATE_KINDS
+    # its pin's own candidate (tools/ci-pins.py), like every component (2026-12-07)
+    assert inv.update_path(rec) == "candidate automation/update/ci-opencode-cli"
     inv.fill_tests({rec["id"]: rec})
     assert rec["tests_needed"]
 
@@ -55,7 +54,7 @@ def test_only_the_direct_dependencies_and_a_missing_lock_is_unknown(tmp_path):
     assert [(e, n, v) for _, e, n, v in asked] == [("npm", "x", "1.0.0")] and "npm-ci:y" in skipped
 
 
-def test_a_newer_version_on_npm_is_reported_for_a_person(tmp_path):
+def test_a_newer_version_on_npm_goes_to_its_pins_candidate(tmp_path):
     action(tmp_path, "a", {"x": "1.0.0"}, {"node_modules/x": {"version": "1.0.0"}})
     rec = inv.action_packages(tmp_path)["npm-ci:x"]
     asked = []
@@ -67,14 +66,14 @@ def test_a_newer_version_on_npm_is_reported_for_a_person(tmp_path):
     assert asked == [inv.NPM_LATEST % "x"]
     assert rec["result"] == "update available" and rec["available"] == "1.2.0"
     assert rec in inv.updates_of({"components": [rec]})
-    assert ledger._update_reason(rec) == rec["update_mode"]
+    assert "tools/ci-pins.py" in ledger._update_reason(rec)
     assert ledger._first_state(rec) == "detected"
 
 
-def test_an_advisory_tells_the_owner(tmp_path):
+def test_an_advisory_with_a_fix_goes_to_its_pins_candidate(tmp_path):
     action(tmp_path, "a", {"x": "1.0.0"}, {"node_modules/x": {"version": "1.0.0"}})
     rec = inv.action_packages(tmp_path)["npm-ci:x"]
     state, why, _ = ledger._advisory_plan(rec, {"id": "GHSA-1", "fixed": ["1.0.1"], "source": "OSV"}, {})
-    assert state == "retrying" and "1.0.1" in why and "owner" in why and rec["update_mode"] in why
+    assert state == "detected" and "1.0.1" in why and "tools/ci-pins.py" in why and "Dependabot" not in why
     # no fixed version: blocked as for every component (nothing to install)
     assert ledger._advisory_plan(rec, {"id": "GHSA-2", "fixed": [], "source": "OSV"}, {})[0] == "blocked"
