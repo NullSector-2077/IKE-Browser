@@ -195,7 +195,6 @@ LONG_KNOWN = {
     "ike.app:IkeApp.__init__": 111,
     "ike.app:main": 161,
     "ike.shields:Shields.apply_settings": 120,
-    "ike.window:BrowserWindow._build_toolbar_buttons": 258,
     # AUTOMAT's tools, when the rule reached them (2026-12-06)
     "tools.automation-health:main": 103,
     "tools.check-components:check_filter_lists": 101,

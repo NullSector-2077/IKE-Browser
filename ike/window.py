@@ -728,7 +728,22 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             self._build_toolbar_buttons()
 
     def _build_toolbar_buttons(self):
-        SP = QStyle.StandardPixmap
+        """The navigation bar with its buttons and the address bar's own, then the bookmarks bar under it."""
+        tb = self._new_nav_bar()
+        self._build_nav_buttons(tb)
+        self._build_address_bar(tb)
+        self._build_site_info()
+        self._build_engine_button()
+        self._build_shield_button()
+        self._build_store_button(tb)
+        self._build_tool_buttons(tb)
+        self._build_menu_and_more_buttons(tb)
+        self._build_nav_items()
+        self._build_bookmarks_bar()
+        self._build_customise_bar()
+
+    def _new_nav_bar(self):
+        """The navigation bar, at the top of the window."""
         tb = NavBar(T("Navigation"), self)
         tb.setObjectName("nav")
         tb.setMovable(False)
@@ -741,6 +756,11 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         from .sitetint import SiteTint
         self.site_tint = SiteTint(self)             # the site's colour in the bar (1.1.14)
         self._hover = polish.HoverGlides(tb, self.app.config)   # round hover of the buttons (1.1.9)
+        return tb
+
+    def _build_nav_buttons(self, tb):
+        """Back, Forward, Reload and Home, fixed at the bar's left."""
+        SP = QStyle.StandardPixmap
         self.act_back = self._action(T("Back"), lambda: self._web(QWebEnginePage.WebAction.Back),
                                      ["Alt+Left"], icon("go-previous", SP.SP_ArrowBack),
                                      T("Go back one page"))
@@ -757,6 +777,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             tb.addAction(a)
         self.home_sep_act = tb.addSeparator()      # fixed: always right after Home, never moved (1.1.9)
 
+    def _build_address_bar(self, tb):
+        """The address bar with free room on both sides, and the two buttons fixed after it."""
         def spacer():
             w = QWidget(self)
             w.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
@@ -784,7 +806,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                              T("Translate this page or the text you selected"), checkable=True)
         tb.addAction(self.act_tb_translate)
         self.translate_pulse = polish.TranslatePulse(tb, self.act_tb_translate, self.app.config)
-        # the lock opens the site information panel (siteinfo.py)
+
+    def _build_site_info(self):
+        """The lock opens the site information panel (siteinfo.py)."""
         from .siteinfo import SiteInfoPanel
         self.site_info_menu = polish.round_menu(QMenu(self))
         self.site_info = SiteInfoPanel(self)
@@ -795,8 +819,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         effects.fading(self.site_info_menu, self.app.config)
         self.urlbar.lock.triggered.connect(self.show_site_info)
 
-        # the search engine in use, right after the lock: a click lists the installed
-        # engines with their own icons, the one chosen becomes the default (1.1.10)
+    def _build_engine_button(self):
+        """The search engine in use, right after the lock: a click lists the installed
+        engines with their own icons, the one chosen becomes the default (1.1.10)."""
         self.engine_btn = QToolButton(self.urlbar)
         self.engine_btn.setAutoRaise(True)
         self.engine_btn.setIconSize(QSize(16, 16))
@@ -809,6 +834,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.urlbar.set_start_widget(self.engine_btn)
         self.sync_engine()
 
+    def _build_shield_button(self):
+        """The shield, inside the address bar at its right end, with its panel, its ring, its
+        octagon and its count."""
         # Shield: protection level selector, inside the address bar at its right end (1.1.10;
         # 1.1.9: before the bar). A click opens its panel; no arrow beside it.
         self.shield_btn = ShieldButton(self.urlbar)
@@ -852,6 +880,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # "+N" when it grows; on the window, as it rises right of the field's end
         self.shield_count = polish.ShieldCount(self.shield_btn, self.app.config, self)
 
+    def _build_store_button(self, tb):
+        """The "Install in I.K.E." button, shown on the Chrome Web Store's pages only, then the room right of
+        the address bar."""
+        SP = QStyle.StandardPixmap
         self.store_btn = QToolButton(self)
         self.store_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self.store_btn.setIcon(icon("list-add", SP.SP_DialogApplyButton))
@@ -861,6 +893,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.store_act = tb.addWidget(self.store_btn)
         self.store_act.setVisible(False)
         self.space_right_act = tb.addWidget(self._nav_spacers[1])
+
+    def _build_tool_buttons(self, tb):
+        """The buttons the user can arrange, hide and add (config.TOOLBAR_ITEMS)."""
+        SP = QStyle.StandardPixmap
         A = self._action
         # ("Bookmark this page": fixed after the address bar since 1.1.25, above;
         # "Translate page" is in the address bar, 1.1.6)
@@ -897,7 +933,7 @@ class BrowserWindow(WindowFeatures, QMainWindow):
                                           T("Show downloaded files"))
         self._dl_icon = self.act_downloads.icon()
         # 1.1.24: buttons the user can add, hidden until chosen (config.TOOLBAR_ITEMS);
-        # the menus of Zoom, Print and Send are given in _build_menus
+        # the menus of Print, Screenshot and Send are given in _build_toolbar_button_menus
         # 1.1.25: its click opens the zoom panel under it (zoompanel.py)
         self.act_tb_zoom = A(T("Zoom"), self.show_zoom_panel, None, "zoom-in", T("Make the page larger or smaller"))
         self.act_tb_bookmarks = A(T("Manage bookmarks"), self.app.show_bookmarks, None,
@@ -922,6 +958,10 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             # and the toolbar a little purple as before (NavBar.tint)
             polish.private_button(tb.widgetForAction(self.act_tb_private), self.act_tb_private)
             tb.private = True
+
+    def _build_menu_and_more_buttons(self, tb):
+        """The ☰ menu's button, the button of what does not fit, and the window's own buttons."""
+        SP = QStyle.StandardPixmap
         self.menu_btn = QToolButton(self)
         self.menu_btn.setIcon(icon(("application-menu", "open-menu-symbolic"), SP.SP_TitleBarMenuButton))
         # 1.1.23 (the owner): its icon only; a click opens the menu, as the
@@ -943,6 +983,9 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         self.more_act.setVisible(False)
         self._build_window_buttons(tb)
         self._update_max_button()
+
+    def _build_nav_items(self):
+        """The arranged buttons by their names, their movements when clicked, and those whose click opens a menu."""
         right = self.win_sep_act
         self._nav_items = [("reader", self.act_tb_reader, right),
                            ("screenshot", self.act_tb_shot, right),
@@ -965,6 +1008,8 @@ class BrowserWindow(WindowFeatures, QMainWindow):
         # buttons whose click opens their menu, with no arrow (1.1.23 for dark mode)
         self._menu_buttons = (self.act_dark, self.act_tb_zoom, self.act_tb_print, self.act_tb_send, self.act_tb_shot)
 
+    def _build_bookmarks_bar(self):
+        """The bookmarks bar under the navigation bar, and a private window's purple."""
         self.bookbar = BookmarksBar(T("Bookmarks bar"), self)
         self.nav.iconSizeChanged.connect(self.bookbar.refresh_arrows)
         self.bookbar.refresh_arrows()
@@ -989,7 +1034,6 @@ class BrowserWindow(WindowFeatures, QMainWindow):
             for part in (self.urlbar, self.chrome_edge, self.vtabs_edge):
                 part.private = True
             self._private_fields()
-        self._build_customise_bar()
 
     def _build_customise_bar(self):
         """The strip shown under the toolbar while its buttons are arranged."""

@@ -403,6 +403,23 @@ to show that the comparison sees it. The comparisons run outside the repository.
    bar and the tabs down the side, with extensions on and another level): 122 actions of the window
    itself, the menu bar and the ☰ menu with their submenus, all 84 parts identical, twice the same with
    the same code; a key added on purpose to one entry was seen.
+14. **`BrowserWindow._build_toolbar_buttons`** (258 lines), the navigation bar. Its test first (in
+   `tests/test_window_actions.py`, sharing the menus' stand-ins): each button triggered, with its keys,
+   tick, icon, tips, menu and the movement it makes when clicked; the address bar's lock, search engine
+   and shield, each with what it asks; the bar's order, the shield's panel and scrolling, the ☰ menu's and
+   "more" buttons, the arranged buttons by their names, the bookmarks bar under it and a private window's
+   purple; of 50 faults put in the old method on purpose, 44 are caught and 6 change nothing (each value
+   is set again by the code that lays out the window: the shield's icon size, the engine's tip, the store
+   button and "more" hidden, the private window's button, the bookmarks bar's own row). Then the split:
+   the bar, the fixed buttons, the address bar, the site information, the search engine, the shield, the
+   store button, the buttons the user arranges, the ☰ menu's and "more" buttons, the arranged buttons by
+   name, the bookmarks bar, in the old order. Put back in place, the steps give the old method statement
+   for statement, but for the short name of the style's pixmaps, taken again in each step that uses it.
+   The whole window (the six set-ups of step 12) and every action and menu (step 13), old and new, were
+   compared: all identical (one more thing Qt settles on its own time was seen between two runs of the
+   same code and left out: an animation alive only while it plays, and the thin line under the bars
+   raised over its neighbours a moment later); a search engine button 2 pixels larger, put in on
+   purpose, was seen.
 
 ## Left for the owner
 
