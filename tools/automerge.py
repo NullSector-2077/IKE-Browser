@@ -425,9 +425,10 @@ VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
 # prefix ending in "-"), what it may change, whether the version files may move)
 UPDATE_COMMITS = (
     (re.compile(r"^maintenance: "), (CANDIDATE,), UPDATE_FILES, True),
-    # since the full chain (item 5) a security update raises the version too when main's is published
+    # since the full chain (item 5) a security update raises the version too when main's is published; since
+    # 2026-12-07 it may raise a crate's requirement in Cargo.toml when cargo cannot take the fix otherwise
     (re.compile(r"^security: .+ \(cargo update, no AI\)$"), (UPDATE_PREFIX + "security-",),
-     ("ike-adblock/Cargo.lock", "docs/THIRD-PARTY.md", "licenses/"), True),
+     ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "docs/THIRD-PARTY.md", "licenses/"), True),
 )
 # I.K.E.'s wrapper of the engine, which the automatic fix may adapt on a candidate of the engine
 WRAPPER_FILES = ("vendor/adblock/__init__.py", "ike/blocker.py")
