@@ -15,8 +15,9 @@ makes, one place for every tool that needs them:
   simple chain (the quick check and the verified merge alike): nothing new that reaches the network, the
   system, files or other code (Python: capabilities, read on the syntax trees; page scripts and Rust: a
   new line of JS_RISKY or RUST_RISKY), no new address or host, no weak randomness, the protection
-  table only grows (json_superset), and a build script under tools/ (rule 7, 2026-12-07) changes how it builds,
-  never what it downloads or trusts (shell_problems: SHELL_TRUST, a changed, added or removed command).
+  table only grows (json_superset), a build script under tools/ (rule 7, 2026-12-07) changes how it builds,
+  never what it downloads or trusts (shell_problems: SHELL_TRUST, a changed, added or removed command), and a
+  workflow (rule 10, 2026-12-07) only the run and with of the steps it has (workflow_problems: WORKFLOW_TRUST).
 - **a key or token** (SECRET) and **git run on a tree an AI wrote** (SAFE_GIT, safe_git_env).
 - **what only the measuring tools say** (MEASUREMENT, for tools/ai-review.py) and **the values a change's
   new conditions in a page script compare the users' configurations with** (axis_literals, on the
@@ -311,9 +312,11 @@ RUST_RISKY = re.compile(r"\bunsafe\b|std::(process|net|fs|env|os|ffi|ptr|mem::tr
 # a build script of AUTOMAT's (tools/*.sh, rule 7 since 2026-12-07) makes what ships to users (the translation
 # engine's runtime): an AI may change how it builds (options, flags, exports, build steps), never what it downloads or
 # trusts. A command changed, added or removed that touches one of these (or an address, a host) is refused
+FETCH = (re.compile(r"\bgit\b.*\b(?:clone|fetch|pull|submodule|remote)\b|\b(?:curl|wget|npm|npx|yarn|pnpm)\b"
+                   r"|\bpip3?\b|\bcargo\s+install\b"), "a download")
 SHELL_TRUST = (
-    (re.compile(r"\bgit\b.*\b(?:clone|fetch|pull|submodule|remote)\b|\b(?:curl|wget|npm|npx|yarn|pnpm)\b"
-                r"|\bpip3?\b|\bcargo\s+install\b|\bapt(?:-get)?\s+install\b|\bpacman\s+-S"), "a download"),
+    FETCH,
+    (re.compile(r"\bapt(?:-get)?\s+install\b|\bpacman\s+-S"), "a download"),
     (re.compile(r"\b\w*_(?:VERSION|COMMIT|SHA256|SHA|URL)\b", re.I), "a pinned version, commit, hash or address"),
     (re.compile(r"\b(?:[0-9a-f]{40}|[0-9a-f]{64})\b", re.I), "a commit or a hash"),
     (re.compile(r"\bsha\d*sum\b|\bgpg\b|\brev-parse\b"), "a check of what is downloaded"),
@@ -918,15 +921,211 @@ def _shell_commands(text):
             if ln.strip() and not ln.strip().startswith("#")}
 
 
-def shell_problems(name, old, new):
+def shell_problems(name, old, new, trust=SHELL_TRUST):
     """What a change of a build script touches of what it downloads or trusts (SHELL_TRUST, an address or a host):
-    every command changed, added or removed, with its reasons."""
+    every command changed, added or removed, with its reasons. trust: the patterns refused (a workflow's step:
+    WORKFLOW_TRUST)."""
     out = []
     for cmd in sorted(_shell_commands(old) ^ _shell_commands(new)):
-        why = [what for rx, what in SHELL_TRUST if rx.search(cmd)] + sorted(hosts_in(cmd))
+        why = [what for rx, what in trust if rx.search(cmd)] + sorted(hosts_in(cmd))
         if why:
             out.append("%s: a changed line touches what it downloads or trusts, %s (%s)" % (name, "; ".join(why),
                                                                                              cmd[:70]))
+    return out
+
+
+# --- a workflow's own step (rule 10 of tools/automat-rules.py, the owner, 2026-12-07) ---------------------------
+
+# a step of a workflow may change how it installs or runs a command (a package's name, an option, an action's input);
+# never what it downloads (but the runner's own packages, the owner's example: "Unable to locate package"), trusts or
+# reads, a write to GitHub, a key or a token, nor what the later steps of its job run
+WORKFLOW_TRUST = (FETCH,) + SHELL_TRUST[2:] + (
+    (re.compile(r"\bsecrets\b|GITHUB_TOKEN|github\.token|\bGH_TOKEN\b|ACTIONS_\w*"), "a key or a token"),
+    # gh writes with the step's own token by itself (an issue, a comment, gh api -f), git with the checkout's
+    (re.compile(r"\bgh\b|\bgit\b.*\b(?:push|config|credential|tag)\b"), "a call or a write to GitHub"),
+    (re.compile(r"add-apt-repository|apt-key|sources\.list|/etc/apt/|pacman-key|pacman\.conf|allow-unauthenticated"
+                r"|nogpgcheck|\[trusted=yes\]"), "a source of packages"),
+    (re.compile(r"GITHUB_ENV|GITHUB_PATH|BASH_ENV|LD_PRELOAD|sitecustomize|usercustomize|\.pth\b|PYTHONSTARTUP"
+                r"|PYTHONPATH|printenv|/proc/|\benviron\b"), "what the later steps run, or the environment read"),
+    (re.compile(r"\b(?:urllib|requests|socket|http\.client|ssh|scp|rsync|nc|ncat|telnet)\b"), "a reach out"))
+WORKFLOW_PATH = re.compile(r"^\.github/(?:workflows/[^/]+\.ya?ml|actions/[^/]+/action\.ya?ml)$")
+# the inputs of a step that say where it checks out, with which token and whether it keeps it: never changed
+WITH_KEPT = frozenset(("persist-credentials", "token", "github-token", "ssh-key", "repository", "ref"))
+EXPRESSION = re.compile(r"\$\{\{.*?\}\}", re.S)
+
+
+# the block YAML of a workflow or an action, read here without a library (PyYAML is on no runner's tests): mappings,
+# sequences, block scalars (| and >) and each value's own text (no types, flow collections and comments after a value
+# kept as written). What it does not read (a tab, an anchor, a tag, a complex key, a key twice) is a ValueError:
+# refused, never guessed
+_KEY = re.compile(r"^((?![-?#&*!|>'\"{\[])[^:#]*?|\"[^\"]*\"|'[^']*'):(?:[ ]+(.*))?$")
+_BLOCK_SCALAR = re.compile(r"^[|>][+-]?[1-9]?(?:\s+#.*)?$")
+
+
+def read_yaml(text):
+    """A workflow's or an action's text as dicts, lists and texts (see _KEY above), or ValueError."""
+    if "\t" in text:
+        raise ValueError("a tab")
+    rows = text.split("\n")
+    i = _holding(rows, 0)
+    value, i = _node(rows, i) if i < len(rows) else (None, i)
+    if _holding(rows, i) < len(rows):
+        raise ValueError("a row out of place: %s" % rows[_holding(rows, i)].strip()[:60])
+    return value
+
+
+def _holding(rows, i):
+    """The next row that holds something: not blank, not a comment, not a document's start."""
+    while i < len(rows) and (not rows[i].strip() or rows[i].lstrip().startswith("#") or rows[i].strip() == "---"):
+        i += 1
+    return i
+
+
+def _at(row):
+    return len(row) - len(row.lstrip(" "))
+
+
+def _node(rows, i):
+    """(the value that starts at rows[i], the row after it): a sequence, a mapping or a text on its own row."""
+    at, body = _at(rows[i]), rows[i].strip()
+    if body == "-" or body.startswith("- "):
+        return _sequence(rows, i, at)
+    if _KEY.match(body):
+        return _mapping(rows, i, at)
+    if body[0] in "&*!?|>":
+        raise ValueError("not read here: %s" % body[:60])
+    text, i = _deeper(rows, i + 1, at)
+    return "\n".join([body] + text), i
+
+
+def _sequence(rows, i, at):
+    out = []
+    while i < len(rows) and _at(rows[i]) == at and (rows[i].strip() == "-" or rows[i].strip().startswith("- ")):
+        rest = rows[i][at + 1:]
+        if rest.strip():                        # "- key: value": the item's first row, at its own column
+            rows[i] = " " * (at + 1 + _at(rest)) + rest.strip()
+            value, i = _node(rows, i)
+        else:
+            j = _holding(rows, i + 1)
+            value, i = _node(rows, j) if j < len(rows) and _at(rows[j]) > at else (None, i + 1)
+        out.append(value)
+        i = _holding(rows, i)
+    return out, i
+
+
+def _mapping(rows, i, at):
+    out = {}
+    while i < len(rows) and _at(rows[i]) == at and not rows[i].strip().startswith("- "):
+        m = _KEY.match(rows[i].strip())
+        if not m:
+            raise ValueError("not a key: %s" % rows[i].strip()[:60])
+        key, rest = m.group(1).strip().strip("'\""), (m.group(2) or "").strip()
+        if key in out or rest[:1] in ("&", "*", "!"):
+            raise ValueError("a key twice, an anchor or a tag: %s" % key)
+        if _BLOCK_SCALAR.match(rest):
+            text, i = _deeper(rows, i + 1, at)
+            cut = min((_at(r) for r in text if r.strip()), default=0)
+            out[key] = "\n".join(r[cut:] for r in text)
+        elif rest and not rest.startswith("#"):
+            text, i = _deeper(rows, i + 1, at)            # a text that goes on in the rows below
+            out[key] = "\n".join([rest] + [r.strip() for r in text])
+        else:
+            j = _holding(rows, i + 1)
+            nested = j < len(rows) and (_at(rows[j]) > at or rows[j].strip().startswith("- ") and _at(rows[j]) == at)
+            out[key], i = _node(rows, j) if nested else (None, i + 1)
+        i = _holding(rows, i)
+        if i < len(rows) and _at(rows[i]) > at:
+            raise ValueError("a row out of place: %s" % rows[i].strip()[:60])
+    return out, i
+
+
+def _deeper(rows, i, at):
+    """(the rows below a key that are indented deeper than it, blank ones inside included; the row after them)."""
+    text = []
+    while i < len(rows) and (not rows[i].strip() or _at(rows[i]) > at):
+        text.append(rows[i])
+        i += 1
+    while text and not text[-1].strip():
+        text.pop()
+    return text, i
+
+
+def _step_lists(doc):
+    """{job id (or "runs" for a composite action): its steps} of a workflow or an action read by YAML."""
+    jobs = doc.get("jobs") if isinstance(doc.get("jobs"), dict) else {}
+    lists = {key: job.get("steps") for key, job in jobs.items() if isinstance(job, dict)}
+    if isinstance(doc.get("runs"), dict):
+        lists["runs"] = doc["runs"].get("steps")
+    return {key: steps for key, steps in lists.items() if isinstance(steps, list)}
+
+
+def _skeleton(doc):
+    """The workflow with what rule 10 lets an AI change taken out: each step's run, and its with but WITH_KEPT."""
+    import copy
+    doc = copy.deepcopy(doc)
+    for steps in _step_lists(doc).values():
+        for step in steps:
+            if isinstance(step, dict):
+                step["run"] = "run" in step
+                given = step.get("with") if isinstance(step.get("with"), dict) else {}
+                step["with"] = {k: v for k, v in given.items() if k in WITH_KEPT or _inputs_kept(step.get("uses"))}
+    return doc
+
+
+def _inputs_kept(uses):
+    """Whether every input of a step is kept: it hands a result on (an artifact) or runs an action no AI changes
+    (WORKFLOW_NEVER: which tests run, what a result says)."""
+    uses = str(uses or "")
+    local = uses[2:].rstrip("/") + "/action.yml" if uses.startswith("./") else ""
+    return bool(re.match(r"actions/(?:upload|download)-artifact@", uses)) or local in _rules().WORKFLOW_NEVER
+
+
+def _changed_values(before, after):
+    """(where, old, new) of each run or with value that differs, the steps paired by their job and place."""
+    out, old_lists = [], _step_lists(before)
+    for job, steps in _step_lists(after).items():
+        for n, (was, now) in enumerate(zip(old_lists.get(job) or (), steps)):
+            if not isinstance(was, dict) or not isinstance(now, dict):
+                continue                        # the same text on both sides: _skeleton compared it
+            old_with = was.get("with") if isinstance(was.get("with"), dict) else {}
+            new_with = now.get("with") if isinstance(now.get("with"), dict) else {}
+            pairs = [("run", was.get("run"), now.get("run"))] + [
+                ("with." + k, old_with.get(k), new_with.get(k)) for k in sorted(set(old_with) | set(new_with))]
+            out += [("%s step %d %s" % (job, n + 1, key), _text(a), _text(b)) for key, a, b in pairs if a != b]
+    return out
+
+
+def _text(value):
+    return "" if value is None else str(value)
+
+
+def _judges(text):
+    """Whether a step's run or input runs the tests or a tool of OWN_NEVER (what judges an AI's change)."""
+    never = "|".join(re.escape(Path(t).stem) for t in sorted(_rules().OWN_NEVER))
+    return bool(re.search(r"\bpytest\b|\btests/|\btools/(?:%s)\.py\b" % never, text))
+
+
+def workflow_problems(name, old, new):
+    """Why a change of a workflow or a local action is not one rule 10 allows: anything but the values of run and with
+    of the steps that are there (the same jobs, steps, names, ids, actions, conditions, environment, permissions and
+    triggers; WITH_KEPT), a new expression (a key, a token or a text of the event read), a changed command that
+    reaches out, trusts, reads or writes what WORKFLOW_TRUST names or a host, and a step that judges. A list."""
+    try:
+        before, after = read_yaml(old or ""), read_yaml(new or "")
+    except ValueError as e:                     # refused, never guessed
+        return ["%s: the workflow cannot be read (%s)" % (name, str(e)[:120])]
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return ["%s: not a workflow that is there (a new one, or one emptied)" % name]
+    if _skeleton(before) != _skeleton(after):
+        return ["%s: more than the run and with of its steps changed (triggers, permissions, environment, jobs, "
+                "steps, their names, actions or conditions, or a checkout's input)" % name]
+    out = []
+    for where, was, now in _changed_values(before, after):
+        if set(EXPRESSION.findall(now)) - set(EXPRESSION.findall(was)):
+            out.append("%s: %s: a new expression ${{ }} (a key, a token or a text of the event)" % (name, where))
+        if _judges(was) or _judges(now):
+            out.append("%s: %s: a step that runs the tests or a tool that judges" % (name, where))
+        out += shell_problems("%s: %s" % (name, where), was, now, WORKFLOW_TRUST)
     return out
 
 
@@ -948,9 +1147,9 @@ def danger_problems(name, old, new):
     """What makes a change of I.K.E.'s own code dangerous whatever else it does, for AUTOMAT's simple chain (the
     owner, 2026-12-02: an AI may change lines of protected code too, "but with the checks of danger"): nothing new
     that reaches the network, the system, files or other code (Python: capabilities; page scripts and Rust: a new
-    line of RISKY), no new address or host, no weak randomness, a protection table only grows, and a build script
-    changes nothing of what it downloads or trusts (shell_problems). old is "" for a file that is new. A list; empty:
-    nothing dangerous."""
+    line of RISKY), no new address or host, no weak randomness, a protection table only grows, a build script
+    changes nothing of what it downloads or trusts (shell_problems), and a workflow only the run and with of its steps
+    as rule 10 allows (workflow_problems). old is "" for a file that is new. A list; empty: nothing dangerous."""
     old, new = old or "", new or ""
     if name in PROTECTED_JSON:
         try:
@@ -962,6 +1161,8 @@ def danger_problems(name, old, new):
         return capability_problems(name, old, new)
     if name.endswith(".sh"):
         return shell_problems(name, old, new)
+    if WORKFLOW_PATH.match(name):
+        return workflow_problems(name, old, new)
     if name.endswith((".js", ".mjs", ".rs")):
         risky = RUST_RISKY if name.endswith(".rs") else JS_RISKY
         before = set(_code_lines(old))

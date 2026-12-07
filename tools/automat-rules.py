@@ -8,6 +8,7 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    workflows, AUTOMAT's own tools (but as rule 7 says), the signing and update channel (ike/updater.py,
    ike/__init__.py, ike/extensions.py), and never what comes from others or is generated (the lists, the bundled
    scriptlets and icons, the engine's Cargo files): those are updated whole, and I.K.E.'s code adapts to them.
+   The workflows only as rule 10 says.
    The one tool that is I.K.E.'s own code adapting to others' code in Node, the builder of uBlock Origin's
    scriptlets (tools/build-ubo-scriptlets.mjs), may change as tools/builder-anchor.py allows: nothing dangerous,
    an import of the upstream checkout's library included (the Python builders are AUTOMAT's own tools, rule 7).
@@ -59,6 +60,19 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    fingerprinting, the signed updates). The same judge as rule 6 (weakened; a tolerance only on a value that
    depends on the machine is the reviewer's to judge), the workflow's own line in the commit (ADAPTED_ENV), the
    reviewer of another provider and the signing notice, first.
+10. **A workflow's own step** (the owner, 2026-12-07, option A: "only when it is really necessary"): when the same job
+   of a workflow failed twice in a row the same way, its log shows the error in a step's own run or with (a command
+   or a package not found, an action's input, the shell of a run block) and nothing elsewhere is at fault (no tool,
+   no code, no test: tools/autofix-plan.py workflow_at_fault), that workflow and the local action of the failed step
+   may change (--workflow), but the ones of WORKFLOW_NEVER: what publishes, signs or makes a release, what judges
+   or merges, AUTOMAT's own fix chain, what holds a key or a token beyond the AI keys, the archive, what tells the
+   owner. Only the values of run and with of the steps that are there (never the inputs of what hands a result on),
+   nothing that reaches out, calls GitHub, reads a key or changes what later steps run, never a step that runs the
+   tests or a tool of OWN_NEVER (tools/fix-guard.py workflow_problems). The
+   workflow writes it in the commit (WORKFLOW_FOUND, with the failed workflow and job), two reviewers of two other
+   providers must approve that very change (tools/ai-review.py WORKFLOW_REVIEWS), the merge takes it only when the
+   failed job passed on that very commit (tools/automerge.py), and the signing notice shows it first among the
+   reserved files.
 
 And whatever it changes, **nothing dangerous** (the owner, 2026-12-02: lines of protected code may change too, "with
 the checks of danger"; tools/fix-guard.py danger_problems): nothing new that reaches the network, the system,
@@ -71,7 +85,8 @@ verified merge judges it, so that a refusal comes at the quick check, never afte
 Then the failing tests, I.K.E.'s start and the whole suite judge it, one light review looks for a protection taken
 away or data sent out, and the owner's signature comes before any user gets it.
 
-    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--own] [--proof] [--base REF] [--adapt FILE]
+    automat-rules.py --repo DIR --patch FILE [--check-only] [--youtube] [--own] [--proof] [--workflow] [--base REF]
+                     [--adapt FILE]
         exit 0: accepted (applied unless --check-only); 1: refused, the reasons on stdout
 """
 
@@ -130,11 +145,39 @@ OWN_NEVER = frozenset("tools/%s.py" % name for name in (
 PROOF_TOOL = "tools/no-regression.py"
 PROOF_FIX = "automation/autofix-proof"
 PROOF_FOUND = "Nothing gets worse: the weekly fingerprinting proof found it blind"
+# rule 10: a workflow, or a local action its steps use, repaired where AUTOMAT found the error in its own steps; the
+# commit's line, followed by ": <the failed workflow>, job <the failed job>" (automat-fix.yml, no AI)
+WORKFLOW_FILE = re.compile(r"^\.github/(?:workflows/[a-z0-9-]+\.yml|actions/[a-z0-9-]+/action\.yml)$")
+WORKFLOW_FOUND = "A workflow: AUTOMAT found the error in its own steps"
+WORKFLOW_NEVER = frozenset((
+    # what publishes, signs or makes a release, or tells the owner to sign: the notice, the release's files of the
+    # translation engine, the daily candidates (published with the owner's IKE_WORKFLOW_TOKEN)
+    ".github/workflows/release-ready.yml", ".github/workflows/translate-engine.yml",
+    ".github/workflows/daily-maintenance.yml",
+    # what judges a change or lets it into main: the merge, the review, the security checks, the weekly proof of
+    # "Nothing gets worse", which tests a change runs (automat-scope) and what hands a result on (automat-dispatch)
+    ".github/workflows/automerge.yml", ".github/workflows/ai-review.yml", ".github/workflows/security.yml",
+    ".github/workflows/fingerprint-proof.yml", ".github/actions/automat-scope/action.yml",
+    ".github/actions/automat-dispatch/action.yml",
+    # AUTOMAT's own fix chain and what holds the AI keys: the plan, the rounds, the bench, OpenCode's program
+    ".github/workflows/autofix.yml", ".github/workflows/automat-fix.yml", ".github/workflows/automat-bench.yml",
+    ".github/actions/opencode-cli/action.yml",
+    # a key or a token beyond the AI keys: the check of IKE_WORKFLOW_TOKEN, the drill's pushes with it
+    ".github/workflows/health.yml", ".github/workflows/automat-drill.yml",
+    # the archive: the weekly cleanup deletes branches
+    ".github/workflows/branch-sweep.yml",
+    # what tells the owner and starts the others: the daily check (the ledger issue, the fixes, the merge)
+    ".github/workflows/daily-check.yml"))
 
 
 def own_tool(path):
     """One of AUTOMAT's own programs or build scripts an AI may repair when the error is found there (rule 7)."""
     return bool(OWN_TOOL.match(path)) and path not in OWN_NEVER
+
+
+def own_workflow(path):
+    """A workflow, or a local action, an AI may repair when the error is found in its own steps (rule 10)."""
+    return bool(WORKFLOW_FILE.match(path)) and path not in WORKFLOW_NEVER
 
 
 def adaptable(branch, failing, environment=()):
@@ -163,17 +206,29 @@ def protection_test(path):
         _tool("test-categories").area_of(path) in PROTECTION_AREAS
 
 
+def workflow_line(path, job):
+    """Rule 10's line of a commit: the failed workflow and its job (written by automat-fix.yml, never by an AI)."""
+    return "%s: %s, job %s" % (WORKFLOW_FOUND, path, job)
+
+
+def workflow_jobs(message):
+    """{(the failed workflow, its job)} the rule 10 lines of a commit name (workflow_line)."""
+    return set(re.findall(r"^%s: (\.github/workflows/[a-z0-9-]+\.yml), job (.+)$" % re.escape(WORKFLOW_FOUND),
+                          message or "", re.M))
+
+
 def adapted_in(message):
     """The tests a commit of the simple chain says it adapted (ADAPTED, ADAPTED_ENV), as a set."""
     found = re.findall(r"^(?:%s|%s)(.+)$" % (re.escape(ADAPTED), re.escape(ADAPTED_ENV)), message or "", re.M)
     return {name.strip() for line in found for name in line.split(",") if name.strip()}
 
 
-def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=False):
+def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=False, workflow=False):
     """Why this file may not be changed by an AI ("" when it may). new: the file is added by the patch (a new
     test of ADDED_TEST, or code of NEW_CODE in a folder of NEW_IN: rules 4 and 5). adapt: the failing tests' files
     a fix may adapt (rules 6 and 9). own: AUTOMAT found the error in its own tools (rule 7). proof: the weekly
-    fingerprinting proof found tools/no-regression.py blind, and this is its own fix branch (rule 8)."""
+    fingerprinting proof found tools/no-regression.py blind, and this is its own fix branch (rule 8). workflow:
+    AUTOMAT found the error in a workflow's own steps (rule 10)."""
     if path.startswith("/") or ".." in Path(path).parts or Path(path).parts[:1] == (".git",):
         return "outside the repository"
     if new and ADDED_TEST.match(path):
@@ -193,8 +248,12 @@ def allowed_path(path, youtube=False, new=False, adapt=(), own=False, proof=Fals
         return "what judges, tests, signs or pays (never changed by an AI)"
     if path.startswith("tools/"):
         return "one of AUTOMAT's tools (only when AUTOMAT found the error there, and never a new one)"
+    if own_workflow(path) and workflow and not new:
+        return ""
+    if path in WORKFLOW_NEVER:
+        return "a workflow that publishes, judges, holds a key or keeps the archive (never changed by an AI)"
     if path.startswith(".github/"):
-        return "a workflow (never changed by an AI)"
+        return "a workflow (only when AUTOMAT found the error in its own steps, and never a new one)"
     if path in NEVER:
         return "the signing and update channel (never changed by an AI)"
     if path in TRANSLATION:
@@ -584,10 +643,11 @@ def emptied_parameters(repo, patch_text):
     return reasons
 
 
-def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof=False):
+def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof=False, workflow=False):
     """The reasons the patch is refused (empty: accepted). When the patch is already in the work tree, its danger
     too (from base: the AI's whole change on the branch). adapt: the tests it may adapt (rules 6, 9). own: AUTOMAT
-    found the error in its own tools (rule 7). proof: the weekly proof's own fix branch (rule 8)."""
+    found the error in its own tools (rule 7). proof: the weekly proof's own fix branch (rule 8). workflow: AUTOMAT
+    found the error in a workflow's own steps (rule 10)."""
     reasons = []
     if re.search(r"\r(?!\n)", patch_text):
         reasons.append("a carriage return inside a line (it hides lines from the checks)")
@@ -621,7 +681,8 @@ def check(repo, patch_text, youtube=False, base=None, adapt=(), own=False, proof
     if len(tests) > 1:
         reasons.append("more than one new test: %s" % ", ".join(tests))
     for path in sorted(files):
-        why = allowed_path(path, youtube=youtube, new=path in created, adapt=adapt, own=own, proof=proof)
+        why = allowed_path(path, youtube=youtube, new=path in created, adapt=adapt, own=own, proof=proof,
+                           workflow=workflow)
         if why:
             reasons.append("%s: %s" % (path, why))
     if set(files) & set(adapt):
@@ -658,6 +719,8 @@ def main(argv=None):
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
     ap.add_argument("--proof", action="store_true", help="the weekly fingerprinting proof's own fix branch (rule 8)")
+    ap.add_argument("--workflow", action="store_true",
+                    help="AUTOMAT found the error in a workflow's own steps (rule 10)")
     ap.add_argument("--base", help="the commit the AI's whole change is judged from (default: ai_base)")
     ap.add_argument("--adapt", help="a file that lists the tests this fix may adapt (rules 6 and 9), one a line")
     a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
@@ -666,7 +729,7 @@ def main(argv=None):
         print("an empty patch: nothing to apply")
         return 1
     base, adapt = a.base or ai_base(a.repo), listed(a.adapt)
-    reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof)
+    reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof, a.workflow)
     if reasons:
         print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))
         return 1
@@ -675,7 +738,7 @@ def main(argv=None):
         if done.returncode:
             print("the patch could not be applied: " + done.stderr.strip()[:300])
             return 1
-        reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof)   # now in the tree: its danger too
+        reasons = check(a.repo, text, a.youtube, base, adapt, a.own, a.proof, a.workflow)   # now in the tree: its danger too
         if reasons:
             git(a.repo, "apply", "--reverse", "-", stdin=text)
             print("Patch refused by AUTOMAT's rules:\n" + "\n".join("- " + r for r in reasons))

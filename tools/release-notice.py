@@ -15,7 +15,8 @@ yet it lists every change merged since the last published version:
    workflows, a builder re-anchored under tools/builder-anchor.py) and, since 2026-12-05, an AI that
    repaired one of AUTOMAT's own tools (tools/automat-rules.py rule 7: marked, with its reviewer) and,
    since 2026-12-07, an AI that repaired "Nothing gets worse" after the weekly fingerprinting proof found it
-   blind (rule 8: marked on its own), each with its diff link;
+   blind (rule 8: marked on its own) and an AI that repaired a workflow's own step (rule 10: first of all, marked
+   on its own), each with its diff link;
 2. each **change an AI wrote on protected code** (tier A): its files, a one-line summary, the AI
    reviewer with its verdict, and the result of "Nothing gets worse" (no-regression) on the merged commit;
 3. the other changes merged by themselves (updates, fixes of ordinary code) and the pull requests
@@ -311,10 +312,19 @@ def read_slower(path):
     return slower if isinstance(slower, list) else None
 
 
+def workflow_repair(c):
+    """A change where an AI repaired a workflow's own step (tools/automat-rules.py rule 10): first of the reserved."""
+    return bool(c.get("ai")) and any(_tool("automat-rules").own_workflow(f) for f in c.get("tier_b") or ())
+
+
 def _reserved_line(c, link):
     """One change of reserved files: an AI's repair marked with its reviewer, and "Nothing gets worse" repaired after
-    the weekly fingerprinting proof marked on its own (tools/automat-rules.py rule 8)."""
+    the weekly fingerprinting proof (rule 8) and a workflow's own step (rule 10) marked on their own."""
     ai = " **Riparazione di un'AI**: %s." % _verdicts(c) if c.get("ai") else ""
+    if workflow_repair(c):
+        ai += (" **Workflow riparato da un'AI**: lo stesso passo era fallito due volte di fila per un errore suo "
+               "(un pacchetto, un comando, un parametro); due revisori di due fornitori diversi l'hanno approvato e "
+               "il lavoro fallito è passato su questa stessa modifica.")
     if c.get("ai") and _tool("automat-rules").PROOF_TOOL in c["tier_b"]:
         ai += (" **\"Niente peggiora\" riparato dopo la prova settimanale dell'impronta digitale**, che l'aveva "
                "trovato cieco: la prova è passata e la riparazione misura tutto ciò che misurava prima.")
@@ -340,7 +350,7 @@ def body(version, repo, owner, info, light=None):
                " (%s)" % info["last"] if info.get("last") else ""), ""]
     changes = info.get("changes") or []
     out += _adapted(changes, link)
-    reserved = [c for c in changes if c.get("self") and c.get("tier_b")]
+    reserved = sorted((c for c in changes if c.get("self") and c.get("tier_b")), key=lambda c: not workflow_repair(c))
     protected = [c for c in changes if c.get("self") and c.get("tier_a")]
     rest = [c for c in changes if c not in reserved and c not in protected]
     if reserved:
@@ -349,7 +359,9 @@ def body(version, repo, owner, info, light=None):
                 "riancoraggio controllato di un costruttore e, dal 5 dicembre 2026, da un'AI che ha riparato uno "
                 "strumento di AUTOMAT dove AUTOMAT aveva trovato l'errore (segnata \"riparazione di un'AI\", con il "
                 "suo revisore). Nessuna AI può cambiare le regole che giudicano le AI (solo \"Niente peggiora\", "
-                "per vedere di più, se la prova settimanale lo trova cieco), la firma o i workflow.", ""]
+                "per vedere di più, se la prova settimanale lo trova cieco) o la firma, né un workflow se non nel "
+                "passo dove AUTOMAT ha trovato l'errore (dal 7 dicembre 2026, con due revisori: segnato e messo per "
+                "primo).", ""]
         out += [_reserved_line(c, link) for c in reserved[:MAX_LISTED]] + [""]
     if protected:
         out += ["### Correzioni scritte da un'AI su codice protetto", "",

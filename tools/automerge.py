@@ -96,7 +96,11 @@ decide(), and for a pull request with a commit an AI wrote (ai_requirements):
   (tools/ai-review.py: a status "ai-review" of the workflow and its comment);
 - on the weekly fingerprinting proof's own fix branch (tools/automat-rules.py rule 8, the owner, 2026-12-07), where
   an AI may repair tools/no-regression.py: the proof passed on this very commit and the commit's tool measures every
-  key main's measures (it may only see more: sees_less).
+  key main's measures (it may only see more: sees_less);
+- a workflow an AI repaired where AUTOMAT found the error in its own steps (tools/automat-rules.py rule 10, the owner,
+  2026-12-07, option A): every commit that touches it carries the workflow's line (ai_workflow), two reviewers of two
+  other providers approved it (tools/ai-review.py WORKFLOW_REVIEWS), and the job that failed passed on this very
+  commit, its workflow started on the branch when it had not run there (failed_job_unproven, runs_of, ensure_runs).
 
 Nothing waits for a person any more, and nothing is closed or dropped: a pull request that is not
 merged gets one informational comment (no action asked) saying why and what happens next
@@ -301,10 +305,30 @@ def proof_fix(ref):
     return ref == _tool("automat-rules").PROOF_FIX
 
 
-def runs_of(ref):
-    """The workflows the merge reads on this branch's commit: Tests, Security and Arch Linux, and the fingerprinting
-    proof on its own fix's branch (rule 8)."""
-    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ())
+def runs_of(ref, commits=()):
+    """The workflows the merge reads on this branch's commit: Tests, Security and Arch Linux, the fingerprinting
+    proof on its own fix's branch (rule 8), and each workflow an AI repaired where its own step failed (rule 10:
+    workflow_jobs)."""
+    repaired = sorted({Path(path).name for path, _job in workflow_jobs(commits)} - set(RUNS))
+    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(repaired)
+
+
+def workflow_jobs(commits):
+    """{(workflow, job)} the simple chain's commits say an AI repaired (tools/automat-rules.py rule 10)."""
+    rules = _tool("automat-rules")
+    return set().union(*(rules.workflow_jobs((c.get("commit") or {}).get("message")) for c in ai_commits(commits)))
+
+
+def failed_job_unproven(commits, evidence):
+    """Why a workflow an AI repaired is not proven (rule 10: the job that failed must pass on this very commit), as a
+    list; none when the commits repair no workflow."""
+    out = []
+    for path, job in sorted(workflow_jobs(commits)):
+        result = step_result(evidence, (Path(path).name, job, None))
+        if result != "success":
+            out.append('the job "%s" of %s, whose step an AI repaired, %s on this commit' % (
+                job, path, result or "has no result"))
+    return out
 
 
 def sees_less(ref, evidence):
@@ -787,7 +811,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
         return found
     if evidence is None:
         return "wait", NO_EVIDENCE
-    problems = verification_problems(evidence) + sees_less(ref, evidence)
+    problems = verification_problems(evidence) + sees_less(ref, evidence) + failed_job_unproven(commits, evidence)
     if problems:
         return "person", "not fully verified: %s" % "; ".join(problems[:6])
     return "merge", ""
@@ -828,9 +852,18 @@ def _files_problem(files, commits, ref):
         for n in (f.get("filename", ""), f.get("previous_filename") or ""):
             if n and TEST_FILE.search(n) and not ai_test(f, commits, ref):
                 return "%s: a test file changed or removed" % n
-            if n.startswith(".github/") and not _pins_only(n, commits, ref):
+            if n.startswith(".github/") and not _pins_only(n, commits, ref) and not ai_workflow(n, commits):
                 return "%s: a workflow" % n
     return ""
+
+
+def ai_workflow(name, commits):
+    """A workflow the simple chain's AI repaired where AUTOMAT found the error in its own steps (tools/automat-rules.py
+    rule 10): one an AI may repair, and every commit that touches it is the simple chain's with the workflow's line
+    (its own rules then judge it, simple_requirements)."""
+    touching = [(c.get("commit") or {}).get("message") or "" for c in commits if name in (c.get("files") or ())]
+    return _tool("automat-rules").own_workflow(name) and bool(touching) and found_there(name, commits) and \
+        all(SIMPLE_CHAIN in m for m in touching)
 
 
 def _pins_only(name, commits, ref):
@@ -989,10 +1022,10 @@ SIMPLE_YOUTUBE = "YouTube: AUTOMAT found the error there"
 
 def found_mark(name):
     """The line the simple chain's workflow writes in a commit that changes this file, when the file may change
-    only where AUTOMAT found the error (tools/automat-rules.py rules 2 and 7); "" for any other file."""
+    only where AUTOMAT found the error (tools/automat-rules.py rules 2, 7, 8 and 10); "" for any other file."""
     rules = _tool("automat-rules")
     return SIMPLE_YOUTUBE if name in rules.YOUTUBE else rules.OWN_FOUND if rules.own_tool(name) else \
-        rules.PROOF_FOUND if name == rules.PROOF_TOOL else ""
+        rules.PROOF_FOUND if name == rules.PROOF_TOOL else rules.WORKFLOW_FOUND if rules.own_workflow(name) else ""
 
 
 def found_there(name, commits):
@@ -1130,7 +1163,7 @@ def ai_test(f, commits, ref):
 
 def simple_requirements(ref, sha, commits, files, review):
     """The simple chain's gate: AUTOMAT's simple rules on the AI's files (tools/automat-rules.py), one approving
-    review of this commit by another provider than the author's. The rest was judged by the tests themselves
+    review of this commit by another provider than the author's (two of two providers for a workflow, rule 10). The rest was judged by the tests themselves
     (decide: every check and every category of the commit, "Nothing gets worse" included; no test changed)."""
     rules = _tool("automat-rules")
     mine = [f for f in ai_files(ref, commits, files) if f.get("filename") not in VERSION_FILES]
@@ -1140,7 +1173,7 @@ def simple_requirements(ref, sha, commits, files, review):
         added = ai_added(f, commits)
         there = found_there(name, ai_commits(commits))
         why = rules.allowed_path(name, youtube=there, own=there, proof=there and proof_fix(ref), new=added,
-                                 adapt=(name,) if ai_adapted_test(f, commits, ref) else ())
+                                 adapt=(name,) if ai_adapted_test(f, commits, ref) else (), workflow=there)
         if why:
             bad.append("%s: %s" % (name, why))
         elif f.get("status") not in (None, "", "modified") and not added:
@@ -1168,7 +1201,9 @@ def simple_requirements(ref, sha, commits, files, review):
     if result.get("verdict") != "approve":
         return "wait", "%s (%s): asked again later" % (NO_ANSWER, str(result.get("why"))[:200])
     rv = _tool("ai-review")
-    why = rv.problem(result, sha, rv.authors(commits)[0], SIMPLE_REVIEWS, floor=SIMPLE_REVIEWS)
+    # a workflow repaired (rule 10): two reviewers of two providers, neither the author's
+    needed = rv.WORKFLOW_REVIEWS if any(rules.own_workflow(f.get("filename", "")) for f in mine) else SIMPLE_REVIEWS
+    why = rv.problem(result, sha, rv.authors(commits)[0], needed, floor=needed)
     if why:
         return "person", "the AI review of this commit does not count: %s" % why
     if not review.get("status"):
@@ -1415,13 +1450,13 @@ def commit_files(repo, commits):
     return commits
 
 
-def gather_evidence(repo, sha, ref=""):
-    """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch: runs_of), with
-    their jobs and steps, and the skipped tests of its Tests and Arch Linux runs (tools/maintenance-ledger.py, GET
-    calls only), or None."""
+def gather_evidence(repo, sha, ref="", commits=()):
+    """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch, a workflow an
+    AI repaired: runs_of), with their jobs and steps, and the skipped tests of its Tests and Arch Linux runs
+    (tools/maintenance-ledger.py, GET calls only), or None."""
     led = _tool("maintenance-ledger")
     try:
-        runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in runs_of(ref)}
+        runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in runs_of(ref, commits)}
     except (RuntimeError, ValueError, KeyError) as e:
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
@@ -1548,8 +1583,8 @@ def redispatch_others(repo, n):
 
 def merge_token(files):
     """The token of the merge: the workflow's own, or for a pull request that changes the workflows (the
-    CI pins' candidate, already verified line by line) the repository secret IKE_WORKFLOW_TOKEN when the
-    owner set it (GitHub refuses workflow changes to the workflow's token)."""
+    CI pins' candidate, already verified line by line; a workflow an AI repaired, rule 10) the repository secret
+    IKE_WORKFLOW_TOKEN when the owner set it (GitHub refuses workflow changes to the workflow's token)."""
     import os
     if any((f.get("filename") or "").startswith(".github/") for f in files or ()):
         return os.environ.get("IKE_WORKFLOW_TOKEN") or None
@@ -1783,7 +1818,7 @@ def main(argv=None):
             c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
     if not a.dry_run:
         ensure_runs(a.repo, ref, a.sha,
-                    runs_of(ref) + (("arch-testing.yml",) if ref.startswith(ARCH_TESTING_PREFIX) else ()))
+                    runs_of(ref, commits) + (("arch-testing.yml",) if ref.startswith(ARCH_TESTING_PREFIX) else ()))
     has_ai = bool(ai_commits(commits))
     if not a.dry_run and conflicts_with_main(a.repo, n):
         _refresh_conflicting(a.repo, pr, a.sha)
@@ -1885,7 +1920,7 @@ def _judged(repo, pr, sha, commits, files, given, dry_run):
         kind, why = judge(*args, **kw)
         if kind == "wait" and why == NO_EVIDENCE:
             # every check passed: what they verified (security too: this commit's own sandbox and advisories)
-            kw.update(evidence=gather_evidence(repo, sha, ref))
+            kw.update(evidence=gather_evidence(repo, sha, ref, commits))
             kind, why = judge(*args, **kw)
             if kind == "wait" and why == NO_REVIEW:
                 # everything else holds: the AI reviewer (asked once per commit)

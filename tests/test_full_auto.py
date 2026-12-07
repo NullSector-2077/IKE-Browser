@@ -197,6 +197,19 @@ def test_a_test_adapted_to_an_update_is_judged_by_the_reviewer_and_shown_first_a
     assert "Z.AI approva" in text and "Prove adattate" not in notice.body("1.1.50", "o/r", "owner", {
         "changes": [dict(change, adapted=[])]})
     assert rules.ADAPTED in (ROOT / ".github" / "workflows" / "automat-fix.yml").read_text()   # the workflow's line
+    # a workflow's own step repaired (rule 10, 2026-12-07): two reviewers of two providers, and the notice shows it
+    # first among the reserved files
+    wf = [".github/workflows/tests.yml"]
+    one = rv.review("d", "f", "Groq", [], ENV, None, FakeReserve({"Z.AI": touched}), workflow=wf)
+    assert one["verdict"] == "no-answer" and "fewer than 2 reviewers" in one["why"] and one["needed"] == 2
+    fake = FakeReserve({"Z.AI": touched, "OpenRouter": touched})
+    two = rv.review("d", "f", "Groq", [], ENV, None, fake, workflow=wf)
+    assert two["verdict"] == "approve" and [r["provider"] for r in two["reviews"]] == ["Z.AI", "OpenRouter"]
+    assert "# A workflow" in fake.asked[0][1][1]["content"].split("DATA")[-1], fake.asked[0][1][1]["content"]
+    repaired = dict(change, n=10, adapted=[], ai=True, tier_b=wf)
+    text = notice.body("1.1.50", "o/r", "owner", {"changes": [dict(change, tier_b=["tests/test_a.py"]), repaired]})
+    reserved = text.split("Modifiche a file riservati", 1)[1]
+    assert "Workflow riparato da un'AI" in reserved and reserved.index("#10") < reserved.index("#9"), reserved
 
 
 def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature():
@@ -717,11 +730,9 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
     assert not any(c.startswith("pr comment 7") for c in flat)            # nobody is told: it goes on by itself
     import os
     assert os.environ["GH_TOKEN"] == "workflow-token"                      # the owner's token only for those calls
-    # every push of the automation and its pull requests use that token when it is set, in steps with no AI
-    af = (WORKFLOWS / "automat-fix.yml").read_text()        # AUTOMAT's simple chain pushes its fixes
+    # the daily candidate's push and pull request use that token when it is set, in steps with no AI
+    af = (WORKFLOWS / "automat-fix.yml").read_text()
     daily = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    assert 'push_token="${IKE_WORKFLOW_TOKEN:-$GH_TOKEN}"' in af and 'env GH_TOKEN="$push_token" gh pr create' in af
-    assert 'if [ -z "$IKE_WORKFLOW_TOKEN" ]; then\n            retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in af
     assert 'if [ -n "$WORKFLOW_TOKEN" ]; then token="$WORKFLOW_TOKEN"; fi' in daily
     assert 'env GH_TOKEN="${WORKFLOW_TOKEN:-$GH_TOKEN}" gh pr create' in daily
     for text in (af, daily, (WORKFLOWS / "automerge.yml").read_text()):
@@ -730,6 +741,22 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
                 assert "GEMINI_API_KEY" not in block and "autofix-reserve.py" not in block
     source = (ROOT / "tools/automerge.py").read_text()
     assert 'owner_token = os.environ.get("IKE_WORKFLOW_TOKEN") or ""' in source  # the refresh's push too
+    # AUTOMAT's simple chain (rule 10): the owner's token in its push step alone, only for a commit that changes a
+    # workflow, in the header of that one git push; its pull request and runs with the workflow's own token, and the
+    # job runs main's tools only (the security report included)
+    blocks = re.split(r"\n      - ", af)
+    holders = [b for b in blocks if "secrets.IKE_WORKFLOW_TOKEN" in b]
+    assert [b.split("\n", 1)[0] for b in holders] == ["name: The push"], holders
+    push = holders[0]
+    assert "steps.fix.outputs.workflow == 'yes' && secrets.IKE_WORKFLOW_TOKEN || github.token" in push
+    run = push.split("run: |", 1)[1]
+    assert re.findall(r"^\s*(\w+)", run, re.M) == ["auth", "git", "push"] and "AUTHORIZATION: basic $auth" in run
+    assert "GH_TOKEN" not in push and "python" not in push and "GITHUB_ENV" not in push
+    decide = af.split("\n  decide:\n", 1)[1]
+    assert "API_KEY" not in decide and "tools/security-fix.py" not in decide.split("- name: The push", 1)[1]
+    assert decide.count("persist-credentials: false") == 1 and "persist-credentials: true" not in af
+    pr = decide.split("- name: The pull request and the tests of the fix", 1)[1]
+    assert "GH_TOKEN: ${{ github.token }}" in pr and 'retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in pr
 
 
 # --- the plan: a refused fix, again, with the reasons ---------------------------------------------------
