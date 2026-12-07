@@ -220,6 +220,23 @@ def test_every_candidate_is_made_the_day_it_is_found():
     again = {r["id"]: r for r in uc.plan(report, {"automation/builder/ubo-scriptlets": {"pr": 3}})}
     assert again["ubo-scriptlets"]["action"] == "skip" and "PR #3" in again["ubo-scriptlets"]["reason"]
     assert [m["id"] for m in uc.matrix(uc.plan(report, {}))] == ["breeze-icons", "test-tools", "ubo-scriptlets"]
+    # an open candidate whose update main already holds (no update of it today though its source was read: another
+    # candidate brought it) is superseded and its pull request closed, never asked to be rebuilt every day; a source
+    # not read today, a candidate made today, a security fix, Arch's next packages and a drill never are
+    today = uc.gather({"candidates": [{"id": "test-tools", "from": "1", "to": "2"}],
+                       "components": [{"id": "crates"}, {"id": "test-packages"}, {"id": "ubo-scriptlets", "error": "x"}]},
+                      {"pins": [{"id": "ci-actions-checkout"}, {"id": "ci-actions-cache", "error": "down"}]},
+                      {"depends": []})
+    held = ("pyo3", "test-tools", "ubo-scriptlets", "ci-actions-checkout", "ci-actions-cache", "pkgbuild", "drill-qt",
+            "security-x", "arch-testing-2026-12-01")
+    rows = uc.plan(today, {uc.branch_for(cid): {"pr": n} for n, cid in enumerate(held)})
+    assert {r["branch"]: r["pr"] for r in rows if r["action"] == "superseded"} == {
+        "automation/update/pyo3": 0, "automation/update/ci-actions-checkout": 3, "automation/update/pkgbuild": 5}
+    assert [m["id"] for m in uc.matrix(rows)] == ["test-tools"]
+    close = (WORKFLOWS / "daily-maintenance.yml").read_text().split("\n  close-superseded:\n", 1)[1].split(
+        "\n  candidate:\n", 1)[0]
+    assert "pull-requests: write" in close and "contents: write" not in close and "refs/heads/main" in close
+    assert 'gh pr close "$pr"' in close and "OPEN $branch" in close
 
 
 def test_an_update_commit_changes_only_its_own_files():
@@ -912,9 +929,10 @@ def test_no_agent_may_change_the_chains_own_tools():
 def test_the_workflows_are_wired_for_the_whole_chain():
     dm = (WORKFLOWS / "daily-maintenance.yml").read_text()
     # 2026-12-07: the single combined candidate (automation/daily-maintenance) is gone; only the candidates per
-    # component, and a candidate whose update changes nothing fails its job instead of passing in silence
-    assert set(re.findall(r"\n  ([a-z-]+):\n", dm.split("\njobs:\n", 1)[1])) == {"plan-candidates", "candidate",
-                                                                                "publish"}
+    # component (and the closing of those main already holds), and a candidate whose update changes nothing fails
+    # its job instead of passing in silence
+    assert set(re.findall(r"\n  ([a-z-]+):\n", dm.split("\njobs:\n", 1)[1])) == {
+        "plan-candidates", "close-superseded", "candidate", "publish"}
     assert "automation/daily-maintenance" not in dm and "combined" not in dm
     assert '::error::the update of $ID ($FROM -> $TO) changed nothing' in dm and "changed=false" not in dm
     # nor are the workflows' pins dropped when their tool fails: the other candidates go on, the job fails at its end

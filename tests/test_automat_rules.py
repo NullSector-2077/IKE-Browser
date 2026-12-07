@@ -295,8 +295,7 @@ def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path)
     the signing notice then judge that very change (tests/test_automat_fix.py)."""
     failing = ["tests/test_a.py::test_a", "tests/test_b.py::test_b[1]", "tests/../x.py::t", "ike/a.py::t"]
     assert rules.adaptable("automation/update/qt", failing) == ["tests/test_a.py", "tests/test_b.py"]
-    assert rules.adaptable("automation/daily-maintenance", failing) == ["tests/test_a.py", "tests/test_b.py"]
-    for never in ("automation/autofix-main", "main", "automation/bench/real-x", "chatgpt/x"):
+    for never in ("automation/autofix-main", "automation/daily-maintenance", "main", "automation/bench/real-x", "chatgpt/x"):
         assert rules.adaptable(never, failing) == [], never             # no component changes there
     for judge in sorted(rules.JUDGE_TESTS):                              # the proofs of what judges the AIs: never
         assert rules.adaptable("automation/update/qt", [judge + "::t"]) == [], judge

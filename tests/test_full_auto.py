@@ -483,9 +483,8 @@ def lists_pr(new=NEW, sha=SHA):
     ref = "automation/update/lists-2026-11-22"
     pr = dict(mm.pr(ref), head={"ref": ref, "sha": sha, "repo": {"full_name": mm.REPO}})
     files = [{"filename": "ike/blocker.py", "status": "modified", "patch": "@@ -1 +1,2 @@\n a\n+b", "changes": 2,
-              "old_source": OLD, "new_source": new},
-             {"filename": "tests/data/lists-recorded/2026-11-22-x.txt", "status": "added", "patch": "@@ -0,0 +1 @@\n+r"}]
-    simple = dict(commit("Groq"), files=["ike/blocker.py", "tests/data/lists-recorded/2026-11-22-x.txt"])
+              "old_source": OLD, "new_source": new}]
+    simple = dict(commit("Groq"), files=["ike/blocker.py"])
     simple["commit"] = {"message": simple["commit"]["message"] + merge.SIMPLE_CHAIN + " (round 1)\n"}
     return pr, [simple], files
 
@@ -523,14 +522,12 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
         assert merge.next_step(why, "automation/update/lists-2026-11-22", True) == "checks"
     assert judged(approved, evidence=mm.with_no_regression(mm.VERIFIED, "failure"))[0] == "person"
     assert judged(approved, evidence=mm.VERIFIED) == ("merge", "")
-    # AUTOMAT's simple chain: the whole file not read, a test changed, a recorded file changed (not added), a
-    # file the AIs may never change: never
+    # AUTOMAT's simple chain: the whole file not read, a test changed, a file the AIs may never change: never
     pr, commits, files = lists_pr()
     del files[0]["new_source"]
     assert merge.judge(mm.REPO, pr, commits, files, mm.FULL_CHECKS, review=approved,
                        evidence=EVIDENCE)[0] == "person"
     for extra in ({"filename": "tests/test_adblock.py", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b"},
-                  {"filename": "tests/data/lists-recorded/2026-11-21-x.txt", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b"},
                   {"filename": "ike/updater.py", "status": "modified", "patch": "@@ -1 +1 @@\n-a\n+b",
                    "old_source": "a = 1\n", "new_source": "a = 2\n"}):
         pr, commits, files = lists_pr()

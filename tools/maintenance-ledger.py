@@ -34,14 +34,15 @@ answered is "passed".
 
     maintenance-ledger.py gather --repo OWNER/NAME --out status.json [--advisories FILE]
                                  [--candidate-sha SHA]
-        GET calls of GitHub's API only (gh, GH_TOKEN): main's commit, the
+        GET calls of GitHub's API only (gh, GH_TOKEN): main's commit, every
         candidate's pull request and the runs of its commit (Tests, Arch Linux,
-        Security, with their steps and the skipped tests), the last runs of
-        main, the open reports of the automatic fix. --advisories writes the
+        Security, with their steps and the skipped tests; --candidate-sha: the
+        runs of a candidate being published), the last runs of main, the open
+        reports of the automatic fix. --advisories writes the
         last RustSec result of main (security.yml) for tools/inventory.py.
 
     maintenance-ledger.py update --repo OWNER/NAME --inventory inventory.json
-                                 [--candidate-inventory FILE] [--report report.json]
+                                 [--report report.json]
                                  [--status status.json] [--dry-run] [--out FILE]
         reads the ledger issue, applies today's facts, writes the issue back
         (--dry-run: only --out) and closes the automatic fix's reports whose
@@ -77,14 +78,12 @@ STATES = ("detected", "candidate", "testing", "fixing", "passed", "blocked", "re
 OPEN_STATES = ("detected", "candidate", "testing", "fixing", "retry-later", "retrying")
 RETRY_NOTE_DAYS = 3            # an entry retrying for this long: one informational note for the owner
 BOT = "github-actions[bot]"
-MAINTENANCE = "automation/daily-maintenance"
 RETRY_DAYS = 1                 # retry-later: tried again the next day, every day
 PRUNE_DAYS = 30                # finished entries (passed) leave the ledger after this
 STALE_DAYS = 14                # an open entry no longer reported for this long leaves too
 MAX_ENTRIES = 400
 HISTORY = 8
 MAX_BODY = 60000               # GitHub's limit is 65536 characters
-CANDIDATE_KINDS = ("crate", "adblock-engine", "pypi-test", "pypi-ci", "integrated", "npm")
 ARCH_KINDS = ("arch-package", "arch-optional", "arch-build")
 # the pins of the workflows, each moved by its own candidate of tools/ci-pins.py (npm-ci: a program an action
 # installs, tools/inventory.py action_packages)
@@ -223,8 +222,8 @@ def _update_reason(rec):
         return ("workflow file: its pin moves only by tools/ci-pins.py on automation/update/ci-<name> (no AI: an "
                 "AI's change is only a proposal a person reads)")
     if rec.get("result") == "builder refused":
-        return ("I.K.E.'s builder refused the new version: an AI re-anchors its existing patches on "
-                "automation/builder/<id> (tools/builder-anchor.py), again every day until the builder accepts it; "
+        return ("I.K.E.'s builder refused the new version: AUTOMAT's simple chain repairs the builder on "
+                "automation/builder/<id> under the danger checks, again every day until the builder accepts it; "
                 "the version in use stays until then")
     if rec.get("result") == "vulnerable":
         return ("a RustSec advisory: the newer version comes in its candidate, the fix of each advisory on its "
@@ -337,7 +336,7 @@ def _advisory_plan(rec, adv, branches):
         return ("detected", "%s: fixed in %s: the pin's own candidate moves it (tools/ci-pins.py, "
                 "automation/update/ci-<name>, no AI%s)" % (adv["id"], fixed, "; Dependabot proposes monthly too"
                                                          if kind == "github-action" else ""), "")
-    return ("detected", "%s: fixed in %s: the daily candidate takes the newer version (tools/check-components.py)"
+    return ("detected", "%s: fixed in %s: its own candidate takes the newer version (tools/update-candidates.py)"
             % (adv["id"], fixed), "")
 
 
@@ -405,7 +404,7 @@ def security_entries(ledger, inv, status, now):
 class _Day:
     """Today's facts as update() reads them, shared by its steps."""
 
-    def __init__(self, ledger, inv, status, report, cand_inv, now, notices):
+    def __init__(self, ledger, inv, status, report, now, notices):
         self.ledger, self.status, self.report, self.now, self.notices = ledger, status or {}, report, now, notices
         self.entries, self.known = ledger["entries"], ledger["known"]
         self.records = {r["id"]: r for r in inv.get("components", [])}
@@ -413,22 +412,20 @@ class _Day:
         for f in inv.get("findings", []):
             self.findings.setdefault(f["component"], []).append(f)
         self.main_sha = self.status.get("main_sha", "")
-        self.cand_installed = {r["id"]: r.get("installed") for r in (cand_inv or {}).get("components", [])}
         self.seen = set()                       # the keys of the updates reported today (_updates)
 
 
-def update(ledger, inv, status=None, report=None, cand_inv=None, now=None, notices=None, work=None):
+def update(ledger, inv, status=None, report=None, now=None, notices=None, work=None):
     """Today's facts into the ledger (returns it). Pure: no network. work: the
     AI work of the day (tools/ai-work.py gather), or None."""
     now = now or utcnow()
     ledger = ledger if isinstance(ledger, dict) and ledger.get("schema") == SCHEMA else empty()
-    day = _Day(ledger, inv, status, report, cand_inv, now, notices)
+    day = _Day(ledger, inv, status, report, now, notices)
     _main_moved(day)
     _new_dependencies(day)
     _updates(day)
     _unreachable(day)
     _retries(day)
-    _candidate_flow(day)
     _branch_flow(day)
     _arch_main(day)
     # 6b. security findings (WP6, WP7): one entry per advisory of a component, and the sandbox;
@@ -540,27 +537,6 @@ def _retries(day):
         if e["state"] == "retry-later" and due and due <= now:
             e["attempts"] = e.get("attempts", 1) + 1
             set_state(e, "detected", "tried again (attempt %d)" % e["attempts"], now)
-
-
-def _candidate_flow(day):
-    """5. The candidate flow: the updates the candidate carries, and the result of its checks."""
-    entries, status, cand_installed, now = day.entries, day.status, day.cand_installed, day.now
-    # (an entry the candidate's checks decided is decided again by today's checks)
-    by_kind = {}
-    for e in entries.values():
-        moving = e["state"] in ("detected", "candidate", "testing", "fixing", "retrying") or \
-            e.get("via") == "candidate"
-        if moving and e["kind"] in CANDIDATE_KINDS and not e.get("new_dependency") \
-                and cand_installed.get(e["component"]) == e["to"]:
-            by_kind.setdefault(e["kind"], []).append(e)
-    if by_kind:
-        verdict = _candidate_verdict(status)
-        if verdict:
-            state, reason, url = verdict
-            for group in by_kind.values():
-                for e in group:
-                    set_state(e, state, reason, now, url)
-                    e["via"] = "candidate"
 
 
 def _branch_flow(day):
@@ -975,7 +951,6 @@ def _merge_verdict(repo, pr, api):
 def gather(repo, api=None, candidate_sha=None):
     """Everything the ledger and the candidate's report need from GitHub (GET only)."""
     api = api or gh_api
-    owner = repo.split("/")[0]
     status = {"repo": repo, "gathered": stamp(utcnow()), "errors": []}
 
     def safe(key, fn):
@@ -988,22 +963,17 @@ def gather(repo, api=None, candidate_sha=None):
     safe("main_sha", lambda: api("repos/%s/commits/main" % repo).get("sha", ""))
 
     def candidate():
-        prs = api("repos/%s/pulls?state=open&head=%s:%s" % (repo, owner, MAINTENANCE))
-        sha = candidate_sha or (prs[0]["head"]["sha"] if prs else "")
-        if not sha:
+        # a component's candidate being published (daily-maintenance.yml): the runs of its commit, for the
+        # body of its pull request (tools/maintenance-report.py)
+        if not candidate_sha:
             return {}
-        cand = {"sha": sha, "pr": prs[0]["number"] if prs else "", "url": prs[0].get("html_url", "") if prs else ""}
-        cand["runs"] = {wf: run_info(repo, wf, api, sha=sha) for wf in ("tests.yml", "arch.yml", "security.yml")}
-        cand["skips"] = commit_skips(repo, cand["runs"], api)
-        cand["autofix_commits"] = _autofix_commits(repo, sha, api)
-        cand["merge"] = _merge_verdict(repo, cand["pr"], api)
-        return cand
+        runs = {wf: run_info(repo, wf, api, sha=candidate_sha) for wf in ("tests.yml", "arch.yml", "security.yml")}
+        return {"sha": candidate_sha, "runs": runs, "skips": commit_skips(repo, runs, api)}
     safe("candidate", candidate)
     safe("arch_main", lambda: run_info(repo, "arch.yml", api, branch="main"))
     safe("main_tests", lambda: run_info(repo, "tests.yml", api, branch="main", completed=True))
     safe("security_main", lambda: run_info(repo, "security.yml", api, branch="main", completed=True))
-    safe("tests_runs", lambda: {"Tests": {b: run_info(repo, "tests.yml", api, branch=b, completed=True)
-                                          for b in ("main", MAINTENANCE)}})
+    safe("tests_runs", lambda: {"Tests": {"main": run_info(repo, "tests.yml", api, branch="main", completed=True)}})
     safe("reports", lambda: open_reports(repo, api))
     # WP6: what cargo-deny found on main (its job's log), and the isolated branches of the security fixes
     safe("security_findings", lambda: security_findings(repo, api, status.get("security_main")))
@@ -1016,13 +986,12 @@ def gather(repo, api=None, candidate_sha=None):
                 info = (status.get("security_branches") or {}).get(b)
                 if info is not None:
                     info["autofix_issue"] = "#%s" % rep["number"]
-    cand = status.get("candidate") or {}
-    plan_titles = []
+    # a report of the automatic fix about a candidate's own commit: that candidate is retried every day
     for rep in status.get("reports") or []:
-        if any(b == MAINTENANCE and cand.get("sha", "").startswith(s) for s, b in rep["marks"] if s):
-            plan_titles.append("#%s" % rep["number"])
-    if cand:
-        cand["autofix_issue"] = ", ".join(plan_titles)
+        for s, b in rep.get("marks") or []:
+            info = (status.get("update_branches") or {}).get(b)
+            if s and info and info["sha"].startswith(s):
+                info["autofix_issue"] = "#%s" % rep["number"]
     return status
 
 
@@ -1158,7 +1127,6 @@ def main(argv=None):
     u = sub.add_parser("update")
     u.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     u.add_argument("--inventory", required=True)
-    u.add_argument("--candidate-inventory")
     u.add_argument("--report")
     u.add_argument("--status")
     u.add_argument("--dry-run", action="store_true")
@@ -1183,7 +1151,7 @@ def main(argv=None):
     if number and ledger is None:
         print("::warning::the ledger in issue #%s could not be read: it starts again" % number)
     notices = []
-    ledger = update(ledger, inv, status, _read(args.report), _read(args.candidate_inventory), notices=notices,
+    ledger = update(ledger, inv, status, _read(args.report), notices=notices,
                     work=_read(args.work) if args.work else None)
     closing = finished_reports(status.get("reports") or [], status.get("tests_runs") or {})
     closed = [] if args.dry_run else close_reports(args.repo, closing, gh_api)

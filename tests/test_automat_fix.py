@@ -442,7 +442,7 @@ def test_the_merge_takes_a_test_adapted_to_an_update_only_from_the_simple_chain_
     said = SIMPLE + "Tests adapted to the update: tests/test_a.py,tests/test_b.py\n"
     update = "automation/update/qt"
     assert merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py", "ike/a.py"])], update)
-    assert merge.ai_test(f, [_commit(said, ["tests/test_a.py"])], "automation/daily-maintenance")
+    assert merge.ai_test(f, [_commit(said, ["tests/test_a.py"])], update)
     assert not merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py"])], "automation/autofix-main")
     assert not merge.ai_adapted_test(f, [_commit(SIMPLE, ["tests/test_a.py"])], update)          # not named
     assert not merge.ai_adapted_test(f, [_commit(said, ["tests/test_a.py"]),

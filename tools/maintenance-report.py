@@ -79,7 +79,7 @@ def compose(components, status=None, autofix="", pushed=False):
     for c in comps:
         if c.get("refused"):
             r = c["refused"]
-            problems.append("**%s**: I.K.E.'s builder refused %s (step: %s): kept at %s, a person adapts the builder"
+            problems.append("**%s**: I.K.E.'s builder refused %s (step: %s): kept at %s, AUTOMAT's simple chain repairs the builder"
                             % (c["name"], r.get("latest", "?"), r.get("step", "?"), r.get("current", "?")))
         if c.get("error"):
             problems.append("**%s**: not checked (%s)" % (c["name"], _md(c["error"])[:200]))

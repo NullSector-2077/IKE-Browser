@@ -74,7 +74,7 @@ def used(provider, requests, tokens=0, klass=quota.UPDATE):
     ("automation/update/security-sandbox-pyqt6", 1),
     ("automation/update/adblock", 2), ("automation/update/darkreader", 2), ("automation/builder/ubo-scriptlets", 2),
     ("automation/update/lists-2026-11-24", 2), ("automation/update/pyqt6", 2), ("automation/update/breeze-icons", 2),
-    ("automation/daily-maintenance", 2), ("automation/autofix-main", 2), ("automation/update/arch-testing-2026-11-24", 2),
+    ("automation/autofix-main", 2), ("automation/update/arch-testing-2026-11-24", 2),
     ("", 2), ("something-unknown", 2),
     ("automation/update/ci-actions-checkout", 3),
     ("automation/update/drill-qt", 4), ("drill-qt", 4), ("automation/bench/replay", 4), ("automation/evolve/x", 4),
@@ -130,7 +130,7 @@ LATE = dt.datetime(2026, 11, 24, 22, 0, tzinfo=dt.timezone.utc)          # the l
 def test_real_updates_may_always_ask_and_only_the_providers_own_answer_stops_them():
     heavy = used("Groq", 10 ** 6, 10 ** 8, klass=quota.BACKGROUND)          # whatever was used: nothing predicted
     for when in (NOW, MAINTENANCE, dt.datetime(2026, 11, 24, 23, 30, tzinfo=dt.timezone.utc)):
-        for ref in (REAL, "automation/update/security-x", "automation/daily-maintenance"):
+        for ref in (REAL, "automation/update/security-x", "automation/autofix-main"):
             assert budget(ref, heavy, now=when, pending=[REAL]).allows("Groq", 2000) == (True, ""), (ref, when)
             assert budget(ref, now=when, release="a release waits").priority_why("Antigravity", 10, 0) == ""
     # only the provider's own answer stops them: spent until its reset
@@ -708,12 +708,12 @@ def at(hour, minute=0, day=24):
 
 
 def test_a_long_lived_branch_is_never_closed_and_a_closed_row_is_marked_never_deleted():
-    """H2: automation/autofix-main and automation/daily-maintenance had closed pull requests and none is open
+    """H2: automation/autofix-main and automation/audit had closed pull requests and none is open
     while their fix fails before it publishes: they stay pending; a row of another branch is only marked, so the
     row (its error signature and dates) stays."""
     memory = load("automat-memory")
     assert memory.LONG_LIVED == quota.LONG_LIVED
-    long_lived = ("automation/autofix-main", "automation/daily-maintenance")
+    long_lived = ("automation/autofix-main", "automation/audit")
     mem = memory_with(*[(ref, 3, TODAY) for ref in long_lived + ("automation/update/adblock",)])
     api = FakePRs([], {}, closed=set(long_lived) | {"automation/update/adblock"})
     prs = quota.gather_prs("o/r", api, mem, None, NOW, runs=False)

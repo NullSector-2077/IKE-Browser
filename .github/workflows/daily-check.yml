@@ -137,7 +137,8 @@ jobs:
         run: |
           python3 tools/check-components.py --filter-lists lists.json --markdown lists.md
           # WP8: the findings in five classes (supported, harmless, breaking,
-          # security, needs a person); the rules are written in the tool
+          # security, owner informed: reported in the ledger and checked again every day); the
+          # rules are written in the tool
           python3 tools/filter-lists.py classify --lists lists.json --json classes.json --markdown classes.md \
             || echo "The findings could not be classified today (see the log)." > classes.md
           cat classes.md >> lists.md
@@ -223,7 +224,7 @@ jobs:
   # repository itself, so a dependency added later appears with no hand edit)
   # and the maintenance ledger (tools/maintenance-ledger.py: one tracked state
   # per component update, in the issue labelled "maintenance-ledger"), 2026-11-22.
-  # Only main's own code runs; the candidate's files are read, never run. The
+  # Only main's own code runs. The
   # token is in the steps that call GitHub, never in the inventory's step. It
   # also closes the automatic fix's reports whose failure is gone (issue #97).
   # It only reports: its failure is GitHub's or the ledger's, never an
@@ -234,20 +235,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      actions: read         # GET: the runs of the candidate, of Arch and of the security checks
+      actions: read         # GET: the runs of the candidates, of Arch and of the security checks
       contents: read
       issues: write         # the ledger issue; closing reports whose failure is gone
-      pull-requests: read   # GET: the candidate's pull request
+      pull-requests: read   # GET: the candidates' pull requests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
-      # the candidate's files, only read by the inventory (never run); there may be none
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        continue-on-error: true
-        with:
-          ref: automation/daily-maintenance
-          path: candidate
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -274,9 +268,6 @@ jobs:
           python3 tools/inventory.py --json inventory.json --markdown inventory.md \
               --components report/report.json --lists lists/lists.json --arch-tested report/arch-tested.json \
               --advisories advisories.json
-          if [ -f candidate/PKGBUILD ]; then
-            python3 tools/inventory.py --offline --root candidate --json candidate-inventory.json > /dev/null
-          fi
           cat inventory.md >> "$GITHUB_STEP_SUMMARY"
       # WP8, WP9 (tools/ai-work.py): first what the AI work of the last days
       # became (GET only) and today's filter lists, for the ledger; last, the
@@ -290,7 +281,7 @@ jobs:
           if [ -s lists/lists.json ]; then lists="--lists lists/lists.json"; fi
           python3 tools/ai-work.py gather --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --out work.json $lists
           python3 tools/maintenance-ledger.py update --repo "$GITHUB_REPOSITORY" --inventory inventory.json \
-              --candidate-inventory candidate-inventory.json --report report/report.json --status status.json \
+              --report report/report.json --status status.json \
               --out ledger.md --json ledger.json --work work.json
           python3 tools/ai-work.py notify --ledger ledger.json --repo "$GITHUB_REPOSITORY" || echo "::warning::not told"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -299,7 +290,6 @@ jobs:
           name: maintenance-ledger
           path: |
             inventory.*
-            candidate-inventory.json
             status.json
             advisories.json
             work.json

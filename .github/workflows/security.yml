@@ -224,7 +224,7 @@ jobs:
 
   # The sandbox tests of the automation's own branch passed (a run its token
   # started sends no "workflow_run"): the merge is asked for with a dispatch
-  # (H1, H3), for an automatic fix, the daily candidate, an isolated update and
+  # (H1, H3), for an automatic fix, an isolated update (a component's candidate) and
   # a builder's re-anchoring, as tests.yml and arch.yml do (the verified merge,
   # 2026-11-22). On main, after a merge made by itself:
   # the release notice, as tests.yml asks it (it needs both green).

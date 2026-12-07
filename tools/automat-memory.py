@@ -77,7 +77,7 @@ PATCH_CHARS = 6000            # a published fix's patch, kept until it ends: a r
 REFUSED = ("guard-refused", "merge-refused")   # refused by a rule: what it changed may be right
 REFUSED_CHARS = 3000          # the newest such answer's patch, shown to the next attempt (kept progress)
 # the long-lived branches of the maintenance (the same as tools/ai-quota.py LONG_LIVED): never marked closed
-LONG_LIVED = ("automation/autofix-main", "automation/daily-maintenance", "automation/audit")
+LONG_LIVED = ("automation/autofix-main", "automation/audit")
 OUTCOMES = ("published", "tests-failed", "guard-refused", "review-rejected", "merge-refused", "no-fix", "merged")
 FAILED = ("tests-failed", "guard-refused", "review-rejected", "merge-refused", "no-fix")
 TEST_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\]., -]+)?)")

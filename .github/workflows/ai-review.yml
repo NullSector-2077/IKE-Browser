@@ -1,4 +1,4 @@
-# AUTOMAT: two independent AI reviewers of a fix an AI wrote (2026-11-22, the owner's decision: the
+# AUTOMAT: one AI reviewer of a fix an AI wrote (2026-11-22, the owner's decision: the
 # only human step of the maintenance is the signature). Started by tools/automerge.py
 # (automerge.yml) for the last commit of a pull request of the automation, once every other
 # condition of the verified merge holds on it (every check and category, the static guard, "Nothing
@@ -6,12 +6,12 @@
 #
 #   prepare  (no AI)  the diff of the files the AI commits changed and the failure the fix answers
 #                     (GET calls only; no key here)
-#   review   (AI)     two free providers other than the one that wrote the fix, each asked how the
+#   review   (AI)     a free provider other than the one that wrote the fix (LIGHT), asked how the
 #                     change could weaken blocking, privacy, fingerprinting, the sandbox or the
 #                     updates; a strict JSON answer. The providers' keys only: no GitHub token, and
 #                     nothing a model writes is run
 #   publish  (no AI)  the comment on the pull request and the commit status "ai-review" (success
-#                     only when both approved this very commit), which the verified merge requires;
+#                     only when it approved this very commit), which the verified merge requires;
 #                     then the merge is judged again, or, after a reject, the automatic fix tries
 #                     again with the reasons. No answer: nothing is asked of anyone, the daily check
 #                     asks again
@@ -196,7 +196,7 @@ jobs:
             retry gh workflow run autofix.yml --repo "$GITHUB_REPOSITORY" --ref main -f run_id="$GITHUB_RUN_ID" \
               -f work="refused/$SHA"
           else
-            echo "No answer from two reviewers: nobody is asked; the daily check asks again"
+            echo "No answer from the reviewer: nobody is asked; the daily check asks again"
           fi
 
   # the reviewers' use of the free quotas, into the day's record on the data branch automat/memory (never main):

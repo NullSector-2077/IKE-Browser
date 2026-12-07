@@ -16,9 +16,11 @@
 # pushed only when it differs. No candidate waits for another (the owner,
 # 2026-12-07), even when two change the same file (the engine's Cargo.lock, the
 # test packages' pins): when one merges, tools/automerge.py merges main into the
-# other, and where that conflicts this workflow makes it again from main. A
-# builder that refuses a new upstream version, any builder, starts the
-# builders' path instead (automation/builder/<id>:
+# other, and where that conflicts this workflow makes it again from main; an
+# open candidate whose update main already holds (no update of it today, its
+# source read) is closed with one comment (tools/update-candidates.py
+# superseded). A builder that refuses a new upstream version, any builder,
+# starts the builders' path instead (automation/builder/<id>:
 # AUTOMAT's simple chain repairs the builder, every day until it accepts the
 # version); started again with mode "builder" once repaired, the update is
 # applied on that branch. A candidate that cannot be pushed fails its job (the
@@ -67,6 +69,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       any: ${{ steps.plan.outputs.any }}
+      superseded: ${{ steps.plan.outputs.superseded }}
     steps:
       # a rehearsal: that branch's commit; mode builder: the builder's branch, repaired
       - name: Check out main (all branches and tags, no credentials)
@@ -134,10 +137,13 @@ jobs:
           cat plan.md >> "$GITHUB_STEP_SUMMARY"
           python3 -I - plan.json "$GITHUB_OUTPUT" <<'PY'
           import json, sys
-          rows = json.load(open(sys.argv[1]))["matrix"]
+          plan = json.load(open(sys.argv[1]))
+          rows = plan["matrix"]
           with open(sys.argv[2], "a") as out:
               out.write("matrix=%s\n" % json.dumps({"include": rows}, separators=(",", ":")))
               out.write("any=%s\n" % ("true" if rows else "false"))
+              if plan["superseded"]:
+                  out.write("superseded=%s\n" % json.dumps(plan["superseded"], separators=(",", ":")))
           PY
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -155,6 +161,35 @@ jobs:
       - name: A tool of the plan failed
         if: steps.pins.outputs.failed == 'true'
         run: exit 1
+
+  # An open candidate whose update main already holds is closed with one comment, only on main (the
+  # automation's own pull request: nothing is lost, a newer version makes a new candidate from main).
+  close-superseded:
+    needs: plan-candidates
+    if: ${{ !cancelled() && needs.plan-candidates.outputs.superseded && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Close the candidates main already holds (no AI)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SUPERSEDED: ${{ needs.plan-candidates.outputs.superseded }}
+        run: |
+          set -euo pipefail
+          jq -r '.[] | "\(.pr) \(.branch)"' <<< "$SUPERSEDED" | while read -r pr branch; do
+            case "$pr" in ""|*[!0-9]*) echo "::error::not a pull request: $pr"; exit 1 ;; esac
+            case "$branch" in automation/update/*) ;; *) echo "::error::not a candidate's branch: $branch"; exit 1 ;; esac
+            # still the same open pull request of that branch (judged by the plan of this run)
+            if [ "$(gh pr view "$pr" --json state,headRefName --jq '.state + " " + .headRefName')" != "OPEN $branch" ]; then
+              echo "PR #$pr is no longer the open candidate of $branch: left as it is"
+              continue
+            fi
+            gh pr close "$pr" --comment "Closed by the daily maintenance (tools/update-candidates.py, no AI): \`main\` already holds this update (today's check finds nothing newer). Nothing is lost: a newer version makes a new candidate from \`main\`."
+            echo "Closed PR #$pr ($branch): main already holds its update" >> "$GITHUB_STEP_SUMMARY"
+          done
 
   # Each candidate is made apart, with no credentials (the code of others runs
   # here: builders, cargo update, pip), then bundled for its publish job.

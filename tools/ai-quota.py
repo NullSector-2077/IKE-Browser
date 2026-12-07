@@ -79,11 +79,10 @@ PRIORITY = {"security": ("automation/update/security-",), "ci": ("automation/upd
 OBSERVED_RESET_MAX = 2 * 86400
 # a branch is only ever made a background one by a prefix of the automation's own work, and never a
 # security fix's or a real update's own branch prefix as a whole
-NEVER_LOW = ("automation/update/", "automation/builder/", "automation/update/security-", "automation/daily-maintenance",
-             "automation/autofix-main")
+NEVER_LOW = ("automation/update/", "automation/builder/", "automation/update/security-", "automation/autofix-main")
 # the long-lived branches of the maintenance: never "closed" for the priority (their pull request is closed and
 # opened again while the work goes on: a broken main's fix retrying stays pending)
-LONG_LIVED = ("automation/autofix-main", "automation/daily-maintenance", "automation/audit")
+LONG_LIVED = ("automation/autofix-main", "automation/audit")
 # the pending work could not be read (the plan's call to GitHub failed): background work pauses, real work never
 UNKNOWN = "unknown"
 # the watchdog (2026-11-25): a branch whose runs asked no provider at all for this many days in a row is named in the
@@ -262,7 +261,7 @@ def latest_runs(runs):
 
 def pending_from_prs(repo, api, limits=None):
     """The work of class 1 or 2 that is pending from GitHub itself: an open pull request of the automation
-    (automation/update/*, automation/builder/*, automation/daily-maintenance, automation/autofix-main) whose last
+    (automation/update/*, automation/builder/*, automation/autofix-main) whose last
     commit has a run that is not green (failed, cancelled, or still running; only the newest run of each
     workflow counts): {"pending": [...], "open": [...]},
     where "open" is every branch of the automation with an open pull request. GET calls only; a branch whose
@@ -337,34 +336,7 @@ def gather_prs(repo, api, memory=None, limits=None, now=None, runs=True):
     # drill paused as if a real update were pending)
     if FIX_OF_MAIN in rows and main_green_since(repo, api, ((memory or {}).get("streak") or {}).get(FIX_OF_MAIN)):
         prs["closed"] = sorted(set(prs["closed"]) | {FIX_OF_MAIN})
-    # 2026-12-01 (the replay bench): a filter lists' analysis of one day that ended with no change (an engine
-    # limit no adapter can lift, say) leaves no branch and no pull request; the ledger made it "needs a person"
-    # and never starts it again (tools/ai-work.py), so nothing of it is pending or retrying. Its row kept
-    # every background run paused for two days, and a new analysis each day kept them paused for good.
-    prs["closed"] = sorted(set(prs["closed"]) | set(finished_analyses(repo, api, rows)))
     return prs
-
-
-LISTS_ANALYSIS = re.compile(r"automation/update/lists-\d{4}-\d\d-\d\d")
-
-
-def finished_analyses(repo, api, refs):
-    """Of these branches (none has an open pull request), the filter lists' analyses of one day
-    (automation/update/lists-<date>) whose branch is not on GitHub: the analysis ended with nothing published
-    (a retry waiting for a free provider keeps its branch: tools/ai-work.py). GET calls only; a branch that
-    cannot be read counts as there (rather wait than drop real work)."""
-    out = []
-    for ref in refs:
-        if not LISTS_ANALYSIS.fullmatch(str(ref)):
-            continue
-        try:
-            got = api("repos/%s/git/matching-refs/heads/%s" % (repo, ref))
-        except Exception:                # anything unread: rather wait than drop real work
-            continue
-        if isinstance(got, list) and not any(isinstance(g, dict) and g.get("ref") == "refs/heads/" + ref
-                                             for g in got):
-            out.append(ref)
-    return sorted(out)
 
 
 FIX_OF_MAIN = "automation/autofix-main"
