@@ -946,15 +946,16 @@ def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
     step = text[text.index("      - name: The branch still where the failure was"):]
     script = "\n".join(line[10:] for line in step[:step.index("      - name: The branch behind main")]
                        .split("        run: |\n", 1)[1].splitlines() if not line.lstrip().startswith("#"))
-    (tmp_path / "gh").write_text('#!/bin/bash\ncase "$*" in *state=open*) echo "$OPEN";; *state=closed*) echo "$CLOSED";; '
-                                 '*branches/*) echo "$CHECKOUT";; esac\n')
+    (tmp_path / "gh").write_text('#!/bin/bash\ncase "$*" in *compare/*) echo "$IN_MAIN";; *state=open*) echo "$OPEN";; '
+                                 '*state=closed*) echo "$CLOSED";; *branches/*) echo "$CHECKOUT";; esac\n')
     (tmp_path / "gh").chmod(0o755)
 
-    def moved(open_pulls, closed_at, push_tip=""):
+    def moved(open_pulls, closed_at, push_tip="", in_main="diverged"):
         out = tmp_path / "out"
         out.write_text("")
         env = dict(os.environ, PATH="%s:%s" % (tmp_path, os.environ["PATH"]), OPEN=open_pulls, CLOSED=closed_at,
                    CHECKOUT="a" * 40, PUSH_TIP=push_tip, PUSH_BRANCH="automation/update/x", GITHUB_REPOSITORY="o/r",
+                   IN_MAIN=in_main,
                    GITHUB_REPOSITORY_OWNER="o", GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
         subprocess.run(["bash", "-e", "-c", script], env=env, check=True, timeout=60)
         return out.read_text().strip()
@@ -962,6 +963,10 @@ def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
     assert moved("1", "a" * 40) == ""                       # opened again: the work goes on
     assert moved("0", "c" * 40) == "" and moved("0", "") == ""          # closed at another commit, or never
     assert moved("", "a" * 40) == ""                        # not read: the round goes on
+    # 2026-12-07: a failure of main's own commit, its fix branch still at a pull request closed long ago: the work
+    # goes on (the translation runtime's repair of main asked no AI); a branch's own commit is judged as before
+    for status, ended in (("identical", ""), ("behind", ""), ("ahead", "moved=yes"), ("", "moved=yes")):
+        assert moved("0", "b" * 40, "b" * 40, status) == ended, status
 
 
 def test_a_cancelled_run_starts_nothing_more():
