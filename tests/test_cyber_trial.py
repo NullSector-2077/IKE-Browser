@@ -178,6 +178,40 @@ def test_one_effect_at_a_time_in_a_window(card):
     assert trial.play(a, cfg, "S")
 
 
+def test_the_place_of_an_effect_is_drawn_again_by_the_widgets_under_it(ui):
+    """1.2.0's repaint of the window alone left the toolbar and its buttons black: Qt leaves out of it
+    what an opaque child paints. Each widget under the place repaints it, none elsewhere."""
+    from PyQt6.QtCore import QEvent, QObject, QRect, Qt
+    from PyQt6.QtWidgets import QPushButton, QWidget
+
+    from ike import cybereffects as trial
+
+    qt, stage = ui
+    bar = QWidget(stage)                              # opaque, as the toolbar
+    bar.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
+    bar.setGeometry(0, 0, 370, 40)
+    under, far = QPushButton("under", bar), QPushButton("far", bar)
+    under.setGeometry(10, 6, 60, 28)
+    far.setGeometry(290, 6, 60, 28)
+    for w in (bar, under, far):
+        w.show()
+    from PyQt6.QtTest import QTest
+    QTest.qWait(100)                                  # their first pictures, before the watch
+    painted = []
+
+    class Spy(QObject):
+        def eventFilter(self, obj, event):
+            if event.type() == QEvent.Type.Paint:
+                painted.append(obj)
+            return False
+    spy = Spy()
+    for w in (bar, under, far):
+        w.installEventFilter(spy)
+    trial._uncovered(stage, QRect(0, 0, 120, 60))
+    QTest.qWait(100)
+    assert bar in painted and under in painted and far not in painted
+
+
 def test_stopped_by_the_settings_reduced_motion_and_the_battery(card, monkeypatch):
     from ike import battery
     from ike import cybereffects as trial
