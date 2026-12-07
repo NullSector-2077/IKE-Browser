@@ -44,6 +44,7 @@ libraries the engine uses and never the engine itself.
 | the engine's cache on Ubuntu | `adblock-<Cargo.lock, src>` | `adblock-<system, architecture, rustc, Python>-<Cargo.lock, Cargo.toml, src>`, saved as soon as it is built |
 | the engine's cache on Arch (`arch.yml`) | by Arch's Rust, `Cargo.lock`, `src` | `Cargo.toml` too |
 | the engine's build, Ubuntu and Arch | compiled again at every run | the sources' age is set aside before the build (the cache found is the build of these very files: its name holds their content), so cargo finds the engine built: 0 to 1 s |
+| Python's packages (pip) | 250 MB from PyPI in every job: 7 to 15 s, but 226 s on one machine of the last round measured here (a download of 117 MB interrupted and taken up again) | pip's own cache kept by `setup-python` (`cache: pip`), named by the system, the architecture, Python's version and the content of `tools/test-requirements.txt`; pip still asks PyPI which files each pinned version has, and downloads nothing it already holds |
 | Rust, the cache and the build | written twice (`ike-test-env`, `daily-check.yml`) | one action, `.github/actions/adblock-engine`, used by both |
 | times | only the whole step's | each part writes its own line into the run's summary and the log: packages downloaded (size, seconds, cache found or not), installed, Python packages, the engine's build |
 
@@ -99,8 +100,6 @@ Measured in the same rounds; each would add a cache, space or a step and gain no
   would test yesterday's packages unless rebuilt at every round, which is the same work. Not simple, not done.
 - **makepkg's build in each Arch part** (55 s, the engine from nothing) and in "tests package": on purpose.
   The package is built as a user's `makepkg` builds it, from nothing, and tested as installed.
-- **Python's packages (pip)**: 7 to 11 s per job from PyPI, 250 MB. A cache would be restored in about the
-  same time. Each job writes the time now, so a slow day shows.
 - **Rust's toolchain**: the runner's own, 2 s. **Python**: the runner's own copy, under 1 s.
 - **Arch's container image**: 6 to 26 s per part from Docker Hub; nothing to keep on a hosted runner.
 - **A job that prepares the environment before the others**: every job would wait for it at every round,
@@ -130,6 +129,8 @@ name is computed from them at every run. For AUTOMAT and whoever follows it:
   in one place: the step "The system packages and the name of their cache").
 - **`actions/cache` updated**: three `uses:` lines in two actions carry the same commit
   (`actions/cache/restore`, `actions/cache/save`); `tools/ci-pins.py` reads them as `actions/cache`.
+- **A new version in `tools/test-requirements.txt`, a new Python**: pip's cache gets a new name by itself
+  (`setup-python` computes it); the first round downloads everything once from PyPI, as before.
 - **`.github/actions/adblock-engine/action.yml`** is a local action like `ike-test-env`: not in
   `WORKFLOW_NEVER`, so rule 10 may repair its steps as it may `ike-test-env`'s.
 - **main's caches**: a pull request reads main's caches and its own. main keeps them through Security's
