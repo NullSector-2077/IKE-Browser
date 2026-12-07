@@ -1761,9 +1761,8 @@ the automatic fix takes that failure like a full chain's candidate
 same **lists mode** (its failure description: the adapter only; the recorded
 rules are already on the branch), each attempt with a fresh context, the
 earlier change and the new logs, and the next free provider first. The
-analysis itself is attempt 1 (its `autofix:` commit); after `FIX_ATTEMPTS`
-(4) in a day the branch stays open as "retrying" and the fix goes on the next
-day (no issue: only what no AI may fix opens one).
+analysis itself is attempt 1 (its `autofix:` commit); the attempts have no
+cap (no issue: only what no AI may fix opens one).
 Those runs report to the finding's entry by its branch
 (`tools/ai-work.py`): a new change keeps it "testing" and the
 `TESTING_DAYS` count again from it; the cap makes it "needs-person".
@@ -1930,7 +1929,7 @@ request) to `autofix.yml`; `tools/autofix-plan.py` decides:
 | An advisory only a candidate brings | a candidate | The candidate is blocked and the owner told |
 | A failed sandbox or isolation test (job `sandbox`) | `main` | The AI on `automation/update/security-sandbox`, made from `main`, under the security rules |
 | The same | a candidate | The AI on `automation/update/security-sandbox-<candidate>`, from the candidate's commit (`main` plus its update: from `main` alone the failure does not show); the candidate stays blocked |
-| A fix that still fails after `SECURITY_FIX_ATTEMPTS` (2, `tools/maintenance-ledger.py`) | its branch | Blocked, the owner told |
+| A fix that still fails (its tests or Arch Linux) | its branch | The AI on that branch again, with no cap (`tools/autofix-plan.py`, 2026-12-07) |
 
 The isolated branch is tested again by `tests.yml` (whose `hand-over` covers
 `automation/update/security-*`, and "No tests lost" runs there) and
@@ -2202,8 +2201,7 @@ never touched.
    44990600858: `git fetch` got HTTP 403, and an AI fix was planned), the
    failed jobs run once more, and a second failure is that issue, no AI
    (`infra_in_logs` in `tools/autofix-plan.py`; tests lost for real, or any
-   other failure, stay the code's). Its title is not the one
-   the plan reads, so it never holds back the fix of a real failure. For
+   other failure, stay the code's). For
    `arch.yml`, pacman, Arch's mirrors and keyring, the container and the
    engine's crates' download count as such failures too, and a failure of
    the build or the tests is fixed only when `Tests` passed on the same
@@ -2212,11 +2210,17 @@ never touched.
    seconds after a run closes); when no log can be read, that issue too,
    instead of a fix that could only guess. A job that failed without a failed
    step (a time limit) still counts as a real failure.
-   An open issue "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (<workflow>)" stops a new fix of
-   `main` only when it names the same failed commit (the report job ends each
-   issue and comment with a hidden `<!-- autofix-sha: ... -->` mark) or was
-   reported in the last 24 hours (1.1.18: an old issue of the first trials
-   kept every later failure of `main` from a fix).
+   **No rule keeps an update out** (the owner, 2026-12-07: "Quando Automat trova degli aggiornamenti
+   devono essere integrati nel browser. Punto."). Every failure of the tests on a branch of the
+   automation, "Nothing gets worse" (no-regression) included, is an AI fix on that branch, retried with
+   no cap; Arch Linux on a security fix's branch too. A fix of `main` starts at once: no open issue
+   holds it back (until then one of the same commit or of the last 24 hours did), and with
+   `automation/autofix-main`'s pull request open it goes onto that branch (pushed with a lease on the
+   tip the plan saw). Left out are only a person's or a fork's pull request, a drill's issue, a
+   security advisory with no safe fix, GitHub's own failures (above) and a new pin of the workflows
+   that breaks the tests (no AI edits a workflow: "retrying", and Claude fixes it). The hidden
+   `<!-- autofix-sha: ... -->` mark that ends each report now only keeps a blocked security finding
+   from being reported twice for the same commit.
 2. **fix**: AUTOMAT's simple chain (`automat-fix.yml`, see "AUTOMAT's simple chain" above) for every failure
    of the automation's branches. The old fix of this job (the Antigravity agent in a closed room of its own,
    then the reserves one at a time, the recipes before any AI, the inner rounds, a self-test of the agent's
@@ -2372,10 +2376,9 @@ never touched.
    together (32 for Antigravity, 20 for the reserves) and the set-up.
    Final review of 1.1.18, two failures close together (the tests of `main`
    and the daily maintenance, both fixed on `automation/autofix-main`): the
-   two fixes run one after the other, and the second publish finds the first
-   fix waiting as a pull request and does not push. A fix **overtaken** like
-   this (a fix of `main` already waiting, or a newer candidate or fix on the
-   branch) ends well with a notice "this fix is not pushed", so the report
+   two fixes run one after the other, and the second finds the branch moved
+   since its plan and does not push. A fix **overtaken** like this (a newer
+   candidate or fix on the branch) ends well with a notice "this fix is not pushed", so the report
    opens no "needs you" issue for a race that lost nothing; a branch that
    moved with no fix waiting there is still an error. Two reports at the
    same moment that both find no issue both open one; the newer one then
@@ -2413,11 +2416,10 @@ point was checked before it was changed, and each change has a test in
   failure over (job `hand-over`, now also on `main` for a run the
   automation started again) and the plan fixes it as before. Lint, the
   engine's tests and the rest go to the fix at once.
-- **Reports about other branches never hold back a fix of `main`.** The
-  report's hidden mark names the failed branch
-  (`<!-- autofix-sha: <commit> on <branch> -->`); only reports about `main`
-  count for the 24 hours. (Issue #31 had reports of the trials on
-  `automation/autofix-main` from the same morning.) A plan that skips says
+- **The report names its branch.** The report's hidden mark names the failed
+  branch (`<!-- autofix-sha: <commit> on <branch> -->`; issue #31 had reports
+  of the trials on `automation/autofix-main` that held back fixes of `main`;
+  since 2026-12-07 no report holds back a fix at all). A plan that skips says
   why in a notice.
 - **Nothing lost to one failed call.** The plan's calls to GitHub, the
   tests' hand-over and the publish and daily steps' `gh` calls are asked

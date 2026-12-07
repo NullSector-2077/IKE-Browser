@@ -77,9 +77,16 @@ to the maintenance ledger ("retrying") and the daily check starts it again the n
 another free provider first (the rotation moves with the day too), a fresh context, and what was
 tried before: the earlier fixes, their failures and the reasons of the refusals (the static guard at
 the merge, the AI reviewers: refusal_notes). ``--refused-work refused/<sha>`` plans the next attempt
-of a fix that passed its tests but was refused by the verified merge or by the reviewers. Only what
-no AI may ever fix stays an issue for the owner: a security advisory with no safe fix (blocked, the
-owner's own decision) and the failures of GitHub, a setting or a workflow.
+of a fix that passed its tests but was refused by the verified merge or by the reviewers.
+
+Since 2026-12-07 (the owner: "Quando Automat trova degli aggiornamenti devono essere integrati nel browser.
+Punto."; "Elimina tutte le regole che impediscono gli aggiornamenti") no rule of the plan keeps an update
+out. Every failure of the tests on a branch of the automation, "Nothing gets worse" (no-regression)
+included, is an AI fix on that branch, retried with no cap; a fix of main starts at once, onto
+automation/autofix-main even while its pull request is open. Left out are only: a person's or a fork's
+pull request (it waits for the owner), a drill (it tells nobody), a security advisory with no safe fix
+(blocked, the owner told), GitHub's own failures (run once more, then an issue) and a new pin of the
+workflows that breaks the tests (no AI edits a workflow: "retry", and Claude fixes it).
 
 ChatGPT's pull request is a person's (since 2026-12-03 it is never adopted into AUTOMAT's chain): it
 waits for the owner's order.
@@ -115,15 +122,12 @@ FIXABLE_BRANCHES = ("main", MAINTENANCE, FIX_MAIN)
 # ChatGPT's name, whose intervention AUTOMAT no longer asks for)
 ISSUE_TITLE = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (%s)"
 # The report (autofix.yml, job report) ends each issue and comment with the
-# failed commit in this form, so the plan can tell a repeat of the same failure
-# from a new one (1.1.18).
+# failed commit in this form, so a blocked security finding already reported on
+# that commit is not reported again (1.1.18), and, since the audit of #65, with
+# the branch that failed (the maintenance ledger reads it)
 SHA_MARK = "<!-- autofix-sha: %s -->"
-# since the audit of #65 also the branch that failed: only reports about main
-# hold back a fix of main for REPORT_FRESH_HOURS (the trials on
-# automation/autofix-main commented on issue #31 and kept main from a fix)
 SHA_BRANCH_MARK = "<!-- autofix-sha: %s on %s -->"
 SHA_MARK_RE = re.compile(r"<!-- autofix-sha: ([0-9a-f]{7,40})(?: on ([A-Za-z0-9._/-]{1,100}))? -->")
-REPORT_FRESH_HOURS = 24
 REPORTER = "github-actions[bot]"      # the author of the report job's comments
 # Steps of the daily maintenance's "prepare" job that no AI fix of main can
 # help (1.1.18): the check and apply of the component updates fails only when
@@ -141,8 +145,7 @@ SOURCES_STEP = "Check and apply component updates"
 ENGINE_STEP = "Build AdBlock engine"
 # A failure of GitHub or the runner, or of a job that only reports, is not a
 # failure of the code or of the maintenance (final review of 1.1.18): no AI fix
-# of main, and an issue of its own title, which never holds back the fix of a
-# real failure (already_reported reads ISSUE_TITLE only).
+# of main, and an issue of its own title.
 INFRA_TITLE = "GitHub or the runner failed: %s"
 # "Arch Linux": I.K.E. on Arch Linux's own packages (arch.yml)
 ARCH = "Arch Linux"
@@ -162,7 +165,7 @@ SECURITY_PREFIX = "automation/update/security-"
 # isolated branches the owner allowed the agents (automation/update/*, automation/builder/*)
 SECURITY_WATCHED = ("main", MAINTENANCE, FIX_MAIN)
 ISOLATED_PREFIXES = ("automation/update/", "automation/builder/")
-# the plans of the isolated branches: each attempt with a fresh context and the next free provider first
+# the plans of the isolated branches: each attempt starts with the next free provider (first_provider)
 ISOLATED_KINDS = ("update", "builder", "arch-testing")
 # the job of a workflow that only gathers its parts' results and fails when one of them failed
 # (tools/shard-tests.py verify): tests.yml's "tests" (main's required check), arch.yml's "Arch Linux"
@@ -435,13 +438,6 @@ def completed_run(repo, run_id, tries=40, pause=15, sleep=time.sleep):
     return run
 
 
-def _when(stamp):
-    try:
-        return dt.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
-    except ValueError:
-        return None
-
-
 def report_mark(text):
     """(commit, branch) a report names: only in the exact last line the report
     job writes (second review of 1.1.18: its comments quote the agent's summary
@@ -456,15 +452,11 @@ def report_sha(text):
     return report_mark(text)[0]
 
 
-def already_reported(issues, title, sha, now):
-    """The open issue that already reports this failure, or None.
-
-    An open issue blocks a new automatic fix only when it names the same failed
-    commit (SHA_MARK in its body or comments) or was reported within the last
-    REPORT_FRESH_HOURS. Until 1.1.17 any open issue with the title blocked every
-    later failure, weeks later and on other commits (issue #31 of the first
-    trials kept the fix of main asleep). issues: [{"title", "body",
-    "reported_at"}], the body holding the comments too."""
+def already_reported(issues, title, sha):
+    """The open issue that already reports this failed commit (SHA_MARK in its body or comments), or None:
+    a blocked security finding is told once per commit. Since 2026-12-07 nothing else reads it: no report
+    holds back a fix (until then an issue of the last 24 hours, or of the same commit, held back a fix of
+    main). issues: [{"title", "body"} or {"title", "shas"}], the body holding the comments too."""
     for issue in issues:
         if issue.get("title") != title:
             continue
@@ -473,9 +465,6 @@ def already_reported(issues, title, sha, now):
             marks = [report_sha(issue.get("body"))]
         marks = [m for m in marks if m]
         if sha and any(sha.startswith(m) or m.startswith(sha) for m in marks):
-            return issue
-        when = _when(issue.get("reported_at") or "")
-        if when and now - when < dt.timedelta(hours=REPORT_FRESH_HOURS):
             return issue
     return None
 
@@ -647,16 +636,16 @@ def lists_branch(branch):
     return bool(LISTS_BRANCH.fullmatch(branch or ""))
 
 
-def fixable(name, branch):
-    """A failure of Tests or Arch on this branch is fixed: the automation's own branches, the
-    isolated branches of the security fixes (WP6), of the full chain's candidates and of the
-    filter lists' analysis."""
-    return branch in FIXABLE_BRANCHES or (name == "Tests" and branch.startswith(SECURITY_PREFIX)) or \
-        (name in ("Tests", ARCH, ARCH_TESTING) and isolated(branch)) or \
-        (name in ("Tests", ARCH) and lists_branch(branch))
+def fixable(branch):
+    """A failure of the tests (Tests, Arch Linux) on this branch is fixed: the automation's own branches, the
+    isolated branches of the security fixes (WP6), of the full chain's candidates and of the filter lists'
+    analysis, whichever of the tests failed (2026-12-07: until then Arch on a security branch, and Arch's testing
+    packages on a filter lists' branch, were left to a person)."""
+    return branch in FIXABLE_BRANCHES or branch.startswith(SECURITY_PREFIX) or isolated(branch) or \
+        lists_branch(branch)
 
 
-def decide_security(run, failed_jobs, plan, open_issues=(), now=None):
+def decide_security(run, failed_jobs, plan, open_issues=()):
     """The plan for a failed run of "Security" (WP6): a fix on an isolated branch, never on main,
     under the guard's security rules; blocked when there is no safe fix."""
     branch = run.get("head_branch") or ""
@@ -726,8 +715,7 @@ def decide_security(run, failed_jobs, plan, open_issues=(), now=None):
             return plan
         if blocked:
             # every day's run finds it again: one report while it is open (the ledger keeps the entry)
-            now = now or dt.datetime.now(dt.timezone.utc)
-            if already_reported(open_issues, ISSUE_TITLE % SECURITY, run.get("head_sha") or "", now):
+            if already_reported(open_issues, ISSUE_TITLE % SECURITY, run.get("head_sha") or ""):
                 plan["reason"] = ("blocked, already reported and waiting for the owner (no fixed version upstream "
                                   "for %s)" % ", ".join(f["id"] for f in blocked))
                 return plan
@@ -743,8 +731,9 @@ def decide_security(run, failed_jobs, plan, open_issues=(), now=None):
     return plan
 
 
-def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
-    """The plan for a failed run (a dict of outputs), without network or git."""
+def decide(run, failed_jobs, open_fix_pr, open_issues=()):
+    """The plan for a failed run (a dict of outputs), without network or git. open_fix_pr: the number of
+    automation/autofix-main's open pull request, or ""; open_issues: the open reports of Security (open_reports)."""
     name, branch = run["name"], run.get("head_branch") or ""
     plan = {"action": "skip", "reason": "", "kind": "", "checkout": "", "push_branch": "",
             "attempt": "0", "workflow": name, "security": "false", "findings": ""}
@@ -757,7 +746,7 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
         plan["reason"] = "the run comes from another repository (fork)"
         return plan
     if name == SECURITY:
-        return decide_security(run, failed_jobs, plan, open_issues, now)
+        return decide_security(run, failed_jobs, plan, open_issues)
     failed_jobs = without_gate(name, failed_jobs)
     job_names = [j["name"] for j in failed_jobs]
     if name in HANDLED:
@@ -767,14 +756,14 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=(), now=None):
     target = _fix_target(run, name, branch, failed_jobs, job_names, plan)
     if target is None:
         return plan
-    return _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr, open_issues, now)
+    return _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr)
 
 
 def _handled_failure(run, name, branch, failed_jobs, plan):
     """A failure of a workflow the plan handles that is no matter for an AI, or not yet: a branch it does not
     fix, an older failure, the gate alone, GitHub's own step, a test failed once. The plan, or None."""
     tested = name in ("Tests", ARCH, ARCH_TESTING)          # the workflows that test a branch
-    if tested and not fixable(name, branch):
+    if tested and not fixable(branch):
         plan["reason"] = "branch %s is not one the automation fixes" % (branch or "?")
         return plan
     if tested and run.get("_tip") != run.get("head_sha"):
@@ -926,19 +915,13 @@ def _daily_candidate_target(name, branch, failed_jobs, job_names, plan):
     return "main"
 
 
-def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr, open_issues, now):
+def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
     """The fix of the target branch: what is checked out, where it is pushed, which attempt."""
-    now = now or dt.datetime.now(dt.timezone.utc)
-    # no cap of fixes per day (the owner, 2026-12-03: find the updates, test them, isolate the errors, the AIs repair
-    # them; a cap of 2 or 4 a day stopped the repair until the next day while the free providers had quota left):
-    # their quotas (tools/ai-quota.py) and AUTOMAT's memory of what was tried are the only limits
-    if target == "main" and already_reported(open_issues, ISSUE_TITLE % name, run.get("head_sha") or "", now):
-        plan["reason"] = "already reported and waiting for the owner (issue: %s)" % (ISSUE_TITLE % name)
-        return plan
+    # no cap of fixes (the owner, 2026-12-03): the free providers' quotas (tools/ai-quota.py) and AUTOMAT's memory
+    # of what was tried are the only limits
     if target == "main":
-        if open_fix_pr:
-            plan["reason"] = "an automatic fix for main is already waiting (PR #%s)" % open_fix_pr
-            return plan
+        # at once (2026-12-07): no report and no open pull request holds it back; with automation/autofix-main's pull
+        # request open the fix goes onto that branch (the simple chain pushes with a lease on the branch's tip)
         plan.update(kind="main", checkout=run["_main_tip"], push_branch=FIX_MAIN, attempt="1")
     elif target == FIX_MAIN:
         plan.update(kind="main", checkout=run["_tip"], push_branch=FIX_MAIN,
@@ -957,13 +940,12 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr, open_issu
                     attempt=str(run["_attempts"] + 1))
     elif isolated(target):
         # the full chain (WP5, WP10, WP11): the candidate's own branch, fixed there with a fresh
-        # context per attempt, up to the configurable cap; the branch is kept at the cap
+        # context per attempt
         if target.startswith("automation/update/ci-"):
-            # a pin of the workflows broke the tests: an AI never edits a workflow (WP12), a person decides
+            # a pin of the workflows broke the tests: an AI never edits a workflow (WP12, tier B)
             plan.update(action="retry", reason="the new pin on %s does not pass the tests; an AI never edits a "
-                        "workflow (tier B), so the pin stays as it is in main and its candidate stays open: "
-                        "tools/ci-pins.py makes it again with the next release, and its tests run again every day"
-                        % target)
+                        "workflow (tier B): its candidate stays open and is retried (the ledger: retrying), its tests "
+                        "run again every day and Claude fixes the workflow" % target)
             return plan
         kind = "builder" if target.startswith(BUILDER_PREFIX) else \
             "arch-testing" if target.startswith(ARCH_TESTING_PREFIX) else "update"
@@ -980,6 +962,8 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr, open_issu
                 else "no followed package changed since the last green run on main")
         plan["reason"] = ("Arch Linux failed on %s while Tests passed on the same commit: an incompatibility with "
                           "Arch Linux's own packages (%s)" % (branch or "?", what))
+    if target == "main" and open_fix_pr:
+        plan["reason"] += "; the fix goes onto the open pull request #%s" % open_fix_pr
     return plan
 
 
@@ -1030,7 +1014,7 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None, s
         plan["reason"] = "no open pull request ends at %s any more: an older refusal" % sha[:10]
         return plan
     branch = prs[0]["head"]["ref"]
-    if not fixable("Tests", branch) or branch == "main" or tip_of(branch) != sha:
+    if not fixable(branch) or branch == "main" or tip_of(branch) != sha:
         plan["reason"] = "branch %s is not one the automation fixes, or it has moved" % branch
         return plan
     comments = api("repos/%s/issues/%s/comments?per_page=100" % (repo, prs[0]["number"]))
@@ -1176,30 +1160,20 @@ def advisories_in_log(repo, job):
 
 
 def open_reports(repo, name):
-    """The open issues ISSUE_TITLE % <name> for already_reported():
-    each with the commits its reports name (the issue and the report job's
-    comments, by their last line) and the time of its latest report about
-    main (audit of #65: a report about another branch, or one whose mark names
-    no branch, never holds back a fix of main by its age, only by its commit)."""
+    """The open issues ISSUE_TITLE % <name> for already_reported(), each with the commits its reports
+    name (the issue and the report job's comments, by their last line)."""
     out = []
     for i in gh_api("repos/%s/issues?state=open&labels=autofix&per_page=100" % repo):
         if "pull_request" in i or i.get("title") != ISSUE_TITLE % name:
             continue
-        sha, branch = report_mark(i.get("body"))
-        shas, reported = [sha], (i.get("created_at") or "") if branch == "main" else ""
+        shas = [report_sha(i.get("body"))]
         try:
             comments = gh_api("repos/%s/issues/%s/comments?per_page=100" % (repo, i["number"]))
         except RuntimeError:
             comments = []
-        for c in comments:
-            if (c.get("user") or {}).get("login") != REPORTER:
-                continue                      # anyone may comment; only the report job's comments count
-            mark, branch = report_mark(c.get("body"))
-            if mark:
-                shas.append(mark)
-                if branch == "main" and (c.get("created_at") or "") > reported:
-                    reported = c["created_at"]
-        out.append({"title": i["title"], "shas": [m for m in shas if m], "reported_at": reported})
+        # anyone may comment; only the report job's comments count
+        shas += [report_sha(c.get("body")) for c in comments if (c.get("user") or {}).get("login") == REPORTER]
+        out.append({"title": i["title"], "shas": [m for m in shas if m]})
     return out
 
 
@@ -1382,7 +1356,8 @@ def _run_plan(repo, run_id, run, failed):
     """decide() on the run; arch: the Arch versions it tested, when it is one that would be fixed."""
     prs = gh_api("repos/%s/pulls?state=open&head=%s:%s" % (repo, repo.split("/")[0], FIX_MAIN))
     open_fix_pr = str(prs[0]["number"]) if prs else ""
-    reports = open_reports(repo, run["name"])
+    # only a blocked security finding is told once per commit: no report holds back a fix (2026-12-07)
+    reports = open_reports(repo, SECURITY) if run["name"] == SECURITY else []
     # An Arch failure is decided as if Tests had passed first: only one that
     # would then be fixed reads what it tested against the last green run on
     # main, and waits for the result of Tests on the same commit

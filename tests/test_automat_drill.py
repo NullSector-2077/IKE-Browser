@@ -118,7 +118,7 @@ def test_the_drill_is_a_candidate_of_the_full_chain_never_planned_daily():
     s = uc.spec("drill-qt")
     assert s["serial"] == "" and s["ships"] is False and s["wrapper"] is False
     assert s["files"] == (drill.MARKER, drill.DATA)
-    assert plan_tool.isolated(BRANCH) and plan_tool.fixable("Tests", BRANCH)
+    assert plan_tool.isolated(BRANCH) and plan_tool.fixable(BRANCH)
     # the daily plan never makes it: no report of the components ever holds a drill
     report = {"candidates": [{"id": "test-qt", "from": "1", "to": "2"}]}
     rows = uc.plan(report, {BRANCH: {"pr": 9, "sha": "a" * 40}})

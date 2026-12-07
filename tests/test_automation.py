@@ -136,10 +136,6 @@ def test_a_lists_branch_whose_tests_fail_is_fixed_there_in_lists_mode():
                          [{"name": "Arch Linux", "conclusion": "failure",
                            "steps": [{"name": "Lint", "conclusion": "failure"}]}], "")
     assert (p["action"], p["mode"], p["attempt"]) == ("fix", "lists", "2")
-    # no cap a day since 2026-12-03 (the owner): every attempt goes on
-    for done in (1, 2, 40):
-        p = plan_tool.decide(failed_run(branch=LISTS, _attempts=done, run_attempt=2), failed_tests_jobs(), "")
-        assert p["action"] == "fix" and p["attempt"] == str(done + 1), done
     # a test that failed once runs again first, as everywhere
     assert plan_tool.decide(failed_run(branch=LISTS, _attempts=1), failed_tests_jobs(), "")["action"] == "rerun"
     # an older failure of the branch: nothing
@@ -154,20 +150,34 @@ def test_only_a_real_lists_branch_is_fixed(branch):
     assert not plan_tool.lists_branch(branch)
     p = plan_tool.decide(failed_run(branch=branch, run_attempt=2), failed_tests_jobs(), "")
     assert p["action"] == "skip" and "not one the automation fixes" in p["reason"]
-    # Arch Linux (testing) on a lists branch stays a person's (its runs are on main)
-    p = plan_tool.decide(failed_run(name="Arch Linux (testing)", branch=LISTS, run_attempt=2, _tests="success"),
-                         failed_tests_jobs(), "")
-    assert p["action"] == "skip" and "not one the automation fixes" in p["reason"]
 
 
-def test_the_isolated_candidates_get_every_attempt():
-    """Until 2026-11-22 the cap of main stopped the isolated candidates too; since 2026-12-03 (the owner) there is no
-    cap a day anywhere."""
-    run = failed_run(branch="automation/update/darkreader", _attempts=40, run_attempt=2)
-    p = plan_tool.decide(run, failed_tests_jobs(), "")
-    assert p["action"] == "fix" and p["attempt"] == "41"
-    p = plan_tool.decide(failed_run(branch="automation/daily-maintenance", _attempts=40), [job("tests")], "")
-    assert p["action"] == "fix" and p["attempt"] == "41"
+def _failed_steps(*jobs_steps):
+    return [{"name": n, "conclusion": "failure", "steps": [{"name": s, "conclusion": "failure"}]} for n, s in jobs_steps]
+
+
+SECURITY_BRANCH = "automation/update/security-RUSTSEC-2021-0003"
+# tests.yml: "Nothing gets worse" fails in its job "tests checks", and the gate "tests" restates the step
+NOTHING_WORSE = _failed_steps(("tests checks", "Nothing gets worse"), ("tests", "Nothing gets worse"))
+
+
+@pytest.mark.parametrize("name, branch, jobs_, kind", [
+    ("Tests", "automation/update/darkreader", NOTHING_WORSE, "update"),
+    ("Tests", "automation/daily-maintenance", NOTHING_WORSE, "maintenance"),
+    ("Tests", "automation/autofix-main", NOTHING_WORSE, "main"),
+    ("Tests", SECURITY_BRANCH, NOTHING_WORSE, "security"),
+    ("Tests", LISTS, _failed_steps(("tests", "Lint")), "update"),
+    ("Arch Linux", SECURITY_BRANCH, _failed_steps(("Arch Linux", "Lint")), "security"),
+    ("Arch Linux (testing)", LISTS, _failed_steps(("Arch Linux", "Lint")), "update"),
+])
+def test_every_failure_of_the_tests_on_an_automation_branch_is_fixed_there_with_no_cap(name, branch, jobs_, kind):
+    """The owner, 2026-12-07: every update is integrated; when its tests fail the AIs fix it, retried with no
+    cap. "Nothing gets worse" (no-regression) failing is a failing test like any other: an AI fix on the
+    branch at once, never a re-run of the same checks; Arch on a security branch and Arch's testing packages
+    on a filter lists' branch are fixed too (until then left to a person)."""
+    run = failed_run(name=name, branch=branch, run_attempt=1, _tests="success", _attempts=40)
+    p = plan_tool.decide(run, jobs_, "")
+    assert (p["action"], p["kind"], p["push_branch"], p["attempt"]) == ("fix", kind, branch, "41"), p
 
 
 def test_a_lists_retry_counts_the_analysis_as_attempt_one(monkeypatch, tmp_path, capsys):
@@ -228,41 +238,30 @@ def test_a_lists_retry_says_what_it_is():
     assert "tests/test_lists_recorded.py" in plan_tool.LISTS_RETRY_NOTE
 
 
-NOW = dt.datetime(2026, 11, 20, 12, tzinfo=dt.timezone.utc)
-
-
-def report(name, sha="", hours=1):
-    """An open issue of the report job, `hours` old, naming the commit sha."""
-    when = (NOW - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
+def report(name, sha=""):
+    """An open issue of the report job naming the commit sha."""
     body = "x" + ("\n" + plan_tool.SHA_MARK % sha if sha else "")
-    return {"title": plan_tool.ISSUE_TITLE % name, "body": body, "reported_at": when}
+    return {"title": plan_tool.ISSUE_TITLE % name, "body": body}
 
 
-def test_plan_one_fix_of_main_at_a_time_and_no_repeats():
-    assert plan_tool.decide(failed_run(), [job("tests")], "31")["action"] == "skip"
-    p = plan_tool.decide(failed_run(name="Daily component check"), [job("check")], "",
-                         [report("Daily component check")], now=NOW)
-    assert p["action"] == "skip" and "already reported" in p["reason"]
-
-
-def test_an_old_issue_never_blocks_a_new_failure():
-    """1.1.18: issue #31 of the first trials ("ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (Tests)",
-    weeks old, another commit) kept every later failure of main from a fix."""
-    run = failed_run(head_sha="abc1234def", _tip="abc1234def")
-    for issues in ([report("Tests", hours=24 * 20)],                      # old, no commit named
-                   [report("Tests", sha="0123456789", hours=30)],         # old, another commit
-                   [report("Daily component check", sha="abc1234def")]):  # another workflow
-        p = plan_tool.decide(run, [job("tests")], "", issues, now=NOW)
-        assert p["action"] == "fix", (issues, p)
-    # the same commit, however old the issue, or any report of the last 24 hours: wait
-    for issues in ([report("Tests", sha="abc1234def", hours=24 * 20)], [report("Tests", hours=3)],
-                   [report("Tests", sha="abc1234", hours=24 * 20)]):
-        p = plan_tool.decide(run, [job("tests")], "", issues, now=NOW)
-        assert p["action"] == "skip" and "already reported" in p["reason"], issues
-    # the report job writes the same mark the plan reads
-    text = (WORKFLOWS / "autofix.yml").read_text()
-    assert "printf '\\n%s\\n' \"$HEAD_SHA\" \"$BRANCH\"" % (plan_tool.SHA_BRANCH_MARK % ("%s", "%s")) in text
-    assert "HEAD_SHA: ${{ needs.plan.outputs.head_sha }}" in jobs_of(text)["report"]
+@pytest.mark.parametrize("name, jobs_, open_pr, issues", [
+    ("Tests", [job("tests")], "31", []),                                    # automation/autofix-main's PR is open
+    ("Tests", [job("tests")], "", [report("Tests", sha="abc1234def")]),     # the same commit already reported
+    ("Tests", [job("tests")], "", [report("Tests")]),                       # a report of the last hours
+    ("Daily component check", [job("check")], "", [report("Daily component check")]),
+    ("Daily maintenance candidate", [job("prepare")], "64", [report("Daily maintenance candidate", sha="abc1234")]),
+    ("Arch Linux", [job("Arch Linux")], "87", [report("Arch Linux", sha="abc1234def")]),
+])
+def test_a_fix_of_main_starts_at_once(name, jobs_, open_pr, issues):
+    """2026-12-07 (the owner: no rule keeps an update out): nothing holds back a fix of main. Until then an
+    open pull request of automation/autofix-main, or an open report of the same commit or of the last 24 hours
+    (1.1.18; issue #31 of the first trials), made the plan wait for the owner. With the pull request open the
+    fix goes onto its branch: the simple chain pushes with a lease on the tip the plan saw, so of two fixes
+    close together the later one finds the branch moved and is not pushed."""
+    run = failed_run(name=name, head_sha="abc1234def", _tip="abc1234def", _tests="success", run_attempt=2)
+    p = plan_tool.decide(run, jobs_, open_pr, issues)
+    assert (p["action"], p["kind"], p["push_branch"], p["checkout"]) == ("fix", "main", plan_tool.FIX_MAIN, "main1")
+    assert ("onto the open pull request #%s" % open_pr in p["reason"]) == bool(open_pr), p
 
 
 def test_open_reports_read_the_comments_too(monkeypatch):
@@ -282,9 +281,9 @@ def test_open_reports_read_the_comments_too(monkeypatch):
     }
     monkeypatch.setattr(plan_tool, "gh_api", lambda path, raw=False: answers[path])
     out = plan_tool.open_reports("o/r", "Tests")
-    assert len(out) == 1 and out[0]["reported_at"] == "2026-11-19T00:00:00Z"   # a person's comment is no report
-    assert plan_tool.already_reported(out, title, "feed123", NOW)
-    assert not plan_tool.already_reported(out, title, "beef456", NOW)
+    assert len(out) == 1 and out[0]["shas"] == ["feed123"]                    # a person's comment is no report
+    assert plan_tool.already_reported(out, title, "feed123")
+    assert not plan_tool.already_reported(out, title, "beef456")
 
 
 def test_only_the_last_line_of_a_report_names_its_commit(monkeypatch):
@@ -303,9 +302,18 @@ def test_only_the_last_line_of_a_report_names_its_commit(monkeypatch):
     }
     monkeypatch.setattr(plan_tool, "gh_api", lambda path, raw=False: answers[path])
     out = plan_tool.open_reports("o/r", "Tests")
-    assert plan_tool.already_reported(out, title, "feed123", NOW)
-    assert not plan_tool.already_reported(out, title, "beef456", NOW)      # quoted inside
-    assert not plan_tool.already_reported(out, title, "cafe789", NOW)      # not the last line
+    assert plan_tool.already_reported(out, title, "feed123")
+    assert not plan_tool.already_reported(out, title, "beef456")      # quoted inside
+    assert not plan_tool.already_reported(out, title, "cafe789")      # not the last line
+    # the mark names the branch since the audit of #65 (the maintenance ledger reads it), and the report job
+    # writes the very mark the plan reads, with the commit and the branch of the plan
+    assert plan_tool.report_mark("y\n<!-- autofix-sha: abc1234 on automation/daily-maintenance -->") == \
+        ("abc1234", "automation/daily-maintenance")
+    text = (WORKFLOWS / "autofix.yml").read_text()
+    assert "printf '\\n%s\\n' \"$HEAD_SHA\" \"$BRANCH\"" % (plan_tool.SHA_BRANCH_MARK % ("%s", "%s")) in text
+    for line in ("HEAD_SHA: ${{ needs.plan.outputs.head_sha }}", "BRANCH: ${{ needs.plan.outputs.branch }}"):
+        assert line in jobs_of(text)["report"]
+    assert "branch: ${{ steps.plan.outputs.branch }}" in jobs_of(text)["plan"]
 
 
 def test_an_unreachable_source_of_the_maintenance_is_an_issue_not_a_fix():
@@ -1633,13 +1641,6 @@ def test_a_failure_of_github_or_a_report_is_never_maintenance_failed(workflow, b
     assert (p["action"], p["kind"]) == (action, kind), p
     if kind == "infra":
         assert "not the code" in p["reason"] or "nothing on main to fix" in p["reason"], p
-        # it never holds back the fix of a real failure afterwards
-        infra_issue = {"title": plan_tool.INFRA_TITLE % workflow, "body": "x", "reported_at": NOW.isoformat()}
-        later = plan_tool.decide(failed_run(name=workflow, run_attempt=2),
-                                 [_with_steps("tests", "Tests")] if workflow == "Tests"
-                                 else [_with_steps("check" if "check" in workflow else "prepare", "Tests")],
-                                 "", [infra_issue], now=NOW)
-        assert later["action"] == "fix", later
 
 
 def test_logs_that_cannot_be_read_make_no_blind_fix(monkeypatch, tmp_path, capsys):
@@ -1757,53 +1758,15 @@ def test_reports_one_after_the_other_never_open_the_same_issue_twice(tmp_path):
 def test_two_failures_close_together_never_write_the_same_branch_twice():
     """The tests of main and the daily maintenance fail within minutes: both
     plans want automation/autofix-main. The jobs that write it wait for each
-    other per branch, never cancelled while running; the second publish finds
-    the first fix waiting and stops without pushing (since 2026-12-03 the simple chain writes the branch)."""
+    other per branch, never cancelled while running; the later fix finds the
+    branch moved and is not pushed (since 2026-12-03 the simple chain writes the branch; since 2026-12-07 a
+    later plan starts while the first fix waits as a pull request: test_a_fix_of_main_starts_at_once)."""
     text = (WORKFLOWS / "autofix.yml").read_text()
     assert "\nconcurrency:" not in text.split("\njobs:\n")[0]          # no group for the whole workflow
     a = plan_tool.decide(failed_run(run_attempt=2), [_with_steps("tests", "Tests")], "")
     b = plan_tool.decide(failed_run(name="Daily maintenance candidate"),
                          [_with_steps("prepare", "Prepare the IKE patch release candidate")], "")
     assert a["push_branch"] == b["push_branch"] == "automation/autofix-main"
-    # once the first fix waits as a pull request, a later plan does not even start
-    c = plan_tool.decide(failed_run(name="Daily maintenance candidate"),
-                         [_with_steps("prepare", "Prepare the IKE patch release candidate")], "64")
-    assert c["action"] == "skip" and "already waiting (PR #64)" in c["reason"]
-
-
-def test_reports_about_other_branches_never_hold_back_a_fix_of_main(monkeypatch):
-    """Audit of #65 (verified on issue #31): the trials on
-    automation/autofix-main commented on "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (Tests)" at
-    06:09 and 07:14, and every failure of main for the next 24 hours would
-    have been skipped as "already reported". The mark now names the branch;
-    only reports about main count by their age. The same commit still does."""
-    title = plan_tool.ISSUE_TITLE % "Tests"
-    bot = {"login": "github-actions[bot]"}
-    answers = {
-        "repos/o/r/issues?state=open&labels=autofix&per_page=100": [
-            {"number": 31, "title": title, "body": "first", "created_at": "2026-11-17T23:44:35Z"}],
-        "repos/o/r/issues/31/comments?per_page=100": [
-            {"body": "x\n" + plan_tool.SHA_MARK % "2089995ee2", "created_at": "2026-11-20T06:09:24Z", "user": bot},
-            {"body": "x\n" + plan_tool.SHA_BRANCH_MARK % ("6abcfd7747", "automation/autofix-main"),
-             "created_at": "2026-11-20T07:14:47Z", "user": bot}],
-    }
-    monkeypatch.setattr(plan_tool, "gh_api", lambda path, raw=False: answers[path])
-    issues = plan_tool.open_reports("o/r", "Tests")
-    assert issues[0]["reported_at"] == ""
-    run = failed_run(head_sha="0d0e0f0a0b", _tip="0d0e0f0a0b")
-    assert plan_tool.decide(run, [job("tests")], "", issues, now=NOW)["action"] == "fix"
-    # a report about main, an hour ago: wait for the owner
-    answers["repos/o/r/issues/31/comments?per_page=100"].append(
-        {"body": "x\n" + plan_tool.SHA_BRANCH_MARK % ("1111111111", "main"), "created_at": "2026-11-20T11:00:00Z",
-         "user": bot})
-    issues = plan_tool.open_reports("o/r", "Tests")
-    assert plan_tool.decide(run, [job("tests")], "", issues, now=NOW)["action"] == "skip"
-    assert plan_tool.report_mark("y\n<!-- autofix-sha: abc1234 on automation/daily-maintenance -->") == \
-        ("abc1234", "automation/daily-maintenance")
-    # the report writes the branch the plan read
-    report = jobs_of((WORKFLOWS / "autofix.yml").read_text())["report"]
-    assert "BRANCH: ${{ needs.plan.outputs.branch }}" in report
-    assert "branch: ${{ steps.plan.outputs.branch }}" in jobs_of((WORKFLOWS / "autofix.yml").read_text())["plan"]
 
 
 @pytest.mark.parametrize("push, runs, pushed, dispatched", [
@@ -2172,9 +2135,6 @@ def test_an_arch_failure_is_classified(jobs_, tests, branch, action, kind, why):
     assert why in p["reason"], p
     if action == "fix":
         assert p["push_branch"] == "automation/autofix-main" and p["checkout"] == "main1"
-        # an infra issue never holds back this fix
-        infra_issue = {"title": plan_tool.INFRA_TITLE % "Arch Linux", "body": "x", "reported_at": NOW.isoformat()}
-        assert plan_tool.decide(run, jobs_, "", [infra_issue], now=NOW)["action"] == "fix"
 
 
 def test_an_arch_failure_follows_the_rules_of_the_tests():
@@ -2187,13 +2147,11 @@ def test_an_arch_failure_follows_the_rules_of_the_tests():
     p = plan_tool.decide(_arch_run(_event="workflow_run", triggering_actor={"login": "github-actions[bot]"}),
                          tests_failed, "")
     assert p["action"] == "skip" and "hand its failure over" in p["reason"]
-    # an older failure, a fork, a fix of main already waiting, the same failure reported
+    # an older failure, a fork (a fix of main already waiting or reported holds nothing back:
+    # test_a_fix_of_main_starts_at_once)
     assert plan_tool.decide(_arch_run(_tip="newer"), tests_failed, "")["action"] == "skip"
     assert plan_tool.decide(_arch_run(head_repository={"full_name": "x/fork"}), tests_failed, "")["action"] == "skip"
-    assert "already waiting" in plan_tool.decide(_arch_run(), tests_failed, "87")["reason"]
-    p = plan_tool.decide(_arch_run(), tests_failed, "", [report("Arch Linux", sha="abc")], now=NOW)
-    assert p["action"] == "skip" and "already reported" in p["reason"]
-    # the automatic fix's own branch: the next attempt, then an issue
+    # the automatic fix's own branch: the next attempt, with no cap
     p = plan_tool.decide(_arch_run(head_branch="automation/autofix-main", _attempts=1), tests_failed, "87")
     assert (p["action"], p["attempt"], p["push_branch"]) == ("fix", "2", "automation/autofix-main")
     p = plan_tool.decide(_arch_run(head_branch="automation/autofix-main", _attempts=2), tests_failed, "87")

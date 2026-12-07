@@ -1203,7 +1203,7 @@ def test_no_safe_fix_is_blocked_and_the_owner_is_told(fixture_repo):
     assert (plan["action"], plan["kind"]) == ("issue", "security") and plan["push_branch"] == ""
     assert "never ignored" in plan["reason"] and "RUSTSEC-2099-0001" in plan["reason"]
     # reported once: the next daily run finds the same open report
-    report = [{"title": plan_tool.ISSUE_TITLE % "Security", "shas": ["abc123"], "reported_at": ""}]
+    report = [{"title": plan_tool.ISSUE_TITLE % "Security", "shas": ["abc123"]}]
     assert plan_tool.decide(security_run(_advisories=nofix), ADVISORY_JOB, "", report)["action"] == "skip"
     # findings that cannot be read are a person's, never a clean result
     assert plan_tool.decide(security_run(_advisories=None), ADVISORY_JOB, "")["action"] == "issue"
