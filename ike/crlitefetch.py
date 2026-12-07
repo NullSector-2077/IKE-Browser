@@ -210,7 +210,7 @@ def make_thread(parent=None):
             try:
                 fetch()
                 self.done.emit(True, "")
-            except Exception as e:          # the lists in use stay as they are
+            except Exception as e:          # network or disk, any failure: the lists in use stay, done comes back
                 self.done.emit(False, str(e)[:300])
 
     return Fetch(parent)
