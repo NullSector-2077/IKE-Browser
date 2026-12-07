@@ -205,7 +205,7 @@ def make_thread(parent=None):
             try:
                 save(fetch(bundled_data))
                 self.done.emit(True, "")
-            except Exception as e:          # the list in use stays as it is
+            except Exception as e:          # network or disk, any failure: the list in use stays, done comes back
                 self.done.emit(False, str(e)[:300])
 
     return Fetch(parent)
