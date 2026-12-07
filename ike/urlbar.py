@@ -40,6 +40,12 @@ def is_not_secure(url):
 class UrlBar(QLineEdit):
     """Address bar with history and search suggestions."""
 
+    # 1.2.x (the owner): two pixels taller than the 30 of 1.1.48, and what is inside it in proportion: the
+    # lock and the search engine at ICON (16 before); the cut corners, the shield's octagon and the effects
+    # on them follow the height by themselves
+    HEIGHT = 32
+    ICON = 18
+
     def contextMenuEvent(self, event):
         from PyQt6.QtGui import QGuiApplication
 
@@ -70,7 +76,7 @@ class UrlBar(QLineEdit):
         # 1.1.33 (the owner): no clear button in the address bar; the text is all
         # chosen when the bar is clicked, so typing replaces it
         self.setClearButtonEnabled(False)
-        self.setMinimumHeight(30)
+        self.setMinimumHeight(self.HEIGHT)
         self._model = QStringListModel(self)
         self._completer = QCompleter(self._model, self)
         self._completer.setCompletionMode(QCompleter.CompletionMode.UnfilteredPopupCompletion)
@@ -126,6 +132,7 @@ class UrlBar(QLineEdit):
         # "url_pill" is on
         self.setFrame(False)
         self.setProperty("ike_own_focus", True)        # no style's focus frame round it (uistyle)
+        self.setProperty("ike_icon_size", self.ICON)    # the lock's size (uistyle, PM_LineEditIconSize)
         self.setContentsMargins(6, 0, 6, 0)
         self._clear_base()
         self._pill = effects.Glide(self, window.app.config, self.update, ms=150) if polish.part("url_pill") else None

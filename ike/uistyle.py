@@ -907,6 +907,8 @@ class IkeStyle(QProxyStyle):
 
     def pixelMetric(self, metric, opt=None, widget=None):
         widget = _real_widget(widget)
+        if metric == QStyle.PixelMetric.PM_LineEditIconSize and widget is not None and widget.property("ike_icon_size"):
+            return int(widget.property("ike_icon_size"))        # the address field's own (urlbar.UrlBar.ICON)
         if self._own_menu(widget):
             PM = QStyle.PixelMetric
             if metric == PM.PM_MenuPanelWidth:

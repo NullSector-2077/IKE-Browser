@@ -19,7 +19,7 @@ into a page, no picture of anything is taken, no file is read.
 import math
 import time
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, Qt, QTimer
+from PyQt6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import QColor, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import (
     QDialog,
@@ -160,23 +160,12 @@ class Flash(cardlight.Sheet):
         self.ended = True
         try:
             self.run(False)
-            self.hide()
-            window, room = self.parentWidget(), self.geometry()
-            window.removeEventFilter(self)
-            self.destroyed.connect(lambda _obj=None: QTimer.singleShot(0, lambda: _uncovered(window, room)))
+            self.hide()                       # the window is painted again whole (cardlight.Sheet.hideEvent)
+            self.parentWidget().removeEventFilter(self)
             self.deleteLater()
             self.anchor.removeEventFilter(self)
         except RuntimeError:                  # the element, or the window, is gone already
             pass
-
-
-def _uncovered(window, room):
-    """The place a sheet covered, drawn again once the sheet is gone. 1.2.0 (the owner: the toolbar's
-    movable buttons, where the effects play, turned black until the mouse passed over them): a card
-    may keep showing the sheet's last empty picture there until the widgets below repaint."""
-    from PyQt6 import sip
-    if not sip.isdeleted(window):
-        window.update(room)
 
 
 def running(window):
@@ -233,10 +222,9 @@ def later(anchor, config, key, ms=0, **kw):
 
 # --- what each program is handed ------------------------------------------------------------------
 def _target(anchor, window, area):
-    """The element's rectangle in the window's pixels."""
-    rect = QRect(area) if area is not None else anchor.rect()
-    top_left = anchor.mapTo(window, rect.topLeft())
-    return QRectF(top_left.x(), top_left.y(), rect.width(), rect.height())
+    """The element's rectangle in the window's pixels (area: a part of it, to the fraction of a pixel)."""
+    rect = QRectF(area if area is not None else anchor.rect())
+    return rect.translated(QPointF(anchor.mapTo(window, QPoint(0, 0))))
 
 
 def _room(window, rect, margin):
@@ -382,8 +370,44 @@ def tab_closed(win, index):
 def secure(win, view):
     """S: the page in view came over HTTPS: light traces the address bar's padlock."""
     lock = win.urlbar.lock_button()
-    if view is win.current_view() and view.url().scheme() == "https" and lock is not None:
-        play(lock, win.app.config, "S")
+    if view is win.current_view() and view.url().scheme() == "https" and lock is not None and enabled(win.app.config, "S"):
+        # round the padlock as drawn, 4 px from it on every side (the outline adds 2): its button is wider than
+        # tall and the icon set decides where in its square the padlock is (the owner: centred by measure).
+        # Looked at only when the effect is on
+        play(lock, win.app.config, "S", area=_drawn(lock).adjusted(-2, -2, 2, 2))
+
+
+def _drawn(widget):
+    """The box of what widget paints, in its own pixels to the fraction of a pixel, as it is on the screen;
+    its whole rectangle when it paints nothing."""
+    from PyQt6.QtGui import QImage, QPixmap, QRegion
+    dpr = widget.devicePixelRatioF()
+    # at a scale of 125 % or 150 % the widget's place is not on whole screen pixels and Qt rounds what it
+    # paints: it is painted here a whole number of screen pixels from its place, so it is rounded the same
+    place = QPointF(widget.mapTo(widget.window(), QPoint(0, 0))) * dpr
+    phase = QPointF(place.x() - math.floor(place.x()), place.y() - math.floor(place.y())) / dpr
+    picture = QPixmap(widget.size() * dpr + QSize(1, 1))
+    picture.setDevicePixelRatio(dpr)
+    picture.fill(Qt.GlobalColor.transparent)
+    p = QPainter(picture)
+    p.translate(phase)
+    widget.render(p, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)     # without what is under it
+    p.end()
+    image = picture.toImage().convertToFormat(QImage.Format.Format_Alpha8)
+    w, h, stride = image.width(), image.height(), image.bytesPerLine()
+    alpha = image.constBits().asstring(stride * h)
+    rows = [max(alpha[y * stride:y * stride + w]) for y in range(h)]
+    if not any(rows):
+        return QRectF(widget.rect())
+    (left, right), (top, bottom) = _edges([max(alpha[x:stride * h:stride]) for x in range(w)]), _edges(rows)
+    return QRectF(left / dpr, top / dpr, (right - left) / dpr, (bottom - top) / dpr).translated(-phase)
+
+
+def _edges(cover):
+    """Where what is drawn begins and ends along a line of pixels (each one's most opaque point): an edge
+    pixel counts as far as it is covered, so a padlock is centred to the fraction of a pixel."""
+    lit = [i for i, a in enumerate(cover) if a]
+    return lit[0] + 1 - cover[lit[0]] / 255, lit[-1] + cover[lit[-1]] / 255
 
 
 def tracker_blocked(win, count, page):
