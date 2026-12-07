@@ -1499,8 +1499,8 @@
        "tokens": 301604
       },
       "automation/bench/sistema-s1": {
-       "requests": 19,
-       "tokens": 1243068
+       "requests": 20,
+       "tokens": 1310565
       },
       "automation/bench/sistema-s4": {
        "requests": 9,
@@ -1513,14 +1513,14 @@
      },
      "classes": {
       "4": {
-       "requests": 99,
-       "tokens": 4962266
+       "requests": 100,
+       "tokens": 5029763
       }
      },
      "observed": {},
-     "requests": 99,
+     "requests": 100,
      "spent": "",
-     "tokens": 4962266
+     "tokens": 5029763
     },
     "Cline": {
      "by": {
@@ -1882,13 +1882,149 @@
    }
   },
   "2026-12-07": {
-   "answered": 1,
+   "answered": 2,
    "answered_for": {
-    "automation/bench/real-dark-gradient": 1
+    "automation/bench/real-dark-gradient": 1,
+    "automation/bench/sistema-s1": 1
    },
    "no_provider": 0,
-   "providers": {},
-   "runs": 1
+   "providers": {
+    "Cloudflare": {
+     "by": {
+      "automation/bench/sistema-s1": {
+       "requests": 1,
+       "tokens": 22446
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 1,
+       "tokens": 22446
+      }
+     },
+     "observed": {},
+     "requests": 1,
+     "spent": "",
+     "spent_low": "429: the quota of the day (it says so)",
+     "spent_low_at": 1796602150,
+     "tokens": 22446
+    },
+    "Groq": {
+     "by": {
+      "automation/bench/sistema-s1": {
+       "requests": 1,
+       "tokens": 7172
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 1,
+       "tokens": 7172
+      }
+     },
+     "observed": {
+      "requests": {
+       "at": 1796602139,
+       "limit": 1000,
+       "mark": 1,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 1000,
+       "reset": 1,
+       "window": "day"
+      },
+      "tokens": {
+       "at": 1796602139,
+       "limit": 8000,
+       "mark": 7172,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 8000,
+       "reset": 1,
+       "window": "minute"
+      }
+     },
+     "requests": 1,
+     "spent": "",
+     "spent_low": "429: the quota of the day (it says so)",
+     "spent_low_at": 1796602139,
+     "tokens": 7172
+    },
+    "Kilo": {
+     "by": {
+      "automation/bench/sistema-s1": {
+       "requests": 4,
+       "tokens": 79077
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 4,
+       "tokens": 79077
+      }
+     },
+     "observed": {},
+     "requests": 4,
+     "spent": "",
+     "tokens": 79077
+    },
+    "OpenCode": {
+     "by": {
+      "automation/bench/sistema-s1": {
+       "requests": 1,
+       "tokens": 52261
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 1,
+       "tokens": 52261
+      }
+     },
+     "observed": {},
+     "requests": 1,
+     "spent": "",
+     "spent_low": "429: the quota of the day (it says so)",
+     "spent_low_at": 1796602150,
+     "tokens": 52261
+    },
+    "OpenRouter": {
+     "account": "free",
+     "by": {
+      "automation/bench/sistema-s1": {
+       "requests": 6,
+       "tokens": 233064
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 6,
+       "tokens": 233064
+      }
+     },
+     "observed": {},
+     "requests": 6,
+     "spent": "",
+     "tokens": 233064
+    },
+    "Z.AI": {
+     "by": {
+      "automation/bench/sistema-s1": {
+       "requests": 7,
+       "tokens": 134983
+      }
+     },
+     "classes": {
+      "4": {
+       "requests": 7,
+       "tokens": 134983
+      }
+     },
+     "observed": {},
+     "requests": 7,
+     "spent": "",
+     "tokens": 134983
+    }
+   },
+   "runs": 2
   }
  },
  "schema": 1
