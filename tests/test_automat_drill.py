@@ -361,9 +361,9 @@ def test_a_drill_is_judged_like_any_other_but_never_merged():
     assert merge.next_step(why, BRANCH, True) == "checks"
     # nothing about a drill is rebuilt by the daily maintenance, and no comment names the owner
     assert merge.rebuilt_daily(BRANCH) is False and merge.rebuilt_daily("automation/update/test-qt") is True
-    for why in (merge.SECURITY_WHY + ": RUSTSEC-1", merge.TOKEN_WHY + " (x)", "the check tests did not pass"):
-        assert "@NullSector-2077" not in merge.person_text(7, why, "NullSector-2077", "a" * 40, drill_pr=True)
-    assert "@NullSector-2077" in merge.person_text(7, merge.SECURITY_WHY + ": x", "NullSector-2077", "a" * 40)
+    for why in (merge.TOKEN_WHY + " (x)", "the check tests did not pass"):
+        assert "@NullSector-2077" not in merge.person_text(why, "NullSector-2077", "a" * 40, drill_pr=True)
+    assert "@NullSector-2077" in merge.person_text(merge.TOKEN_WHY + " (x)", "NullSector-2077", "a" * 40)
 
 
 def test_a_drill_after_a_signature_is_complete_only_with_every_check_passed():

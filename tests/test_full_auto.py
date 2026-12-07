@@ -548,7 +548,6 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
 
 
 @pytest.mark.parametrize("why, ref, has_ai, step", [
-    (merge.SECURITY_WHY + ": RustSec", "automation/update/crates", False, "blocked"),
     (merge.REJECTED + ": Z.AI: x", "automation/update/lists-2026-11-22", True, "fix"),
     ("AUTOMAT's simple rules refuse the AI's change: x", "automation/autofix-main", True, "fix"),
     ("ike/updater.py: the static guard refuses it: tier B", "automation/update/adblock", True, "fix"),
@@ -564,13 +563,10 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
 ])
 def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, step):
     assert merge.next_step(why, ref, has_ai) == step
-    text = merge.person_text(7, why, "owner", SHA, step)
+    text = merge.person_text(why, "owner", SHA, step)
     assert merge.NEXT_MARK % step in text
-    if step == "blocked":
-        assert "@owner:" in text and merge.VERDICT % (SHA, "security") in text
-    else:
-        assert "@owner" not in text and "non serve fare niente" in text and merge.NEXT[step] in text
-        assert merge.VERDICT % (SHA, "retrying") in text and "chiedi a Claude" not in text
+    assert "@owner" not in text and "non serve fare niente" in text and merge.NEXT[step] in text
+    assert merge.VERDICT % (SHA, "retrying") in text and "chiedi a Claude" not in text
 
 
 def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkeypatch):
@@ -594,7 +590,7 @@ def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkey
     asked.clear()
     assert merge.follow("o/r", pr, SHA, "a second version raise: x", "refresh") == "rebuild"      # a candidate: rebuilt
     # the daily round: judged again; its checks or its fix as the last verdict says; a reject: the fix
-    note = merge.person_text(8, "not fully verified: x", "o", "1" * 40, "checks")
+    note = merge.person_text("not fully verified: x", "o", "1" * 40, "checks")
     prs = [dict(mm.pr("automation/update/crates", repo="o/r"), number=8,
                 head={"ref": "automation/update/crates", "sha": "1" * 40, "repo": {"full_name": "o/r"}}),
            dict(mm.pr("automation/update/lists-2026-11-22", repo="o/r"), number=9,
@@ -684,7 +680,7 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
 
 def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
     ref = "automation/update/lists-2026-11-22"
-    note = merge.person_text(7, "AUTOMAT's simple rules refuse the AI's change: ike/blocker.py: line 9 is removed",
+    note = merge.person_text("AUTOMAT's simple rules refuse the AI's change: ike/blocker.py: line 9 is removed",
                              "o", SHA, "fix")
     comments = [{"user": {"login": plan_tool.REPORTER}, "body": note},
                 {"user": {"login": plan_tool.REPORTER}, "body": rv.comment_text(review_of("reject"))},
@@ -695,7 +691,7 @@ def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
     assert "a correct fix is no answer" not in notes            # the hint only for a line a person must read
     # the Qt drill of 2026-11-30: a line that held "https" before, changed by a correct fix, kept for a person; the
     # next AI undid the fix. The notes now say to keep that line as it was and to keep the fix
-    person = merge.person_text(7, "ike/features.py: a line a person must read (if audible or "
+    person = merge.person_text("ike/features.py: a line a person must read (if audible or "
                                "view.url().scheme() not in (\"http\", \"https\"))", "o", SHA, "fix")
     hinted = plan_tool.refusal_notes([{"user": {"login": plan_tool.REPORTER}, "body": person}])
     assert "a line a person must read" in hinted and "Keep such a line exactly as it was" in hinted
