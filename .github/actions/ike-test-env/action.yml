@@ -66,12 +66,14 @@ runs:
         cut -d' ' -f1 "$RUNNER_TEMP/ike-apt.files" > "$RUNNER_TEMP/ike-apt.names"
         find "$cache" -maxdepth 1 -name '*.deb' -printf '%f\n' | { grep -vxFf "$RUNNER_TEMP/ike-apt.names" || true; } \
             | while read -r old; do sudo rm -f "$cache/$old"; done
-        # a mirror that sends a few kB/s is asked again (apt goes on from the files it has); never a failure:
-        # what is still missing then comes with the installation, unhurried
+        # a mirror that sends a few kB/s is asked again (apt goes on from the files it has; measured on
+        # 2026-12-07: 6 MB in the first two minutes, the other 96 MB in 8 s when asked again; a download that
+        # goes well takes 2 to 17 s); never a failure: what is still missing then comes with the installation,
+        # unhurried
         start=$SECONDS
         for again in 1 2 3; do
           # shellcheck disable=SC2086
-          sudo timeout 120 apt-get install --download-only -yq -o Dir::Cache::Archives="$cache" $OPTIONS $PACKAGES 2>&1 \
+          sudo timeout 45 apt-get install --download-only -yq -o Dir::Cache::Archives="$cache" $OPTIONS $PACKAGES 2>&1 \
               | tee "$RUNNER_TEMP/ike-apt.log" && break
           echo "::warning::Ubuntu's mirror was slow or did not answer (attempt $again): asked again"
         done
