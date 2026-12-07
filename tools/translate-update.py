@@ -10,7 +10,7 @@
                                                               artifacts expire soon; --rebuild: build them again
 
 tools/check-components.py runs check_runtime (its check "translate-runtime", every day) and
-check_models ("translate-models", once a week: its Monday read), and apply_runtime
+check_models ("translate-models", every day too), and apply_runtime
 / apply_models for the candidate it makes: only the pins change. daily-maintenance.yml then runs
 "build" on the candidate's branch (automation/update/<id>): it builds only what changed, tries it,
 writes ike/resources/translate-catalog.json and leaves the new files in DIR, kept as the run's
