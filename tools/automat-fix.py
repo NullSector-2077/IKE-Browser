@@ -354,6 +354,20 @@ def progress(workdir, bench, tests, whole, text, files):
     return ""
 
 
+def left_failing(workdir, tests, whole):
+    """What an answer that is no progress left, said first in its verdict and in the memory: how many of the
+    failing tests fail with it, those that fail only with it and the errors it added (2026-12-07, the drill
+    "sistema": every refused answer was remembered by the same two tests, whatever it had repaired, and the next
+    AI learnt nothing from "it failed")."""
+    failed, was = tests_failed(whole), _listed(workdir, "failed.txt") or set(tests)
+    said = ["%d of the %d failing tests still fail" % (len(failed & was), len(was))]
+    for what, new in (("failing only with it", failed - was),
+                      ("new error", errors_in(whole) - _listed(workdir, "errors.txt"))):
+        if new:
+            said.append("%s: %s" % (what, "; ".join(sorted(new))[:200]))
+    return "; ".join(said)
+
+
 def judge(workdir, patch, root=ROOT, status=None):
     """(verdict, detail, files) of one AI's answer on the branch's copy: AUTOMAT's simple rules, ruff, the failing
     tests, I.K.E.'s start. No key here."""
@@ -415,7 +429,7 @@ def judge(workdir, patch, root=ROOT, status=None):
             detail = progress(workdir, bench, tests, whole, text, files)
             if detail:
                 return "progress", detail, files
-            return "tests-new", bench._failed(out), files
+            return "tests-new", "%s; %s" % (left_failing(workdir, tests, whole), bench._failed(out)), files
     passed, out = bench.run_tests(workdir, [STARTUP])
     if not passed:
         return "start", "I.K.E. does not start with it: " + bench._failed(out), files
