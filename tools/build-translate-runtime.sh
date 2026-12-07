@@ -32,11 +32,12 @@ out=$(realpath -m "${1:?output directory}"); shift
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 jobs=$(nproc)
+# CMake 4 no longer configures projects that ask for CMake < 3.5: oneDNN 3.1.1 and CTranslate2's cpu_features do
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
 mkdir -p "$out"
 
 git clone -q --depth 1 --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"
-# CMake 4 no longer configures projects that ask for CMake < 3.5 (oneDNN 3.1.1 asks for 2.8.12)
-cmake -S "$work/onednn" -B "$work/onednn-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+cmake -S "$work/onednn" -B "$work/onednn-build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \
   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE="CONVOLUTION;REORDER" \
