@@ -436,6 +436,8 @@ JOB_LINES = 24              # lines of the job at most
 JOB_TRIED = 3               # the newest failed answers the job recalls
 JOB_WORDS = 300             # characters of one line of outside words (an error, a release note, an answer)
 _RAISED = re.compile(r'^\s*(File "[^"\n]+", line \d+), in [^:\n]+: (.+?)\s*$', re.M)
+_FRAME = re.compile(r"((?:ike|vendor/adblock)/[\w./-]+\.py:\d+): in ")      # a frame of pytest's short traceback
+_ERROR = re.compile(r"E\s+(\w[\w.]*: .+?)\s*$")                               # and the error under its frames
 RENAMED = "Renamed, as far as a program can tell"       # tools/upstream-diff.py's line of "old -> new" pairs
 
 
@@ -445,19 +447,46 @@ def _section(failure, title):
     return [x.strip() for x in m.group(1).splitlines() if x.strip() and not x.startswith("```")] if m else []
 
 
+def _collected(failure):
+    """(place, error) of the errors in pytest's own short traceback, each with the nearest line of I.K.E.'s code
+    above it: a module that cannot be imported fails before any test runs, where AUTOMAT's watch sees nothing
+    (2026-12-07, the bench on the 1.2.0 code: `from urllib.parse import parse_qsl`, renamed upstream; three
+    tests could not even be collected, no line was named and the AIs got the logs and whole files)."""
+    frame = ""
+    for line in failure.splitlines():
+        m, e = _FRAME.match(line), _ERROR.match(line)
+        if m:
+            frame = m.group(1)
+        elif line.startswith(("____", "====")):         # the next traceback
+            frame = ""
+        elif e and frame:
+            yield frame, e.group(1)
+            frame = ""
+
+
 def _raised(repo, failure, said):
     """([(file, line, error)], names, names that could not be imported): the lines of I.K.E.'s own code where
-    AUTOMAT's watch saw an error that says a name is missing, when what changed upstream speaks of that name."""
+    AUTOMAT's watch (or pytest, for a module that cannot be imported) saw an error that says a name is missing,
+    when what changed upstream speaks of that name."""
     lines, names, imported = [], [], set()
-    for m in _RAISED.finditer(_NORMAL_LINE.sub("", failure)):
-        missing = _MISSING.search(m.group(2))
+    seen = [m.groups() for m in _RAISED.finditer(_NORMAL_LINE.sub("", failure))] + list(_collected(failure))
+    for where, error in seen:
+        missing = _MISSING.search(error)
         name = next(g for g in missing.groups() if g) if missing else ""
-        place = [p for p in places(m.group(1), repo) if not p[0].startswith("tests/")]
+        place = [p for p in places(where, repo) if not p[0].startswith("tests/")]
         if place and name and re.search(r"\b%s\b" % re.escape(name), said):
-            lines.append(place[0] + (m.group(2)[:JOB_WORDS],))
+            lines.append(place[0] + (error[:JOB_WORDS],))
             names += [name] if name not in names else []
             imported |= {name} if missing.group(3) else set()
     return lines, names, imported
+
+
+def _used(name):
+    """What tells a line that uses a name as code does (an attribute, a call, an import, a quoted name as in
+    `hasattr`) from one that only holds the same letters, a word of a comment or a variable of its own
+    (2026-12-07: `choice`, removed from `secrets`, named 134 lines of I.K.E.; four of them call it)."""
+    n = re.escape(name)
+    return re.compile(r"""\.%s\b|\b%s\(|\bimport\b.*\b%s\b|["']%s["']""" % (n, n, n, n))
 
 
 def job_lines(repo, failure):
@@ -471,7 +500,8 @@ def job_lines(repo, failure):
     renamed = [n for x in notes if x.startswith(RENAMED) for n in re.findall(r"\b(\w+) -> \w", x)]
     # a name that could not be imported breaks where it is imported, not where the imported name is then called
     uses = {n: [(path, i, "uses `%s`" % n) for path, i, text in name_lines(repo, n)
-                if n not in imported or "import" in text] for n in dict.fromkeys(names + renamed)}
+                if _used(n).search(text) and (n not in imported or "import" in text)]
+            for n in dict.fromkeys(names + renamed)}
     for n in sorted(uses, key=lambda n: len(uses[n])):
         lines += uses[n]
     kept = []
