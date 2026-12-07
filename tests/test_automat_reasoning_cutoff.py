@@ -67,8 +67,7 @@ def test_a_model_cut_off_is_asked_again_with_its_reasoning_off(reserve, tmp_path
     base = [{"role": "system", "content": "s"}, {"role": "user", "content": "u"}]
 
     class A:
-        allow_adblock = lists = inner = False
-        builder = ""
+        """No options: the answer is never applied."""
     outcome, text, _refused = reserve.one_model(ZAI, "k", "glm-4.7-flash", base, 2000,
                                                 reserve.time.monotonic() + 600, opener, tmp_path, A(), "", [])
     assert [b.get("thinking") for b in sent] == [None, {"type": "disabled"}]

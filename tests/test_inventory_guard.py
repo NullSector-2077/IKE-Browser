@@ -8,8 +8,8 @@ A component added to I.K.E. later must be catalogued and updated by the chain it
 - this guard fails when a file that looks like it comes from upstream has no entry (and says
   exactly which entry to add), or when a record of the inventory has no update path.
 
-Offline. This file is protected: the automatic fix may add the missing entry to components.json,
-never change the guard (tools/check-autofix-patch.py FORBIDDEN_FILES).
+Offline. This file is protected: no automatic fix changes or adapts it (tools/automat-rules.py
+JUDGE_TESTS).
 """
 
 import hashlib
@@ -34,7 +34,6 @@ inventory = load("inventory")
 manifest = load("component-manifest")
 candidates = load("update-candidates")
 components = load("check-components")
-fg = load("fix-guard")
 
 
 def sha(data):
@@ -65,8 +64,8 @@ def test_dark_reader_and_ublock_origin_moved_into_the_manifest_unchanged():
     dark, ubo = candidates.spec("darkreader"), candidates.spec("ubo-scriptlets")
     # 1.1.30: Dark Reader's engine left I.K.E.; the entry keeps only its lists
     assert dark["files"] == ("ike/resources/darkreader-data.json",)
-    assert (dark["builder"], dark["kinds"], dark["ships"], dark["wrapper"], dark["serial"]) == (
-        "tools/build-darkreader-lists.py", ("integrated",), True, False, "")
+    assert (dark["builder"], dark["kinds"], dark["ships"], dark["wrapper"]) == (
+        "tools/build-darkreader-lists.py", ("integrated",), True, False)
     assert manifest.components(ROOT)["darkreader"]["upstream"] == {"git": "https://github.com/darkreader/darkreader"}
     assert ubo["files"] == ("ike/resources/ubo-scriptlets.json",) and ubo["builder"] == "tools/build-ubo-scriptlets.mjs"
     assert ubo["kinds"] == ("integrated",)
@@ -247,46 +246,9 @@ def test_the_guard_catches_an_undeclared_vendored_file(repo):
     assert len(found) == 2 and all("has no update path" in p for p in found)
 
 
-def test_the_automatic_fix_may_only_add_the_missing_entry(repo):
-    """The manifest is a data file an AI may add an entry to (the static guard, rule 7): a plain
-    download of a file that is already there with that sha256, never a build command, never a change
-    of another entry."""
-    before = (repo / "components.json").read_text()
-
-    def sha_of(path):
-        return sha((repo / path).read_bytes()) if (repo / path).is_file() else ""
-    declare(repo)
-    good = (repo / "components.json").read_text()
-    assert manifest.ai_entry_problems(before, good, sha_of) == []
-    assert fg.file_problems("components.json", before, good, sha_of=sha_of) == []
-    assert fg.file_problems("components.json", before, good)                    # no way to check the files: refused
-    cases = {}
-    data = json.loads(good)
-    data["components"]["tiny-lib"]["download"][0]["sha256"] = "0" * 64
-    cases["another file's sha256"] = json.dumps(data)
-    data = json.loads(good)
-    data["components"]["tiny-lib"].pop("download")
-    data["components"]["tiny-lib"].pop("version")
-    data["components"]["tiny-lib"]["build"] = "tools/build-darkreader-lists.py"
-    cases["a build command"] = json.dumps(data)
-    data = json.loads(good)
-    data["components"]["darkreader"]["upstream"] = {"git": "https://github.com/evil/darkreader"}
-    cases["another entry changed"] = json.dumps(data)
-    data = json.loads(good)
-    del data["components"]["ubo-scriptlets"]
-    cases["an entry removed"] = json.dumps(data)
-    data = json.loads(good)
-    data["components"]["tiny-lib"]["download"][0]["url"] = "https://evil.example/{tag}/tiny.js"
-    cases["another host"] = json.dumps(data)
-    data = json.loads(good)
-    data["components"]["tiny-lib"]["licence"] = "licenses/LICENSE.missing"
-    cases["no licence file"] = json.dumps(data)
-    cases["not JSON"] = "{"
-    cases["nothing added"] = before
-    for what, text in cases.items():
-        assert manifest.ai_entry_problems(before, text, sha_of), what
-    guard = load("check-autofix-patch")
-    context = load("autofix-context")
-    assert guard.MANIFEST == "components.json" and "tests/test_inventory_guard.py" in guard.FORBIDDEN_FILES
+def test_no_ai_may_change_the_guard():
+    """The guard's test is never changed by an AI, not even adapted to an update (tools/automat-rules.py
+    JUDGE_TESTS); the failure of its test shows the manifest to the AI."""
+    assert load("autofix-context").never_changed("tests/test_inventory_guard.py")
     text = (ROOT / "tools/autofix-context.py").read_text()
-    assert '"tests/test_inventory_guard.py" in failure' in text and context is not None
+    assert '"tests/test_inventory_guard.py" in failure' in text

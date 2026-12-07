@@ -25,6 +25,6 @@ cmp.e24.no,cmp.minmote.no,cmp.tek.no,cmp.vg.no##button.sp_choice_type_SAVE_AND_E
 *$permissions=compute-pressure=(),from=~localhost|~127.0.0.1|~[::1]|~0.0.0.0|~[::]|~local
 ! possible security regression: a page-blocking rule (of the badware list)
 ||guildpass.one^$doc,reason=malicious
-! needs a person: YouTube, and uBlock Origin's own resources
+! owner informed: YouTube, and uBlock Origin's own resources
 ||youtube.com/youtubei/v1/get_watch?$xhr,1p,replace=/"adSlots"/"no_ads"/
 youjizz.com##+js(noeval)

@@ -5,7 +5,7 @@ offline with a fake GitHub (and a real git with a local repository for the compa
 
 - after its own verified merge tools/automerge.py deletes the head branch it merged, only an isolated
   candidate (automation/update/<id>, automation/builder/<id>) of this repository and only while its tip
-  is the merged commit (a compare-and-swap push); automation/autofix-main, automation/daily-maintenance,
+  is the merged commit (a compare-and-swap push); automation/autofix-main,
   automat/memory, a drill's branch and anything else stay; nothing there can stop the steps after the merge;
 - the weekly sweep deletes only a branch with a pull request merged into the default branch at exactly its
   tip, fully contained in main, with no open pull request of it or based on it, older than seven days and
@@ -100,7 +100,7 @@ def merged_at_tip(branches, *names):
 # =====================================================================================================
 
 @pytest.mark.parametrize("ref", [
-    "main", "automat/memory", "automation/autofix-main", "automation/daily-maintenance", "automation/audit",
+    "main", "automat/memory", "automation/autofix-main", "automation/audit",
     "windows/port", "windows/engine", "linux/packages", "linux/flatpak", "linux/distro-checks",
     "docs/multiplatform-plan", "experiment/file-workers",
 ])
@@ -147,7 +147,7 @@ def test_the_verified_merge_deletes_the_head_branch_it_merged_and_only_that():
     gh = FakeGitHub({"automation/update/adblock": sha(2)})
     assert "stale info" in sweep_tool.delete_after_merge(REPO, "automation/update/adblock", sha(1), gh.push)
     assert gh.deleted == []
-    for ref in ("automation/autofix-main", "automation/daily-maintenance", "automat/memory", "automation/update/drill-qt"):
+    for ref in ("automation/autofix-main", "automat/memory", "automation/update/drill-qt"):
         gh = FakeGitHub({ref: sha(1)})
         assert sweep_tool.delete_after_merge(REPO, ref, sha(1), gh.push).startswith("kept") and gh.deleted == [], ref
 
@@ -245,7 +245,6 @@ def world():
         "release/1.1.23": sha(15),                    # its pull request merged: goes
         "release/1.1.24": sha(16),                    # its pull request not merged yet: stays
         "automation/update/drill-qt": sha(17),        # a drill's record: not in main, stays
-        "automation/daily-maintenance": sha(18),      # protected even when fully in main
         "ruled": sha(19),                             # protected by GitHub's own rules
         "weird name": sha(20),
         "claude/in-main-no-pr": sha(21),              # fully in main, but no pull request was merged: stays
@@ -254,7 +253,7 @@ def world():
         "claude/base-of-open": sha(24),               # merged, but an open pull request is based on it: stays
         "claude/fork-head": sha(25),                  # an open pull request from a fork has this name: stays
     }
-    in_main = {sha(n) for n in (1, 2, 3, 4, 10, 11, 12, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25)}
+    in_main = {sha(n) for n in (1, 2, 3, 4, 10, 11, 12, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25)}
     dates = {s: old for s in branches.values()}
     dates[sha(12)] = new
     merged = merged_at_tip(branches, "claude/old-merged", "automation/update/adblock", "claude/fresh-merged",
@@ -281,8 +280,7 @@ def test_the_sweep_deletes_only_what_was_merged_at_its_tip_is_in_main_old_and_un
     assert kept["release/1.1.24"] == "a release branch whose pull request is not merged"
     for name in ("claude/in-main-no-pr", "claude/merged-elsewhere", "claude/moved-after-merge"):
         assert kept[name] == "no pull request merged into main at its tip", name
-    for name in ("main", "automat/memory", "automation/autofix-main", "windows/port", "automation/daily-maintenance",
-                 "weird name"):
+    for name in ("main", "automat/memory", "automation/autofix-main", "windows/port", "weird name"):
         assert kept[name] == "protected", name
     assert kept["ruled"] == "protected by GitHub's rules"
     # every deletion is in the run's summary

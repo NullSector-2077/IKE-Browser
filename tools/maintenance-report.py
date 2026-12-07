@@ -1,23 +1,20 @@
 #!/usr/bin/env python3
-"""The body of the maintenance candidate's pull request (WP13 of the maintenance plan).
+"""The body of a maintenance candidate's pull request (WP13 of the maintenance plan).
 
-    maintenance-report.py --components component-report.json --out body.md
-                          [--report-md component-report.md] [--status status.json]
-                          [--autofix FILE] [--licences FILE] [--lists filter-lists.json]
-                          [--engine builds|broken] [--pushed]
+    maintenance-report.py --components component.json --out body.md [--status status.json]
+                          [--autofix FILE] [--pushed]
 
 It lists, for the owner who decides the merge:
 
 - the components, old -> new, and why (tools/check-components.py's report);
 - the automatic fix's changes the candidate carries (--autofix: `git log
   --format='%h %s'` of its "autofix:" commits);
-- the problems found: builders that refused, sources unreachable, a new engine
-  that does not build, filter-list findings;
+- the problems found: builders that refused, sources unreachable;
 - the tests run on the candidate's commit and their results, by category
   (tools/test-categories.py), and what is **not verified**: a category not run
   (yet), a skipped test (by area, with its reason), what GitHub cannot run;
-- the security checks (sandbox, RustSec advisories) and the licences
-  (tools/third-party.py --check, --licences, and the "Licences" step);
+- the security checks (sandbox, RustSec advisories) and the licences (the
+  "Licences" step);
 - the limits of what the automation checked.
 
 --status is tools/maintenance-ledger.py gather for the candidate's commit. A
@@ -38,8 +35,8 @@ LIMITS = (
     "\"Arch Linux\" (arch.yml) runs on the candidate (since 2026-11-22): Arch's own Python, Qt and Qt WebEngine, "
     "the package built with makepkg and installed with pacman; again on `main` after the merge.",
     "A skipped test is not verified, never passed; the list above names each one with its reason.",
-    "The automatic fix's commits (if any) were written by an AI under the guard's rules "
-    "(tools/check-autofix-patch.py). The workflow merges the candidate by itself only when it is fully verified "
+    "The automatic fix's commits (if any) were written by an AI under AUTOMAT's rules "
+    "(tools/automat-rules.py). The workflow merges the candidate by itself only when it is fully verified "
     "(tools/automerge.py); otherwise it waits for the owner and says why.",
     "Vulnerabilities: the RustSec advisories of the engine's crates are checked on this commit (cargo-deny); "
     "Python, npm, Arch and the GitHub Actions only every day on main (the OSV database and Arch's security "
@@ -59,8 +56,7 @@ def _md(text):
     return str(text or "").replace("|", "\\|").replace("\n", " ")
 
 
-def compose(components, report_md="", status=None, autofix="", licences="", lists=None, engine="",
-            pushed=False):
+def compose(components, status=None, autofix="", pushed=False):
     tc = _tests_tool()
     comps = (components or {}).get("components", [])
     moving = [c for c in comps if c.get("update") or c.get("also")]
@@ -83,19 +79,10 @@ def compose(components, report_md="", status=None, autofix="", licences="", list
     for c in comps:
         if c.get("refused"):
             r = c["refused"]
-            problems.append("**%s**: I.K.E.'s builder refused %s (step: %s): kept at %s, a person adapts the builder"
+            problems.append("**%s**: I.K.E.'s builder refused %s (step: %s): kept at %s, AUTOMAT's simple chain repairs the builder"
                             % (c["name"], r.get("latest", "?"), r.get("step", "?"), r.get("current", "?")))
         if c.get("error"):
             problems.append("**%s**: not checked (%s)" % (c["name"], _md(c["error"])[:200]))
-    if engine == "broken":
-        problems.append("**the new AdBlock engine does not build with I.K.E.'s wrapper yet**: its tests fail here "
-                        "and the automatic fix may change only the wrapper")
-    if lists:
-        problems += ["filter lists: %s" % _md(f) for f in lists.get("findings", [])]
-        if lists.get("state") == "unreachable":
-            problems.append("filter lists: none could be downloaded (not verified)")
-    elif engine == "builds":
-        problems.append("filter lists: not checked in the candidate's engine (not verified)")
     out += ["- " + p for p in problems] if problems else ["None found."]
 
     cand = (status or {}).get("candidate") or {}
@@ -136,19 +123,8 @@ def compose(components, report_md="", status=None, autofix="", licences="", list
     out += ["", "## Licences", ""]
     lic = next(r for r in tc.verify(["licences"], results))
     out.append("- the \"Licences\" step on this commit: **%s** (%s)" % (lic["state"], lic["detail"]))
-    text = (licences or "").strip()
-    if text:
-        last = text.splitlines()[-1]
-        good = last.strip() == "exit 0"
-        out.append("- `tools/third-party.py --check` when the candidate was made: **%s**" % (
-            "passed" if good else "failed" if last.startswith("exit ") else "not verified"))
-        out += ["", "```text", "\n".join(text.splitlines()[-12:]).replace("```", "'''"), "```"]
-    else:
-        out.append("- `tools/third-party.py --check` when the candidate was made: **not verified** (not run)")
 
     out += ["", "## Limits", ""] + ["- " + x for x in LIMITS]
-    if report_md.strip():
-        out += ["", "<details><summary>The component report</summary>", "", report_md.strip(), "", "</details>"]
     return "\n".join(out) + "\n"
 
 
@@ -170,17 +146,12 @@ def _read(path, as_json=True):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--components", required=True)
-    ap.add_argument("--report-md")
     ap.add_argument("--status")
     ap.add_argument("--autofix")
-    ap.add_argument("--licences")
-    ap.add_argument("--lists")
-    ap.add_argument("--engine", default="")
     ap.add_argument("--pushed", action="store_true")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
-    body = compose(_read(a.components) or {}, _read(a.report_md, False), _read(a.status), _read(a.autofix, False),
-                   _read(a.licences, False), _read(a.lists), a.engine, a.pushed)
+    body = compose(_read(a.components) or {}, _read(a.status), _read(a.autofix, False), a.pushed)
     Path(a.out).write_text(body, "utf-8")
     print(body, end="")
     return 0

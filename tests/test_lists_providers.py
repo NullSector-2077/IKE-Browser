@@ -2,12 +2,9 @@
 
 - tools/filter-lists.py: every finding of the filter lists in one of five
   classes, by written rules, on recorded real rules
-  (tests/data/filter-lists-classes.txt, tests/data/filter-lists-snapshot.txt);
-  an unknown scriptlet becomes an AI plan on an isolated branch, a YouTube rule
-  needs a person;
-- tools/check-autofix-patch.py --lists: the AI analysis may change only
-  I.K.E.'s adapter (never the lists, the bundled resources, YouTube's code or
-  the tests, never less protection);
+  (tests/data/filter-lists-classes.txt, tests/data/filter-lists-snapshot.txt),
+  reported in the maintenance ledger once each, with no AI started for them
+  (2026-12-07); a YouTube rule is left as it is;
 - tools/provider-check.py and the reserves: only free providers (OpenRouter's
   ":free" models priced zero, no billing error, no cost in an answer), Gemini
   asked too, no key ever written;
@@ -21,7 +18,6 @@ import importlib.util
 import io
 import json
 import os
-import re
 import shutil
 import subprocess
 import textwrap
@@ -44,7 +40,6 @@ def load(name):
 lists_tool = load("filter-lists")
 work_tool = load("ai-work")
 registry = load("ai-providers")
-guard = load("check-autofix-patch")
 ledger_tool = load("maintenance-ledger")
 
 UBO = "https://ublockorigin.github.io/uAssets/filters/filters.txt"
@@ -187,7 +182,7 @@ def test_the_findings_of_a_lists_report_in_five_classes():
     assert not any(rules[r]["ai"] for r in ("engine", "unread-share", "share-rise", "list-unusable"))
     assert "Rising: 2.0% -> 12.0%" in rules["share-rise"]["detail"]
     md = lists_tool.markdown(result)
-    assert "possible security regression" in md and "needs a person" in md
+    assert "possible security regression" in md and "owner informed" in md
 
 
 @needs_engine
@@ -226,76 +221,35 @@ def test_the_recorded_snapshots_through_the_real_check():
     assert any(f["rule"] == "known-resource" and f["detail"] == "noeval" for f in result["findings"])
 
 
-# --- WP8: an AI plan on an isolated branch, never for YouTube --------------------------------
+# --- WP8: the findings in the ledger, once each, no AI started ---------------------------------
 
-def _decide_regex():
-    text = (WORKFLOWS / "autofix.yml").read_text()
-    return re.search(r"grep -Eq '(\^\(lists/[^']+)'", text).group(1)
-
-
-def test_an_unknown_scriptlet_becomes_an_ai_plan_on_an_isolated_branch():
+def test_the_ledger_takes_each_finding_once_and_starts_no_ai():
+    """The owner, 2026-12-01: I.K.E. downloads the filter lists by itself every day; an AI analysis of them was of
+    no use, and its path was removed on 2026-12-07. Each finding is reported in the ledger as it is, once."""
     info = _lists_info()
-    key = "lists/unknown-scriptlet/no-such-scriptlet@breaking"
-    work = "lists/2026-11-22/" + key
-    # the work id passes the workflow's own check and the queue's
-    assert re.fullmatch(_decide_regex(), work) and work_tool.WORK_ID.match(work)
-    outputs, failure, recorded = lists_tool.plan(info, work, "abc123main")
-    assert outputs["action"] == "fix" and outputs["kind"] == "lists" and outputs["mode"] == "lists"
-    assert outputs["push_branch"] == "automation/update/lists-2026-11-22" != "main"
-    assert outputs["checkout"] == "abc123main" and outputs["attempt"] == "1" and outputs["allow_adblock"] == "true"
-    assert outputs["recorded"] == "tests/data/lists-recorded/2026-11-22-breaking-unknown-scriptlet-no-such-scriptlet.txt"
-    assert re.fullmatch(r"tests/data/lists-recorded/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9.-]+\.txt", outputs["recorded"])
-    assert "other.example##+js(no-such-scriptlet, x)" in failure and "other.example##+js(no-such-scriptlet, x)" in recorded
-    for path in ("ike/scriptlets.py", "ike/blocker.py", "ike-adblock/src/lib.rs"):
-        assert path in failure
-    # the rules are AUTOMAT's simple rules, said once (2026-12-03): none of its own here
-    assert "Do not write tests" not in failure and "with every option" in failure
-    # the branch is kept: a later attempt starts from its tip, with no cap (2026-12-03, the owner)
-    outputs, _f, _r = lists_tool.plan(info, work, "abc123main", branch_tip="tip456", attempts=1)
-    assert outputs["checkout"] == "tip456" and outputs["attempt"] == "2" and outputs["push_tip"] == "tip456"
-    outputs, _f, _r = lists_tool.plan(info, work, "abc123main", branch_tip="tip456", attempts=9)
-    assert (outputs["action"], outputs["attempt"]) == ("fix", "10")
-    # a finding that is gone: nothing to do
-    info["unknown_scriptlets"].pop("no-such-scriptlet")
-    outputs, _f, _r = lists_tool.plan(info, work, "abc123main")
-    assert outputs["action"] == "skip" and "no longer reported" in outputs["reason"]
-    # the workflow: the plan reads the lists work with this tool (since 2026-12-03 the simple chain fixes it)
-    text = (WORKFLOWS / "autofix.yml").read_text()
-    assert 'tools/filter-lists.py plan --run-id "$RUN_ID" --work "$WORK"' in text
-
-
-def _lists_analysis_on(monkeypatch):
-    """The lists' AI analysis turned on again (off since 2026-12-01), for the tests of its machinery: in this
-    module's copy of tools/ai-work.py and in the one the ledger loads."""
-    monkeypatch.setattr(work_tool, "MAX_LIST_WORK", 1)
-    real = ledger_tool._tool
-    monkeypatch.setattr(ledger_tool, "_tool", lambda name: work_tool if name == "ai-work" else real(name))
-
-def test_the_ledger_takes_each_finding_once_and_starts_one_analysis(monkeypatch):
-    _lists_analysis_on(monkeypatch)
-    info = _lists_info()
-    work = {"run_id": "777", "run_url": "u", "lists": info, "outcomes": []}
+    work = {"lists": info, "outcomes": []}
     led = ledger_tool.update(None, {"components": [], "findings": []}, now=NOW, work=work)
     entries = led["entries"]
     unknown = entries["lists/unknown-scriptlet/no-such-scriptlet@breaking"]
     popup = entries["lists/protection-dropped/option-popup@security"]
     youtube = next(e for k, e in entries.items() if "/youtube/" in k)
-    assert youtube["state"] == "needs-person" and "rule youtube" in youtube["reason"]
+    assert youtube["state"] == "retrying" and "rule youtube" in youtube["reason"]       # nothing waits for a person
     # one entry per group: its count, the lists concerned and at most three samples
     assert popup["from"] == "1 rules" and popup["lists"] == "uBO filters" and popup["to"] == "security"
     assert popup["samples"] == ["||bit.ly^$popup,domain=eurogamer.net"]
     assert unknown["from"] == "2 rules" and len(unknown["samples"]) <= 3
     assert "samples" not in entries["lists/other-platform/html-filtering@harmless"]     # finished: a count
-    assert entries["lists/known-resource/noeval@person"]["state"] == "needs-person"
+    assert entries["lists/known-resource/noeval@person"]["state"] == "retrying"
     assert entries["lists/other-platform/html-filtering@harmless"]["state"] == "passed"
-    # the most severe first, one at a time: the security finding, on an isolated branch
-    assert popup["state"] == "fixing" and popup["work"]["branch"] == "automation/update/lists-2026-11-22"
-    assert unknown["state"] == "detected"
-    assert led["dispatch"] == [{"key": popup["key"], "run_id": "777",
-                                "work": "lists/2026-11-22/" + popup["key"]}]
-    assert not any(d["work"].endswith(youtube["key"]) for d in led["dispatch"])
-    # the next day: the same findings are not added again, and nothing new starts
-    # while the first analysis runs
+    # no AI for them: what the engine does not read is said as it is, never "queued for an AI analysis"
+    assert popup["state"] == unknown["state"] == "retrying" and led["dispatch"] == []
+    assert "the lists check looks again every day" in unknown["reason"] and "work" not in unknown
+    # an entry an older ledger queued for the analysis that is gone is said as it is too
+    old = json.loads(json.dumps(led))
+    ledger_tool.set_state(old["entries"][unknown["key"]], "detected", "queued for an AI analysis", NOW)
+    old = ledger_tool.update(old, _empty(), now=NOW + dt.timedelta(hours=1), work=dict(work, run_id="776"))
+    assert old["entries"][unknown["key"]]["state"] == "retrying" and old["dispatch"] == []
+    # the next day: the same findings are not added again
     body = ledger_tool.render(led)
     again = ledger_tool.parse_body(body)
     assert again is not None and again["lists_seen"].keys() == led["lists_seen"].keys()
@@ -307,21 +261,13 @@ def test_the_ledger_takes_each_finding_once_and_starts_one_analysis(monkeypatch)
     led3 = ledger_tool.update(again, {"components": [], "findings": []}, now=NOW + dt.timedelta(hours=20),
                               work=dict(work, run_id="778"))
     assert unknown["key"] not in led3["entries"]
-    # at most one analysis started a day, also when the first one is over the same day
-    deferred = {"work": led["dispatch"][0]["work"], "outcome": "deferred", "run": "9", "artifact": "x",
-                "created": "2026-11-22T06:00:00Z"}
+    # once a finding is no longer reported, it passed
     gone = json.loads(json.dumps(info))
     gone["lists"][0]["unread"] = [u for u in gone["lists"][0]["unread"] if "popup" not in u[1]]
     same_day = ledger_tool.update(json.loads(json.dumps(led)), {"components": [], "findings": []},
                                   now=NOW + dt.timedelta(hours=3), work={"run_id": "779", "lists": gone,
-                                                                         "outcomes": [deferred]})
+                                                                         "outcomes": []})
     assert same_day["entries"][popup["key"]]["state"] == "passed" and same_day["dispatch"] == []
-    next_day = ledger_tool.update(same_day, {"components": [], "findings": []}, now=NOW + dt.timedelta(days=1),
-                                  work={"run_id": "780", "lists": gone, "outcomes": []})
-    assert [d["key"] for d in next_day["dispatch"]] == [unknown["key"]]
-    # the dispatch the job makes of it (no network: dry run)
-    started = work_tool.dispatch(led, "o/r", dry_run=True)
-    assert started == ["lists/2026-11-22/" + popup["key"]]
 
 
 def test_a_youtube_rule_needs_a_person():
@@ -329,10 +275,6 @@ def test_a_youtube_rule_needs_a_person():
     result = lists_tool.classify(info)
     yt = next(f for f in result["findings"] if f["youtube"])
     assert yt["class"] == "person" and not yt["ai"] and "CLAUDE.md" in yt["why"]
-    work = "lists/2026-11-22/" + yt["key"]
-    assert work_tool.WORK_ID.match(work)
-    outputs, failure, recorded = lists_tool.plan(info, work, "abc")
-    assert outputs["action"] == "skip" and "no AI analysis" in outputs["reason"] and not failure and not recorded
     # a YouTube rule the engine does not read is a person's too, whatever its option
     scr = scriptlets()
     for rule in ("||youtube.com/youtubei/v1/player?$xhr,removeparam=/ad/", "www.youtube.com##+js(trusted-x, 1)",
@@ -341,83 +283,11 @@ def test_a_youtube_rule_needs_a_person():
                                         True, scr.Library(), scr)[0] == "youtube", rule
 
 
-# --- WP8: the guard of the lists' analysis -------------------------------------------------
-
-def _git(cwd, *args):
-    out = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False)
-    assert out.returncode == 0, out.stderr
-    return out.stdout
-
-
-@pytest.fixture
-def adapter_repo(tmp_path):
-    r = tmp_path / "repo"
-    for rel in ("ike/scriptlets.py", "ike/blocker.py", "ike/config.py", "ike/resources/videoads.js",
-                "ike/resources/ubo-scriptlets.json", "tests/test_adblock.py", "tests/data/filter-lists-snapshot.txt"):
-        (r / rel).parent.mkdir(parents=True, exist_ok=True)
-        if rel == "ike/resources/ubo-scriptlets.json":
-            (r / rel).write_text('{"scriptlets": {}}\n')
-        else:
-            shutil.copy(ROOT / rel, r / rel)
-    (r / "ike-adblock/src").mkdir(parents=True)
-    (r / "ike-adblock/src/lib.rs").write_text("// I.K.E.'s wrapper\nfn add_filter_list() {}\n")
-    _git(tmp_path, "init", "-q", str(r))
-    _git(r, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A")
-    _git(r, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
-    return r
-
-
-def _patch(repo, rel, old, new):
-    path = repo / rel
-    text = path.read_text()
-    assert old in text, (rel, old)
-    path.write_text(text.replace(old, new, 1))
-    _git(repo, "add", "-A")
-    patch = _git(repo, "diff", "--cached")
-    _git(repo, "reset", "-q", "--hard")
-    return patch
-
-
-def test_the_guard_of_the_lists_analysis(adapter_repo, tmp_path):
-    repo = adapter_repo
-    alias = _patch(repo, "ike/scriptlets.py", "        name = self._alias.get(name, name)\n",
-                   "        name = self._alias.get(name, name)\n        name = MAPPED.get(name, name)\n")
-    assert guard.check(repo, alias, lists=True) == []                   # the adapter: accepted
-    assert guard.check(repo, alias)                                     # without --lists: the ad blocker is not
-    refused = {
-        "the lists": _patch(repo, "ike/config.py", "easylist.txt", "easylist-lite.txt"),
-        "the bundled resources": _patch(repo, "ike/resources/ubo-scriptlets.json", "{}", '{"noeval.js": {}}'),
-        "YouTube's script": _patch(repo, "ike/resources/videoads.js", "\n", "\n// x\n"),
-        "a test": _patch(repo, "tests/test_adblock.py", "\n", "\n# x\n"),
-        "the tests' data": _patch(repo, "tests/data/filter-lists-snapshot.txt", "\n", "\nx.example##.ad\n"),
-        "YouTube's code in the adapter": _patch(
-            repo, "ike/scriptlets.py", "        split = {h: self._split(h) for h in hosts}\n",
-            "        split = {h: self._split(h) for h in hosts}  # all hosts\n"),
-        "a YouTube rule": _patch(repo, "ike/blocker.py", "||youtube.com/ptracking^\n", "||youtube.com/ptracking^$xhr\n"),
-        "a protection removed": _patch(repo, "ike/scriptlets.py",
-                                       '            if lib.entry(name).get("trust") and not trusted:\n'
-                                       "                continue\n", ""),
-    }
-    for what, patch in refused.items():
-        reasons = guard.check(repo, patch, lists=True)
-        assert reasons and guard.safety_refusal(reasons), (what, reasons)
-    assert any("YouTube" in r for r in guard.check(repo, refused["YouTube's code in the adapter"], lists=True))
-    assert any("weakens blocking" in r for r in guard.check(repo, refused["a protection removed"], lists=True))
-    # the command line: a refusal for safety (exit 3), nothing applied
-    patch_file = tmp_path / "p.patch"
-    patch_file.write_text(refused["a test"])
-    assert guard.main(["--repo", str(repo), "--patch", str(patch_file), "--lists", "--check-only"]) == 3
-    patch_file.write_text(alias)
-    assert guard.main(["--repo", str(repo), "--patch", str(patch_file), "--lists", "--check-only"]) == 0
-
-
 def test_the_new_tools_are_protected():
     ctx = load("autofix-context")
     for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py",
                  "tests/test_lists_recorded.py"):
-        assert path in guard.FORBIDDEN_FILES and path in ctx.NOT_RECENT, path
-        assert guard.allowed_path(path, True), path
-    assert set(guard.FORBIDDEN_FILES) <= ctx.NOT_RECENT
+        assert ctx.never_changed(path), path
     # AUTOMAT's simple chain refuses them too (tools/automat-rules.py: the referee is never an AI's)
     rules = load("automat-rules")
     for path in ("tools/filter-lists.py", "tools/ai-work.py", "tools/ai-providers.py", "tools/provider-check.py"):
@@ -522,6 +392,8 @@ def test_the_provider_check_refuses_paid_openrouter_models_and_billing(tmp_path)
                       opener=provider_opener([], groq=(402, {"error": {"message": "payment required"}}))) == 0
     text = out.read_text() + (tmp_path / "p.md").read_text()
     assert "TESTONLY" not in text and json.loads(out.read_text())["unavailable"] == ["Groq"]
+    # the name of each key's secret, never its value: the daily ledger says which key stops AUTOMAT
+    assert {r["provider"]: r["secret"] for r in json.loads(out.read_text())["providers"]}["Groq"] == "GROQ_API_KEY"
     health = load("automation-health")
     found = "\n".join(health.problems(NOW, {}, [], True, main_protected=True,
                                       providers=json.loads(out.read_text())["providers"]))
@@ -556,7 +428,7 @@ def test_the_registry_is_the_one_place():
     reserve = load("autofix-reserve")
     assert reserve.PROVIDERS == tuple(tuple(p) for p in registry.RESERVES)
     assert reserve.TOTAL_TIMEOUT == registry.RESERVES_TIMEOUT
-    assert registry.all_names()[0] == "Antigravity" and registry.RETRY_CAP >= 1
+    assert registry.all_names()[0] == "Antigravity" and registry.RETRY_NOTE_TRIES >= 1
     assert all(m.endswith(":free") for p in registry.RESERVES if p[0] == "OpenRouter" for m in p[4])
     # health: Gemini pinged too, the keys in that step only
     text = (WORKFLOWS / "health.yml").read_text()
@@ -565,6 +437,12 @@ def test_the_registry_is_the_one_place():
     assert text.count("${{ secrets.GEMINI_API_KEY }}") == 1
     assert "PROVIDER_CHECK: ${{ runner.temp }}/providers/ai-providers.json" in text
     assert "name: ai-providers" in text
+    # every day (2026-12-07): a provider marked unavailable is asked again the next day, never a week later; the
+    # rest of the check stays weekly
+    daily = '- cron: "41 7 * * 0,2-6"'
+    assert '- cron: "41 7 * * 1"' in text and daily in text
+    assert "WEEKLY: ${{ github.event.schedule != '41 7 * * 0,2-6' }}" in text and "if:" not in step
+    assert "if: env.WEEKLY == 'true'" in text.split("- name: Check the automation", 1)[1].split("run:", 1)[0]
 
 
 # --- WP9: no free provider: retry-later, resume, cap, the owner told ------------------------
@@ -585,7 +463,7 @@ def test_no_provider_waits_then_resumes_then_the_owner_is_told():
                                                                                   "outcomes": [deferred]})
     assert led["entries"]["ai-work/4242@retry"]["work"]["retries"] == 1
     now = NOW
-    for n in range(2, registry.RETRY_CAP + 1):
+    for n in range(2, registry.RETRY_NOTE_TRIES + 1):
         now += dt.timedelta(hours=registry.RETRY_HOURS + 1)
         led = ledger_tool.update(led, _empty(), now=now, work={"run_id": "9", "outcomes": []})
         e = led["entries"]["ai-work/4242@retry"]
@@ -596,102 +474,19 @@ def test_no_provider_waits_then_resumes_then_the_owner_is_told():
         led = ledger_tool.update(led, _empty(), now=now + dt.timedelta(minutes=30),
                                  work={"run_id": "9", "outcomes": [again]})
         e = led["entries"]["ai-work/4242@retry"]
-        if n < registry.RETRY_CAP:
+        if n < registry.RETRY_NOTE_TRIES:
             assert e["state"] == "retrying" and e["work"]["retries"] == n and led["notify"] == []
-    # after RETRY_CAP tries: still retrying (2026-11-22: nothing is given up), one informational note
-    assert e["state"] == "retrying" and e["retries"] == registry.RETRY_CAP
+    # after RETRY_NOTE_TRIES tries: still retrying, no cap (2026-12-07), one informational note
+    assert e["state"] == "retrying" and e["retries"] == registry.RETRY_NOTE_TRIES
     assert led["notify"] == [e["key"]]
     text = work_tool.notify_text(led, "Owner")
-    assert text.startswith("@Owner: nota informativa, non serve fare niente") and "RETRY_CAP" in text
+    assert text.startswith("@Owner: nota informativa, non serve fare niente") and "RETRY_NOTE_TRIES" in text
     led = ledger_tool.update(led, _empty(), now=now + dt.timedelta(days=2), work={"run_id": "9", "outcomes": []})
     assert led["notify"] == [] and led["dispatch"] == [{"key": e["key"], "run_id": "4242", "work": "run/4242"}]
     # the cap is one number, in one place
     one = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "9", "outcomes": [deferred]})
-    one = work_tool.merge(one, {"outcomes": [dict(deferred, run="x")]}, NOW, ledger_tool.set_state, cap=2)
+    one = work_tool.merge(one, {"outcomes": [dict(deferred, run="x")]}, NOW, ledger_tool.set_state, note_after=2)
     assert one["entries"]["ai-work/4242@retry"]["state"] == "retrying" and one["notify"]
-
-
-def test_a_lists_analysis_without_provider_keeps_its_branch(monkeypatch):
-    _lists_analysis_on(monkeypatch)
-    info = _lists_info()
-    led = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "777", "lists": info, "outcomes": []})
-    key, wid = led["dispatch"][0]["key"], led["dispatch"][0]["work"]
-    deferred = {"work": wid, "outcome": "deferred", "run": "5", "created": "2026-11-22T06:00:00Z",
-                "artifact": "ai-work-outcome-report"}
-    later = NOW + dt.timedelta(hours=2)
-    led = ledger_tool.update(led, _empty(), now=later, work={"run_id": "778", "lists": info, "outcomes": [deferred]})
-    e = led["entries"][key]
-    assert e["state"] == "retrying" and e["work"]["branch"] == "automation/update/lists-2026-11-22"
-    # the next day: started again on the same branch, with today's lists report
-    led = ledger_tool.update(led, _empty(), now=later + dt.timedelta(hours=25),
-                             work={"run_id": "800", "lists": info, "outcomes": []})
-    assert led["dispatch"] == [{"key": key, "run_id": "800", "work": wid}]
-    assert wid.startswith("lists/2026-11-22/")
-    # published: its tests decide; once the finding is gone, it passed
-    published = {"work": wid, "outcome": "published", "branch": "automation/update/lists-2026-11-22", "pr": "120",
-                  "run": "6", "created": "2026-11-23T08:00:00Z", "artifact": "ai-work-outcome-publish"}
-    led = ledger_tool.update(led, _empty(), now=later + dt.timedelta(hours=27),
-                             work={"run_id": "801", "lists": info, "outcomes": [published]})
-    assert led["entries"][key]["state"] == "testing" and "PR #120" in led["entries"][key]["reason"]
-    fixed = json.loads(json.dumps(info))
-    fixed["lists"][0]["unread"] = [u for u in fixed["lists"][0]["unread"] if "popup" not in u[1]]
-    led = ledger_tool.update(led, _empty(), now=later + dt.timedelta(days=2),
-                             work={"run_id": "802", "lists": fixed, "outcomes": []})
-    assert led["entries"][key]["state"] == "passed"
-    # the next finding is analysed now
-    assert led["dispatch"] and led["dispatch"][0]["key"].endswith("no-such-scriptlet@breaking")
-
-
-def test_a_fix_after_the_lists_branch_failed_its_tests_keeps_the_entry_coherent(monkeypatch):
-    """PR #111 (2026-11-22): the analysis' change failed its tests; the automatic fix of that branch
-    (work run/<id>, tools/autofix-plan.py) reports to the finding's own entry by its branch."""
-    _lists_analysis_on(monkeypatch)
-    info = _lists_info()
-    led = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "777", "lists": info, "outcomes": []})
-    key, wid = led["dispatch"][0]["key"], led["dispatch"][0]["work"]
-    branch = "automation/update/lists-2026-11-22"
-    published = {"work": wid, "outcome": "published", "branch": branch, "pr": "111", "run": "6",
-                 "created": "2026-11-22T06:00:00Z", "artifact": "ai-work-outcome-publish"}
-    now = NOW + dt.timedelta(hours=2)
-    led = ledger_tool.update(led, _empty(), now=now, work={"run_id": "778", "lists": info, "outcomes": [published]})
-    assert led["entries"][key]["state"] == "testing"
-    attempts = led["entries"][key]["attempts"]
-    # attempt 2 after the tests failed: still testing, the days counted again from the new change
-    retry = {"work": "run/45039352924", "outcome": "published", "branch": branch, "pr": "111", "run": "7",
-             "created": "2026-11-28T06:00:00Z", "artifact": "ai-work-outcome-publish"}
-    now += dt.timedelta(days=6)
-    led = ledger_tool.update(led, _empty(), now=now, work={"run_id": "779", "lists": info, "outcomes": [retry]})
-    e = led["entries"][key]
-    assert e["state"] == "testing" and "after its tests failed" in e["reason"] and "PR #111" in e["reason"]
-    assert "ai-work/45039352924@retry" not in led["entries"] and e["attempts"] == attempts
-    now += dt.timedelta(days=4)                  # 10 days after the first change, 4 after the new one
-    led = ledger_tool.update(led, _empty(), now=now, work={"run_id": "780", "lists": info, "outcomes": []})
-    assert led["entries"][key]["state"] == "testing"
-    # the cap (or the AI or the checks could not): a person; the report's issue tells the owner
-    person = {"work": "run/45043411828", "outcome": "person", "branch": branch, "run": "8",
-              "reason": "needs-person: 4 automatic changes of I.K.E.'s adapter did not make it pass",
-              "created": "2026-12-02T07:00:00Z", "artifact": "ai-work-outcome-report"}
-    led = ledger_tool.update(led, _empty(), now=now + dt.timedelta(hours=1),
-                             work={"run_id": "781", "lists": info, "outcomes": [person]})
-    e = led["entries"][key]
-    assert e["state"] == "retrying" and "4 automatic changes" in e["reason"] and led["notify"] == []
-    # an outcome of another branch, or of no branch, is not the finding's
-    for other in ("automation/update/lists-foo", "automation/update/darkreader", ""):
-        fresh = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "777", "lists": info, "outcomes": []})
-        fresh = ledger_tool.update(fresh, _empty(), now=NOW + dt.timedelta(hours=2),
-                                   work={"run_id": "778", "lists": info, "outcomes": [published]})
-        fresh = ledger_tool.update(fresh, _empty(), now=NOW + dt.timedelta(hours=3), work={
-            "run_id": "779", "lists": info, "outcomes": [dict(person, branch=other)]})
-        assert fresh["entries"][key]["state"] == "testing", other
-    # no free provider for that fix: it waits as any other fix does (its own entry, started again)
-    deferred = dict(person, outcome="deferred", run="9")
-    fresh = ledger_tool.update(fresh, _empty(), now=NOW + dt.timedelta(hours=4),
-                               work={"run_id": "782", "lists": info, "outcomes": [deferred]})
-    assert fresh["entries"]["ai-work/45043411828@retry"]["state"] == "retrying"
-    assert fresh["entries"][key]["state"] == "testing"
-    # the report says the branch of the work
-    script = _step("Work that waits, or the filter lists' analysis")
-    assert '--arg branch "$PUSH_BRANCH"' in script and "branch: $branch" in script
 
 
 def _step(name, workflow="autofix.yml"):
@@ -711,8 +506,6 @@ def _step(name, workflow="autofix.yml"):
     # AUTOMAT (2026-11-22): a fix that did not come asks nobody, it is tried again tomorrow (the old ids stay;
     # the case of a run where no provider answered, "deferred", left with the old fix on 2026-12-02)
     pytest.param({"ACTION": "fix", "KIND": "main"}, "false", "person", id="env1-true-person"),
-    pytest.param({"ACTION": "fix", "KIND": "lists"}, "false", "person", id="env2-false-person"),
-    pytest.param({"ACTION": "issue", "KIND": "lists"}, "false", "person", id="env3-false-person"),
     pytest.param({"ACTION": "issue", "KIND": "infra"}, "true", None, id="env4-true-None"),
     pytest.param({"ACTION": "retry", "KIND": "update"}, "false", "person", id="env5-false-person"),
     pytest.param({"ACTION": "issue", "KIND": "security"}, "true", "person", id="env6-true-person"),
@@ -720,7 +513,8 @@ def _step(name, workflow="autofix.yml"):
 def test_the_report_asks_nobody_when_the_work_waits(tmp_path, env, tell, outcome):
     if not shutil.which("jq"):
         pytest.skip("jq is not installed (GitHub's runners have it)")
-    script = _step("Work that waits, or the filter lists' analysis")
+    script = _step("Work that waits")
+    assert '--arg branch "$PUSH_BRANCH"' in script and "branch: $branch" in script
     out = tmp_path / "gh-output"
     full = dict(os.environ, RUNNER_TEMP=str(tmp_path), GITHUB_OUTPUT=str(out), WORK="run/4242",
                 REASON="", WORKFLOW="Tests", RUN_URL="u", **env)
@@ -741,7 +535,7 @@ def test_the_report_asks_nobody_when_the_work_waits(tmp_path, env, tell, outcome
 def test_the_daily_check_runs_the_queue():
     text = (WORKFLOWS / "daily-check.yml").read_text()
     assert "tools/filter-lists.py classify --lists lists.json --json classes.json --markdown classes.md" in text
-    assert 'tools/ai-work.py gather --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID"' in text
+    assert 'tools/ai-work.py gather --repo "$GITHUB_REPOSITORY"' in text
     assert "--out ledger.md --json ledger.json --work work.json" in text
     assert "tools/ai-work.py notify --ledger ledger.json" in text
     job = text.split("\n  ai-work:\n", 1)[1].split("\n  start-arch:\n", 1)[0]
@@ -807,7 +601,7 @@ def test_five_thousand_findings_fit_in_the_ledger_issue():
     for n in range(22):
         key = "crate:c%d@1.0.%d" % (n, n)
         led["entries"][key] = {"key": key, "component": "crate:c%d" % n, "name": "crate c%d" % n, "kind": "crate",
-                               "from": "1.0.0", "to": "1.0.%d" % n, "state": ("candidate", "blocked", "passed")[n % 3],
+                               "from": "1.0.0", "to": "1.0.%d" % n, "state": ("candidate", "retrying", "passed")[n % 3],
                                "reason": "r" * 150, "attempts": 1, "first_seen": "2026-11-21T05:00:00Z",
                                "last_seen": "2026-11-22T05:00:00Z", "changed": "2026-11-2%dT05:00:00Z" % (n % 2),
                                "last_run": "https://github.com/o/r/actions/runs/123456789", "next_retry": "",
@@ -833,9 +627,3 @@ def test_five_thousand_findings_fit_in_the_ledger_issue():
     assert not any(k in again["entries"] for k in folded if k.startswith("lists/"))
     assert len(ledger_tool.render(again)) <= ledger_tool.MAX_BODY
 
-
-def test_no_ai_analysis_of_the_lists_is_started():
-    """The owner, 2026-12-01: I.K.E. downloads the filter lists by itself every day; an AI analysis of them is of
-    no use (it found nothing to change, and its rows kept AUTOMAT's other work paused). The findings stay in the
-    ledger, found; no AI is started for them."""
-    assert work_tool.MAX_LIST_WORK == 0

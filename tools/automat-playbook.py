@@ -107,14 +107,16 @@ PLAYBOOK = (
     {
         "id": "builder-anchor",
         "signs": (r"builder refused", r"anchor [^\n]{0,60}(?:not found|found \d+ times|more than once)"),
-        "meaning": "A new upstream version of uBlock Origin moved the library I.K.E.'s builder of its scriptlets "
-                   "imports. (Dark Reader's engine, with its patches, left I.K.E. in 1.1.30; a refusal of its "
-                   "lists' builder is for a person.)",
-        "where": ("tools/build-ubo-scriptlets.mjs",),
-        "how": "Only on the builder's branch, and only the path of the library it imports: find in the new "
-               "upstream checkout the file that now holds the scriptlets' library and give its path; every other "
-               "line stays byte-identical (tools/builder-anchor.py checks it).",
-        "never": "Never change another line of the builder, never change upstream code.",
+        "meaning": "A new upstream version of a component changed what I.K.E.'s builder of it reads (a moved "
+                   "file, a renamed entry, a new format), so the builder refused it; any component with a "
+                   "builder (components.json \"build\").",
+        "where": (),
+        "how": "Only on the builder's branch (automation/builder/<id>): repair the builder the failure names "
+               "so that it accepts the new version and still makes every one of I.K.E.'s changes, with the "
+               "smallest change. AUTOMAT's danger checks judge it (tools/fix-guard.py; for the Node builder "
+               "tools/builder-anchor.py).",
+        "never": "Never anything new that reaches out, no new host, no weak randomness; never drop one of "
+                 "I.K.E.'s changes to make the build pass; never change upstream code.",
     },
     {
         "id": "qt-api-renamed",

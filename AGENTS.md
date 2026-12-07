@@ -32,6 +32,14 @@ that differ only in their data one parametrized test, and remove an older test
 that a new one fully covers, in the same change. Never weaken a test to make it
 shorter; AUTOMAT's AIs never remove a test.
 
+## Speed and memory never block
+
+The owner's order of 2026-12-07 (the full text is in CLAUDE.md, "Speed and
+memory never block"): no update is held back because it is slower or heavier.
+Write a speed or memory limit with the fixture `slower` (tests/conftest.py): it
+is measured and reported, never a failure. Security, privacy, the protections,
+compatibility, correct results, crashes, hangs and lost features still block.
+
 ## Your git identity
 
 Git writes a name and an e-mail address into every commit, as author and as

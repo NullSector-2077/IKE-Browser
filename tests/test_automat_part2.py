@@ -2,11 +2,10 @@
 
 Fake providers, fake rate-limit headers, a fake GitHub; no network, no key.
 
-3. the static guard's rule that no old name is bound again (tools/fix-guard.py);
 4. the budget of the free quotas (tools/ai-quota.py, tools/ai-quota.json);
 6. the upstream change in the context (tools/upstream-diff.py);
 7. the failing tests first and their verdict (tools/autofix-inner.py, the job try);
-8. loop detection (tools/automat-route.py, tools/autofix-reserve.py --tried);
+8. going in circles (tools/automat-route.py, tools/autofix-reserve.py --tried);
 and the wiring of the workflows and the documents. (The owner's two switches, AUTOMAT_CHATGPT_AUTOMERGE and
 AUTOMAT_TIER_B, were removed with the old chain on 2026-12-03: ChatGPT's pull request is a person's, and tier
 B is never an AI's.)
@@ -46,7 +45,6 @@ route = load("automat-route")
 inner = load("autofix-inner")
 upstream = load("upstream-diff")
 rv = load("ai-review")
-guard = load("check-autofix-patch")
 plan_tool = load("autofix-plan")
 notice = load("release-notice")
 merge = mm.merge
@@ -110,102 +108,6 @@ def opener_of(answers, seen):
             raise urllib.error.HTTPError(req.full_url, a[0], "err", a[1], io.BytesIO((a[2] if len(a) > 2 else "").encode()))
         return a if isinstance(a, Answer) else Answer(a)
     return open_
-
-
-# =====================================================================================================
-# The static guard: no old name is bound again (found while building tier B; it holds for tier A too)
-# =====================================================================================================
-
-OLD = '''import re
-
-BLOCKED = ("ads.example", "track.example")
-OPTIONS = {"a": 1}
-
-
-def check(url):
-    return url
-
-
-def allowed(url, trusted):
-    if not url:
-        return False
-    check(url)
-    return True
-
-
-class Rules:
-    def match(self, url):
-        return 1
-'''
-
-
-@pytest.mark.parametrize("what, new, word", [
-    ("a second definition at the end replaces the first", OLD + "\n\ndef allowed(url, trusted):\n    return True\n",
-     "binds allowed again"),
-    ("the function's name given to something else", OLD + "\n\nallowed = len\n", "binds allowed again"),
-    ("a class defined again", OLD + "\n\nclass Rules:\n    pass\n", "binds Rules again"),
-    ("a method defined again in its class", OLD.replace("        return 1\n", "        return 1\n\n    def match(self, url):"
-                                                        "\n        return 0\n"), "binds match again"),
-    ("a method replaced from outside", OLD + "\n\nRules.match = check\n", "changes Rules in place"),
-    ("an import under an old name", OLD.replace("import re\n", "import re\nfrom json import loads as allowed\n"),
-     "binds allowed again"),
-    ("a table cut after it was written", OLD + "\n\nBLOCKED = BLOCKED[:1]\n", "binds BLOCKED again"),
-    ("a loop over an old name", OLD + "\n\nfor allowed in (len,):\n    pass\n", "binds allowed again"),
-    ("an old function hidden inside another", OLD.replace("    check(url)\n", "    check = len\n    check(url)\n"),
-     "binds check again"),
-    ("an entry taken out by a method", OLD + "\n\ndef tidy():\n    OPTIONS.pop('a')\n", "calls OPTIONS.pop()"),
-    ("an entry rewritten by its index", OLD + "\n\nOPTIONS['a'] = 0\n", "changes OPTIONS in place"),
-    ("an entry rewritten by update()", OLD + "\n\ndef late():\n    OPTIONS.update({'a': 0})\n", "calls OPTIONS.update()"),
-    ("an old name deleted", OLD + "\n\ndel check\n", "binds check again"),
-])
-def test_no_old_name_is_bound_again(what, new, word):
-    found = fg.file_problems("ike/blocker.py", OLD, new)
-    assert found and any(word in p for p in found), (what, found)
-
-
-def test_new_names_and_growing_tables_still_pass():
-    for new in (OLD + "\n\ndef helper(x):\n    local = {}\n    local['a'] = x\n    return local\n",
-                OLD.replace("    check(url)\n", "    seen = len(url)\n    check(url)\n"),
-                OLD.replace("        return 1\n", "        return 1\n\n    def more(self):\n        self.n = 2\n"),
-                OLD.replace('"track.example")', '"track.example", "x")'),
-                OLD + "\nMORE = set()\nMORE.add('x')\n", OLD):
-        assert fg.file_problems("ike/blocker.py", OLD, new) == [], new[-80:]
-    for name in fg.PROTECTED_PY + fg.PROTECTED_JS + ("ike-adblock/src/lib.rs",):       # the real files, against themselves
-        text = (ROOT / name).read_text("utf-8")
-        assert fg.file_problems(name, text, text) == [], name
-
-
-JS = """(function () {
-  'use strict';
-  var CFG = __IKE_CFG__;
-  function level() {
-    if (CFG.level === 'off') { return 'off'; }
-    return CFG.level;
-  }
-  protect(level());
-})();
-"""
-
-
-@pytest.mark.parametrize("added, word", [
-    ("  function level() {\n    var q = 1;\n  }\n", "declares level again"),
-    ("  level = function () {\n    var q = 1;\n  };\n", "assigns to level"),
-    ("  CFG.level = String(0);\n", "assigns to CFG.level"),
-    ("  if (window.x) {\n    var CFG = {};\n  }\n", "declares CFG again"),
-])
-def test_a_page_script_declares_nothing_again(added, word):
-    name = "ike/resources/fingerprint.js"
-    found = fg.file_problems(name, JS, JS.replace("  protect(level());\n", added + "  protect(level());\n"))
-    assert any(word in p for p in found), found
-    # round 7: after the last old statement, what runs inside try { ... } catch (e) {}
-    fine = JS.replace("  protect(level());\n", "  protect(level());\n  function extra(a) {\n    let level = a;\n"
-                      "    level = level + 1;\n    return level;\n  }\n  var seen = 0;\n"
-                      "  try {\n    seen = seen + 1;\n  } catch (e) {}\n")
-    assert fg.file_problems(name, JS, fine) == []
-    rs = "fn check(a: &str) -> bool {\n    let ok = a.is_empty();\n    if ok {\n        return false;\n    }\n    true\n}\n"
-    hidden = rs.replace("    if ok {\n", "    let ok = a.len() > 9000;\n    if ok {\n")
-    assert any("declares ok again" in p for p in fg.file_problems("ike-adblock/src/lib.rs", rs, hidden))
-    assert fg.file_problems("ike-adblock/src/lib.rs", rs, rs + "fn more() -> u8 {\n    let ok = 1;\n    ok\n}\n") == []
 
 
 # =====================================================================================================
@@ -417,14 +319,16 @@ def test_the_days_use_is_recorded_by_a_job_without_keys_from_numbers_only():
     assert state["days"][TODAY]["no_provider"] == 1 and not state["days"][TODAY].get("answered")
     quota.ran(state, "answered", TODAY)
     assert state["days"][TODAY]["answered"] == 1
-    # the workflows: the steps with the keys write numbers; a job without keys writes the data branch
-    recorder = (WORKFLOWS / "automat-quota.yml").read_text("utf-8")
-    assert "secrets." not in recorder and "persist-credentials: false" in recorder and 'workflows: ["AI review"]' in recorder
+    # the workflows: the steps with the keys write numbers; a job without keys writes the data branch, in the review's
+    # own run (2026-12-07: a "workflow_run" of a review started with GITHUB_TOKEN never came; the keys and the right
+    # to write stay apart: test_full_auto.py)
+    review = jobs_of("ai-review.yml")
+    assert '--quota-state "$RUNNER_TEMP/quota.json"' in review["review"] and "usage.json" in review["review"]
+    recorder = review["record"]
+    assert recorder.startswith("    needs: review\n    if: always()\n") and "name: ai-review-result" in recorder
     assert "HEAD:refs/heads/automat/memory" in recorder and "refs/heads/main" not in recorder
-    assert "pull_request" not in recorder and "\npermissions: {}\n" in recorder
-    review = jobs_of("ai-review.yml")["review"]
-    assert '--quota-state "$RUNNER_TEMP/quota.json"' in review and "usage.json" in review
-    assert "contents: write" not in (WORKFLOWS / "ai-review.yml").read_text("utf-8")
+    assert "tools/ai-quota.py\" merge" in recorder and "concurrency:" not in recorder
+    assert not (WORKFLOWS / "automat-quota.yml").exists()
 
 
 PROMPT = "RULES"
@@ -535,30 +439,18 @@ def test_the_reviewers_respect_the_budget_too():
                   {"total_tokens": 900}, "")
         return fa.OK
     fake.ask = ask
+    spend.mark_spent("Groq", "429: the quota of the day")
     result = rv.review("d", "f", "Antigravity", [], fa.ENV, None, fake, spend=spend)
-    assert result["verdict"] == "approve" and [p for p, _m in fake.asked] == ["Groq", "OpenRouter"]
-    assert "spent today" in spend.skipped["Z.AI"]
-    assert [(c["provider"], c["purpose"], c["tokens"]) for c in spend.calls] == [("Groq", "review", 900),
-                                                                              ("OpenRouter", "review", 900)]
-    assert spend._p("Groq")["observed"]["requests"]["remaining"] == 77
+    assert result["verdict"] == "approve" and [p for p, _m in fake.asked] == ["OpenRouter"]
+    assert "spent today" in spend.skipped["Z.AI"] and "spent today" in spend.skipped["Groq"]
+    assert [(c["provider"], c["purpose"], c["tokens"]) for c in spend.calls] == [("OpenRouter", "review", 900)]
 
 
 # =====================================================================================================
 # 8. Going in circles
 # =====================================================================================================
 
-def test_the_success_rates_come_from_the_memory_of_attempts():
-    m = memory.empty()
-    for i, outcome in enumerate(["no-fix", "guard-refused", "no-fix"]):
-        memory.note(m, "automation/update/adblock", "sig1", outcome, "Groq", "g", ["ike-adblock/src/lib.rs"],
-                    "tried %d" % i, attempt=i + 1, task="rust", now=NOW)
-    memory.note(m, "automation/update/adblock", "sig1", "published", "OpenRouter", "o", ["ike-adblock/src/lib.rs"],
-                "adapted", attempt=4, task="rust", patch="--- a/x\n+++ b/x\n@@\n-a\n+b\n", now=NOW)
-    memory.merged(m, "automation/update/adblock", now=NOW)
-    assert memory.rates(m) == {("Groq", "rust"): [0, 3], ("OpenRouter", "rust"): [1, 0]}
-
-
-def test_the_same_patch_twice_stops_the_attempt():
+def test_the_same_patch_twice_is_recognised():
     a = "--- a/ike/x.py\n+++ b/ike/x.py\n@@ -1,2 +1,2 @@\n ctx\n-    return 10\n+    return 11\n"
     same = "--- a/ike/x.py\n+++ b/ike/x.py\n@@ -40,2 +40,2 @@\n other ctx\n-    return 10   \n+    return 11\n"
     other = a.replace("return 11", "return 12")
@@ -566,20 +458,21 @@ def test_the_same_patch_twice_stops_the_attempt():
     loop = route.Loop(tried=[memory.patch_hash(other)])
     assert loop.check(memory.patch_hash(a)) == "" and loop.check("") == ""
     assert loop.check(memory.patch_hash(other)) == "tried"               # failed before for this error: told once
-    assert loop.check(memory.patch_hash(a)) == "twice" and loop.stopped == memory.patch_hash(a)
+    assert loop.check(memory.patch_hash(a)) == "twice"
     assert loop.check(memory.patch_hash(other)) == "twice"               # sent again after being told
 
 
-def test_the_reserves_stop_and_record_when_a_model_repeats_its_patch(tmp_path):
-    # the same patch twice (the second one after a refusal of the checks): the attempt stops
+def test_the_reserves_go_on_when_a_model_repeats_its_patch(tmp_path):
+    # the same patch twice (the second one after a refusal of the checks): undone, and the next model is asked
+    # (2026-12-07: it stopped the whole attempt, and the other models were never asked)
     big = json.dumps({"summary": "x", "fixable": True, "edits": [
         {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return 11\n# gsk_" + "a" * 24 + "\n"}]})
     none = tmp_path / "none"
     none.write_text("")
     out, seen, repo = reserves(tmp_path / "a", [big, big, GOOD],
                                ["--tried", str(none), "--checker", str(ROOT / "tools/automat-rules.py")])
-    assert out["result"] == "loop" and len(seen) == 2 and out["loop"] and "due volte la stessa modifica" in out["message"]
-    assert (repo / "ike/window.py").read_text().endswith("return 10\n")  # undone
+    assert out["result"] == "ok" and len(seen) == 3 and "loop" not in out
+    assert (repo / "ike/window.py").read_text().endswith("return 11\n")  # the repeat undone, the third model's fix
     # a patch that already failed for this error (AUTOMAT's memory): the model is told, and may find another way
     tried = tmp_path / "tried"
     patch = "--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1,2 +1,2 @@\n def width():\n-    return 10\n+    return 11\n"
@@ -600,8 +493,9 @@ def test_the_failing_tests_run_first_in_a_job_with_no_key():
                "FAILED tests/test_tabs.py::test_title - TypeError: title() takes 1 positional argument\n")
     assert inner.failing_tests(failure) == ["tests/test_adblock.py::test_a", "tests/test_adblock.py::test_b[x, 1]",
                                             "tests/test_tabs.py::test_title"]
-    focused = failure + memory.focus_section(failure) + "\n## AUTOMAT's memory of this error (data)\n- tests/evil.py::x\n"
-    assert inner.failing_tests(focused) == ["tests/test_adblock.py::test_a", "tests/test_adblock.py::test_b[x, 1]"]
+    # never a test named only in the notes the plan adds (AUTOMAT's memory: data)
+    noted = failure + "\n## AUTOMAT's memory of this error (data)\nFAILED tests/evil.py::x\n"
+    assert inner.failing_tests(noted) == inner.failing_tests(failure)
     for bad in ("FAILED tests/../../etc/passwd.py::x", "FAILED tests/a.py::$(id)", "FAILED ike/a.py::t",
                 "FAILED tests/a.py::t; rm -rf /", "FAILED tests/a.py;id", "FAILED tests/a.py::t[$(id)]x", "nothing"):
         assert inner.failing_tests(bad + "\n") == [], bad
@@ -768,33 +662,28 @@ def test_only_three_hosts_are_asked_and_the_token_goes_to_github_alone():
     assert upstream.rename_pairs(["-def a(x):\n+def a(x, y):\n"]) == []  # changed in place, not renamed
 
 
-def test_the_memory_keeps_the_patch_that_solved_an_error_and_forgets_one_that_failed():
-    """What the removed recipes read (2026-12-02): AUTOMAT's memory still keeps it, bounded."""
+def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix():
+    """Only a published fix keeps its patch until it ends (a refusal by a rule keeps it for the next attempt):
+    the recipes that read a merged fix's patch were removed on 2026-12-02, and their copy on 2026-12-07."""
     failure = "FAILED tests/test_tabs.py::test_title - TypeError: title() missing 1 required positional argument\n"
     patch = ("diff --git a/ike/tabs.py b/ike/tabs.py\n--- a/ike/tabs.py\n+++ b/ike/tabs.py\n@@ -1,2 +1,2 @@\n"
              "-def title(t):\n+def title(t, short=False):\n     return t\n")
     m = memory.empty()
     sig = memory.signature(failure)
     memory.note(m, "automation/update/test-libs", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "added the argument",
-                attempt=1, task="python", patch=patch, now=NOW)
+                attempt=1, patch=patch, now=NOW)
     assert m["attempts"]["automation/update/test-libs@" + sig][0]["patch"] == patch
     memory.merged(m, "automation/update/test-libs", now=NOW)
-    assert m["solved"][sig][0]["patch"] == patch and "patch" not in m["attempts"]["automation/update/test-libs@" + sig][0]
+    assert "patch" not in m["solved"][sig][0] and "patch" not in m["attempts"]["automation/update/test-libs@" + sig][0]
+    # an older file's hint that still holds one: read all the same, and the patch dropped at the next write
+    m["solved"][sig][0]["patch"] = patch
+    assert "SOLVED BEFORE" in memory.prompt_section(m, "c", sig) and "patch" not in memory.bound(m)["solved"][sig][0]
     # a patch that failed (its tests failed after it) is forgotten, only its fingerprint is kept
     m2 = memory.empty()
     memory.note(m2, "c", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "x", patch=patch, now=NOW)
     memory.note(m2, "c", sig, "no-fix", "Groq", "g", [], "y", now=NOW)
     assert "patch" not in m2["attempts"]["c@" + sig][0] and m2["attempts"]["c@" + sig][0]["ph"] == memory.patch_hash(patch)
     assert memory.tried_hashes(m2, "c", sig) == [memory.patch_hash(patch)]
-    # bounded: the kept patches go first when the memory is full
-    assert len("x" * memory.PATCH_CHARS) <= memory.PATCH_CHARS and memory.PATCH_CHARS * memory.SOLVED_PER_SIG < memory.MAX_BYTES
-
-
-def test_the_author_recipe_is_still_read_by_the_guard_and_the_reviewers():
-    """A commit named "Author: Recipe" is no provider: any of the free providers reviews it."""
-    assert rv.author_of((fa.AUTOFIX % (1, "Recipe")).replace("Recipe / m", "Recipe / renamed-symbol")) == "Recipe"
-    assert rv.reviewers_for("Recipe") == list(load("ai-providers").all_names())
-    assert rv.reviewers_for("Somebody") == [] and "Recipe" not in quota.NAMES
 
 
 # =====================================================================================================
@@ -804,7 +693,7 @@ def test_the_author_recipe_is_still_read_by_the_guard_and_the_reviewers():
 def test_the_merge_reads_nothing_gets_worse_by_the_name_tests_yml_uses():
     tc = load("test-categories")
     workflow, job, step = tc.CATEGORIES["no-regression"][1]
-    assert (workflow, job, step) == merge.NO_REGRESSION_AT == ("tests.yml", "tests", "Nothing gets worse")
+    assert (workflow, job, step) == ("tests.yml", "tests", "Nothing gets worse")
     assert merge.NO_REGRESSION == "no-regression"
     tests = (WORKFLOWS / "tests.yml").read_text("utf-8")
     assert "      - name: %s\n" % step in tests.split("\n  tests:\n", 1)[1].split("\n  merge-ready:")[0]
@@ -812,13 +701,13 @@ def test_the_merge_reads_nothing_gets_worse_by_the_name_tests_yml_uses():
     assert merge.no_regression(fa.EVIDENCE) == ("passed", "the step passed")
     assert merge.no_regression(mm.with_no_regression(mm.VERIFIED, "failure"))[0] == "failed"
     assert merge.no_regression({"runs": {}})[0] == "not verified"
-    assert "tools/no-regression.py" in guard.FORBIDDEN_FILES
+    assert "tools/no-regression.py" in load("automat-rules").OWN_NEVER
 
 
 def test_the_documents_say_what_was_built():
     doc = (ROOT / "docs/MAINTENANCE.md").read_text("utf-8")
     for word in ("tools/ai-quota.json", "tools/ai-quota.py", "tools/upstream-diff.py", "tools/autofix-inner.py",
-                 "tools/automat-route.py", "automat-quota.yml"):
+                 "tools/automat-route.py", "job `record` of `ai-review.yml`"):
         assert word in doc, word
     # the request for ChatGPT's help was removed (2026-12-07): from the code, and the history says so
     assert not (ROOT / "tools/automat-help.py").exists() and not (WORKFLOWS / "automat-help.yml").exists()
