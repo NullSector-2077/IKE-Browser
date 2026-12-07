@@ -1,6 +1,6 @@
 """1.1.19, the owner's decisions: GitHub itself mails the owner, through issues
 with exact titles, that a release is ready to publish (with the command) and
-that ChatGPT has to step in. tools/automerge.py judges the automation's own
+that a failure no AI may fix needs the owner. tools/automerge.py judges the automation's own
 pull requests and ChatGPT's: since 2026-11-22 (the verified merge, the owner's
 decision) only the automation's own pull request goes into main by itself, and
 only when it is fully verified (every check, every required category, no test
@@ -32,7 +32,7 @@ REPO = "NullSector-2077/IKE-Browser"
 
 RELEASE = "C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"        # the title until 2026-11-22
 READY = "LA RELEASE E' PRONTA DA FIRMARE"                                 # the owner's words since
-CHATGPT = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO PER FARE INTERVENIRE CHAT GPT NELL' AUTOFIX!!!"
+REPORT = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!!"
 
 
 def test_github_itself_tells_the_owner():
@@ -50,8 +50,8 @@ def test_github_itself_tells_the_owner():
     assert 'gh issue close "$open"' in rr and 'gh release view "v$version"' in rr      # closed once published
     assert "7 * 86400" in rr and "<!-- release-ready: $version -->" in rr               # weekly reminder, one per version
     plan = load("autofix-plan")
-    assert plan.ISSUE_TITLE % "Tests" == CHATGPT + " (Tests)"
-    assert 'title="%s ($WORKFLOW)"' % CHATGPT in af and '--assignee "$GITHUB_REPOSITORY_OWNER"' in af
+    assert plan.ISSUE_TITLE % "Tests" == REPORT + " (Tests)"
+    assert 'title="%s ($WORKFLOW)"' % REPORT in af and '--assignee "$GITHUB_REPOSITORY_OWNER"' in af
     assert 'echo "@$GITHUB_REPOSITORY_OWNER:' in af
     for path in [*WORKFLOWS.glob("*.yml"), *(ROOT / "tools").glob("*.py")]:
         text = path.read_text()

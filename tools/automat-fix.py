@@ -184,9 +184,10 @@ def failing(failure_text, root=ROOT):
     return _tool("autofix-inner", root).failing_tests(failure_text)[:MAX_TESTS]
 
 
-def prepare(workdir, failure_path, component, memory, root=ROOT):
+def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     """{"ok", "flaky", "why", "tests", and what the AIs are shown: "places", "files"}: the failing tests run again
-    on the branch, and .autofix/ for the AIs."""
+    on the branch, and .autofix/ for the AIs. wide: a later round of the same failure, where the precise job of
+    the first one (tools/autofix-context.py job) did not do it: the whole failure and the code around it."""
     workdir = Path(workdir)
     bench = _bench(root)
     original = Path(failure_path).read_text("utf-8", "replace")
@@ -216,8 +217,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
         (auto / "tests.txt").write_text("", "utf-8")
         (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(original)) + rust_errors(original)),
                                          "utf-8")
-        return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": [], "signature": sig,
-                                              "untested": True, "why": ""})
+        return _context(workdir, auto, root, wide, {"ok": True, "flaky": False, "tests": [], "signature": sig,
+                                                    "untested": True, "why": ""})
     # what is normal for these tests: the same tests on main's code first (root, where they pass), so AUTOMAT's
     # watch marks the exceptions that come there too as normal and names the others first (tests/conftest.py).
     # With them the start-up test: when the fault is main's own these tests fail there too and teach nothing,
@@ -252,7 +253,8 @@ def prepare(workdir, failure_path, component, memory, root=ROOT):
     (auto / RAISED_LIST).write_text("".join(place + "\n" for place in sorted(raised_at(whole, workdir))), "utf-8")
     # the tests that fail here again: a test that passes again without any answer is no answer's merit
     (auto / "failed.txt").write_text("".join(t + "\n" for t in sorted(tests_failed(whole))), "utf-8")
-    return _context(workdir, auto, root, {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
+    return _context(workdir, auto, root, wide,
+                    {"ok": True, "flaky": False, "tests": tests, "signature": sig, "why": ""})
 
 
 _CODE_PLACE = re.compile(r'File "(?:[^"\n]*/)?((?:ike|launcher|vendor)/[^"\n]+|ike_boot\.py)", line \d+, in [^\n]*')
@@ -303,11 +305,12 @@ def upstream(workdir, component, failure, root=ROOT):
     return text
 
 
-def _context(workdir, auto, root, info):
-    """The code at the error with the lines around it (tools/autofix-context.py), for the AIs."""
+def _context(workdir, auto, root, wide, info):
+    """What the AIs start from (tools/autofix-context.py): the precise job when AUTOMAT can name it, else (and
+    in a later round of the same failure: wide) the code at the error with the lines around it."""
     code, out = _bench(root)._run([sys.executable, str(Path(root) / "tools" / "autofix-context.py"), "--repo",
                                    str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto),
-                                   "--no-recent"], workdir)
+                                   "--no-recent"] + ["--no-job"] * bool(wide), workdir)
     if code:
         info.update(ok=False, why="the context could not be made: " + out[-300:])
         return info
@@ -580,13 +583,14 @@ def main(argv=None):
     ap.add_argument("--verdicts")
     ap.add_argument("--names", default="[]")
     ap.add_argument("--out")
+    ap.add_argument("--round", type=int, default=1, help="prepare: this round of the same failure")
     a = ap.parse_args(argv)
     root = Path(a.repo)
     names = json.loads(a.names) if a.names.startswith("[") else [n for n in a.names.split(",") if n]
     if a.cmd == "prepare":
         mem = _tool("automat-memory", root)
         memory = mem.load(a.memory) if a.memory else mem.empty()
-        info = prepare(a.workdir, a.failure, a.component, memory, root)
+        info = prepare(a.workdir, a.failure, a.component, memory, root, wide=a.round > 1)
         Path(a.out).write_text(json.dumps(info, indent=1) + "\n", "utf-8")
         print(info["why"] or "prepared: %s" % ", ".join(info["tests"]))
         return 0 if info["ok"] else 1

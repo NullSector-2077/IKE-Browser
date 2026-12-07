@@ -594,12 +594,25 @@ def fingerprint_rows(repo, sha, api=gh_api):
     return ""
 
 
+# the notes the plan adds after a failure's own log (never shown to the reviewers)
+PLAN_NOTES = re.compile(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
+                        r"|The fix of this attempt's last round|Why earlier fixes were refused|Previous automatic fix)")
+
+
+def trimmed(failure, limit):
+    """The failure's own log (without the notes the plan added), its start and its end within the limit."""
+    text = PLAN_NOTES.split(failure or "")[0].strip()
+    if len(text) <= limit:
+        return text
+    return text[:limit // 4].rstrip() + "\n\n(... cut ...)\n\n" + text[-(limit - limit // 4):].lstrip()
+
+
 def failure_shown(failure, attempts, rows):
     """What the reviewers read of the failure, within FAILURE_SHOWN: how many attempts the change holds when more
     than one (the failure is the last one's only), the start and the end of the failure's own log (never the notes
-    the plan added after it: tools/automat-help.py trimmed) and the fingerprinting rows."""
+    the plan added after it: trimmed) and the fingerprinting rows."""
     rows = rows[:FAILURE_SHOWN // 2]
-    log = _tool("automat-help").trimmed(failure, FAILURE_SHOWN - len(rows))
+    log = trimmed(failure, FAILURE_SHOWN - len(rows))
     many = ("The change below holds %d attempts, each made after a failure of the tests: this is the failure the "
             "last one answered.\n\n" % attempts if attempts > 1 else "")
     return many + (log or "(not available)") + ("\n\n" + rows if rows else "")

@@ -36,9 +36,8 @@ failure description asks the attempt to fix only the first group.
 
 Part 2 of AUTOMAT adds, still written only by the workflow:
 
-- **the row of failures** (streak, consecutive): per component, how many attempts in a row failed on
-  the same error signature; a merged fix ends the row. tools/automat-help.py reads it for the notice
-  "DEVI AIUTARCI CON CHATGPT";
+- **the row of failures** (streak): per component, the error signature the attempts in a row failed on, and
+  when; a merged fix ends the row. tools/ai-quota.py reads it for the priority of the free quotas;
 - **the kind of task and the patch's fingerprint** of each record (``task``, ``ph``: patch_hash, the
   added and removed lines without what changes between runs): tools/automat-route.py learns from the
   success rate per provider and kind of task (rates), and a patch that was already tried and failed
@@ -55,7 +54,6 @@ Part 2 of AUTOMAT adds, still written only by the workflow:
                            [--model M] [--files a,b] [--summary FILE] [--detail TEXT] [--attempt N]
     automat-memory.py merged --memory FILE --component ID       (any merge: the row of failures ends)
     automat-memory.py closed --memory FILE --closed PENDING.json      (closed pull requests: marked, never deleted)
-    automat-memory.py streak --memory FILE --component ID            (prints: SIGNATURE COUNT)
     automat-memory.py tried --memory FILE --component ID --failure FILE   (the fingerprints already tried)
     automat-memory.py hash --patch FILE
 """
@@ -282,24 +280,16 @@ def _stamp(now=None):
 
 
 def _failed(memory, component, sig, when, at=""):
-    """One more failed attempt of the component on this signature: the row of failures grows, or
+    """One more failed attempt of the component on this signature: the row of failures is renewed, or
     starts again when the signature is another one."""
     row = memory.setdefault("streak", {}).get(component)
     if not isinstance(row, dict) or row.get("sig") != sig:
-        row = {"sig": sig, "n": 0, "since": when}
-    row.update(n=int(row.get("n") or 0) + 1, date=when)
+        row = {"sig": sig, "since": when}
+    row["date"] = when
     if at:
         row["at"] = at
     row.pop("closed", None)                      # failing again: the work goes on
     memory["streak"][component] = row
-
-
-def consecutive(memory, component):
-    """(signature, count): how many attempts in a row failed on the same error of this component."""
-    row = (memory.get("streak") or {}).get(component)
-    if not isinstance(row, dict):
-        return "", 0
-    return str(row.get("sig") or ""), int(row.get("n") or 0)
 
 
 def note(memory, component, sig, outcome, provider="", model="", files=(), summary="", detail="", attempt=0,
@@ -350,7 +340,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
     elif outcome == "published":
         row = memory.setdefault("streak", {}).get(component)
         if not isinstance(row, dict) or row.get("sig") != sig:
-            memory["streak"][component] = {"sig": sig, "n": 0, "since": when, "date": when, "at": at}
+            memory["streak"][component] = {"sig": sig, "since": when, "date": when, "at": at}
         else:
             row.pop("closed", None)              # a new fix published: the work goes on
             row["at"] = at
@@ -393,9 +383,8 @@ def merged(memory, component, now=None):
 
 def closed(memory, components, now=None):
     """The newest pull requests of these components were closed (merged or not) after their last failure: each
-    row is MARKED closed (the time), never deleted, so the count of failures in a row stays (tools/automat-help.py
-    reads it); the mark only leaves the row out of the priority of the free quotas (tools/ai-quota.py
-    is_closed) until the next failure or published fix clears it. Never a long-lived branch of the maintenance
+    row is MARKED closed (the time), never deleted; the mark only leaves the row out of the priority of the
+    free quotas (tools/ai-quota.py is_closed) until the next failure or published fix clears it. Never a long-lived branch of the maintenance
     (a broken main's fix that retries stays pending)."""
     when = _stamp(now)
     for component in components:
@@ -403,12 +392,6 @@ def closed(memory, components, now=None):
         if component not in LONG_LIVED and isinstance(row, dict):
             row["closed"] = when
     return memory
-
-
-def solved_sigs(memory, component):
-    """The signatures a merged fix of this component solved (for the notice that is closed then)."""
-    return sorted(sig for sig, hints in (memory.get("solved") or {}).items()
-                  if any(h.get("component") == component for h in hints))
 
 
 def tried_hashes(memory, component, sig):
@@ -491,9 +474,7 @@ def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("signature", "prompt", "first", "note", "merged", "closed", "focus", "streak",
-                                    "tried",
-                                    "hash"))
+    ap.add_argument("cmd", choices=("signature", "prompt", "first", "note", "merged", "closed", "focus", "tried", "hash"))
     ap.add_argument("--memory")
     ap.add_argument("--component", default="")
     ap.add_argument("--failure")
@@ -532,9 +513,6 @@ def main(argv=None):
         print(patch_hash(text_of(a.patch)))
         return 0
     memory = load(a.memory)
-    if a.cmd == "streak":
-        print("%s %d" % (consecutive(memory, a.component)[0] or "-", consecutive(memory, a.component)[1]))
-        return 0
     if a.cmd == "tried":
         print("\n".join(tried_hashes(memory, a.component, sig)))
         return 0
