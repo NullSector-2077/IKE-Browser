@@ -1483,8 +1483,8 @@
     "Antigravity": {
      "by": {
       "automation/bench/real-bookmarks-bar": {
-       "requests": 7,
-       "tokens": 287768
+       "requests": 9,
+       "tokens": 388217
       },
       "automation/bench/real-cache-partition": {
        "requests": 19,
@@ -1513,14 +1513,14 @@
      },
      "classes": {
       "4": {
-       "requests": 103,
-       "tokens": 5264627
+       "requests": 105,
+       "tokens": 5365076
       }
      },
      "observed": {},
-     "requests": 103,
+     "requests": 105,
      "spent": "",
-     "tokens": 5264627
+     "tokens": 5365076
     },
     "Cline": {
      "by": {
@@ -1882,8 +1882,9 @@
    }
   },
   "2026-12-07": {
-   "answered": 3,
+   "answered": 4,
    "answered_for": {
+    "automation/bench/real-bookmarks-bar": 1,
     "automation/bench/real-dark-gradient": 1,
     "automation/bench/sistema-s1": 1,
     "automation/bench/sistema-s4": 1
@@ -1951,6 +1952,10 @@
     },
     "Kilo": {
      "by": {
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 1,
+       "tokens": 44559
+      },
       "automation/bench/sistema-s1": {
        "requests": 4,
        "tokens": 79077
@@ -1962,14 +1967,14 @@
      },
      "classes": {
       "4": {
-       "requests": 8,
-       "tokens": 239106
+       "requests": 9,
+       "tokens": 283665
       }
      },
      "observed": {},
-     "requests": 8,
+     "requests": 9,
      "spent": "",
-     "tokens": 239106
+     "tokens": 283665
     },
     "OpenCode": {
      "by": {
@@ -1994,6 +1999,10 @@
     "OpenRouter": {
      "account": "free",
      "by": {
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 3,
+       "tokens": 124204
+      },
       "automation/bench/sistema-s1": {
        "requests": 6,
        "tokens": 233064
@@ -2005,17 +2014,21 @@
      },
      "classes": {
       "4": {
-       "requests": 16,
-       "tokens": 602121
+       "requests": 19,
+       "tokens": 726325
       }
      },
      "observed": {},
-     "requests": 16,
+     "requests": 19,
      "spent": "",
-     "tokens": 602121
+     "tokens": 726325
     },
     "Z.AI": {
      "by": {
+      "automation/bench/real-bookmarks-bar": {
+       "requests": 5,
+       "tokens": 87535
+      },
       "automation/bench/sistema-s1": {
        "requests": 7,
        "tokens": 134983
@@ -2027,17 +2040,17 @@
      },
      "classes": {
       "4": {
-       "requests": 12,
-       "tokens": 205611
+       "requests": 17,
+       "tokens": 293146
       }
      },
      "observed": {},
-     "requests": 12,
+     "requests": 17,
      "spent": "",
-     "tokens": 205611
+     "tokens": 293146
     }
    },
-   "runs": 3
+   "runs": 4
   }
  },
  "schema": 1
