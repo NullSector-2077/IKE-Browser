@@ -50,12 +50,28 @@ class NoCookies(QNetworkCookieJar):
 class IkeApp(QObject):
     def __init__(self, qapp, config):
         super().__init__(qapp)
+        self.qapp = qapp
+        self.config = config
+        self._make_protection(config)
+        self._make_own_data(config)
+        self._make_services(config)
+        self._make_icon(qapp)
+        self.windows = []
+        self.downloads = []
+        self._dialogs = {}
+        self._private = None
+        self._quitting = False
+        self._make_profile()
+        self._start_timers()
+        self._make_helpers()
+        self._guard_extensions()
+
+    def _make_protection(self, config):
+        """The protection, the parts that check pages for it and the new tab page's requests it passes on."""
+        from . import effects
         from .blocker import Blocker
         from .shields import Shields
         from .storage import Storage
-        self.qapp = qapp
-        self.config = config
-        from . import effects
         effects.use_config(config)            # the switches follow "Interface effects" too (the effects study)
         from .motion import AppTouches
         self.touches = AppTouches(self)       # tooltips that fade, the keys of the buttons (1.1.24)
@@ -77,6 +93,9 @@ class IkeApp(QObject):
         self.shields.menu_requested.connect(self._menu_from_newtab, Qt.ConnectionType.QueuedConnection)
         self.shields.edit_mode.connect(self._edit_mode_from_newtab, Qt.ConnectionType.QueuedConnection)
         self.shields.engine_chosen.connect(self._engine_from_newtab, Qt.ConnectionType.QueuedConnection)
+
+    def _make_own_data(self, config):
+        """The user's own scripts and passwords (with their sync and breach check), and the updater."""
         from .userscripts import UserScripts
         self.userscripts = UserScripts(self)
         self.shields.user_scripts = self.userscripts
@@ -91,6 +110,9 @@ class IkeApp(QObject):
         self.updater = Updater(config, self)
         self.updater.finished.connect(self._app_update_done)
         self.updater.advisory.connect(self._engine_advisory)
+
+    def _make_services(self, config):
+        """Site icons, the extension store, I.K.E.'s own network access (no cookies) and the weather."""
         self._containers = {}
         from .favicons import Favicons
         self.favicons = Favicons(self)
@@ -107,6 +129,9 @@ class IkeApp(QObject):
         from .weather import Weather
         self.weather = Weather(config, self.network, self)
         self.weather.changed.connect(self._weather_changed)
+
+    def _make_icon(self, qapp):
+        """The program's icon, of every size, for its windows and the task bar."""
         # Built from our own files: a theme lookup can return an empty icon on
         # Plasma, which then also blanks the task-bar entry. The sizes up to 64
         # are supplied as dedicated artwork for panels and title bars.
@@ -119,11 +144,9 @@ class IkeApp(QObject):
         if self.icon.isNull():
             self.icon = QIcon(str(RES_DIR / "ike.svg"))
         qapp.setWindowIcon(self.icon)
-        self.windows = []
-        self.downloads = []
-        self._dialogs = {}
-        self._private = None
-        self._quitting = False
+
+    def _make_profile(self):
+        """The normal windows' profile, with the parts that follow it: bounce tracking, the battery saver."""
         self._apply_dns()
         self.profile = self.shields.make_profile(parent=self)
         self._wire_profile(self.profile)
@@ -134,6 +157,9 @@ class IkeApp(QObject):
         self.battery.changed.connect(self._stop_cyber_for_battery)
         self.battery.start()
         self.blocker.updated.connect(self._lists_updated)
+
+    def _start_timers(self):
+        """The hourly checks, the saves and sleeping tabs each minute, and the Downloads button's ring."""
         self._timer = QTimer(self)
         self._timer.setInterval(3600 * 1000)
         self._timer.timeout.connect(self.check_updates)
@@ -156,13 +182,15 @@ class IkeApp(QObject):
         self._dl_timer = QTimer(self)
         self._dl_timer.setInterval(400)
         self._dl_timer.timeout.connect(self._download_tick)
+
+    def _make_helpers(self):
+        """Parts idle until used: resources per site, watched pages, the desktop's own integration."""
         from .resources import Monitor
         self.resources = Monitor(self)       # per-site resources (idle unless used)
         from .watcher import Watcher
         self.watcher = Watcher(self)         # watched pages (idle unless there are some)
         from .plasma import DesktopIntegration
         self.desktop = DesktopIntegration(self)   # media keys, downloads, KRunner, KDE Connect
-        self._guard_extensions()
 
     # --- profiles ----------------------------------------------------
     def _wire_profile(self, profile):
