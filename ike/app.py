@@ -196,7 +196,8 @@ class IkeApp(QObject):
     def _wire_profile(self, profile):
         from .webview import notify
         # the profile says whether its downloads are a private window's (1.1.25: never written)
-        profile.downloadRequested.connect(lambda item, off=profile.isOffTheRecord(): self._download(item, off))
+        off = profile.isOffTheRecord()
+        profile.downloadRequested.connect(lambda item: self._download(item, off))
         try:
             profile.setNotificationPresenter(notify)
         except Exception:  # the engine's notification call: a profile must work without desktop notices
