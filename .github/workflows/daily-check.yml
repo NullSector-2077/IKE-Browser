@@ -279,7 +279,7 @@ jobs:
         run: |
           lists=""
           if [ -s lists/lists.json ]; then lists="--lists lists/lists.json"; fi
-          python3 tools/ai-work.py gather --repo "$GITHUB_REPOSITORY" --run-id "$GITHUB_RUN_ID" --out work.json $lists
+          python3 tools/ai-work.py gather --repo "$GITHUB_REPOSITORY" --out work.json $lists
           python3 tools/maintenance-ledger.py update --repo "$GITHUB_REPOSITORY" --inventory inventory.json \
               --report report/report.json --status status.json \
               --out ledger.md --json ledger.json --work work.json

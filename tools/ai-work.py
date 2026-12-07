@@ -28,7 +28,7 @@ pull request: "testing"), deferred (no provider) and person (the AI could
 not, or a guard refused): "retrying", skipped (nothing to do any more:
 "passed").
 
-    ai-work.py gather --repo OWNER/NAME --out work.json [--lists lists.json] [--run-id ID]
+    ai-work.py gather --repo OWNER/NAME --out work.json [--lists lists.json]
         GET calls only: the outcomes of the last days' autofix runs, and today's lists report
     ai-work.py dispatch --ledger ledger.json [--repo OWNER/NAME] [--dry-run]
         starts autofix.yml for each work the ledger made due today (job ai-work of daily-check.yml,
@@ -145,7 +145,7 @@ def merge(ledger, work, now, set_state, note_after=None):
     """Today's AI work into the ledger (returns it). Pure: no network.
 
     work: {"lists": the lists report or None, "outcomes": [{"work", "outcome", "url",
-    "created", "run", "reason", "pr"}]} (gather's run_id and run_url are not read). Writes
+    "created", "run", "reason", "pr"}]}. Writes
     ledger["dispatch"] (work to start today) and ledger["notify"] (keys the
     owner is told about today)."""
     note_after = REGISTRY.RETRY_NOTE_TRIES if note_after is None else note_after
@@ -364,7 +364,6 @@ def main(argv=None):
     g.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     g.add_argument("--out", required=True)
     g.add_argument("--lists")
-    g.add_argument("--run-id", default=os.environ.get("GITHUB_RUN_ID", ""))
     for name in ("dispatch", "notify"):
         s = sub.add_parser(name)
         s.add_argument("--ledger", required=True)
@@ -372,9 +371,7 @@ def main(argv=None):
         s.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "gather":
-        work = {"run_id": a.run_id, "run_url": "%s/%s/actions/runs/%s" % (
-            os.environ.get("GITHUB_SERVER_URL", "https://github.com"), a.repo, a.run_id) if a.run_id else "",
-            "lists": None, "outcomes": []}
+        work = {"lists": None, "outcomes": []}
         if a.lists:
             try:
                 work["lists"] = json.loads(Path(a.lists).read_text("utf-8"))
