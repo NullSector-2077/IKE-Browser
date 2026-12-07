@@ -629,6 +629,18 @@ def test_a_candidate_whose_own_security_check_failed_is_not_merged(monkeypatch, 
     said = [c for c in flat if c.startswith("pr comment 7")]
     assert len(said) == 1 and "@o" not in said[0] and "the check %s did not pass" % check in said[0]
     assert merge.VERDICT % (sha, "retrying") in said[0] and merge.NEXT_MARK % "checks" in said[0]
+    # 2026-12-07: the daily check ran them again and the same failure is back: the AI fix, not a rerun for ever
+    note = {"id": 5, "body": merge.person_text("the check %s did not pass" % check, "o", sha, "checks"),
+            "updated_at": "2026-12-06T05:00:00Z"}
+    checks = [dict(c, started_at="2026-12-07T05:30:00Z") for c in _with(check, conclusion="failure")]
+    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, checks)
+    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(("gh",) + a) or (json.dumps([note]) if "--jq" in a
+                                                                              else "[]"))
+    monkeypatch.setenv("GITHUB_RUN_ID", "99")
+    merge.main(["--repo", "o/r", "--sha", sha])
+    flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
+    assert "workflow run autofix.yml --repo o/r --ref main -f run_id=99 -f work=refused/" + sha in flat
+    assert any(c.startswith("api -X PATCH repos/o/r/issues/comments/5") and merge.NEXT_MARK % "fix" in c for c in flat)
 
 
 def test_the_one_comment_is_edited_not_repeated(monkeypatch):

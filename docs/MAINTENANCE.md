@@ -176,7 +176,9 @@ and what happens now:
 | A fix refused by the merge's rules or by the reviewers | the automatic fix again with the reasons (`refused/<sha>`) |
 | A refresh conflict beyond CHANGELOG and version | a candidate per component is rebuilt from `main` by the daily maintenance; on any other branch `main` is merged in with the files in conflict taken from `main` ("conflicts as main's"), its tests run again and the automatic fix goes on |
 | A second version raise, a CHANGELOG heading of another version | `main` merged in with "version as main's": the version files are `main`'s, the candidate's lines move under `main`'s unpublished version |
-| Checks passed but a category not verified, or a check that did not pass | the daily check starts its Tests, Security and Arch Linux again |
+| Checks passed but a category not verified, or a check that did not pass | the daily check starts its Tests, Security and Arch Linux again, once; the same verdict after that rerun, or a required test skipped (which a rerun does not change), goes to the automatic fix (`refused/<sha>`), retried every day until it passes (2026-12-07, the owner: an update AUTOMAT finds is integrated, and the AIs step in when its tests show errors) |
+| An update that renames or removes a file | merged as any change when the file, before and after, is one of the component's own files (its candidate's `files`, `tools/update-candidates.py` and `components.json`) or of an update's (`UPDATE_FILES`); anywhere else the candidate is made again from `main` (2026-12-07) |
+| A file rule refusing an update's own commit on a branch nothing rebuilds (a security update) | the automatic fix tries from the reason, every day (2026-12-07) |
 | A builder that refused, a pin of the workflows that fails its tests, a dependency used but not declared | "retrying": the re-anchoring every day, the next release of the pin, the PKGBUILD's candidate; no AI touches tier B |
 | A lists finding no AI may fix (the engine itself) | as today the engine drops the rule; "retrying", it goes with a new engine |
 | A security fix that still fails | "retrying": the owner is told, and the automatic fix tries again every day under the security rules |
@@ -2561,8 +2563,9 @@ only when ALL of this holds:
   with it; the same worker with a runtime installed in the system is run by
   no workflow), a
   drill's branch without main's Rust scenario (main runs it), and an AUR
-  package no check can install (said as not verified); any other skip still blocks (the IPv6 case of the
-  home-network test, for one, runs on GitHub's runners and must not skip). The filter lists are checked on
+  package no check can install (said as not verified); any other skip holds the merge back and goes to the
+  automatic fix, which makes the test run (the IPv6 case of the home-network test, for one, runs on GitHub's
+  runners and must not skip). The filter lists are checked on
   every commit (main's own engine passes at once: the daily check reads today's lists in it);
 - no test file changed or removed (a new file of the filter lists' recorded
   evidence, `tests/data/lists-recorded/<name>.txt`, which the workflow writes

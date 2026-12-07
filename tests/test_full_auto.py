@@ -547,22 +547,34 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
     assert merge.ai_requirements(pr, commits, large, EVIDENCE, approved) == ("merge", "")
 
 
-@pytest.mark.parametrize("why, ref, has_ai, step", [
-    (merge.REJECTED + ": Z.AI: x", "automation/update/lists-2026-11-22", True, "fix"),
-    ("AUTOMAT's simple rules refuse the AI's change: x", "automation/autofix-main", True, "fix"),
-    ("ike/updater.py: the static guard refuses it: tier B", "automation/update/adblock", True, "fix"),
-    ("a second version raise: main's 1.1.23 is not published yet", "automation/update/darkreader", False, "refresh"),
-    ("CHANGELOG.md: a heading of another version (1.1.24; main's is 1.1.23)", "automation/autofix-main", True, "refresh"),
-    ("main's version is published already: the version must be raised", "automation/update/darkreader", False, "rebuild"),
-    ("main's version is published already: the version must be raised", "automation/autofix-main", True, "fix"),
-    ("not fully verified: build failed", "automation/update/crates", False, "checks"),
-    ("the check tests did not pass", "automation/update/crates", True, "checks"),
-    ("ike/x.py: the update's commit may not change it", "automation/update/crates", False, "rebuild"),
-    ("a trial", "automation/autofix-main", True, "judge"),
-    ("a commit the automation did not write (x)", "automation/update/crates", False, "judge"),
+@pytest.mark.parametrize("why, ref, has_ai, again, step", [
+    (merge.REJECTED + ": Z.AI: x", "automation/update/lists-2026-11-22", True, False, "fix"),
+    ("AUTOMAT's simple rules refuse the AI's change: x", "automation/autofix-main", True, False, "fix"),
+    ("ike/updater.py: the static guard refuses it: tier B", "automation/update/adblock", True, False, "fix"),
+    ("a second version raise: main's 1.1.23 is not published yet", "automation/update/darkreader", False, False,
+     "refresh"),
+    ("CHANGELOG.md: a heading of another version (1.1.24; main's is 1.1.23)", "automation/autofix-main", True, False,
+     "refresh"),
+    ("main's version is published already: the version must be raised", "automation/update/darkreader", False, False,
+     "rebuild"),
+    ("main's version is published already: the version must be raised", "automation/autofix-main", True, False, "fix"),
+    # 2026-12-07: one rerun of the checks; the same verdict after it, or a required test skipped: the AI fix
+    ("not fully verified: build failed", "automation/update/crates", False, False, "checks"),
+    ("not fully verified: build failed", "automation/update/crates", False, True, "fix"),
+    ("the check tests did not pass", "automation/update/crates", True, False, "checks"),
+    ("the check tests did not pass", "automation/update/crates", True, True, "fix"),
+    ("not fully verified: %s: tests/test_x.py::t (no display)" % merge.SKIPPED_WHY, "automation/update/crates", False,
+     False, "fix"),
+    ("ike/x.py: the update's commit may not change it", "automation/update/crates", False, False, "rebuild"),
+    ("ike/x.py: removed outside the update's own files", "automation/update/breeze-icons", False, False, "rebuild"),
+    # a branch nothing rebuilds (a security update): the AI fix tries from the reason, never the same verdict for ever
+    ("ike/x.py: removed outside the update's own files", "automation/update/security-rustsec-2026-0001", False, False,
+     "fix"),
+    ("a trial", "automation/autofix-main", True, False, "judge"),
+    ("a commit the automation did not write (x)", "automation/update/crates", False, False, "judge"),
 ])
-def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, step):
-    assert merge.next_step(why, ref, has_ai) == step
+def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, again, step):
+    assert merge.next_step(why, ref, has_ai, again) == step
     text = merge.person_text(why, "owner", SHA, step)
     assert merge.NEXT_MARK % step in text
     assert "@owner" not in text and "non serve fare niente" in text and merge.NEXT[step] in text
@@ -599,11 +611,22 @@ def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkey
                 head={"ref": "automation/update/darkreader", "sha": "3" * 40, "repo": {"full_name": "o/r"}}),
            dict(mm.pr("fix/1.1.23", repo="o/r"), number=11,
                 head={"ref": "fix/1.1.23", "sha": "4" * 40, "repo": {"full_name": "o/r"}})]
-    said = {8: [{"user": {"login": merge.BOT}, "body": note}],
-            9: [{"user": {"login": merge.BOT}, "body": rv.comment_text(review_of("reject", sha="2" * 40))}], 10: []}
-    monkeypatch.setattr(merge, "api", lambda path: prs if "/pulls?" in path else said[int(path.split("/")[4])])
+    # 2026-12-07: #12's checks already ran again after its note asked for it: judged again (then the AI fix)
+    prs.append(dict(prs[0], number=12, head=dict(prs[0]["head"], sha="5" * 40)))
+    said = {8: [{"user": {"login": merge.BOT}, "body": note, "updated_at": "2026-12-06T05:00:00Z"}],
+            9: [{"user": {"login": merge.BOT}, "body": rv.comment_text(review_of("reject", sha="2" * 40))}], 10: [],
+            12: [{"user": {"login": merge.BOT}, "body": note.replace("1" * 40, "5" * 40),
+                  "updated_at": "2026-12-06T05:00:00Z"}]}
+    started = {"1" * 40: "2026-12-06T04:00:00Z", "5" * 40: "2026-12-07T05:30:00Z"}
+
+    def api(path):
+        if "/check-runs" in path:
+            return {"check_runs": [{"name": "tests", "started_at": started[path.split("/")[4]]}]}
+        return prs if "/pulls?" in path else said[int(path.split("/")[4])]
+    monkeypatch.setattr(merge, "api", api)
     calls.clear()
-    assert [(n, s) for n, _r, s in merge.daily("o/r")] == [(8, "checks"), (9, "fix"), (10, "judge")]
+    assert [(n, s) for n, _r, s in merge.daily("o/r")] == [(8, "checks"), (9, "fix"), (10, "judge"), (12, "judge")]
+    assert "workflow run automerge.yml --repo o/r --ref main -f sha=" + "5" * 40 in calls
     assert [c for c in calls if "--ref automation/update/crates" in c] == [
         "workflow run %s --repo o/r --ref automation/update/crates" % w for w in ("tests.yml", "security.yml", "arch.yml")]
     assert "workflow run autofix.yml --repo o/r --ref main -f run_id=99 -f work=refused/" + "2" * 40 in calls
