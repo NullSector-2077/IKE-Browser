@@ -1316,9 +1316,9 @@ LIST_UNREAD_KEEP = 4000
 KNOWN_UNRUN_SCRIPTLETS = ("noeval", "nofab", "popads-dummy", "popads.net", "fingerprint2")
 
 
-def ike_modules(root):
-    """ike.config and ike.scriptlets of this checkout (neither needs Qt). Loaded on their own
-    when another copy of I.K.E. is already imported (a test that ran before in the same
+def ike_modules(root, names=("config", "scriptlets")):
+    """The modules of ike/ named (ike.config and ike.scriptlets: neither needs Qt) of this checkout. Loaded
+    on their own when another copy of I.K.E. is already imported (a test that ran before in the same
     process), which is put back afterwards: the check always reads the copy it was given."""
     root = Path(root).resolve()
 
@@ -1338,16 +1338,15 @@ def ike_modules(root):
     sys.path.insert(0, str(root))
     try:
         import importlib
-        config = importlib.import_module("ike.config")
-        scriptlets = importlib.import_module("ike.scriptlets")
+        mods = tuple(importlib.import_module("ike." + name) for name in names)
     finally:
         if other:
             for k in ike_names():
                 del sys.modules[k]
             sys.modules.update(other)
-    if not mine(config):
-        raise RuntimeError("another copy of I.K.E. is imported: %s" % config.__file__)
-    return config, scriptlets
+    if not mine(mods[0]):
+        raise RuntimeError("another copy of I.K.E. is imported: %s" % mods[0].__file__)
+    return mods
 
 
 def engine_module(root):
@@ -1601,6 +1600,114 @@ def write_lists_report(info, json_path=None, markdown_path=None):
                     % (info["state"], len(info["findings"]), info["unreachable"]))
 
 
+# --- the browser's own downloads --------------------------------------------
+
+# I.K.E. keeps some upstream data current by itself, on users' computers and outside its releases, with
+# ike/ownfetch.py: Dark Reader's lists, Brave's debounce list, Mozilla's revocation lists (CRLite). A change
+# upstream that the browser's own reader refuses (a new format, a moved file, a rotated key, data beyond its
+# limits) would leave users on old data, or none, in silence. So with --browser-fetches every module of ike/
+# that fetches with ownfetch.py is tried every day on today's upstream data, with its own fetch() and reader,
+# never a candidate: a refusal fails the daily component check (as an error of AUTOMAT's own tool does) and
+# AUTOMAT's simple chain repairs the browser's reader on main; the network is "source unreachable". A module
+# that fetches with ownfetch.py and has no way to be tried below is an error of this tool, so a list the browser
+# keeps current by itself is never forgotten (the inventory lists them too: tools/inventory.py).
+OWNFETCH = "ownfetch"
+
+
+class BrowserRefused(Exception):
+    """The browser's own reader refuses today's upstream data: the browser would keep old data, or none."""
+
+
+def fetching_modules(root):
+    """The modules of ike/ that fetch with ike/ownfetch.py (their names), read, never run."""
+    import ast
+    out = []
+    for path in sorted((Path(root) / "ike").glob("*.py")):
+        if path.stem == OWNFETCH:
+            continue
+        for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+            if isinstance(node, ast.ImportFrom) and (
+                    (node.module or "").split(".")[-1] == OWNFETCH or any(a.name == OWNFETCH for a in node.names)):
+                out.append(path.stem)
+                break
+    return out
+
+
+def _dark_lists(ike, folder):
+    bundled = ike.darkfixes.bundled()
+    lists = ike.darklists.fetch(bundled)
+    return bundled.get("version", "?"), "release %s, %d site fixes" % (lists["release"], len(lists["fixes"]))
+
+
+def _two_labels(host):
+    """A host's registrable domain without the Public Suffix List (shields.site_of needs Qt): its last two labels."""
+    return ".".join(host.rstrip(".").split(".")[-2:])
+
+
+def _debounce(ike, folder):
+    bundled = ike.debounce.bundled()
+    today = ike.debounce.fetch(bundled, site_of=_two_labels)
+    return "%d rules bundled" % len(bundled or ()), "%d rules today" % len(today)
+
+
+def _crlite(ike, folder):
+    ike.crlitefetch.fetch(folder)
+    lists = ike.crlite.load(folder)
+    age = time.time() - lists.published
+    if not lists.filters or age > ike.crlite.FRESH_FOR:
+        raise ValueError("the lists read are %s (published %d days ago): the browser would answer nothing"
+                         % ("none" if not lists.filters else "too old", age // 86400))
+    return ("encoding version %d" % ike.crlite.VERSION[0],
+            "published %s UTC: a full filter and %d deltas" % (time.strftime("%Y-%m-%d %H:%M", time.gmtime(
+                lists.published)), len(lists.filters) - 1))
+
+
+# module of ike/ -> (what it keeps current, the modules of ike/ the browser reads it with (none needs Qt), how it
+# is tried: (those modules, a folder) -> (in use, today))
+BROWSER_FETCHES = {
+    "darklists": ("Dark Reader's lists", ("darklists", "darkfixes"), _dark_lists),
+    "debounce": ("Brave's debounce list", ("debounce",), _debounce),
+    "crlitefetch": ("Mozilla's revocation lists (CRLite)", ("crlitefetch", "crlite"), _crlite),
+}
+
+
+def try_browser_fetch(root, name, work):
+    """{"current", "latest", "update": False, "note"} of one of the browser's own downloads tried today, or
+    BrowserRefused (an exception of the network goes up as it is: "source unreachable")."""
+    if name not in BROWSER_FETCHES:
+        raise LookupError("ike/%s.py fetches with ike/ownfetch.py, and tools/check-components.py BROWSER_FETCHES "
+                          "does not say how to try it: add it there" % name)
+    _title, names, attempt = BROWSER_FETCHES[name]
+    import types
+    ike = types.SimpleNamespace(**dict(zip(names + ("osinfo",), ike_modules(root, names + ("osinfo",)))))
+    # the browser's User-Agent names its engine's Chrome version, which needs Qt: here the same User-Agent is made
+    # from the version ike/chromever.py anchors its estimate on (the check has no Qt)
+    anchor = re.search(r"^ANCHOR_MAJOR, ANCHOR_DAY = (\d+),", (Path(root) / "ike" / "chromever.py").read_text("utf-8"),
+                       re.M)
+    own_agent = ike.osinfo.browser_user_agent
+    ike.osinfo.browser_user_agent = lambda: ike.osinfo.chrome_user_agent(anchor.group(1))
+    folder = Path(work) / name
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        current, latest = attempt(ike, folder)
+    except urllib.error.HTTPError as e:
+        if e.code == 429 or e.code >= 500:
+            raise
+        raise BrowserRefused("ike/%s.py: HTTP %d at %s: the file moved or is gone" % (name, e.code, e.url)) from e
+    except (ValueError, KeyError, TypeError) as e:
+        raise BrowserRefused("ike/%s.py refuses today's upstream data: %s" % (name, e)) from e
+    finally:
+        ike.osinfo.browser_user_agent = own_agent
+    return {"current": current, "latest": latest, "update": False, "note": "the browser fetches it itself"}
+
+
+def browser_fetch_checks(root, work):
+    """One check per module of ike/ that keeps upstream data current with ike/ownfetch.py (check_all's rows)."""
+    return [("%s (fetched by the browser: ike/%s.py)" % (BROWSER_FETCHES.get(name, ("A list",))[0], name),
+             (lambda r, name=name: try_browser_fetch(r, name, work)), None, (), "browser-" + name)
+            for name in fetching_modules(root)]
+
+
 # --- report -----------------------------------------------------------------
 
 # the check each candidate comes from (WP5): its family
@@ -1735,8 +1842,9 @@ def apply_candidate(root, results, cid):
     return cand
 
 
-def check_all(root, ubo_src=None, work=None, dr_src=None, only=None, get=None, tags=None):
-    """Every check (or only the family of the candidate `only`), each result with its "id" (FAMILIES)."""
+def check_all(root, ubo_src=None, work=None, dr_src=None, only=None, get=None, tags=None, fetches=False):
+    """Every check (or only the family of the candidate `only`), each result with its "id" (FAMILIES); with
+    fetches, the browser's own downloads tried on today's upstream data too (never a candidate)."""
     work = Path(work or tempfile.mkdtemp(prefix="ike-check-"))
     work.mkdir(parents=True, exist_ok=True)
     checks = [
@@ -1751,6 +1859,8 @@ def check_all(root, ubo_src=None, work=None, dr_src=None, only=None, get=None, t
          "translate-models"),
     ]
     checks += manifest_checks(root, get, tags, work)
+    if fetches:
+        checks += browser_fetch_checks(root, work)
     if only:
         checks = [c for c in checks if c[4] == family_of(only, root)]
     results = []
@@ -1800,6 +1910,9 @@ def failed_check(e):
     if unreachable(e):
         return dict(info, error="source unreachable: %s: %s" % (type(e).__name__, said))
     trace = "".join(traceback.format_exception(type(e), e, e.__traceback__))
+    if isinstance(e, BrowserRefused):
+        # the same path as AUTOMAT's own tool: the daily component check fails, the simple chain fixes main
+        return dict(info, error="the browser refuses today's upstream data: %s" % said, tool_error=trace[-6000:])
     return dict(info, error="AUTOMAT's own tool failed: %s: %s" % (type(e).__name__, said), tool_error=trace[-6000:])
 
 
@@ -1910,6 +2023,9 @@ def main(argv=None):
                     help="only this candidate (WP5: adblock, crates, pyo3, crate-major-<crate>, ubo-scriptlets, "
                          "darkreader, breeze-icons, test-qt, test-tools, test-libs, or another entry of "
                          "components.json): checked and, with --apply, applied alone")
+    ap.add_argument("--browser-fetches", action="store_true",
+                    help="also try every list the browser keeps current by itself (ike/ownfetch.py) on today's "
+                         "upstream data, with the browser's own reader (the daily component check)")
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""), help="OWNER/NAME on GitHub")
     ap.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
@@ -1938,7 +2054,7 @@ def main(argv=None):
     if args.only and not family_of(args.only, root):
         print("::error::not a candidate: %s" % args.only[:80])
         return 2
-    results = check_all(root, args.ubo_src, dr_src=args.darkreader_src, only=args.only)
+    results = check_all(root, args.ubo_src, dr_src=args.darkreader_src, only=args.only, fetches=args.browser_fetches)
     for r in results:
         state = "ERROR " + r["error"] if r["error"] else (
             "REFUSED" if r.get("refused") else ("NEW" if r["update"] else "ok"))

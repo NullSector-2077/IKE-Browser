@@ -13,12 +13,17 @@
 #   tools/build-translate-runtime.sh OUT_DIR PYTHON...   (python3.14 python3.15)
 #
 # Needs: git, cmake, ninja, a C++17 compiler, network (GitHub, PyPI).
-# Versions are pinned below; a new CTranslate2 or oneDNN is a change of this file.
+# Versions are pinned below; tools/translate-update.py moves them (CTranslate2's tags, the newest oneDNN,
+# pybind11, spdlog and cpu_features of the major versions CTranslate2 names, SentencePiece's wheels): a new one
+# is a change of this file.
 set -euo pipefail
 
 CT2_VERSION=4.9.1
 CT2_COMMIT=88e735ac42a2a97c7c10daec4e7ce9db49edf562
-ONEDNN_VERSION=3.1.1          # the version CTranslate2's own wheels are built with
+ONEDNN_VERSION=3.1.1          # the newest of the major version CTranslate2's own wheels are built with
+PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the newest of the major CTranslate2 names
+SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major
+CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names
 SPM_VERSION=0.2.3
 PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer
 declare -A SPM_SHA256=(
@@ -44,6 +49,11 @@ cmake --build "$work/onednn-build" -j "$jobs" --target install
 git clone -q --depth 1 --branch "v$CT2_VERSION" --recurse-submodules --shallow-submodules \
   https://github.com/OpenNMT/CTranslate2.git "$work/ct2"
 [ "$(git -C "$work/ct2" rev-parse HEAD)" = "$CT2_COMMIT" ] || { echo "CTranslate2 tag moved" >&2; exit 1; }
+for sub in "spdlog v$SPDLOG_VERSION" "cpu_features v$CPU_FEATURES_VERSION"; do
+  read -r name tag <<< "$sub"
+  git -C "$work/ct2/third_party/$name" fetch -q --depth 1 origin tag "$tag"
+  git -C "$work/ct2/third_party/$name" checkout -q "$tag"
+done
 cmake -S "$work/ct2" -B "$work/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_PREFIX_PATH="$work/prefix" \
   -DCMAKE_CXX_FLAGS="-msse4.1" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
@@ -56,7 +66,7 @@ for python in "$@"; do
   [ -n "${SPM_SHA256[$tag]:-}" ] || { echo "no SentencePiece hash for $tag" >&2; exit 1; }
   env=$work/venv-$tag
   "$python" -m venv "$env"
-  "$env/bin/pip" install -q "pybind11==2.13.6" setuptools wheel auditwheel patchelf
+  "$env/bin/pip" install -q "pybind11==$PYBIND11_VERSION" setuptools wheel auditwheel patchelf
   rm -rf "$work/ct2/python/build"
   (cd "$work/ct2/python" && CTRANSLATE2_ROOT="$work/prefix" "$env/bin/pip" wheel -q --no-deps \
     --no-build-isolation -w "$work/raw-$tag" .)

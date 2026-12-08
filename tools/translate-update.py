@@ -17,10 +17,14 @@ writes ike/resources/translate-catalog.json and leaves the new files in DIR, kep
 artifacts (translate-catalog, translate-engine) for tools/publish.py, which publishes them with the
 next signed version.
 
-The runtime (tools/build-translate-runtime.sh): CTranslate2 (its GitHub tags), the oneDNN version
-CTranslate2's own build script uses at that tag, SentencePiece (PyPI, a wheel for every Python ABI the
-runtime is built for, with PyPI's sha256), and Arch Linux's Python (a new ABI is reported: it needs a
-person or AUTOMAT's chain). A newer runtime is built, then run by the real worker in its sandbox on
+The runtime (tools/build-translate-runtime.sh): CTranslate2 (its GitHub tags), the libraries it is built
+with (LIBRARIES: oneDNN, pybind11, and its git submodules spdlog and cpu_features; their GitHub tags), each at
+its newest release of the major version CTranslate2 names at that tag (its own build script,
+python/install_requirements.txt and the commits of its submodules: a library of the same major version is
+compatible, as a crate's semver-compatible release is, and the build and the tries below prove it; a newer
+major waits until CTranslate2 names it, and is said), SentencePiece (PyPI, a wheel for every Python ABI the runtime is built
+for, with PyPI's sha256), and Arch Linux's Python (a new ABI is taken as soon as SentencePiece has its
+wheel). A newer runtime is built, then run by the real worker in its sandbox on
 models already published (every kind the catalog has: a shared vocabulary, separate vocabularies, a
 target token), forced to the SSE4.1, AVX and AVX2 code paths (forced on GitHub's processor: the
 paths are those of an old processor, the processor is not), against the published runtime. On the
@@ -65,12 +69,23 @@ CATALOG = "ike/resources/translate-catalog.json"
 REPOSITORY = "NullSector-2077/IKE-Browser"
 CT2_GIT = "https://github.com/OpenNMT/CTranslate2"
 CT2_BUILD_SCRIPT = "https://raw.githubusercontent.com/OpenNMT/CTranslate2/v%s/python/tools/prepare_build_environment_linux.sh"
+CT2_REQUIREMENTS = "https://raw.githubusercontent.com/OpenNMT/CTranslate2/v%s/python/install_requirements.txt"
+CT2_SUBMODULE = "https://api.github.com/repos/OpenNMT/CTranslate2/contents/third_party/%s?ref=v%s"
+# the libraries CTranslate2 is built with: the pin NAME_VERSION of the build script -> (name, its git repository,
+# whether it is one of CTranslate2's git submodules, under third_party/)
+LIBRARIES = {
+    "onednn": ("oneDNN", "https://github.com/oneapi-src/oneDNN", False),
+    "pybind11": ("pybind11", "https://github.com/pybind/pybind11", False),
+    "spdlog": ("spdlog", "https://github.com/gabime/spdlog", True),
+    "cpu_features": ("cpu_features", "https://github.com/google/cpu_features", True),
+}
 PYPI = "https://pypi.org/pypi/sentencepiece/json"
 ARCH_PYTHON = "https://archlinux.org/packages/search/json/?name=python"
 HW_MODULE = "ike/translatehw.py"                 # PYTHON_TAGS: the Pythons a runtime archive is for
 HF_API = "https://huggingface.co/api/models/Helsinki-NLP/%s/revision/%s?blobs=true"
 GITHUB_RELEASE = "https://api.github.com/repos/%s/releases/tags/%s"
 STABLE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+RELEASE = re.compile(r"^v?\d+\.\d+(?:\.\d+)?$")    # a release of a library (v3.14, v3.14.2), never a candidate
 # what makes a model, as tools/translate-models.py reads it (README.md and the other files are documentation)
 MODEL_FILES = {
     "convert_tiny": {"final.model.npz.best-perplexity.npz", "vocab.spm"},
@@ -134,8 +149,18 @@ def runtime_pins(root=ROOT):
             raise ValueError("%s: no %s" % (SCRIPT, name))
         return found.group(1)
     hashes = dict(re.findall(r"^\s*\[(cp\d+)\]=([0-9a-f]{64})$", text, re.M))
-    return {"ct2": one("CT2_VERSION"), "ct2_commit": one("CT2_COMMIT"), "onednn": one("ONEDNN_VERSION"),
-            "spm": one("SPM_VERSION"), "spm_sha256": hashes}
+    return dict({key: one(key.upper() + "_VERSION") for key in LIBRARIES}, ct2=one("CT2_VERSION"),
+                ct2_commit=one("CT2_COMMIT"), spm=one("SPM_VERSION"), spm_sha256=hashes)
+
+
+def runtime_names(pins):
+    """{name: version} of everything the runtime is made of, in the order it is said."""
+    return dict([("CTranslate2", pins["ct2"])] + [(LIBRARIES[k][0], pins[k]) for k in LIBRARIES] +
+                [("SentencePiece", pins["spm"])])
+
+
+def runtime_text(pins):
+    return ", ".join("%s %s" % kv for kv in runtime_names(pins).items())
 
 
 def spm_wheels(data, version, tags):
@@ -150,20 +175,55 @@ def spm_wheels(data, version, tags):
     return found if set(found) == set(tags) else None
 
 
+def named_by_ct2(version, text, get, released):
+    """{key of LIBRARIES: version}: the versions CTranslate2 names at its tag (its own build script, its Python
+    requirements, the release tag of each submodule's commit; released: each library's tags), or ValueError:
+    never a silent wait (2026-12-07), this tool no longer reads the new release, so AUTOMAT's chain repairs it
+    (tools/check-components.py: an error of AUTOMAT's own tool)."""
+    found = {"onednn": re.search(r'build_onednn\.sh"?\s+([0-9][0-9.]*)', text(CT2_BUILD_SCRIPT % version)),
+             "pybind11": re.search(r"^pybind11==([0-9][0-9.]*)\s*$", text(CT2_REQUIREMENTS % version), re.M)}
+    named = {k: m.group(1) for k, m in found.items() if m}
+    for key, (_, _, submodule) in LIBRARIES.items():
+        if submodule:
+            commit = get(CT2_SUBMODULE % (key, version)).get("sha")
+            tag = next((t for t, sha in sorted(released[key].items()) if sha == commit and RELEASE.match(t)), "")
+            if tag:
+                named[key] = tag.lstrip("v")
+    missing = [LIBRARIES[k][0] for k in LIBRARIES if k not in named]
+    if missing:
+        raise ValueError("CTranslate2 %s: no version of %s this tool can read (its build script, "
+                         "install_requirements.txt, or a submodule's commit at a release tag)"
+                         % (version, ", ".join(missing)))
+    return named
+
+
+def newest_of_major(name, releases, named, pinned, notes):
+    """A library CTranslate2 is built with, at its newest release of the major version CTranslate2 names, never
+    older than the pin of that major; a newer major is said in notes (it waits until CTranslate2 names it)."""
+    floor = max(named, pinned, key=vkey) if vkey(named)[:1] == vkey(pinned)[:1] else named
+    same = [v for v in releases if vkey(v)[:1] == vkey(floor)[:1] and vkey(v) >= vkey(floor)]
+    chosen = max(same + [floor], key=vkey)
+    top = max(releases, key=vkey, default=chosen)
+    if vkey(top)[:1] > vkey(chosen)[:1]:
+        notes.append("%s %s waits until CTranslate2 is built with it (it names %s)" % (name, top, named))
+    return chosen
+
+
 def check_runtime(root=ROOT, get=fetch_json, text=lambda url: fetch(url).decode("utf-8"), tags=ls_remote_tags):
     pins = runtime_pins(root)
-    current = "CTranslate2 %s, oneDNN %s, SentencePiece %s" % (pins["ct2"], pins["onednn"], pins["spm"])
+    current = runtime_text(pins)
     new = dict(pins, spm_sha256=dict(pins["spm_sha256"]))
     notes = []
     stable = {t: sha for t, sha in tags(CT2_GIT).items() if STABLE.match(t)}
     newest = max(stable, key=vkey)[1:] if stable else pins["ct2"]
+    released = {key: tags(git) for key, (_, git, _) in LIBRARIES.items()}
+    named = {key: pins[key] for key in LIBRARIES}
     if vkey(newest) > vkey(pins["ct2"]):
-        found = re.search(r'build_onednn\.sh"?\s+([0-9][0-9.]*)', text(CT2_BUILD_SCRIPT % newest))
-        if not found:
-            # never a silent wait (2026-12-07): this tool no longer reads the new release, so AUTOMAT's chain
-            # repairs it (tools/check-components.py: an error of AUTOMAT's own tool), tried again every day
-            raise ValueError("CTranslate2 %s: its build script names no oneDNN version this tool can read" % newest)
-        new.update(ct2=newest, ct2_commit=stable["v" + newest], onednn=found.group(1))
+        named = named_by_ct2(newest, text, get, released)
+        new.update(ct2=newest, ct2_commit=stable["v" + newest])
+    for key, (name, _, _) in LIBRARIES.items():
+        releases = [t.lstrip("v") for t in released[key] if RELEASE.match(t)]
+        new[key] = newest_of_major(name, releases, named[key], pins[key], notes)
     abi = arch_abi(get, notes)
     data = get(PYPI)
     spm = data["info"]["version"]
@@ -182,7 +242,7 @@ def check_runtime(root=ROOT, get=fetch_json, text=lambda url: fetch(url).decode(
     if spm != new["spm"] or missing:
         notes.append("SentencePiece %s has no wheel yet for every Python of the runtime (%s): tried again every day"
                      % (spm, ", ".join(missing or wanted)))
-    latest = "CTranslate2 %s, oneDNN %s, SentencePiece %s" % (new["ct2"], new["onednn"], new["spm"])
+    latest = runtime_text(new)
     added = sorted(set(new["spm_sha256"]) - set(pins["spm_sha256"]))
     if added:
         latest += ", for Python %s too" % ", ".join(added)
@@ -205,19 +265,23 @@ def apply_runtime(root, info):
     pins = info["_pins"]
     path = Path(root) / SCRIPT
     text = path.read_text("utf-8")
-    for name, value in (("CT2_VERSION", pins["ct2"]), ("CT2_COMMIT", pins["ct2_commit"]),
-                        ("ONEDNN_VERSION", pins["onednn"]), ("SPM_VERSION", pins["spm"])):
+    for name, value in [("CT2_VERSION", pins["ct2"]), ("CT2_COMMIT", pins["ct2_commit"]), ("SPM_VERSION", pins["spm"])] + \
+            [(key.upper() + "_VERSION", pins[key]) for key in LIBRARIES]:
         text = re.sub(r"^%s=[0-9A-Za-z._-]+" % name, "%s=%s" % (name, value), text, count=1, flags=re.M)
     block = "declare -A SPM_SHA256=(\n%s)" % "".join("  [%s]=%s\n" % (tag, sha)
                                                     for tag, sha in sorted(pins["spm_sha256"].items()))
     text = re.sub(r"declare -A SPM_SHA256=\(\n(?:.*\n)*?\)", lambda _: block, text, count=1)
     path.write_text(text, "utf-8")
+    # the catalog's licence line names every version (a runtime built on an earlier day is reused only when it
+    # is the same: build_runtime)
     tool = Path(root) / MODELS_TOOL
     source = tool.read_text("utf-8")
-    source = re.sub(r"CTranslate2 [0-9.]+ \(MIT\), oneDNN [0-9.]+ \(Apache-2.0\), SentencePiece [0-9.]+",
-                    "CTranslate2 %s (MIT), oneDNN %s (Apache-2.0), SentencePiece %s"
-                    % (pins["ct2"], pins["onednn"], pins["spm"]), source, count=1)
-    tool.write_text(source, "utf-8")
+    start = source.index("RUNTIME_LICENCE = (")
+    end = source.index(")\n", start)
+    line = source[start:end]
+    for name, version in runtime_names(pins).items():
+        line = re.sub(r"\b%s [0-9][0-9.]*(?= \()" % re.escape(name), "%s %s" % (name, version), line, count=1)
+    tool.write_text(source[:start] + line + source[end:], "utf-8")
     # the Pythons the browser takes a runtime for: the ones the archives are built for
     hw = Path(root) / HW_MODULE
     hw.write_text(re.sub(r"^PYTHON_TAGS = frozenset\(\{[^}]*\}\)$",
