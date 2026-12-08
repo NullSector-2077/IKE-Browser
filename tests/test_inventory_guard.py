@@ -244,6 +244,12 @@ def test_the_guard_catches_an_undeclared_vendored_file(repo):
                           {"id": "integrated:Orphan", "kind": "integrated", "name": "Orphan", "update_mode": "candidate"}]}
     found = inventory.guard_problems(repo, bad, files=[])
     assert len(found) == 2 and all("has no update path" in p for p in found)
+    # 2026-12-07: a module of ike/ that keeps upstream data current by itself (ike/ownfetch.py) is found, and with
+    # no daily try of it (tools/check-components.py BROWSER_FETCHES) it has no update path
+    (repo / "ike/newlist.py").write_text("from . import ownfetch\n")
+    fetches = [r for r in inventory.inventory(repo, offline=True)["components"] if r["kind"] == "browser-fetch"]
+    assert [r["name"] for r in fetches] == ["newlist"]
+    assert "has no update path" in inventory.guard_problems(repo, {"components": fetches}, files=[])[0]
 
 
 def test_no_ai_may_change_the_guard():

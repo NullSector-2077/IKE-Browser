@@ -54,8 +54,10 @@ jobs:
           python-version: "3.13"
       - name: Conversion tools
         run: |
-          python3.13 -m venv "$RUNNER_TEMP/convert"
-          "$RUNNER_TEMP/convert/bin/pip" install -q ctranslate2==4.9.1 sentencepiece numpy pyyaml
+          # the converter of the CTranslate2 the runtime is built from (its pin in the build script)
+          ct2=$(sed -n 's/^CT2_VERSION=\([0-9.]*\).*/\1/p' tools/build-translate-runtime.sh)
+          python -m venv "$RUNNER_TEMP/convert"
+          "$RUNNER_TEMP/convert/bin/pip" install -q "ctranslate2==$ct2" sentencepiece numpy pyyaml
           "$RUNNER_TEMP/convert/bin/pip" install -q --index-url https://download.pytorch.org/whl/cpu torch
           "$RUNNER_TEMP/convert/bin/pip" install -q transformers
       - name: The models of this part, each tried on sample sentences
@@ -96,8 +98,9 @@ jobs:
         run: bash tools/build-translate-runtime.sh "$RUNNER_TEMP/runtime" python3.14 python3.15
       - name: The runtime runs the real worker in its sandbox
         run: |
+          ct2=$(sed -n 's/^CT2_VERSION=\([0-9.]*\).*/\1/p' tools/build-translate-runtime.sh)
           python3.13 -m venv "$RUNNER_TEMP/convert"
-          "$RUNNER_TEMP/convert/bin/pip" install -q ctranslate2==4.9.1 sentencepiece numpy pyyaml
+          "$RUNNER_TEMP/convert/bin/pip" install -q "ctranslate2==$ct2" sentencepiece numpy pyyaml
           PATH="$RUNNER_TEMP/convert/bin:$PATH" "$RUNNER_TEMP/convert/bin/python" tools/translate-models.py \
             "$RUNNER_TEMP/check" --release "$TAG" --only en-it/tiny@1
           mkdir -p "$RUNNER_TEMP/en-it"
@@ -105,7 +108,7 @@ jobs:
           python3.14 -m venv "$RUNNER_TEMP/test"
           "$RUNNER_TEMP/test/bin/pip" install -q pytest
           for minor in 14 15; do
-            IKE_TEST_CT2_RUNTIME="$RUNNER_TEMP/runtime/ike-translate-runtime-4.9.1-cp3$minor.zip" \
+            IKE_TEST_CT2_RUNTIME="$RUNNER_TEMP/runtime/ike-translate-runtime-$ct2-cp3$minor.zip" \
             IKE_TEST_CT2_MODEL="$RUNNER_TEMP/en-it" IKE_TEST_CT2_PYTHON="$(command -v python3.$minor)" \
               "$RUNNER_TEMP/test/bin/python" -m pytest -q -rs -p no:cacheprovider -o addopts= \
               tests/test_local_translate_worker.py::test_published_runtime_without_mkl
