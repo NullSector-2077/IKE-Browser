@@ -1897,29 +1897,29 @@
        "tokens": 335868
       },
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 29,
-       "tokens": 180783
+       "requests": 37,
+       "tokens": 239900
       }
      },
      "classes": {
       "1": {
-       "requests": 37,
-       "tokens": 516651
+       "requests": 45,
+       "tokens": 575768
       }
      },
      "observed": {},
-     "requests": 37,
+     "requests": 45,
      "spent": "",
-     "tokens": 516651
+     "tokens": 575768
     }
    },
    "runs": 0
   },
   "2026-12-19": {
-   "answered": 6,
+   "answered": 7,
    "answered_for": {
     "automation/update/security-yanked-serde-1.0.229": 1,
-    "automation/update/security-yanked-serde-core-1.0.229": 5
+    "automation/update/security-yanked-serde-core-1.0.229": 6
    },
    "no_provider": 2,
    "providers": {
@@ -1953,21 +1953,21 @@
        "tokens": 14719
       },
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 20,
-       "tokens": 66755
+       "requests": 24,
+       "tokens": 80198
       }
      },
      "classes": {
       "1": {
-       "requests": 23,
-       "tokens": 81474
+       "requests": 27,
+       "tokens": 94917
       }
      },
      "observed": {
       "requests": {
        "at": 1797649620,
        "limit": 100,
-       "mark": 23,
+       "mark": 27,
        "model": "openai/gpt-oss-20b",
        "remaining": 99,
        "reset": 864,
@@ -1976,16 +1976,16 @@
       "tokens": {
        "at": 1797649620,
        "limit": 8000,
-       "mark": 81474,
+       "mark": 94917,
        "model": "openai/gpt-oss-20b",
        "remaining": 5231,
        "reset": 21,
        "window": "minute"
       }
      },
-     "requests": 23,
+     "requests": 27,
      "spent": "",
-     "tokens": 81474
+     "tokens": 94917
     },
     "Kilo": {
      "by": {
@@ -1994,20 +1994,20 @@
        "tokens": 165075
       },
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 23,
-       "tokens": 103377
+       "requests": 27,
+       "tokens": 120432
       }
      },
      "classes": {
       "1": {
-       "requests": 29,
-       "tokens": 268452
+       "requests": 33,
+       "tokens": 285507
       }
      },
      "observed": {},
-     "requests": 29,
+     "requests": 33,
      "spent": "",
-     "tokens": 268452
+     "tokens": 285507
     },
     "OpenCode": {
      "by": {
@@ -2016,20 +2016,20 @@
        "tokens": 109811
       },
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 45,
-       "tokens": 719330
+       "requests": 49,
+       "tokens": 816670
       }
      },
      "classes": {
       "1": {
-       "requests": 47,
-       "tokens": 829141
+       "requests": 51,
+       "tokens": 926481
       }
      },
      "observed": {},
-     "requests": 47,
+     "requests": 51,
      "spent": "",
-     "tokens": 829141
+     "tokens": 926481
     },
     "OpenRouter": {
      "account": "free",
@@ -2039,20 +2039,20 @@
        "tokens": 297318
       },
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 38,
-       "tokens": 299698
+       "requests": 45,
+       "tokens": 370505
       }
      },
      "classes": {
       "1": {
-       "requests": 45,
-       "tokens": 597016
+       "requests": 52,
+       "tokens": 667823
       }
      },
      "observed": {},
-     "requests": 45,
+     "requests": 52,
      "spent": "",
-     "tokens": 597016
+     "tokens": 667823
     },
     "Z.AI": {
      "by": {
@@ -2061,23 +2061,23 @@
        "tokens": 141540
       },
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 28,
-       "tokens": 200277
+       "requests": 32,
+       "tokens": 239594
       }
      },
      "classes": {
       "1": {
-       "requests": 36,
-       "tokens": 341817
+       "requests": 40,
+       "tokens": 381134
       }
      },
      "observed": {},
-     "requests": 36,
+     "requests": 40,
      "spent": "",
-     "tokens": 341817
+     "tokens": 381134
     }
    },
-   "runs": 8,
+   "runs": 9,
    "unasked": {
     "automation/update/security-yanked-serde-1.0.229": 1,
     "automation/update/security-yanked-serde-core-1.0.229": 1
