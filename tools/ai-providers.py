@@ -133,10 +133,12 @@ RESERVES = (
     # beatapi_free; no list, no BeatAPI). Only these three, its whole free list that day: the catalogue gives no
     # context window for a free id, so a model it gains is not admitted by itself, and the request is kept small.
     # The host is the one its docs give for text requests ("not subject to Cloudflare's 100-second limit"); the
-    # catalogue is served by api.beatapi.io only (docs/automat/BEATAPI.md)
+    # catalogue is served by api.beatapi.io only (docs/automat/BEATAPI.md). Room for 12,000 tokens, as Kilo's:
+    # its three models reason first, no switch turns that off on a free id, and with 6,000 the reasoning took
+    # all of it in the first real round (JAMS.md 44; its docs: "raise the value when you see length")
     ("BeatAPI", "https://direct.beatapi.io/v1/chat/completions", "BEATAPI_API_KEY",
      "AUTOFIX_BEATAPI_MODELS", ("glm-5.3-flash-free", "deepseek-v4.1-flash-free", "hy4-flash-free"),
-     60_000, 6_000),
+     60_000, 12_000),
 )
 RESERVES_TIMEOUT = 12 * 60      # seconds for all reserves together
 

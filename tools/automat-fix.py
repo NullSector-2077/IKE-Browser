@@ -20,8 +20,9 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
              job prep read from GitHub's runs, beside the failure, ENV_LIST)
     ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the failing
-             tests (a skipped test proves nothing: tools/autofix-inner.py ran), I.K.E.'s start (with no test named:
-             nothing that runs changed, else no-effect, never taken; the engine's wrapper compiled; untested, the
+             tests (a skipped test proves nothing: tools/autofix-inner.py ran), I.K.E.'s start (an answer that
+             only takes the branch back to main's code: no-effect, never taken; with no test named:
+             nothing that runs changed, else no-effect too; the engine's wrapper compiled; untested, the
              failed job must then pass on the fix's commit before the merge, tools/automerge.py unproven_jobs); the
              same answer twice is judged once (same)
     choose   by what the judge proved, never by who answered first: solved, else the most progress, else untested;
@@ -497,6 +498,30 @@ def no_effect(workdir, files):
     return bool(files)
 
 
+def _runs_in(folder, path):
+    """What runs of a file as it is in a folder now (_what_runs), "" when it is not there or cannot be read."""
+    try:
+        return _what_runs(path, (Path(folder) / path).read_text("utf-8"))
+    except (OSError, UnicodeDecodeError):
+        return ""
+
+
+def back_to_main(workdir, files, root=ROOT):
+    """True when an applied answer only takes back what the branch had changed: every file the branch or the answer
+    changes runs as main's again (root: the run's own commit of main). 2026-12-19, PR #550: the first fix took a
+    flag out of the translator's build script and its proof failed; the next round's chosen answer put the flag
+    back, the pull request was empty, and the proof ran on main's own code, where the work had failed in the first
+    place, while two other answers of that round changed something else. False when the branch cannot be compared
+    with main, or does not differ from it: then nothing was taken back."""
+    import subprocess
+    main = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True)
+    ours = subprocess.run(["git", "-C", str(workdir), "diff", "--name-only", main.stdout.strip() or "-", "HEAD"],
+                          capture_output=True, text=True)
+    if main.returncode or ours.returncode or not ours.stdout.split():
+        return False
+    return all(_runs_in(workdir, path) == _runs_in(root, path) for path in set(ours.stdout.split()) | set(files))
+
+
 def effect(text):
     """What an answer changes, without where its lines break or how they are indented: per file, the words its
     lines add and remove, comments aside. Two answers with the same effect agree (choose)."""
@@ -615,6 +640,10 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
             print("%s: dropped, the rest of the answer is judged" % why)
         else:
             tests = tests + [added[0]]
+    if back_to_main(workdir, files, root):
+        # whatever a test says of it: main's code is where this work failed, or where the update is not
+        return "no-effect", "it only takes back what the branch changed: the code would be main's again, with " \
+                            "nothing fixed or integrated", files
     if not tests and no_effect(workdir, files):
         # no test judges it here, and what runs is the branch's own, so the failure is too: never chosen
         return "no-effect", "it changes only comments or documents: nothing that runs", files
