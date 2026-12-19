@@ -13,7 +13,7 @@ Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenC
   each one a price of zero, and its key (/api/v1/key) must be on the free tier
   with nothing spent. A name alone proves nothing;
 - Kilo: its own list (/api/v1/models) is read; each configured model (none
-  yet: the candidates of the bench) must be there with "isFree" and every
+  named: the admitted ones of RESERVES) must be there with "isFree" and every
   price zero, or it is never asked; no list, no Kilo;
 - OpenCode: the same with its public list (a chat model at price zero), and
   the tiny request goes through OpenCode's own program (tools/opencode-cli.py);
@@ -230,11 +230,9 @@ def tiny_cli(url, key, model, opener):
 def check_listed(name, url, key, models, opener):
     """Kilo, OpenCode and Cloudflare (REGISTRY.CLOSED): the provider's own list of models read now (the same reading
     as the automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no router; OpenCode
-    a chat model at price zero; Cloudflare a model of its free plan, the plan proven); each configured model must be free there (Kilo with none configured: the
-    candidates the bench tries, REGISTRY.KILO_CANDIDATES), and the first free one answers a tiny question; one
+    a chat model at price zero; Cloudflare a model of its free plan, the plan proven); each configured model must be free there, and the first free one answers a tiny question; one
     that gives no answer now says nothing of the provider, so the next free one is asked (LISTED_TRIES at most).
     No list, no model of it asked: free unproven."""
-    models = models or list(REGISTRY.KILO_CANDIDATES)
     found = RESERVE.free_catalog(key, opener, name, url)
     if found is None:
         return [{"provider": name, "model": models[0], "state": "failing", "free": "unknown",

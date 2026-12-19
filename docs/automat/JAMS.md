@@ -209,7 +209,7 @@ left free (21, the old recipes, 2026-12-07).
   complete (what the program and the engine said), then fix the cause. A
   longer wait is never the fix; re-running is only a stop-gap.
 
-### 15. The tests ran again after AUTOMAT's own attempt (the drill, 2026-11-27)
+### 15. The tests ran again after AUTOMAT's own attempt (a simulated update, 2026-11-27)
 
 - **Sign**: after "autofix: attempt 1" (a recipe fixed one of six breaks) the
   tests failed on the five left, and the plan chose "rerun" (the rule for a
@@ -217,9 +217,9 @@ left free (21, the old recipes, 2026-12-07).
 - **Done**: a failing commit that the automatic fix itself wrote goes to the
   next attempt at once (`tools/autofix-plan.py`, `own_attempt`).
 
-### 16. A failure of main fixed by a person kept the drill paused (2026-11-27)
+### 16. A failure of main fixed by a person kept other work paused (2026-11-27)
 
-- **Sign**: the drill's second attempt asked nobody: "paused for real updates
+- **Sign**: a simulated update's second attempt asked nobody: "paused for real updates
   first: ... pending (automation/autofix-main)".
 - **Cause**: main's tests had failed that evening (a flaky test); the automatic
   fix opened a row for `automation/autofix-main`; a person's pull request then
@@ -227,9 +227,9 @@ left free (21, the old recipes, 2026-12-07).
 - **Done**: that row ends when main's newest finished Tests run passed after it
   (`tools/ai-quota.py` `main_green_since`), whoever fixed main.
 
-### 17. A fix in conflict with main got no tests at all (the drill, 2026-11-28, PR #208)
+### 17. A fix in conflict with main got no tests at all (a simulated update, 2026-11-28, PR #208)
 
-- **Sign**: after "autofix: attempt 1" the drill's pull request showed only "ChatGPT fix guard" (skipped);
+- **Sign**: after "autofix: attempt 1" the simulated update's pull request showed only "ChatGPT fix guard" (skipped);
   no Tests, Security or Arch run started, and nothing happened for an hour.
 - **Cause**: the fix's commit adds a CHANGELOG line (main's version was published); main's CHANGELOG had
   changed at the top (1.1.31's notes), so the pull request conflicted with main. GitHub starts no
@@ -243,7 +243,7 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: a pull request with no checks on its last commit is first a question about GitHub's
   mergeability, never a reason to re-run.
 
-### 18. The reserves could never fix a large file (the drill, 2026-11-28, #231)
+### 18. The reserves could never fix a large file (a simulated update, 2026-11-28, #231)
 
 - **Sign**: "answer not usable: ike/window.py is not one of the files shown", attempt after attempt.
 - **Cause**: the reserves get whole files up to 60 000 characters; `ike/window.py` (175 KB) never fits, and
@@ -277,7 +277,7 @@ left free (21, the old recipes, 2026-12-07).
 
 ### 22. A correct fix undone because a line "a person must read" was touched (2026-11-30)
 
-- **Sign**: the Qt drill on 1.1.35, attempts 2 to 5. Gemini read `recentlyAudible` and `Discarded` from both
+- **Sign**: a simulated Qt update on 1.1.35, attempts 2 to 5. Gemini read `recentlyAudible` and `Discarded` from both
   releases in `ike/features.py` (a correct fix). The verified merge kept it for a person: "a line a person must
   read (if audible or view.url().scheme() not in ("http", "https", ...". The next attempts undid the fix.
 - **Cause**: the changed line already held "https"; any added or changed line with such words is read by a
@@ -307,7 +307,7 @@ left free (21, the old recipes, 2026-12-07).
 - **Sign**: the translation runtime's candidate failed twice the same way on GitHub's new machines; the plan said
   "an AI fix of main" with `tools/build-translate-runtime.sh` at fault, and the AUTOMAT fix round ended at once:
   "the pull request of automation/autofix-main was closed at this commit: that work ended, no AI is asked".
-- **Cause**: the check that ends the rounds of work closed by hand (jam of 2026-12-05, the Qt drill) also matched
+- **Cause**: the check that ends the rounds of work closed by hand (jam of 2026-12-05, a simulated Qt update) also matched
   the fix branch's tip. For a failure of main that tip is only where the fix goes, and it was still the commit of a
   pull request closed on 2026-11-28.
 - **Done**: the check applies only to a failure of the branch's own commit; a failure of a commit `main` holds goes
@@ -511,12 +511,12 @@ left free (21, the old recipes, 2026-12-07).
   while its scheduled run is the tick. The clock only told apart the workflows that read
   `github.event_name == 'schedule'`.
 - **Done**: `tools/automat-clock.py startable`: a workflow whose dispatch has an input with a default that says
-  something is started only when it declares the clock's input `schedule`; `automat-drill.yml` takes it and its
-  clock run is the tick, never a start nor a restart; `daily-maintenance.yml`'s `mode` defaults to nothing, as its
-  scheduled run has it. The drill was stopped by its own `stop`, and the drill and the bench are off again.
+  something is started only when it declares the clock's input `schedule`; `daily-maintenance.yml`'s `mode`
+  defaults to nothing, as its scheduled run has it. The drill was stopped by its own `stop`, and the drill and
+  the bench were deleted the same day (#564).
 - **Guard**: `tests/test_automat_clock.py`,
   `test_a_start_by_hand_that_is_another_run_is_never_taken_for_the_scheduled_one` (every real scheduled workflow
-  is startable, the drill's clock run is the tick).
+  is startable).
 - **Rule**: the clock starts only a run that is the scheduled one; a default made for a person is never its.
 
 ### 39. The judge refused the security update AUTOMAT itself put on a candidate (2026-12-19, #562, #563)

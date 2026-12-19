@@ -2,7 +2,7 @@
 fare e automat deve isolare l'errore").
 
 When AUTOMAT's watch names the line of I.K.E.'s code where an error says a name is missing, and what changed
-upstream speaks of that very name, the AIs get those lines alone: no log, no whole file (the drill "sistema" sent
+upstream speaks of that very name, the AIs get those lines alone: no log, no whole file (a simulated update of the system's modules sent
 90,000 tokens for one renamed name). Any other failure is prepared as before."""
 
 import importlib.util
@@ -80,7 +80,7 @@ def test_a_name_that_could_not_be_imported_breaks_where_it_is_imported(tmp_path)
 
 
 def test_a_renamed_name_still_used_is_in_the_job_though_nothing_is_raised_there(tmp_path):
-    """The drill "sistema", 2026-12-07: an earlier fix had hidden a renamed call behind hasattr(); no error was
+    """A simulated update of the system's modules, 2026-12-07: an earlier fix had hidden a renamed call behind hasattr(); no error was
     raised there any more, the tests failed on what was then missing, and the AIs were never shown the line."""
     repo = repo_with(tmp_path)
     (repo / "ike" / "save.py").write_text(FILLER + 'if hasattr(item, "setOldName"):\n    item.setOldName(name)\n')
@@ -97,7 +97,7 @@ def test_a_renamed_name_still_used_is_in_the_job_though_nothing_is_raised_there(
 
 
 def test_a_line_that_only_holds_the_same_letters_is_not_in_the_job(tmp_path):
-    """2026-12-07, the bench on the 1.2.0 code: `choice`, removed from `secrets`, named 134 lines of I.K.E. (a
+    """2026-12-07, a run on the 1.2.0 code: `choice`, removed from `secrets`, named 134 lines of I.K.E. (a
     variable, a word of a comment), and the job was 21,000 characters for one line to repair."""
     repo = repo_with(tmp_path)
     (repo / "ike" / "noise.py").write_text(FILLER + "OldPoint = 3      # a name of its own\n" + FILLER
@@ -109,7 +109,7 @@ def test_a_line_that_only_holds_the_same_letters_is_not_in_the_job(tmp_path):
 
 
 def test_a_module_that_cannot_be_imported_gets_its_job_from_pytests_own_traceback(tmp_path):
-    """2026-12-07, the bench on the 1.2.0 code: a renamed name imported at the top of a module; the tests were not
+    """2026-12-07, a run on the 1.2.0 code: a renamed name imported at the top of a module; the tests were not
     collected, AUTOMAT's watch (which sees the tests run) named no line, and the AIs got logs and whole files."""
     collecting = ("Tests failed.\n\nFAILED tests/test_urls.py::test_it\n\n```text\n"
                   "____________________ ERROR collecting tests/test_urls.py ____________________\n"
@@ -171,12 +171,12 @@ def test_only_the_first_round_of_a_failure_gets_the_job(tmp_path, monkeypatch):
     # the chain says which round it is (automat-fix.yml), and prepare asks for the wide one after the first
     fix, ran = load("automat-fix"), []
 
-    class Bench:
+    class Inner:
         @staticmethod
-        def _run(argv, _cwd):
+        def run(argv, _cwd):
             ran.append(argv)
             return CONTEXT.main(argv[2:]), ""
-    monkeypatch.setattr(fix, "_bench", lambda _root: Bench)
+    monkeypatch.setattr(fix, "_inner", lambda _root: Inner)
     for wide in (False, True):
         info = fix._context(repo, out, ROOT, wide, {})
         assert ("--no-job" in ran[-1]) is wide and info["files"][0] == "ike/view.py"

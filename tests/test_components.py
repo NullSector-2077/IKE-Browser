@@ -29,8 +29,8 @@ def load_tool():
 def _newer_engine():
     """A version of adblock-rust newer than the one in use: the next minor one. Never a fixed number: the day
     the engine really reaches it, a fixed "0.14.0" would be the version in use and the update candidate would
-    fail here, on a test no AI may change (found by AUTOMAT's Rust drill, 2026-12-04, whose simulated release
-    is 0.14.0)."""
+    fail here, on a test no AI may change (found by a simulated Rust update, 2026-12-04, whose release
+    was 0.14.0)."""
     cur = re.search(r'^adblock = \{ version = "=(\d+)\.(\d+)\.', (ROOT / "ike-adblock" / "Cargo.toml").read_text(
         "utf-8"), re.M)
     return "%s.%d.0" % (cur.group(1), int(cur.group(2)) + 1)

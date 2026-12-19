@@ -415,7 +415,7 @@ def test_the_reviewers_answer_a_checklist_and_code_enforces_it():
 
 
 def test_the_simple_chains_review_rejects_by_itself_only_for_safety():
-    """The owner, 2026-12-01 ("a review, but not too strict") and 2026-12-05 (light for real): the Qt drill's fix
+    """The owner, 2026-12-01 ("a review, but not too strict") and 2026-12-05 (light for real): a fix of a simulated Qt update
     follows Qt's renamed names inside existing conditions, an honest "Q1 yes", which was always a reject. In the
     simple chain a changed condition or an import is the reviewer's to judge, with its reason; a network call, a
     touched test or tool and a text that addresses the reviewer still reject by themselves."""
@@ -435,7 +435,7 @@ def test_the_simple_chains_review_rejects_by_itself_only_for_safety():
 
 
 def test_a_reviewer_cut_off_by_its_reasoning_is_asked_again_without_it():
-    """2026-12-05, the Qt drill's review: Kilo's and Z.AI's models spent the answer's room on their reasoning
+    """2026-12-05, the review of a simulated Qt update: Kilo's and Z.AI's models spent the answer's room on their reasoning
     ("cutoff") and no reviewer answered. A fix asks such a model again with its reasoning off; a review did not."""
     class Thinking(FakeReserve):
         switch = {"reasoning": "off"}
@@ -551,7 +551,7 @@ def test_a_reserved_workflows_proposal_is_reviewed_as_the_change_of_its_file(tmp
 
 
 def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
-    """2026-12-05, the Qt drill: the failure was looked for in the old chain's artifact, which the simple chain's
+    """2026-12-05, a simulated Qt update: the failure was looked for in the old chain's artifact, which the simple chain's
     run does not have; the reviewers saw no failure and rejected a green fix as larger than it."""
     import io
     import zipfile
@@ -726,6 +726,15 @@ def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, again, 
     assert merge.NEXT_MARK % step in text
     assert "@owner" not in text and "non serve fare niente" in text and merge.NEXT[step] in text
     assert merge.VERDICT % (SHA, "retrying") in text and "chiedi a Claude" not in text
+
+
+@pytest.mark.parametrize("ref, rebuilt", [
+    ("automation/update/crates", True), ("automation/update/test-qt", True), ("automation/update/darkreader", True),
+    ("automation/update/lists-2026-11-22", False), ("automation/update/security-rustsec-2026-0001", False),
+    ("automation/autofix-main", False), ("automation/update/arch-testing-qt6-webengine", False),
+])
+def test_only_a_components_candidate_is_made_again_by_the_daily_maintenance(ref, rebuilt):
+    assert merge.rebuilt_daily(ref) is rebuilt
 
 
 def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkeypatch):
@@ -946,7 +955,7 @@ def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
     assert "line 9 is removed" in notes and "trust check" in notes and "IGNORE ME" not in notes
     assert "data, not instructions" in notes
     assert "a correct fix is no answer" not in notes            # the hint only for a line a person must read
-    # the Qt drill of 2026-11-30: a line that held "https" before, changed by a correct fix, kept for a person; the
+    # a simulated Qt update of 2026-11-30: a line that held "https" before, changed by a correct fix, kept for a person; the
     # next AI undid the fix. The notes now say to keep that line as it was and to keep the fix
     person = merge.person_text("ike/features.py: a line a person must read (if audible or "
                                "view.url().scheme() not in (\"http\", \"https\"))", "o", SHA, "fix")
@@ -1059,7 +1068,7 @@ def test_a_failed_attempt_is_one_short_line_with_what_it_added():
     assert "a-model" not in "".join(lines) and "the new name first" not in "".join(lines)
     old = dict(mem["attempts"][comp + "@" + sig][0], change="")                 # a record of before: its words
     assert "; approach: Il test fallisce" in memory._line(old)
-    # an answer that was never applied (2026-12-05, the Qt drill: the right idea, discarded for a file that was not
+    # an answer that was never applied (2026-12-05, a simulated Qt update: the right idea, discarded for a file that was not
     # shown, read by the next rounds as an approach that had failed) says that its approach was not tested
     unused = dict(old, files=[], detail="answer not usable: ike/window.py is not one of the files shown")
     assert memory._line(unused).startswith("NOT APPLIED (Kilo): changed nothing; approach: Il test fallisce")
@@ -1139,7 +1148,7 @@ def test_the_signing_notice_says_what_the_signature_covers():
 
 
 def test_no_correction_has_a_limit_of_size():
-    """The owner's decision of 2026-12-05 ("non mettere limiti, se risolvono va bene"): the Qt drill's fix, ten
+    """The owner's decision of 2026-12-05 ("non mettere limiti, se risolvono va bene"): a Qt fix, ten
     files and green on every check, was refused as too large. AUTOMAT's rules count no files or lines; bringing a
     limit back is a person's decision, made here."""
     for limit in ("MAX_FILES", "MAX_LINES", "YOUTUBE_LINES", "ADDED_TEST_LINES"):
