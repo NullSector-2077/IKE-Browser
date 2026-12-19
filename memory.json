@@ -165,18 +165,130 @@
     "attempt": 0,
     "change": "-DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
     "date": "2026-12-07",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "The verified merge did not take it: the check candidate (translate-runtime) did not pass",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.6-flash",
-    "outcome": "published",
+    "outcome": "merge-refused",
     "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex e2ec5e4..88bbd1e 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -46,7 +46,7 @@ git clone -q --depth 1 --branch \"v$CT2_VERSION\" --recurse-submodules --shallow-s\n [ \"$(git -C \"$work/ct2\" rev-parse HEAD)\" = \"$CT2_COMMIT\" ] || { echo \"CTranslate2 tag moved\" >&2; exit 1; }\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
     "ph": "92d1f5d626a75179",
     "proof": "untested",
     "provider": "Antigravity",
     "sig": "0066a86fead4c54f",
     "summary": "La compilazione del motore di traduzione falliva durante il linking di CTranslate2 per via di simboli duplicati nei file dei kernel AVX/AVX2. L'opzione globale CMAKE_CXX_FLAGS='-msse4.1' veniva posizionata dopo i flag target (-mavx, -mavx2) dai file di build Ninja, disattivando d",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DWITH_MKL=OFF -DWITH_DNNL=ONNMP_RUNTIME=COMP \\",
+    "date": "2026-12-19",
+    "detail": "start: I.K.E. does not start with it: AssertionError: assert False; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: assert False",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "tests-failed",
+    "ph": "0119f5c5efbdbada",
+    "proof": "start",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build falliva per un flag CMake errato. Nella riga di configurazione era presente \"-DOPE\" che non \u00e8 valido. L'ho rimosso lasciando solo i flag corretti, cos\u00ec il runtime di traduzione si compila senza errori. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzion"
+   },
+   {
+    "attempt": 0,
+    "change": "-DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP -DENABLE_CPU_DISPATCH=OFF \\",
+    "date": "2026-12-19",
+    "detail": "start: I.K.E. does not start with it: AssertionError: assert False; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: assert False",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "tests-failed",
+    "ph": "c5651e6917153c9d",
+    "proof": "start",
+    "provider": "Z.AI",
+    "sig": "0066a86fead4c54f",
+    "summary": "La costruzione del runtime di traduzione fallisce perch\u00e9 CTranslate2 viene compilato con il flag -DENABLE_CPU_DISPATCH=ON, che genera codice per SSE4.1, AVX e AVX2. Questo crea pi\u00f9 definizioni per le stesse funzioni matematiche (cos, tanh, ecc.) durante il link, causando un error"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: no usable fix (error): the checks refused it: an empty patch: nothing to apply",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "candidate",
+    "ph": "f75fd9ab58b8dfda",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "0066a86fead4c54f",
+    "summary": "La build del motore di traduzione fallisce perch\u00e9 CTranslate2, compilato con il dispatch della CPU abilitato, definisce le stesse funzioni AVX/AVX2 sia in kernels.cc che nei file dedicati, causando definizioni multiple al link. Ho rimosso il flag -DENABLE_CPU_DISPATCH=ON dalla co"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "big-pickle",
+    "outcome": "candidate",
+    "ph": "38083b7be28ce4eb",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "0066a86fead4c54f",
+    "summary": "La costruzione del motore di traduzione si fermava con un errore: lo stesso pezzo veniva preparato due volte e il programma non riusciva a metterlo insieme. \u00c8 successo perch\u00e9 la correzione automatica di prima aveva tolto un'impostazione di costruzione che serve a gestire bene i p"
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-luminous:free",
+    "outcome": "candidate",
+    "ph": "a82df97fafe35cc9",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il linker segnala definizioni multiple di funzioni template in CTranslate2. Questo accade perch\u00e9 le implementazioni delle funzioni (come exp, log, sin, ecc.) sono presenti sia in kernels_avx.cc/kernels_avx2.cc che in kernels.cc. Ho rimosso il flag -DCMAKE_CXX_FLAGS=\"-msse4.1\" che"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-4-helium",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 78d588b..7a38780 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -56,7 +56,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "ph": "38083b7be28ce4eb",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "La compilazione del motore di traduzione (CTranslate2) falliva in fase di collegamento per definizioni duplicate delle funzioni AVX/AVX2 nei file oggetto dei kernel. Il tentativo precedente aveva rimosso l'opzione -DCMAKE_CXX_FLAGS=\"-msse4.1\" dalla configurazione CMake in tools/b",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -919,9 +1031,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-07T23:11:53Z",
-   "date": "2026-12-07",
-   "n": 1,
+   "at": "2026-12-19T21:56:03Z",
+   "date": "2026-12-19",
+   "n": 5,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-07"
   },
