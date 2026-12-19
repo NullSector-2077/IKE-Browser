@@ -66,9 +66,9 @@ class SettingsAppearance:
             "interface comes back by itself."))
         self.tab_shape = QComboBox()
         words = {"facet": T("Facet"), "line": T("Line"), "chip": T("Chip")}
-        for key in INTERFACE_CHOICES["cyber_tab_shape"]:
+        for key in INTERFACE_CHOICES["qml_tab_shape"]:
             self.tab_shape.addItem(words[key], key)
-        self.tab_shape.setCurrentIndex(max(0, self.tab_shape.findData(self.cfg["cyber_tab_shape"])))
+        self.tab_shape.setCurrentIndex(max(0, self.tab_shape.findData(self.cfg["qml_tab_shape"])))
         _row(f, T("Tab shape"), self.tab_shape)
         # the shape is Cyber QML's own: a classic user has nothing it would change
         self.tab_shape.setEnabled(self.interface.currentData() == "cyber-qml")
@@ -286,8 +286,8 @@ class SettingsAppearance:
                 cybereffects.cancel(win)
         cfg["site_tint"] = self.site_tint.isChecked()
         cfg["interface"] = self.interface.currentData()
-        if cfg["cyber_tab_shape"] != self.tab_shape.currentData():
-            cfg["cyber_tab_shape"] = self.tab_shape.currentData()
+        if cfg["qml_tab_shape"] != self.tab_shape.currentData():
+            cfg["qml_tab_shape"] = self.tab_shape.currentData()
             for win in self.app.windows:
                 if win.qml_tabs is not None:
                     win.qml_tabs.restyle()

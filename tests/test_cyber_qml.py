@@ -248,7 +248,7 @@ STRIP = """
 def test_the_strip_shows_the_window_s_tabs_and_asks_the_window_for_everything(run_ike, shape):
     """Real clicks, wheel, keys and drags on the strip, in each shape: every action goes to the window's
     own methods (the menu, the preview, tearing off and taking a tab patched to say they were asked)."""
-    out = run_ike(STRIP, settings={"interface": "cyber-qml", "language": "it", "cyber_tab_shape": shape})
+    out = run_ike(STRIP, settings={"interface": "cyber-qml", "language": "it", "qml_tab_shape": shape})
     assert out["interface"] == "cyber-qml" and out["failed"] == "" and out["classic_hidden"]
     assert len(out["titles"]) == 3 and out["titles"][1:] == ["A", "B"] and out["pictures"] and out["drawn"]
     assert out["current"] == [False, False, True]               # the last one opened is in front
