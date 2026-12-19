@@ -2282,7 +2282,8 @@ def _arch_main(monkeypatch, tmp_path, capsys, tests="success", green_record=True
         if path.endswith("/runs/9"):
             return run
         if path.endswith("/runs/9/jobs?per_page=100"):
-            return {"jobs": [dict(_with_steps("Arch Linux", "Tests of the installed package (Arch)"), id=7)]}
+            return {"jobs": [dict(_with_steps("Arch Linux", "Tests of the installed package (Arch)"), id=7,
+                                  labels=["ubuntu-26.04", "not `a` machine's name"])]}
         if path.endswith("/jobs/7/logs"):
             return ARCH_LOG
         if "workflows/tests.yml/runs?head_sha=abc" in path:
@@ -2338,7 +2339,8 @@ def test_the_failure_of_arch_names_what_changed(monkeypatch, tmp_path, capsys):
     assert "- ERROR tests/test_window_parts.py::test_tabs - RuntimeError" in section
     assert "- ike/polish.py:120\n" in section and "- tests/test_polish.py:88\n" in section
     assert "- tests/test_polish.py\n" not in section and "- tests/test_window_parts.py\n" in section
-    # the failed step's log lines follow, as for every failure
+    # the machine the job ran on, as GitHub names it (JAMS 47), then the failed step's log lines, as for every failure
+    assert "(Arch))\n\nThe machine it ran on: ubuntu-26.04\n\nThe failed step's log:" in text
     assert "E   TypeError: <lambda>() missing 1 required positional argument: 'w'" in text.split("## Job ", 1)[1]
     # only GETs of GitHub's API (paths, no method switch)
     assert not any(p.startswith("-") for p in asked)
