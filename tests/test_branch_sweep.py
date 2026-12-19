@@ -6,7 +6,7 @@ offline with a fake GitHub (and a real git with a local repository for the compa
 - after its own verified merge tools/automerge.py deletes the head branch it merged, only an isolated
   candidate (automation/update/<id>, automation/builder/<id>) of this repository and only while its tip
   is the merged commit (a compare-and-swap push); automation/autofix-main,
-  automat/memory, a drill's branch and anything else stay; nothing there can stop the steps after the merge;
+  automat/memory and anything else stay; nothing there can stop the steps after the merge;
 - the weekly sweep deletes only a branch with a pull request merged into the default branch at exactly its
   tip, fully contained in main, with no open pull request of it or based on it, older than seven days and
   not protected (one list); release/* the same way, once merged; a branch with commits not in main is
@@ -125,7 +125,6 @@ def test_the_archive_of_claude_md_is_all_in_the_list():
 @pytest.mark.parametrize("ref, after_merge", [
     ("automation/update/adblock", True), ("automation/update/security-RUSTSEC-2026-0001", True),
     ("automation/update/lists-2026-11-24", True), ("automation/builder/darkreader", True),
-    ("automation/update/drill-qt", False),                      # a drill's branch is its record
     ("automation/autofix-main", False), ("automation/daily-maintenance", False), ("automat/memory", False),
     ("automation/update/", False), ("automation/builder/", False), ("automation/audit", False),
     ("chatgpt/fix-1", False), ("claude/x", False), ("release/1.1.24", False), ("main", False),
@@ -147,7 +146,7 @@ def test_the_verified_merge_deletes_the_head_branch_it_merged_and_only_that():
     gh = FakeGitHub({"automation/update/adblock": sha(2)})
     assert "stale info" in sweep_tool.delete_after_merge(REPO, "automation/update/adblock", sha(1), gh.push)
     assert gh.deleted == []
-    for ref in ("automation/autofix-main", "automat/memory", "automation/update/drill-qt"):
+    for ref in ("automation/autofix-main", "automat/memory"):
         gh = FakeGitHub({ref: sha(1)})
         assert sweep_tool.delete_after_merge(REPO, ref, sha(1), gh.push).startswith("kept") and gh.deleted == [], ref
 
@@ -195,14 +194,45 @@ def pr(ref, repo=REPO):
     return {"number": 41, "title": "update", "draft": False, "head": {"ref": ref, "repo": {"full_name": repo}}}
 
 
-def test_merge_it_deletes_the_branch_as_its_last_step_and_never_fails_for_it(monkeypatch):
+FLOWS = {"workflows": [{"name": "Daily maintenance candidate", "path": ".github/workflows/daily-maintenance.yml"},
+                       {"name": "Tests", "path": ".github/workflows/tests.yml"},
+                       {"name": "Daily component check", "path": ".github/workflows/daily-check.yml"}]}
+
+
+def failed(name):
+    return {"commit": {"message": 'autofix: attempt 1 after a failure of "%s"\n\nbody' % name}}
+
+
+@pytest.mark.parametrize("ref, commits, again", [
+    # a candidate's own failure was on its branch: nothing of main to start again
+    ("automation/update/adblock", [failed("Daily maintenance candidate")], []),
+    # a fix of main: the failed workflow starts again at once, each once, Tests already among main's runs
+    ("automation/autofix-main", [failed("Daily maintenance candidate"), failed("Tests"),
+                                 failed("Daily maintenance candidate")], ["daily-maintenance.yml"]),
+    ("automation/autofix-main", [failed("Daily component check"), failed("Daily maintenance candidate")],
+     ["daily-check.yml", "daily-maintenance.yml"]),
+    # no workflow named, or a name no workflow has: nothing more
+    ("automation/autofix-main", [{"commit": {"message": "refresh: main into the branch"}}], []),
+    ("automation/autofix-main", [failed("Gone")], []),
+    # the commits or the workflows cannot be read: the schedule still runs them, the merge goes on
+    ("automation/autofix-main", RuntimeError("HTTP 502"), []),
+])
+def test_merge_it_starts_main_again_and_deletes_the_branch_as_its_last_step(monkeypatch, ref, commits, again):
     calls = []
+
+    def api(path):
+        if "/commits" in path and isinstance(commits, Exception):
+            raise commits
+        return commits if "/commits" in path else FLOWS if "actions/workflows" in path else []
     monkeypatch.setattr(merge, "gh", lambda *a, data=None: calls.append(a) or "")
-    monkeypatch.setattr(merge, "api", lambda path: [])
+    monkeypatch.setattr(merge, "api", api)
     monkeypatch.setattr(merge, "delete_head", lambda repo, p, s: calls.append(("delete_head", p["head"]["ref"], s)))
-    merge.merge_it(REPO, pr("automation/update/adblock"), "a" * 40)
-    assert calls[-1] == ("delete_head", "automation/update/adblock", "a" * 40)
+    merge.merge_it(REPO, pr(ref), "a" * 40)
+    assert calls[-1] == ("delete_head", ref, "a" * 40)
     assert any("repos/o/r/pulls/41/merge" in " ".join(c) for c in calls[:-1])
+    started = [c[2] for c in calls if c[:2] == ("workflow", "run")]
+    assert started == list(merge.RUNS) + again
+    assert all(c[c.index("--ref") + 1] == "main" for c in calls if c[:2] == ("workflow", "run"))
 
 
 def test_delete_head_deletes_only_this_repositorys_candidates_and_swallows_every_error():
@@ -244,7 +274,6 @@ def world():
         "claude/open-pr": sha(14),                    # an open pull request: stays
         "release/1.1.23": sha(15),                    # its pull request merged: goes
         "release/1.1.24": sha(16),                    # its pull request not merged yet: stays
-        "automation/update/drill-qt": sha(17),        # a drill's record: not in main, stays
         "ruled": sha(19),                             # protected by GitHub's own rules
         "weird name": sha(20),
         "claude/in-main-no-pr": sha(21),              # fully in main, but no pull request was merged: stays
@@ -272,7 +301,6 @@ def test_the_sweep_deletes_only_what_was_merged_at_its_tip_is_in_main_old_and_un
     assert sorted(r for r, _s, _w in result["deleted"]) == sorted(gh.deleted)
     kept = result["kept"]
     assert kept["claude/unmerged"] == "3 commit(s) not in main"
-    assert kept["automation/update/drill-qt"] == "no pull request merged into main at its tip"
     assert kept["claude/fresh-merged"] == "newer than 7 days"
     assert kept["claude/open-pr"] == "an open pull request"
     assert kept["claude/fork-head"] == "an open pull request"            # whatever repository it comes from

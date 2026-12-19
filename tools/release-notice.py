@@ -44,8 +44,7 @@ tools/sign-light.py: 🔴 do not sign (in the title too, in capitals), 🟡 rese
 and when, 🟢 sign without worry; decided by programs against the last published release, never by an
 AI (--repo-dir, --title-out).
 
-GET calls only. What cannot be read is said as "non letto", never left out or guessed. An AUTOMAT drill
-(tools/automat-drill.py) is never listed: it never merges, and it is no update being retried.
+GET calls only. What cannot be read is said as "non letto", never left out or guessed.
 
     release-notice.py --repo OWNER/NAME --version X.Y.Z --owner LOGIN --out FILE
 """
@@ -114,7 +113,6 @@ def change_of(repo, number, api, tools):
     out["merged_at"] = plain(pr.get("merged_at"), 25)
     asked = ASKED.search(pr.get("body") or "")
     out["asked"] = plain(asked.group(1), 160) if asked else ""
-    out["drill"] = _tool("automat-drill").is_drill_pr(pr, files)
     names = [f.get("filename", "") for f in files if f.get("filename") not in VERSION_FILES]
     out["files"] = names
     ai = [c for c in commits if rv.AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or "")]
@@ -172,13 +170,13 @@ def evidence_of(repo, sha, api):
 def gather(repo, api=gh_api):
     """{"last": the last published tag, "changes": [change], "pending": [text], "unread": [what]}."""
     tools = (_tool("fix-guard"), _tool("ai-review"), _tool("automerge"))
-    drill = _tool("automat-drill")
     info = {"last": "", "changes": [], "pending": [], "unread": [], "quota": None}
     try:
-        info["last"] = (api("repos/%s/releases/latest" % repo) or {}).get("tag_name", "")
+        latest = api("repos/%s/releases/latest" % repo) or {}
+        info["last"], since = latest.get("tag_name", ""), latest.get("published_at") or ""
         commits = api("repos/%s/compare/%s...main" % (repo, info["last"])).get("commits", []) if info["last"] else []
     except (RuntimeError, ValueError, AttributeError):
-        commits = []
+        commits, since = [], ""
         info["unread"].append("le modifiche dall'ultima versione pubblicata")
     for c in commits:
         first = ((c.get("commit") or {}).get("message") or "").split("\n", 1)[0]
@@ -186,8 +184,6 @@ def gather(repo, api=gh_api):
         if not m or len(c.get("parents") or []) < 2:
             continue
         change = change_of(repo, int(m.group(1)), api, tools)
-        if change.get("drill") or drill.is_drill_title(first.split(":", 1)[-1]):
-            continue                         # an AUTOMAT drill is never part of a version (it never merges)
         change["self"] = SELF in first
         change["title"] = change["title"] or plain(first.split(":", 1)[-1])
         info["changes"].append(change)
@@ -195,15 +191,18 @@ def gather(repo, api=gh_api):
         led = _tool("maintenance-ledger")
         _number, ledger = led.read_ledger(repo, led.gh_api)
         for e in sorted(((ledger or {}).get("entries") or {}).values(), key=lambda e: e.get("key", "")):
-            if drill.is_drill_branch(e.get("via")) or str(e.get("component", "")).startswith("drill-") or \
-                    e.get("drill"):
-                continue                     # nor is it an update still being retried
             if e.get("state") in ("retrying", "blocked"):
                 info["pending"].append("%s%s: %s" % (
                     "**BLOCCATO** " if e["state"] == "blocked" else "", plain(e.get("name"), 80),
                     plain(e.get("reason"), 220)))
     except Exception:
         info["unread"].append("il registro della manutenzione")
+    try:
+        # the fixes merged since the last version that nothing proved yet: no negative result is left out (2026-12-07)
+        info["unproven"] = unproven_lines(_tool("automat-memory").unproven(
+            _tool("ai-quota").read_data(repo, api, "memory.json"), since))
+    except Exception:
+        info["unread"].append("le prove delle correzioni unite (la memoria di AUTOMAT)")
     try:
         # the use of the free quotas, from the data branch (tools/ai-quota.py); the limits from this checkout
         quota = _tool("ai-quota")
@@ -230,7 +229,11 @@ def _verdicts(change):
                                 else "respinge") for r in reviews.get("reviews") or []) or "nessuna risposta"
     n = len(reviews.get("reviews") or [])
     how_many = "un'AI indipendente" if n <= 1 else "%s AI indipendenti" % ({2: "due", 3: "tre"}.get(n) or n)
-    return "revisione di %s (scritta da %s): %s" % (how_many, plain(change.get("author") or "?", 20), said)
+    # an objection the reviewers overruled is shown too: no reviewer's "no" is hidden from the signature (2026-12-07)
+    overruled = ["%s: %s" % (plain(r.get("provider"), 20), plain("; ".join(r.get("reasons") or []), 200))
+                 for r in reviews.get("set_aside") or [] if str(r.get("standing") or "").startswith("overruled")]
+    return "revisione di %s (scritta da %s): %s%s" % (how_many, plain(change.get("author") or "?", 20), said, "".join(
+        "; **obiezione superata** di %s" % o for o in overruled))
 
 
 def quota_lines(rows):
@@ -240,9 +243,9 @@ def quota_lines(rows):
     for r in rows or []:
         spent = (" **Finita per oggi** (lo ha detto il fornitore: %s); di nuovo disponibile dopo il suo azzeramento "
                  "(%s)." % (plain(r.get("spent"), 80), plain(r.get("reset"), 30))) if r.get("spent") else ""
-        # real updates first (2026-11-24): the background waits while real work is pending
-        keep = (" Oggi a sicurezza e aggiornamenti veri %d richieste, al lavoro di fondo %d." % (
-            r.get("real_requests") or 0, r.get("background_requests") or 0)) \
+        # real updates first (2026-11-24): the CI's work waits while real work is pending
+        keep = (" Oggi a sicurezza e aggiornamenti veri %d richieste, a CI e strumenti %d." % (
+            r.get("real_requests") or 0, r.get("ci_requests") or 0)) \
             if isinstance(r.get("real_requests"), int) else ""
         if r.get("account") == "not-free":
             # what GET /api/v1/key said of OpenRouter's account (tools/ai-quota.py account_tier)
@@ -293,6 +296,13 @@ def _adapted(changes, link):
     return out + [""]
 
 
+def unproven_lines(found):
+    """The notice's lines of the merged fixes nothing proved yet (tools/automat-memory.py unproven)."""
+    return ["%s: %s" % (plain(component, 80), "**FALLITA**: lo stesso errore è tornato dopo l'unione"
+                        if r.get("verified") == "failed" else "in attesa che passi su main: %s" % plain(
+                            ", ".join(r.get("verify") or ()), 160)) for component, r in found]
+
+
 def _still_running(info):
     """The updates still being retried, the free quotas and what could not be read: the notice's last part."""
     pending = info.get("pending") or []
@@ -310,6 +320,10 @@ def _still_running(info):
     else:
         out.append("Nessuno: tutto quello che è stato trovato è in questa versione.")
     out.append("")
+    if info.get("unproven"):
+        out += ["### Correzioni unite non ancora dimostrate", "",
+                "Sono in questa versione, ma la prova che l'errore è sparito su `main` non c'è ancora (o l'errore "
+                "è tornato).", ""] + ["- %s" % u for u in info["unproven"][:MAX_LISTED]] + [""]
     if info.get("quota"):
         out += ["### Quota gratuita degli assistenti AI", "",
                 "Solo fornitori gratuiti. Quanto è stato usato oggi. AUTOMAT chiede a un fornitore finché questo non "

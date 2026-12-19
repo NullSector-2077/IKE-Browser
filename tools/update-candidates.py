@@ -19,8 +19,6 @@ its own tests, Arch run, automatic fix, ledger entry and verified merge
     test-libs          the other libraries of the automatic tests
     pkgbuild           the PKGBUILD's depends, optdepends and minima (tools/pkgbuild-sync.py)
     ci-<name>          a pin of the workflows (tools/ci-pins.py: actions, cargo tools, Python, Node.js, Rust, the runner)
-    drill-<name>       an AUTOMAT drill (tools/automat-drill.py): never in a daily plan, never merged; its
-                       commit only adds the drill's marker and the scenario's breaks
 
 Rules (the plan below; the workflow follows them):
 
@@ -77,7 +75,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PREFIX = "automation/update/"
 BUILDER_PREFIX = "automation/builder/"
 ID = re.compile(r"^(adblock|crates|pyo3|crate-major-[a-z0-9_-]{1,40}|ubo-scriptlets|darkreader|test-qt|test-tools"
-                r"|test-libs|pkgbuild|ci-[a-z0-9-]{1,60}|arch-testing-\d{4}-\d\d-\d\d|drill-[a-z0-9]{1,30}"
+                r"|test-libs|pkgbuild|ci-[a-z0-9-]{1,60}|arch-testing-\d{4}-\d\d-\d\d"
                 r"|translate-runtime|translate-models)$")
 ENGINE_FILES = ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock")
 LICENCE_FILES = ("docs/THIRD-PARTY.md", "licenses/")
@@ -110,15 +108,6 @@ SPECS = {
             "kinds": ("github-action",)},
     # WP10 (b): a fix of main's code for Arch's next packages (only the automatic fix's commits)
     "arch-testing-": {"files": (), "ships": True, "wrapper": False, "kinds": ("arch-package",)},
-    # the Rust drill (2026-12-03): its commit also writes the simulated release of the engine's crate and asks
-    # for it (tools/automat-drill.py crate_release); the AI may adapt the engine's wrapper, as on a new engine
-    "drill-rust": {"files": ("tools/automat-drill.active", "tools/automat-drill.json", "tools/automat-drill-crates/",
-                             "ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock"), "ships": False,
-                   "wrapper": True, "kinds": ("pypi-test",), "drill": True},
-    # an AUTOMAT drill (tools/automat-drill.py): its own commit only adds the drill's marker and writes the
-    # scenario's breaks; tools/automerge.py never merges it
-    "drill-": {"files": ("tools/automat-drill.active", "tools/automat-drill.json"), "ships": False,
-               "wrapper": False, "kinds": ("pypi-test",), "drill": True},
 }
 # 1.1.30: Dark Reader's lists are fetched by the browser itself once a day (ike/darklists.py), so a change of
 # them makes no candidate (tools/check-components.py check_darkreader: "update" is always False, the change
@@ -194,10 +183,11 @@ def candidate_for(rec):
     One rule for every kind (the owner, 2026-12-07): a version written in this repository has a candidate
     that rewrites it. "" only where none is written here: Arch's packages and the modules and programs they
     provide (users get them with pacman -Syu, arch.yml tests them; the PKGBUILD's minima move with the
-    candidate pkgbuild), the lists the browser fetches, the runner's apt packages, a container at its tag
-    "latest", what every build makes again (vendored), what follows another record (pypi-ci follows
-    tools/test-requirements.txt; a major version of a crate only adblock brings needs adblock's own
-    requirement, so it comes with a new adblock)."""
+    candidate pkgbuild), the lists the browser fetches (the filter lists, and what it keeps current itself with
+    ike/ownfetch.py, tried every day), the runner's apt packages, a container at its tag "latest", what every
+    build makes again (vendored), what is the newest at every run or follows another record (pypi-ci: unpinned,
+    or the pin a variable gives, a version written in a workflow being a finding of the inventory; a major
+    version of a crate only adblock brings needs adblock's own requirement, so it comes with a new adblock)."""
     kind, name = rec.get("kind", ""), str(rec.get("name", ""))
     compat = str(rec.get("compatibility", ""))
     if rec.get("candidate") and spec(rec["candidate"]):
@@ -291,7 +281,7 @@ def superseded(report, branches, planned):
     """The open pull requests of automation/update/<id> whose update main already holds: no candidate of
     that id today (planned: the ids of today's rows) although its source was read today without an error
     (report["checked"], gather). A source not read today (unreachable, a run of one builder, the pins' tool
-    failing), a security fix, a fix of Arch's next packages and a drill are never superseded."""
+    failing), a security fix and a fix of Arch's next packages are never superseded."""
     checked = set((report or {}).get("checked") or ())
     rows = []
     for ref, info in sorted(branches.items()):

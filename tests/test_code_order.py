@@ -156,7 +156,6 @@ TWICE_ALLOWED = {
     # shared when one of them next changes, never copied again
     frozenset({"tools.filter-lists:", "tools.provider-check:"}),
     frozenset({"tools.release-notice:", "tools.update-candidates:"}),
-    frozenset({"tools.release-round:", "tools.same-tree:"}),
     frozenset({"tools.inventory:", "tools.maintenance-ledger:"}),
     frozenset({"tools.no-regression:", "tools.test-categories:"}),
 }

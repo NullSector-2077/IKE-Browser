@@ -222,12 +222,12 @@ def test_every_candidate_is_made_the_day_it_is_found():
     assert [m["id"] for m in uc.matrix(uc.plan(report, {}))] == ["breeze-icons", "test-tools", "ubo-scriptlets"]
     # an open candidate whose update main already holds (no update of it today though its source was read: another
     # candidate brought it) is superseded and its pull request closed, never asked to be rebuilt every day; a source
-    # not read today, a candidate made today, a security fix, Arch's next packages and a drill never are
+    # not read today, a candidate made today, a security fix and Arch's next packages never are
     today = uc.gather({"candidates": [{"id": "test-tools", "from": "1", "to": "2"}],
                        "components": [{"id": "crates"}, {"id": "test-packages"}, {"id": "ubo-scriptlets", "error": "x"}]},
                       {"pins": [{"id": "ci-actions-checkout"}, {"id": "ci-actions-cache", "error": "down"}]},
                       {"depends": []})
-    held = ("pyo3", "test-tools", "ubo-scriptlets", "ci-actions-checkout", "ci-actions-cache", "pkgbuild", "drill-qt",
+    held = ("pyo3", "test-tools", "ubo-scriptlets", "ci-actions-checkout", "ci-actions-cache", "pkgbuild",
             "security-x", "arch-testing-2026-12-01")
     rows = uc.plan(today, {uc.branch_for(cid): {"pr": n} for n, cid in enumerate(held)})
     assert {r["branch"]: r["pr"] for r in rows if r["action"] == "superseded"} == {
@@ -865,12 +865,10 @@ def test_the_expected_skips_are_environmental_and_an_unexpected_one_still_blocks
     assert tc.unexpected_skips([{"test": "t", "reason": reason}]) == []
     assert tc.unexpected_skips([{"test": "t", "reason": "no dictionary here"}])
     assert "hunspell-en_us hunspell-it" in (ROOT / ".github" / "workflows" / "arch.yml").read_text()
-    # 2026-12-05: the Qt drill, solved and green, was held back (#431) by the Translation Engine's two tests of
-    # the native runtime (translate-engine.yml runs the published one, the path users get) and by the Rust
-    # scenario's, which main runs
+    # 2026-12-05: a Qt fix, solved and green, was held back (#431) by the Translation Engine's two tests of
+    # the native runtime (translate-engine.yml runs the published one, the path users get)
     for reason in ("CTranslate2 and SentencePiece are not installed",
-                   "IKE_TEST_CT2_RUNTIME (a runtime archive) and IKE_TEST_CT2_MODEL are not set",
-                   "main's Rust scenario is not in this checkout (a drill's branch without origin/main)"):
+                   "IKE_TEST_CT2_RUNTIME (a runtime archive) and IKE_TEST_CT2_MODEL are not set"):
         assert tc.unexpected_skips([{"test": "t", "reason": reason}]) == [], reason
     assert "test_published_runtime_without_mkl" in (ROOT / ".github" / "workflows" / "translate-engine.yml").read_text()
     # strict: what GitHub's runners do run (the IPv6 loopback is there) still blocks when skipped
@@ -933,7 +931,8 @@ def test_the_workflows_are_wired_for_the_whole_chain():
     # component (and the closing of those main already holds), and a candidate whose update changes nothing fails
     # its job instead of passing in silence
     assert set(re.findall(r"\n  ([a-z-]+):\n", dm.split("\njobs:\n", 1)[1])) == {
-        "plan-candidates", "close-superseded", "candidate", "publish"}
+        "plan-candidates", "close-superseded", "candidate", "publish",
+        "hand-over", "merge-ready"}        # its result handed on at once (test_merge_and_mail.py)
     assert "automation/daily-maintenance" not in dm and "combined" not in dm
     assert '::error::the update of $ID ($FROM -> $TO) changed nothing' in dm and "changed=false" not in dm
     # nor are the workflows' pins dropped when their tool fails: the other candidates go on, the job fails at its end

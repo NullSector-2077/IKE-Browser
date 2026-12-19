@@ -3,8 +3,9 @@
 only when no new version is being tested", so a release round has every machine and nothing queues).
 
 A release round is running when an open pull request to main that is not a draft and not AUTOMAT's own
-(its branch not automation/*) carries another version than main (ike/__init__.py), or one not published yet
-(main's own, when AUTOMAT raised it first), and a workflow of its round
+(its branch not automation/*) carries another version than main (ike/__init__.py), or main's own not published
+yet (when AUTOMAT raised it first) with that version in its title, as every release's pull request has it
+("1.2.1: ..."), and a workflow of its round
 (Tests, Arch Linux, Security) is running or queued on its head. `wait` waits, a minute at a time, until no release round is running (at
 most --minutes), then returns 0 either way: AUTOMAT is delayed, never stopped. Any error of the API counts
 as no release round (AUTOMAT goes on as before).
@@ -13,22 +14,27 @@ Usage: release-round.py check|wait --repo OWNER/NAME [--minutes 90]
 """
 import argparse
 import base64
-import json
+import importlib.util
 import re
-import subprocess
 import sys
 import time
+from pathlib import Path
 
 VERSION = re.compile(r'^__version__ = "([0-9.]+)"$', re.M)
+TITLE_VERSION = re.compile(r"^(?:I\.K\.E\. )?v?([0-9]+\.[0-9]+\.[0-9]+)\b")   # "1.2.1: ...", "I.K.E. 1.1.43: ..."
 OWN = "automation/"
 ROUND = ("Tests", "Arch Linux", "Security")       # the workflows of a release's whole round
 
 
-def gh_api(path):
-    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=60)
-    if out.returncode != 0:
-        raise RuntimeError(out.stderr.strip() or "gh api failed")
-    return json.loads(out.stdout or "null")
+def _same_tree():
+    """tools/same-tree.py, beside this file (main's own copy in the workflows): its gh_api is this tool's too."""
+    spec = importlib.util.spec_from_file_location("same_tree", Path(__file__).resolve().parent / "same-tree.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+gh_api = _same_tree().gh_api
 
 
 def version_at(repo, ref, api=gh_api):
@@ -46,6 +52,13 @@ def published(repo, api=gh_api):
     return tag[1:] if tag.startswith("v") else tag
 
 
+def _names(pr, version):
+    """Whether the pull request's title names this version: with main's version not published yet, every other
+    pull request carries it too, and only the release's own is its round (2026-12-19, JAMS.md 31)."""
+    m = TITLE_VERSION.match(str(pr.get("title") or ""))
+    return bool(m) and m.group(1) == version
+
+
 def release_rounds(repo, api=gh_api):
     """[(number, version)] of the release pull requests whose Tests are running now."""
     main = version_at(repo, "main", api)
@@ -58,7 +71,7 @@ def release_rounds(repo, api=gh_api):
         if pr.get("draft") or str(head.get("ref", "")).startswith(OWN) or not head.get("sha"):
             continue
         version = version_at(repo, head["sha"], api)
-        if not version or (version == main and (not last or version == last)):
+        if not version or (version == main and (not last or version == last or not _names(pr, version))):
             continue
         # any workflow of its round, not only Tests: Arch Linux often ends last (the audit of 2026-11-29, C)
         runs = (api("repos/%s/actions/runs?head_sha=%s&per_page=50" % (repo, head["sha"]))

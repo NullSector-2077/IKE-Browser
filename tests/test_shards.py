@@ -400,6 +400,28 @@ def _steps(job):
     return re.findall(r"^      - name: (.+)$", job, re.M)
 
 
+def _rights(block):
+    """The permissions a job's head grants or asks for, {scope: level}."""
+    head = re.search(r"^    permissions:\n((?:      [a-z-]+: [a-z]+.*\n|      #.*\n)+)", block, re.M)
+    return dict(re.findall(r"^      ([a-z-]+): ([a-z]+)", head.group(1), re.M)) if head else {}
+
+
+@pytest.mark.parametrize("caller", sorted(p.name for p in WORKFLOWS.glob("*.yml")
+                                          if "uses: ./.github/workflows/" in p.read_text()))
+def test_a_called_workflow_gets_every_permission_its_jobs_ask(caller):
+    """A called workflow never gets more than its caller's job grants: one right missing and every run ends
+    in startup_failure before any job (Arch Linux (testing), 2026-12-02 to 2026-12-19, JAMS.md 29)."""
+    level = {"none": 0, "read": 1, "write": 2}
+    for job in _jobs((WORKFLOWS / caller).read_text()).values():
+        called = re.search(r"^    uses: \./\.github/workflows/(.+\.yml)$", job, re.M)
+        if not called:
+            continue
+        granted = _rights(job)
+        for name, block in _jobs((WORKFLOWS / called.group(1)).read_text()).items():
+            for scope, asked in _rights(block).items():
+                assert level[granted.get(scope, "none")] >= level[asked], (caller, called.group(1), name, scope)
+
+
 def test_tests_yml_gate_is_the_required_check_and_fails_on_anything_missing():
     text = (WORKFLOWS / "tests.yml").read_text()
     jobs = _jobs(text)
@@ -533,7 +555,7 @@ def test_arch_yml_gate_is_arch_linux_and_fails_on_anything_missing():
     assert "key: arch-adblock-${{ steps.packages.outputs.rust }}-${{ hashFiles('ike-adblock/Cargo.lock'," in part
     gate = jobs["arch"]
     # always(), but for a session's draft (2026-11-30: Arch Linux runs on every ready pull request, a claude/* draft
-    # none of it; an AUTOMAT drill, a draft never merged, has its whole Arch round as a real update does)
+    # none of it)
     assert "    name: Arch Linux\n" in gate and "needs: [adopt, scope, plan, part]" in gate and \
         "\n    if: ${{ always() && !(github.event_name == 'pull_request' && github.event.pull_request.draft && " \
         "startsWith(github.head_ref, 'claude/')) }}\n" in gate

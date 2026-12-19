@@ -51,10 +51,15 @@ decisions, status) and CHANGELOG.md.
   Antigravity, Groq, Z.AI, OpenRouter...), and no agent ever merges its own
   work. Claude merges the PRs the owner asked for when all checks are green
   (the owner's standing order). Claude's own fixes of AUTOMAT (its tools,
-  workflows, tests and drills, never the browser's code) are merged by Claude
+  workflows and tests, never the browser's code) are merged by Claude
   as soon as every check is green, without asking (the owner, 2026-12-04:
   "I tuoi errori li devi correggere senza chiedermi il permesso. Le unisci e
-  vai avanti"); the other rules here still hold. ChatGPT merges only on the owner's explicit
+  vai avanti"); the other rules here still hold. The same for AUTOMAT's work of the other Claude
+  sessions (the owner, 2026-12-07: "perchè mi chiedete sempre l'autorizzazione se hanno i test verdi,
+  unitela e basta, soprattutto te che sei la convo principale"): the main AUTOMAT session merges their
+  pull requests on AUTOMAT (tools, workflows, tests, docs, never the browser's code), pinned to the head
+  whose checks are all green, without asking the owner; the sessions agree among themselves on the order.
+  ChatGPT merges only on the owner's explicit
   order, after green tests; people's PRs (ChatGPT's included) wait for the
   owner's order. The one exception, the verified merge (the owner's second decision of 2026-11-22):
   the automation's own PRs (a component's candidate
@@ -157,11 +162,12 @@ decisions, status) and CHANGELOG.md.
   Gateway's free models since 2026-12-03; OpenCode's free models since
   2026-12-05, through OpenCode's own program with every action refused;
   Cloudflare Workers AI's free daily allocation since 2026-12-06, on the
-  Workers Free plan proven at every run;
+  Workers Free plan proven at every run; Routeway's `:free` models and
+  BeatAPI's `-free` models since 2026-12-19;
   Cline's free models were tried on 2026-12-06 and taken out the same day: a
   model its own list showed free asked for payment), with periodic checks,
-  `:free` models on OpenRouter, on Kilo, OpenCode and Cloudflare only what
-  their own lists show free at each run, no local inference.
+  `:free` models on OpenRouter, on Kilo, OpenCode, Cloudflare, Routeway and
+  BeatAPI only what their own lists show free at each run, no local inference.
 - The private signing key never goes in the repository, in a package or on
   GitHub Actions. The repository is public: no personal data, keys or secrets.
 - Open pull requests with the REST API (`gh api
@@ -200,17 +206,19 @@ decisions, status) and CHANGELOG.md.
   the old one is removed in the same change. A test is never weakened to make
   it shorter, and AUTOMAT's AIs still never remove a test (tier B): cutting
   duplicates is the agents' work in their own pull requests.
+- **AUTOMAT works on real maintenance only** (the owner's definitive
+  decision of 2026-12-19): the AIs take care only of I.K.E.'s real
+  maintenance, its updates and the fixes needed to integrate them. No free
+  quota for exercises, simulations, benchmarks or problems already solved:
+  the drill and the replay bench were deleted, and no such system is added
+  again without the owner's word. The AIs are judged by real maintenance
+  alone (fixes merged and refused, requests used, results verified).
 - **When AUTOMAT cannot integrate an update** (the owner's procedure of
-  2026-12-07, for every Claude session that follows AUTOMAT): pause the
-  drill and the bench at once (disable `automat-drill.yml` and
-  `automat-bench.yml`) so the machines and the free quotas stay for the real
-  work; let AUTOMAT try to repair it by itself; where it jams, refine only
-  AUTOMAT's own code (never hints to its AIs, never the repair done by hand),
-  until AUTOMAT integrates the update by itself; then enable the drill and
-  the bench again. The same round every time it happens again. The same
-  for the drill and the bench (the owner, 2026-12-07): where they show
-  AUTOMAT doing something wrong or jamming, refine AUTOMAT's code the same
-  way. Every change an AI makes to a workflow, one of AUTOMAT's tools, a test
+  2026-12-07, for every Claude session that follows AUTOMAT): let AUTOMAT
+  try to repair it by itself; where it jams, refine only AUTOMAT's own code
+  (never hints to its AIs, never the repair done by hand), until AUTOMAT
+  integrates the update by itself. The same round every time it happens
+  again. Every change an AI makes to a workflow, one of AUTOMAT's tools, a test
   or protected code is told to the owner in capitals, above the signing
   command (`tools/release-notice.py ai_banner`) and while signing (the
   owner, 2026-12-07: "voglio avvisi chiari scritti in stampatello").

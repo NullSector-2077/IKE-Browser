@@ -264,7 +264,11 @@ sudo pacman -S --needed intel-media-driver
 - Safer downloads: a program or script (AppImage, `.run`, `.sh`, `.exe`,
   `.deb`, `.jar`, `.py`, `.desktop` and similar) from a site on the
   protection lists or from a site you never visited asks first; a file over
-  plain http from an https page is stopped.
+  plain http from an https page is stopped. Received files wait in private
+  storage while I.K.E. checks the actual format, filename and supported
+  archives locally. The Downloads panel explains any finding and lets you
+  cancel or keep that file. It can also check an expected SHA-256 copied to
+  the clipboard. [How the checks work](docs/review/download-protection.md).
 - Bars above the page when something is not safe, each with its own way on:
   a site that could not be reached over HTTPS, a public page that asks for
   the home network, a page on the protection lists, a site whose certificate
@@ -485,7 +489,7 @@ and never with anything about its users ([docs/MAINTENANCE.md](docs/MAINTENANCE.
 | RustSec's advisory database (github.com/rustsec) | every day and on every pull request (cargo-deny) | a plain download of the database |
 | Arch Linux's package mirror (geo.mirror.pkgbuild.com) | the daily component check | a plain download of the core and extra package databases, to compare every package of I.K.E.'s Arch dependency closure with what arch.yml tested |
 | The release lists of the tools the workflows pin (github.com tags, raw.githubusercontent.com/actions/python-versions, nodejs.org/dist, static.rust-lang.org, registry.npmjs.org) | the daily maintenance (tools/ci-pins.py) | plain requests for the newest release of each pinned action and tool (no account, no key) |
-| The automatic fix's free AI providers (Google Gemini and Antigravity, Groq, Z.AI, OpenRouter, Kilo Gateway, OpenCode, Cloudflare Workers AI; free models only) | only when a check fails | the failure and the code around it (the repository is public) |
+| The automatic fix's free AI providers (Google Gemini and Antigravity, Groq, Z.AI, OpenRouter, Kilo Gateway, OpenCode, Cloudflare Workers AI, Routeway, BeatAPI; free models only) | only when a check fails | the failure and the code around it (the repository is public) |
 
 ## How it is built
 

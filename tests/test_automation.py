@@ -606,9 +606,8 @@ def test_no_workflow_publishes_merges_or_runs_forks():
         # GitHub blocks pull_request_target on public repositories by default (2026-12-03): no workflow uses it
         assert "pull_request_target:" not in text, path.name
         assert "gh pr merge" not in text and "gh release create" not in text, path.name
-        # automat-bench.yml (2026-12-01): the replay bench asks the free AIs, its keys in one step (test_automat_bench)
         assert "GEMINI_API_KEY" not in text or path.name in ("autofix.yml", "health.yml", "ai-review.yml",
-                                                             "automat-bench.yml", "automat-fix.yml"), path.name
+                                                             "automat-fix.yml"), path.name
     maintenance = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert "git add -u" in maintenance                      # Dark Reader files too
     assert 'git checkout -q -B candidate "$start"' in maintenance and "start=origin/main" in maintenance
@@ -859,7 +858,7 @@ def test_cargo_errors_point_at_the_wrapper_never_at_the_engine(repo):
 
 
 def test_a_file_the_failure_names_in_quotes_is_shown(repo):
-    """The Rust drill, 2026-12-04: a test compared the wrapper's version with the engine's and named
+    """A simulated Rust update, 2026-12-04: a test compared the wrapper's version with the engine's and named
     ike-adblock/src/lib.rs only as the file it reads; it was not among the files shown, and every AI
     answered that it could not change it. A path in quotes is shown now; never a test list of the
     job's commands, a protected file or a file that does not exist."""
@@ -897,7 +896,7 @@ def test_a_file_the_failure_names_in_quotes_is_shown(repo):
 
 
 def test_the_place_of_a_missing_name_comes_before_the_others(repo):
-    """The Qt drill, 2026-12-04: a missing file of the test's home was named first, eight such places filled the
+    """A simulated Qt update, 2026-12-04: a missing file of the test's home was named first, eight such places filled the
     excerpts and the budget, and ike/plasma.py, where the renamed method was called, was neither shown nor
     editable. The places of a missing name (what an update renames) come first; the others keep their order."""
     ctx = load("autofix-context")
@@ -912,7 +911,7 @@ def test_the_place_of_a_missing_name_comes_before_the_others(repo):
 
 
 def test_the_steps_of_a_test_are_shown_around_the_line_that_failed(repo):
-    """The Qt drill, 2026-12-04: a test failed in its steps, which run inside I.K.E. from a file written for the
+    """A simulated Qt update, 2026-12-04: a test failed in its steps, which run inside I.K.E. from a file written for the
     run; the traceback named that file, and the AIs were shown the harness and not the test's steps. The line's own
     text is found in the test file the failure names, and the steps around it are shown; a line that is there
     twice, or in no test file the failure names, shows nothing."""
@@ -939,7 +938,7 @@ def test_the_steps_of_a_test_are_shown_around_the_line_that_failed(repo):
 
 
 def test_the_code_a_failed_step_names_is_shown_before_the_step(repo):
-    """The Qt drill, 2026-12-04: a step read an attribute of the window that was None; the traceback ended in the
+    """A simulated Qt update, 2026-12-04: a step read an attribute of the window that was None; the traceback ended in the
     step, no line of I.K.E. was named, and the AIs were refused the file where the attribute is set ("not one of
     the files shown"). The names of the failed line lead to I.K.E.'s code that holds them, shown and editable."""
     ctx = load("autofix-context")
@@ -959,7 +958,7 @@ def test_the_code_a_failed_step_names_is_shown_before_the_step(repo):
 
 
 def test_the_fixes_earlier_rounds_left_on_the_branch_are_shown_with_the_code(repo):
-    """The Qt drill, 2026-12-05: an answer kept as progress had put a line at the top of ike/window.py that made
+    """A simulated Qt update, 2026-12-05: an answer kept as progress had put a line at the top of ike/window.py that made
     the later answers fail. The AIs were shown the file as it was by then and could not tell that line from
     I.K.E.'s own code: none took it away. What the earlier rounds changed in the files involved is shown, as it
     was committed: no word on which change is right."""
@@ -1308,10 +1307,10 @@ def _dispatch(tmp_path, ask, branch, event="workflow_dispatch", actor=BOT, again
     ("fix", "main", {}, AUTOFIX),
     # a person's branch or a person's run: nothing (their failure reaches the fix by workflow_run)
     ("fix", "claude/x", {}, None),
-    ("fix", "automation/bench/x", {}, None),
+    ("fix", "automation/other/x", {}, None),
     ("fix", "automation/update/x", {"actor": "someone"}, None),
     ("fix", "main", {"event": "push", "actor": "someone"}, None),
-    # the drill of 2026-11-23: a pull request's run started again reads its own branch, never "<number>/merge"
+    # 2026-11-23: a pull request's run started again reads its own branch, never "<number>/merge"
     ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/security-x", "again": True}, AUTOFIX),
     ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/x"}, None),
     ("fix", "7/merge", {"event": "pull_request", "head": "claude/x", "again": True}, None),
@@ -1340,7 +1339,7 @@ def test_the_automations_own_runs_hand_on_their_result(tmp_path, ask, branch, kw
 def test_a_missing_name_comes_with_its_other_uses(repo):
     """2026-11-19 (giro 2): after a simulated PyQt change a reserve wrote
     DownloadState.Completed, then went back to the error itself; the right
-    form was in ike/dialogs.py all along. 2026-12-06 (the drill "sistema"): the other
+    form was in ike/dialogs.py all along. 2026-12-06 (a simulated update of the system's modules): the other
     uses may hold the same break (a removed function called in four files), so they are
     not called "code that works" and their files are editable like every file shown."""
     ctx = load("autofix-context")
@@ -1487,10 +1486,10 @@ def test_no_dead_parts_in_the_workflows():
     assert callers == []
     env = (ROOT / ".github/actions/ike-test-env/action.yml").read_text()
     users = [p.name for p in WORKFLOWS.glob("*.yml") if "uses: ./.github/actions/ike-test-env" in p.read_text()]
-    # 1.1.18: the sandbox job uses it too; draft: 2026-11-29; the replay bench and AUTOMAT's simple chain
-    # (2026-12-01) run the failing tests in it (the old chain's job try left on 2026-12-03); the weekly
+    # 1.1.18: the sandbox job uses it too; draft: 2026-11-29; AUTOMAT's simple chain (2026-12-01) runs the
+    # failing tests in it (the old chain's job try left on 2026-12-03); the weekly
     # fingerprinting proof (2026-12-07)
-    assert sorted(users) == ["automat-bench.yml", "automat-fix.yml", "draft-tests.yml", "fingerprint-proof.yml",
+    assert sorted(users) == ["automat-fix.yml", "draft-tests.yml", "fingerprint-proof.yml",
                              "security.yml", "tests.yml"]
     assert "autofix.yml:" not in env and "shared by tests.yml and autofix.yml" not in env
     assert "guard-refused.md" not in (WORKFLOWS / "autofix.yml").read_text()
@@ -1864,7 +1863,7 @@ def test_a_test_that_failed_once_runs_again_before_any_ai(steps, attempt, event,
 
 
 def test_a_commit_of_the_automatic_fix_that_fails_goes_to_the_next_attempt_at_once():
-    """2026-11-27 (the drill): after "autofix: attempt 1" the tests fail on what is left of the breaks, not by
+    """2026-11-27 (a simulated update): after "autofix: attempt 1" the tests fail on what is left of the breaks, not by
     chance; running them again first cost a round of 40 minutes each time. An own attempt goes to the next one."""
     own = failed_run(run_attempt=1, _event="workflow_run", triggering_actor={"login": "owner"},
                      head_commit={"message": "autofix: attempt 1 after a failure of \"Tests\"\n\nRun: x"})
@@ -2416,7 +2415,7 @@ def test_a_fix_of_an_arch_failure_is_tested_on_arch():
     assert 'retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in text
     assert 'retry gh workflow run security.yml --ref "$PUSH_BRANCH"' in text
     assert ('if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \\\n'
-            '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ]; then\n'
+            '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ] || [ "$REPAIR" = "yes" ]; then\n'
             '              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"') in text
 
 
@@ -2460,6 +2459,19 @@ MAINTENANCE_STEP = "Check and apply component updates (one candidate per compone
     ("Daily maintenance candidate", "trial/components-c", [_with_steps("plan-candidates", MAINTENANCE_STEP)], "retry",
      "infra"),
     ("Daily component check", "trial/components-d", [_with_steps("check", "Set up job")], "rerun", "infra"),
+    # a candidate that cannot be made on a person's branch is the person's to read; on a branch the automation
+    # fixes it is the proof of that branch's untested fix (2026-12-19, jam 42): the fix's own failure, back to
+    # the AIs at once and there, never left to the next daily run (which makes nothing on that branch)
+    ("Daily maintenance candidate", "trial/components-c", [_with_steps("candidate (x)", "Make the candidate")],
+     "skip", ""),
+    ("Daily maintenance candidate", "automation/autofix-main", [_with_steps("candidate (x)", "Make the candidate")],
+     "fix", "main"),
+    ("Daily maintenance candidate", "automation/update/security-RUSTSEC-2026-0001",
+     [_with_steps("candidate (x)", "Make the candidate")], "fix", "security"),
+    ("Daily maintenance candidate", "automation/autofix-main", [_with_steps("candidate (x)", "Set up job")],
+     "rerun", "infra"),
+    ("Daily maintenance candidate", "automation/autofix-main", [_with_steps("hand-over", "Hand the failure")],
+     "issue", "infra"),
 ])
 def test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main(name, branch, failed, action, kind):
     """The trials of 2026-11-22: the daily check and the daily maintenance run
@@ -2467,10 +2479,15 @@ def test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main(name,
     change of the tools, or a trial's deliberate fault). The plan sent such a
     failure to the automatic fix of main, which starts from main's code and
     would answer a failure main does not have."""
-    p = plan_tool.decide(failed_run(name=name, branch=branch), failed, "")
+    p = plan_tool.decide(failed_run(name=name, branch=branch, _attempts=2), failed, "")
     assert (p["action"], p["kind"]) == (action, kind), p
     if action == "skip":
         assert "not on main" in p["reason"] and branch in p["reason"]
+    if action == "fix" and branch != "main":
+        # on the branch that failed, from its tip, the next attempt: never a fix of main
+        assert (p["push_branch"], p["checkout"], p["attempt"]) == (branch, "abc", "3"), p
+        moved = plan_tool.decide(failed_run(name=name, branch=branch, _tip="newer"), failed, "")
+        assert moved["action"] == "skip" and moved["reason"] == plan_tool.MOVED
 
 
 def test_the_maintenance_rehearses_on_another_branch_and_publishes_nothing():

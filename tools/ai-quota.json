@@ -4,17 +4,12 @@
  "checked": "2026-11-25",
  "chars_per_token": 3,
  "priority": {
-  "about": "The owner's decision of 2026-11-24 (real work first), simplified on 2026-12-02 (ask, and believe the provider's answer). tools/ai-quota.py priority_of() puts every piece of AI work in one of four classes by its branch: 1 security fixes, 2 updates of what ships to users (everything not named below: the engine and ad-blocking crates, Brave's debounce list, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of main), 3 updates of the CI and the tools, 4 background work (the AUTOMAT drill, the replay bench, self-evolution). Classes 1 and 2 may always ask a provider, limited only by the provider's own answers. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying (an open pull request whose latest checks are not green, or a row of failures in AUTOMAT's memory of the last pending_days days whose newest pull request was not closed after it; never a long-lived branch such as automation/autofix-main), while that list could not be read (fail closed), and while a release is in preparation or waits for its signature. Each provider's use is counted on its own day (the time and zone of its reset). The owner's decision of 2026-12-07: an update (class 2) whose row of failures in AUTOMAT's memory reached this many failed rounds asks a provider only while no other security fix or update is pending (tools/ai-quota.py long_retried, Budget.waits_behind); never starved, never closed, retried every day, and the owner is told once.",
+  "about": "The owner's decision of 2026-11-24 (real work first), simplified on 2026-12-02 (ask, and believe the provider's answer). tools/ai-quota.py priority_of() puts every piece of AI work in one of three classes by its branch: 1 security fixes, 2 updates of what ships to users (everything not named below: the engine and ad-blocking crates, Brave's debounce list, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, the daily candidate, a fix of main), 3 updates of the CI and the tools (since 2026-12-19 no exercises or benchmarks: the AIs work on real maintenance only). Classes 1 and 2 may always ask a provider, limited only by the provider's own answers. Class 3 waits while work of class 1 or 2 is pending or retrying (an open pull request whose latest checks are not green, or a row of failures in AUTOMAT's memory of the last pending_days days whose newest pull request was not closed after it; never a long-lived branch such as automation/autofix-main) and while that list could not be read (fail closed); it never waits for a release's signature. Each provider's use is counted on its own day (the time and zone of its reset). The owner's decision of 2026-12-07: an update (class 2) whose row of failures in AUTOMAT's memory reached this many failed rounds asks a provider only while no other security fix or update is pending (tools/ai-quota.py long_retried, Budget.waits_behind); never starved, never closed, retried every day, and the owner is told once.",
   "security": [
    "automation/update/security-"
   ],
   "ci": [
    "automation/update/ci-"
-  ],
-  "background": [
-   "automation/update/drill-",
-   "automation/bench/",
-   "automation/evolve/"
   ],
   "pending_days": 2,
   "many_failures": 20,
@@ -333,6 +328,86 @@
     "https://developers.cloudflare.com/workers-ai/platform/limits/",
     "https://developers.cloudflare.com/workers-ai/platform/errors/",
     "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/"
+   ]
+  },
+  "Routeway": {
+   "what": "Routeway's \":free\" models only (price zero in its own list of the run; OpenAI-compatible)",
+   "requests_per_minute": 5,
+   "tokens_per_minute": null,
+   "verified": false,
+   "source": "docs.routeway.ai/getting-started/rate-limits, read on 2026-12-19: free models '5 Requests Per Minute (RPM)' and '200 Requests Per Day (RPD)'; its FAQ and its models page say 20 a minute and 200 a day: the lower, conservative number is taken. 'Hard caps with no way to increase them', shared by every free model (shared_free_models); no limit of tokens is published. Only models its own list shows free are asked (tools/ai-providers.py CATALOGS); read on the provider's pages, not a person's check",
+   "headers": {
+    "requests": {
+     "limit": "X-RateLimit-Limit-Day",
+     "remaining": "X-RateLimit-Remaining-Day",
+     "reset": "X-RateLimit-Reset-Day",
+     "window": "day"
+    }
+   },
+   "day_words": [
+    "per-day",
+    "per day",
+    "(RPD)",
+    "daily"
+   ],
+   "minute_words": [
+    "per-minute",
+    "per minute",
+    "(RPM)"
+   ],
+   "model_words": [],
+   "words_source": "docs.routeway.ai/getting-started/rate-limits, read on 2026-12-19: a limit answers 429 {\"error\": {\"message\": \"API key per-minute rate limit exceeded (60 RPM).\", \"type\": \"rate_limit_error\", \"code\": \"rate_limit_exceeded\"}} with Retry-After (seconds) and, for the limit that was hit, X-RateLimit-Limit/Remaining/Reset-Minute or -Day ('Seconds until the daily window resets (UTC midnight)'); only the minute's message is shown there, the day's wording ('per-day', 'RPD') is not: not verified, so the day is read first from the headers and the wait. docs.routeway.ai/getting-started/errors: 502 is an upstream provider's error (once more, then the next model); a model sold needs 'a positive account balance', and an answer that asks for money stops the provider (tools/autofix-reserve.py BILLING)",
+   "reset": {
+    "time": "00:00",
+    "zone": "UTC",
+    "verified": false,
+    "source": "docs.routeway.ai/getting-started/faq, read on 2026-12-19: 'The daily limit (200 RPD) resets at 00:00 UTC each day. The per-minute limit ... is a rolling window' (read on the provider's page, not checked by a person)"
+   },
+   "shared_free_models": true,
+   "source_verified_on": "2026-12-19",
+   "source_urls": [
+    "https://docs.routeway.ai/getting-started/models",
+    "https://docs.routeway.ai/getting-started/rate-limits",
+    "https://docs.routeway.ai/getting-started/errors",
+    "https://docs.routeway.ai/getting-started/faq",
+    "https://api.routeway.ai/v1/models"
+   ]
+  },
+  "BeatAPI": {
+   "what": "BeatAPI's \"-free\" models only (the family \"free\" of its public catalogue of the run, no price; OpenAI-compatible)",
+   "requests_per_minute": 1,
+   "tokens_per_minute": null,
+   "verified": false,
+   "source": "docs.beatapi.io/free-models, read on 2026-12-19: 'Each account is limited to 1 successful request per minute before the first top-up and up to 10 per minute after' (the account never tops up: 1, the conservative number); 'The limit counts successful requests. A failed request ... gives its slot back'; 'A daily cap on successful free requests may also apply. It is not published and can change'. No limit of tokens and no context window are published for a free id. Only models its own catalogue shows free are asked (tools/ai-providers.py CATALOGS); read on the provider's pages, not a person's check",
+   "headers": {},
+   "day_words": [
+    "requests per day",
+    "per day",
+    "daily"
+   ],
+   "minute_words": [
+    "requests per minute",
+    "per minute"
+   ],
+   "model_words": [
+    "receiving too many requests",
+    "at capacity"
+   ],
+   "words_source": "docs.beatapi.io/free-models and /errors, read on 2026-12-19: a limit answers 429 {\"error\": {\"code\": \"rate_limit_exceeded\", \"message\": \"Rate limit exceeded: this model allows at most 1 successful requests per minute per account. Retry after 60 seconds. ...\", \"retryable\": true, \"retry_after_seconds\": 60}} with Retry-After; 'When a daily cap is reached, the message says successful requests per day and Retry-After is 3600'; the same code can mean the model itself is at capacity ('This model is receiving too many requests'), which is one model's and not the account's (model_words). No header gives what is left. A model sold answers 402 insufficient_credits, and an answer that asks for money stops the provider (tools/autofix-reserve.py BILLING)",
+   "day_wait_seconds": 3599,
+   "reset": {
+    "time": "00:00",
+    "zone": "UTC",
+    "verified": false,
+    "source": "no reset of the daily cap is published, not checked by a person: the repository's own day (UTC), the mark checked again after SPENT_RECHECK"
+   },
+   "shared_free_models": true,
+   "source_verified_on": "2026-12-19",
+   "source_urls": [
+    "https://docs.beatapi.io/free-models",
+    "https://docs.beatapi.io/text-api",
+    "https://docs.beatapi.io/errors",
+    "https://api.beatapi.io/v1/text/models"
    ]
   }
  }

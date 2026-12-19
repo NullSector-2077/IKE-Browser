@@ -299,6 +299,31 @@ def test_advisories_come_only_from_cargo_deny(fixture_repo):
     assert bad["crate:serde_json"]["vulnerabilities"].startswith("none named for this crate")
 
 
+@pytest.mark.parametrize("line, files, packages", [
+    ('python -m pip install -q -r tools/test-requirements.txt', ["tools/test-requirements.txt"], []),
+    ('"$RUNNER_TEMP/convert/bin/pip" install -q "ctranslate2==$ct2" sentencepiece', [],
+     [("ctranslate2", "$ct2"), ("sentencepiece", "")]),
+    ('pip install -q --index-url https://download.pytorch.org/whl/cpu torch', [], [("torch", "")]),
+    ('pip install "$(grep -E \'^pytest==\' tools/test-requirements.txt || echo pytest)" ${EXTRA:-ruff}', [],
+     [("ruff", "")]),
+    ('"$env/bin/pip" install -q "pybind11==${PYBIND11_VERSION}" wheel || true', [],
+     [("pybind11", "${PYBIND11_VERSION}"), ("wheel", "")]),
+])
+def test_what_a_workflow_or_a_build_script_installs_with_pip(fixture_repo, line, files, packages):
+    """2026-12-07: pip through a virtual environment's own pip ("$env/bin/pip" install) and in the build scripts
+    (tools/*.sh) is read too; an option's value or a computed pin is never taken for a package; a version written
+    in a workflow, which no tool moves, is a finding."""
+    assert inv_tool.pip_install(line) == (files, packages)
+    write(fixture_repo, "tools/build-x.sh", "#!/bin/bash\n" + line + "\n")
+    found = ids(inv_tool.inventory(fixture_repo, offline=True))
+    assert all("pypi-ci:%s" % name in found or "pypi-test:%s" % name in found for name, _ in packages)
+    write(fixture_repo, "tools/build-x.sh", "pip install black==24.1.0\n")
+    inv = inv_tool.inventory(fixture_repo, offline=True)
+    assert [(f["finding"], f["component"]) for f in inv["findings"]] == [("pinned where no tool follows it",
+                                                                        "pypi-ci:black")]
+    assert not inv_tool.update_path(ids(inv)["pypi-ci:black"])
+
+
 def test_the_real_repository_is_covered():
     """Offline, on this repository: every PKGBUILD dependency, every default
     filter list and every crate is there, and no module, program or build
@@ -306,6 +331,8 @@ def test_the_real_repository_is_covered():
     inv = inv_tool.inventory(ROOT, offline=True)
     found = ids(inv)
     assert inv["findings"] == [], inv["findings"]
+    # what the Translation Engine's workflows and build script install with pip
+    assert {"pypi-ci:torch", "pypi-ci:transformers", "pypi-ci:pybind11", "pypi-ci:auditwheel"} <= set(found)
     pkg = inv_tool.parse_pkgbuild((ROOT / "PKGBUILD").read_text())
     for name in pkg["depends"]:
         assert "arch-package:" + name in found, name
@@ -318,12 +345,8 @@ def test_the_real_repository_is_covered():
     lists = inv_tool.default_lists(ROOT)
     assert lists and all("filter-list:" + e["name"] in found for e in lists)
     crates = inv_tool.parse_cargo_lock((ROOT / "ike-adblock/Cargo.lock").read_text())
-    # ike-adblock itself is no component; nor is an AUTOMAT drill's simulated release of a crate, a path crate
-    # under tools/automat-drill-crates/ that exists only on the drill's branch (2026-12-04)
-    drill = ROOT / "tools" / "automat-drill-crates"
-    simulated = [c for c in crates if not c["source"] and (ROOT / "tools" / "automat-drill.active").is_file()
-                 and (drill / c["name"]).is_dir()]
-    assert sum(r["kind"] in ("crate", "adblock-engine") for r in inv["components"]) == len(crates) - 1 - len(simulated)
+    # ike-adblock itself is no component
+    assert sum(r["kind"] in ("crate", "adblock-engine") for r in inv["components"]) == len(crates) - 1
     for kind in ("python-module", "pyqt-module", "runtime-tool", "github-action", "pypi-test", "integrated",
                  "build-tool", "node", "ci-tool"):
         assert inv["counts"].get(kind), kind
@@ -847,6 +870,23 @@ def _failed(*steps):
              "steps": [{"name": s, "conclusion": "failure"} for s in steps]}]
 
 
+def test_an_engine_that_does_not_compile_in_the_test_environment_is_the_codes_failure():
+    log = ("   Compiling ike-adblock v1.0.0 (/home/runner/work/IKE-Browser/IKE-Browser/ike-adblock)\n"
+           "error[E0599]: no associated function or constant named `new_with_filter_set` found\n"
+           "   --> src/lib.rs:210:30\n"
+           "error: could not compile `ike-adblock` (lib) due to 6 previous errors\n")
+    assert plan_tool.engine_build_failed(log)
+    assert not plan_tool.engine_build_failed("error: failed to download from `https://static.crates.io/x`")
+    assert not plan_tool.engine_build_failed(None)
+    jobs = [{"name": "tests shard %d/4" % n, "steps": [{"name": "Test environment", "conclusion": "failure"}]}
+            for n in (1, 2)]
+    assert plan_tool.env_only("Tests", jobs)
+    assert plan_tool.infra_failure("Tests", jobs).startswith("a step of GitHub")      # a download, a mirror...
+    assert plan_tool.infra_failure("Tests", jobs, engine_build=True) == ""             # the code's: a fix
+    jobs[0]["steps"].append({"name": "Upload results", "conclusion": "failure"})
+    assert not plan_tool.env_only("Tests", jobs)
+
+
 def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
     run = {"name": "Tests", "head_branch": "automation/update/darkreader", "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "m",
@@ -1186,6 +1226,60 @@ ADVISORY_JOB = [failed_job("rust-advisories", "RustSec advisories (every crate o
 SANDBOX_JOB = [failed_job("sandbox", "The sandbox is really on")]
 
 
+def test_the_waiting_security_branches_locks_are_read_and_one_not_read_is_left_out(monkeypatch):
+    """JAMS.md 32: the plan sees which crates a waiting security branch already moved (its Cargo.lock)."""
+    lock = '[[package]]\nname = "serde"\nversion = "1.0.230"\n'
+
+    def api(path, **kw):
+        assert path.startswith("repos/o/r/contents/ike-adblock/Cargo.lock?ref=")
+        if path.endswith("-b"):
+            raise RuntimeError("HTTP 502")
+        return {"content": base64.b64encode(lock.encode()).decode()}
+    monkeypatch.setattr(plan_tool, "gh_api", api)
+    refs = ["automation/update/security-a", "automation/update/security-b", "main"]
+    assert plan_tool.security_locks("o/r", refs) == {ref: {"serde": ["1.0.230"]} for ref in refs if ref[-1] != "b"}
+
+
+def test_a_round_for_work_another_waiting_branch_does_asks_no_ai(monkeypatch):
+    """JAMS.md 35 (2026-12-19): serde_core's own branch, made before #555, asked every AI for 7 rounds (204 of the
+    day's 242 requests) while #553 had already moved it. Its own failure is planned as done elsewhere; every round
+    reads the plan again (still_needed), so the rounds already started, the next ones and the resumed ones stop. A
+    finding no other branch moved, another failure, another branch or a plan not read keep the AIs."""
+    own = "automation/update/security-yanked-serde-core-1.0.229"
+    serde = "automation/update/security-yanked-serde-1.0.229"
+    core = [dict(id="yanked-serde_core-1.0.229", crate="serde_core", version="1.0.229", fix="newest compatible",
+                 kind="yanked")]
+    moved = {serde: {"serde": ["1.0.230"], "serde_core": ["1.0.230"], "itoa": ["1.0.0"]}, own: {"serde_core": ["1.0.229"]}}
+    run = security_run(own, _advisories=core, _security_prs={serde: "553"}, _security_locks=moved)
+    plan = plan_tool.decide(run, ADVISORY_JOB, "")
+    assert plan["action"] == "skip" and plan_tool.ELSEWHERE in plan["reason"] and serde in plan["reason"]
+    # its own lock alone (serde_core still 1.0.229 there) never counts as moved
+    alone = plan_tool.decide(dict(run, _security_locks={own: {"serde_core": ["1.0.230"]}}), ADVISORY_JOB, "")
+    assert alone["action"] == "fix" and alone["push_branch"] == own
+    # main already has it (#553 merged), the branch's commit older: no AI either; a crate a lock does not hold at
+    # all proves nothing (one only this branch brings)
+    merged = plan_tool.decide(dict(run, _security_prs={}, _security_locks={"main": {"serde_core": ["1.0.230"]}}),
+                              ADVISORY_JOB, "")
+    assert merged["action"] == "skip" and plan_tool.ELSEWHERE in merged["reason"] and "on main" in merged["reason"]
+    absent = plan_tool.decide(dict(run, _security_locks={serde: {"serde": ["1.0.230"]}, "main": {}}), ADVISORY_JOB, "")
+    assert absent["action"] == "fix" and absent["push_branch"] == own
+    # one finding moved elsewhere, one not: the AIs for the other one only
+    itoa = dict(core[0], id="RUSTSEC-2099-0002", crate="itoa", version="1.0.0", fix="1.0.1")
+    both = plan_tool.decide(dict(run, _advisories=core + [itoa]), ADVISORY_JOB, "")
+    assert both["action"] == "fix" and "RUSTSEC-2099-0002" in both["reason"] and "serde_core" not in both["reason"]
+    monkeypatch.setattr(plan_tool, "open_pr", lambda repo, branch: "")
+    monkeypatch.setattr(plan_tool, "open_reports", lambda repo, name: [])
+    for given, branch, expected in ((run, own, True), (dict(run, _security_locks={}), own, False),
+                                    (run, serde, False)):
+        monkeypatch.setattr(plan_tool, "_failed_run", lambda repo, run_id, event, given=given: (given, ADVISORY_JOB))
+        assert bool(plan_tool.still_needed("o/r", "7", branch)) is expected, (branch, expected)
+
+    def unread(repo, run_id, event):
+        raise RuntimeError("HTTP 502")
+    monkeypatch.setattr(plan_tool, "_failed_run", unread)
+    assert plan_tool.still_needed("o/r", "7", own) == ""
+
+
 def test_a_rustsec_finding_plans_an_isolated_security_fix():
     found = security_fix.parse(CARGO_DENY_LOG)
     assert [(f["id"], f["crate"], f["version"], f["fix"]) for f in found] == [
@@ -1201,6 +1295,22 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     waiting = {"automation/update/security-rustsec-2021-0003": "120"}
     plan = plan_tool.decide(security_run(_advisories=found, _security_prs=waiting), ADVISORY_JOB, "")
     assert plan["action"] == "issue" and plan["reason"].startswith("blocked: no fixed version upstream")
+    # (2026-12-19, JAMS.md 32) serde's update took serde_core and serde_derive along: a crate a waiting branch has
+    # already moved off the reported version gets no branch of its own; one still locked there, or a lock not
+    # read, still does
+    yanked = [dict(id="yanked-%s-1.0.229" % c, crate=c, version="1.0.229", fix="newest compatible", kind="yanked")
+              for c in ("serde", "serde_core", "serde_derive")]
+    serde = {"automation/update/security-yanked-serde-1.0.229": "553"}
+    moved = {"automation/update/security-yanked-serde-1.0.229": {"serde": ["1.0.230"], "serde_core": ["1.0.230"],
+                                                                 "serde_derive": ["1.0.230"]}}
+    for locks, expected in ((moved, None), ({}, "serde_core"), ({next(iter(serde)): {"serde": ["1.0.230"],
+                                                                  "serde_core": ["1.0.229"]}}, "serde_core")):
+        plan = plan_tool.decide(security_run(_advisories=yanked, _security_prs=serde, _security_locks=locks),
+                                ADVISORY_JOB, "")
+        if expected is None:
+            assert plan["action"] == "skip" and "already has its isolated branch waiting" in plan["reason"]
+        else:
+            assert plan["action"] == "update" and json.loads(plan["findings"])[0]["crate"] == expected
     # the update's own tests fail there: the AI fixes that branch, as a security finding
     tests = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003"),
                              [failed_job("tests", "Tests of the AdBlock engine")], "")
@@ -1279,7 +1389,14 @@ def test_the_security_workflows_are_wired():
     update = jobs["security-update"]
     assert "tools/security-fix.py apply" in update and "tools/security-fix.py verify" in update
     # only the engine's Cargo files, Cargo.toml when a requirement was raised; anything else undone, to the AI fix
-    assert 'allowed=" ike-adblock/Cargo.lock "' in update and "jq -e '.raised | length > 0'" in update
+    assert 'allowed=" ike-adblock/Cargo.lock docs/THIRD-PARTY.md licenses/RUST-CRATES.txt "' in update and \
+        "jq -e '.raised | length > 0'" in update
+    # (2026-12-19, JAMS.md 33) the licence files follow the crates moved, as the daily maintenance's; when they
+    # cannot be written the AI fix takes the branch, and they are committed with the Cargo files
+    licences = update.index("python3 -I tools/third-party.py")
+    assert update.index("tools/security-fix.py apply") < licences < update.index("for f in $(git status --porcelain")
+    assert 'outcome ai "$ids: $licences: the AI fix takes the branch"' in update
+    assert "git add ike-adblock/Cargo.lock ike-adblock/Cargo.toml docs/THIRD-PARTY.md licenses/RUST-CRATES.txt" in update
     assert 'outcome ai "$ids: the update changed more than' in update and "exit 1" not in update.split("id: push")[0]
     assert 'gh workflow run tests.yml --ref "$PUSH_BRANCH"' in update
     assert 'gh workflow run security.yml --ref "$PUSH_BRANCH"' in update

@@ -3,6 +3,13 @@
 ## 1.2.2
 
 - The automation's verified fixes, in a new version after the last signed one (no AI).
+- Download protection checks received bytes locally before making files
+  available. The existing Downloads warning can show mismatched content,
+  misleading names, archive findings and an optional SHA-256 mismatch. A folder
+  on FAT, exFAT or NTFS (a USB stick, a Windows disk) still receives files.
+- adblock-rust (AdBlock engine): 0.13.6 -> 0.13.9 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
+- Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.274 -> 2.1.281; rustc-hash 2.1.4 -> 2.1.5; siphasher 1.0.4 -> 1.0.5; smallvec 1.16.6 -> 1.16.7)
+- Security: yanked-serde-1.0.229: serde 1.0.229 -> 1.0.230
 
 ## 1.2.1
 
@@ -46,6 +53,23 @@ or ends loading: what a window losing focus did by hand
   is there also for an element only resized; in "Edit page" the same button
   is beside the element, with Configure and Remove. Dropped by its place, an
   element goes back there and keeps its size.
+
+### Every external part followed by the automatic maintenance
+
+An audit of every part I.K.E. takes from others found some that the
+automatic maintenance did not keep up to date, and now does:
+
+- the lists the browser keeps current by itself (Dark Reader's lists,
+  Brave's debounce list, Mozilla's revocation lists) are tried every day
+  with the browser's own reader on that day's data: a change upstream that
+  the browser would refuse is repaired before you are left with old lists.
+  A new list of this kind is found by itself;
+- the Translation Engine's libraries (oneDNN, pybind11, spdlog,
+  cpu_features) follow their own releases within the versions CTranslate2
+  is built with, instead of staying at old ones; their licences are listed
+  with the others;
+- the Python tools the translation's build installs are all listed, and a
+  version written by hand where nothing would update it is reported.
 
 ### Code that is easier to read and to change (nothing you see changes)
 

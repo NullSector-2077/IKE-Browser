@@ -7,12 +7,19 @@
 # whether GitHub refuses the owner's IKE_WORKFLOW_TOKEN (the daily maintenance
 # ledger says which key stops AUTOMAT).
 name: Automation health
+# a run AUTOMAT's clock started stands in for a scheduled one (tools/automat-clock.py, JAMS.md 36)
+run-name: ${{ inputs.schedule && format('{0} (clock)', github.workflow) || '' }}
 
 on:
   schedule:
     - cron: "41 7 * * 1"         # Mondays, 07:41 UTC: everything
     - cron: "41 7 * * 0,2-6"     # the other days: the AI providers only
   workflow_dispatch:
+    inputs:
+      schedule:
+        description: "set by AUTOMAT's clock (tools/automat-clock.py): the scheduled time this run stands in for"
+        required: false
+        default: ""
 
 permissions: {}
 
@@ -29,7 +36,7 @@ jobs:
       pull-requests: read   # maintenance pull requests waiting too long
     env:
       # Mondays and a run by hand: everything; the other days the providers' check only
-      WEEKLY: ${{ github.event.schedule != '41 7 * * 0,2-6' }}
+      WEEKLY: ${{ (github.event.schedule || inputs.schedule) != '41 7 * * 0,2-6' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,12 +69,16 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ROUTEWAY_API_KEY: ${{ secrets.ROUTEWAY_API_KEY }}
+          BEATAPI_API_KEY: ${{ secrets.BEATAPI_API_KEY }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
           AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
           AUTOFIX_KILO_MODELS: ${{ vars.AUTOFIX_KILO_MODELS }}
           AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
           AUTOFIX_CLOUDFLARE_MODELS: ${{ vars.AUTOFIX_CLOUDFLARE_MODELS }}
+          AUTOFIX_ROUTEWAY_MODELS: ${{ vars.AUTOFIX_ROUTEWAY_MODELS }}
+          AUTOFIX_BEATAPI_MODELS: ${{ vars.AUTOFIX_BEATAPI_MODELS }}
         run: python3 -I tools/autofix-reserve.py ping "$RUNNER_TEMP/reserve-ping.json" || echo "[]" > "$RUNNER_TEMP/reserve-ping.json"
       # WP9 (2026-11-22): every configured provider, Gemini included, answers one
       # tiny request and is free: OpenRouter only ":free" models priced zero by
@@ -86,6 +97,8 @@ jobs:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ROUTEWAY_API_KEY: ${{ secrets.ROUTEWAY_API_KEY }}
+          BEATAPI_API_KEY: ${{ secrets.BEATAPI_API_KEY }}
           AUTOFIX_MODEL: ${{ vars.AUTOFIX_MODEL }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
@@ -93,6 +106,8 @@ jobs:
           AUTOFIX_KILO_MODELS: ${{ vars.AUTOFIX_KILO_MODELS }}
           AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
           AUTOFIX_CLOUDFLARE_MODELS: ${{ vars.AUTOFIX_CLOUDFLARE_MODELS }}
+          AUTOFIX_ROUTEWAY_MODELS: ${{ vars.AUTOFIX_ROUTEWAY_MODELS }}
+          AUTOFIX_BEATAPI_MODELS: ${{ vars.AUTOFIX_BEATAPI_MODELS }}
         run: |
           mkdir -p "$RUNNER_TEMP/providers"
           # a check that stops is reported by the next step ("Could not check ..."), never hides the rest
@@ -173,13 +188,15 @@ jobs:
           HAS_KILO_KEY: ${{ secrets.KILO_API_KEY != '' }}
           HAS_OPENCODE_KEY: ${{ secrets.OPENCODE_API_KEY != '' }}
           HAS_CLOUDFLARE_KEY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_ROUTEWAY_KEY: ${{ secrets.ROUTEWAY_API_KEY != '' }}
+          HAS_BEATAPI_KEY: ${{ secrets.BEATAPI_API_KEY != '' }}
         run: python3 -I tools/automation-health.py
 
   # The audit of 2026-11-29 (L): AUTOMAT's protections weakened on purpose, one at a time, in a throw-away copy
   # (tools/mutation-check.py): every weakened copy must make the tests that guard it fail. A weakening the
   # tests let pass fails this job, and the issue "Automation health" of the next run says so. Reads only.
   protections:
-    if: github.event.schedule != '41 7 * * 0,2-6'
+    if: (github.event.schedule || inputs.schedule) != '41 7 * * 0,2-6'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:

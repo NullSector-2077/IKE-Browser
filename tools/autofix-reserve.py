@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The AI side of AUTOMAT's simple chain (no AI here: this calls them).
 
-Each ask job of .github/workflows/automat-fix.yml (and the bench, automat-bench.yml) runs this script for one
+Each ask job of .github/workflows/automat-fix.yml runs this script for one
 free provider (AUTOFIX_UNAVAILABLE holds the others): Gemini (under Antigravity's name), Groq, Z.AI, OpenRouter
 or Kilo, models from tools/ai-providers.py, free models only (OpenRouter's and Kilo's as their own lists of this
 run show them: refreshed; no list of Kilo's, no Kilo). A provider without its key is skipped.
@@ -324,7 +324,7 @@ def _in_turn(models, env):
     """The models, each round (GITHUB_RUN_NUMBER) starting from the next one: a model is asked only when the one
     before it gave no fix, so a fixed order would only ever try the first. Every provider's models take turns (the
     owner, 2026-12-04, Kilo's and OpenCode's: "li dobbiamo provare tutti"; 2026-12-07, every model: "tutti i modelli
-    partono alla pari"): no order judged by an older bench decides who is asked first."""
+    partono alla pari"): no older ranking decides who is asked first."""
     turn = _run_number(env) % len(models) if models else 0
     return models[turn:] + models[:turn]
 
@@ -392,12 +392,41 @@ def kilo_free(m):
             and int(top.get("max_completion_tokens") or 0) >= MIN_OUT)
 
 
+def routeway_free(m):
+    """A model of Routeway's own list that is free and can be asked: the ":free" id, offered now, served by the chat
+    endpoint, and a price of zero for what goes in and what comes out, each written as a number (its prices are
+    {"input": {"price_per_million_t": 0.0}, "output": {...}}: a model without them is not proven free)."""
+    pricing = m.get("pricing") if isinstance(m.get("pricing"), dict) else {}
+    prices = [(pricing.get(side) or {}).get("price_per_million_t") if isinstance(pricing.get(side), dict) else None
+              for side in ("input", "output")]
+    endpoints = m.get("endpoints") if isinstance(m.get("endpoints"), list) else []
+    return (bool(MODEL_ID.match(str(m.get("id") or ""))) and m.get("available") is True
+            and "/v1/chat/completions" in endpoints
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x == 0 for x in prices))
+
+
+BEATAPI_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,90}-free$")
+PRICE_FIELD = re.compile(r"usd|price|cost", re.I)
+
+
+def beatapi_free(m):
+    """A model of BeatAPI's public catalogue that is free and can be asked: the "-free" id in the family "free",
+    served in the OpenAI format, with no price of any kind and not kept for accounts that paid (its free entries
+    "omit the context window, the output limit and the prices"; the paid sibling is the same id without the suffix,
+    with "input_usd_per_million" and "output_usd_per_million")."""
+    endpoints = m.get("endpoints") if isinstance(m.get("endpoints"), list) else []
+    priced = [k for k, v in m.items() if PRICE_FIELD.search(str(k)) and v not in (None, 0)]
+    return (bool(BEATAPI_ID.match(str(m.get("id") or ""))) and m.get("family") == "free" and "openai" in endpoints
+            and not priced and m.get("requires_topup") is not True)
+
+
 def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter", url=""):
     """The provider's free models at this moment, from its own list (GET /api/v1/models, REGISTRY.CATALOGS):
     [(id, context)], the largest context first. OpenRouter: ids of the usual shape (":free") at zero price in its
-    own price list (the Free Models Router too, FREE_ROUTER). Kilo: kilo_free. OpenCode: its public list, read
-    without the key (tools/opencode-cli.py). Cloudflare: cloudflare_catalog, with url its chat address. None when
-    the list cannot be read."""
+    own price list (the Free Models Router too, FREE_ROUTER). Kilo: kilo_free. Routeway: routeway_free. BeatAPI:
+    beatapi_free, its list one level deeper and with no context for a free id (0 here). OpenCode: its public list,
+    read without the key (tools/opencode-cli.py). Cloudflare: cloudflare_catalog, with url its chat address. None
+    when the list cannot be read."""
     if provider == "OpenCode":
         return _tool("opencode-cli").free_models(REGISTRY.CATALOGS[provider], opener, MIN_OUT)
     if provider == "Cloudflare":
@@ -408,16 +437,22 @@ def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter", url=
         with opener(req, timeout=30) as r:
             data = json.loads(r.read(8_000_000).decode("utf-8", "replace"))
         models = data.get("data") if isinstance(data, dict) else None
+        if provider == "BeatAPI" and isinstance(models, dict):
+            models = models.get("data")
         if not isinstance(models, list):
             return None
         found = []
         for m in models:
             mid = m.get("id") if isinstance(m, dict) else None
-            ctx = m.get("context_length") if isinstance(m, dict) else None
+            ctx = m.get("context_length", 0 if provider == "BeatAPI" else None) if isinstance(m, dict) else None
             if not (isinstance(mid, str) and isinstance(ctx, int)):
                 continue
             if provider == "Kilo":
                 ok = bool(ANY_ID.match(mid)) and kilo_free(m)
+            elif provider == "Routeway":
+                ok = routeway_free(m)
+            elif provider == "BeatAPI":
+                ok = beatapi_free(m)
             else:
                 ok = priced_free(m) and (MODEL_ID.match(mid) or (
                     mid == REGISTRY.FREE_ROUTER and isinstance(m.get("pricing"), dict)))
@@ -546,8 +581,7 @@ def _refreshed_one(plan, provider, opener, listed):
                   flush=True)
     have = {p[3] for p in keep}
     if provider == "OpenRouter" or provider in REGISTRY.ALL_FREE:
-        # Kilo: never a model it offers that was not admitted (a candidate proves itself on the bench first:
-        # REGISTRY.KILO_CANDIDATES)
+        # Kilo: never a model it offers that was not admitted into REGISTRY.RESERVES
         more = [mid for mid, ctx in found if mid not in have and mid != REGISTRY.FREE_ROUTER and ctx >= 32_000]
         keep += [(name, url, key, mid, budget, tokens)
                  for mid in (more if provider in REGISTRY.ALL_FREE else more[:DISCOVERED])]
@@ -703,7 +737,7 @@ def reasoning_params(url, model, level):
 
 
 # the providers whose OpenAI-compatible endpoint offers JSON mode (response_format json_object): the answer is
-# then always one JSON object (2026-11-28, the drill: "no JSON object in the answer" from Gemini). OpenRouter's
+# then always one JSON object (2026-11-28, a simulated update: "no JSON object in the answer" from Gemini). OpenRouter's
 # free models differ from one to the next: not asked there. Cloudflare's: every admitted model took it on 2026-12-06
 JSON_MODE = ("generativelanguage.googleapis.com/", "api.groq.com/", "api.z.ai/", "ai-gateway.kilo.ai/",
              "api.cloudflare.com/")
@@ -822,7 +856,7 @@ def parse(text):
     if start < 0 or end <= start:
         raise ValueError("no JSON object in the answer")
     # strict=False: a line break or a tab written as it is inside a string (code copied across lines, not as
-    # "\n") is read as that character, as the model meant it (2026-12-04: Antigravity's fix on the bench was lost
+    # "\n") is read as that character, as the model meant it (2026-12-04: an Antigravity fix was lost
     # to "Invalid control character"); the text to replace must still be in the file exactly once
     obj = json.loads(text[start:end + 1], strict=False)
     if not isinstance(obj, dict) or not isinstance(obj.get("edits", []), list):
@@ -1720,7 +1754,7 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
         outcome = "error"
     if outcome == "config" and provider == "OpenRouter" and not ch.discovered:
         # a listed free model is gone: try the free ones OpenRouter has now (never Kilo's: a model is admitted
-        # there after the bench only, REGISTRY.KILO_CANDIDATES)
+        # there by REGISTRY.RESERVES only)
         ch.discovered = True
         asked = {m for _p, _u, _k, m, _b, _t in plan}
         for m in free_models(key, opener, exclude=asked):

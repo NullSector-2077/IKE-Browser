@@ -121,13 +121,6 @@ branch the daily maintenance does not rebuild gets the raise here, as tools/prep
 ledger shows these as "retrying" (tools/maintenance-ledger.py reads the comment's
 verdict mark).
 
-**An AUTOMAT drill is never merged** (tools/automat-drill.py, 2026-11-23). A drill's pull request (its
-branch automation/update/drill-*, its title "DRILL...", its label automat-drill or its file
-tools/automat-drill.active: any one is enough) is judged like any other, so that the static guard,
-"Nothing gets worse" and the two reviewers really run on it; where it would merge, judge() says
-"drill" instead: the pull request gets a note that the drill is complete and the drill's report is
-asked for. The merge call itself refuses one too, and nothing about a drill names the owner.
-
     automerge.py --repo OWNER/NAME --sha HEAD_SHA [--dry-run]
     automerge.py --repo OWNER/NAME --daily [--dry-run]      (the daily check: every open pull request of
                                                             the automation is judged again, its checks or
@@ -151,6 +144,7 @@ BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "startup_failure", "stal
 # what the automatic fix writes (autofix.yml); anything else on its branch
 # (a trial, by any spelling) is never merged
 AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
+FAILED_IN = re.compile(r'^autofix: attempt \d+ after a failure of "([^"]+)"')   # the workflow it answered
 TRIAL = re.compile(r"\btrials?\b", re.I)          # the word, not a part of another ("industrial")
 VERSION = re.compile(r"\d+\.\d+\.\d+(?:-\d+)?")
 VERSION_LINES = {
@@ -262,13 +256,18 @@ ARCH_TESTING_CHECK = "Arch Linux (testing)"
 VERIFIED_CHECKS = ("tests", "sandbox", "rust-advisories", "Arch Linux")
 RUNS = ("tests.yml", "security.yml", "arch.yml")       # the workflows that run them on a commit
 VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
-# the commits the automation itself writes on its own branches: (first line, branches (a name, or a
-# prefix ending in "-"), what it may change, whether the version files may move)
+# the commits the automation itself writes on its own branches: (first line, the branches it is written on, what
+# it may change, whether the version files may move)
+SECURITY_UPDATE = re.compile(r"^security: .+ \(cargo update, no AI\)$")
+CARGO_FILES = ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "docs/THIRD-PARTY.md", "licenses/")
 UPDATE_COMMITS = (
     # since the full chain (item 5) a security update raises the version too when main's is published; since
     # 2026-12-07 it may raise a crate's requirement in Cargo.toml when cargo cannot take the fix otherwise
-    (re.compile(r"^security: .+ \(cargo update, no AI\)$"), (UPDATE_PREFIX + "security-",),
-     ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "docs/THIRD-PARTY.md", "licenses/"), True),
+    (SECURITY_UPDATE, lambda ref: ref.startswith(UPDATE_PREFIX + "security-"), CARGO_FILES, True),
+    # a candidate whose own Security found the advisory takes the same update on its own branch (the owner,
+    # 2026-12-07; autofix.yml security-update), its version as it is: refused here, every candidate that took
+    # main's yanked serde waited for good (2026-12-19, JAMS.md 39)
+    (SECURITY_UPDATE, lambda ref: bool(candidate_id(ref)), CARGO_FILES, False),
 )
 # I.K.E.'s wrapper of the engine, which the automatic fix may adapt where an update changed it too (an update's
 # commit changes no Python file of the wrapper: tools/update-candidates.py SPECS)
@@ -321,9 +320,11 @@ def proof_fix(ref):
 def runs_of(ref, commits=()):
     """The workflows the merge reads on this branch's commit: Tests, Security and Arch Linux, the fingerprinting
     proof on its own fix's branch (rule 8), each workflow an AI repaired where its own step failed (rule 10:
-    workflow_jobs) and each whose failed job an untested fix must make pass (proof_jobs)."""
+    workflow_jobs), each whose failed job an untested fix must make pass (proof_jobs), and Arch's testing packages
+    on their own fix's branch."""
     replayed = sorted({Path(path).name for path, _job in workflow_jobs(commits) | proof_jobs(commits)} - set(RUNS))
-    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(replayed)
+    testing = ("arch-testing.yml",) if ref.startswith(ARCH_TESTING_PREFIX) else ()
+    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(replayed) + testing
 
 
 def workflow_jobs(commits):
@@ -347,11 +348,13 @@ def failed_job_unproven(commits, evidence):
     out = []
     proof = {j for j in proof_jobs(commits) if not gone(evidence, *j)}
     for jobs, said in ((workflow_jobs(commits), "whose step an AI repaired"),
-                       (proof, "which failed where no test named the error")):
+                       (proof, "which failed where no test could judge the fix")):
         for path, job in sorted(jobs):
-            result = step_result(evidence, (Path(path).name, job, None))
+            result = step_result(evidence, (Path(path).name, job, None)) if job else \
+                (((evidence or {}).get("runs") or {}).get(Path(path).name) or {}).get("conclusion") or ""
             if result != "success":
-                out.append('the job "%s" of %s, %s, %s on this commit' % (job, path, said, result or "has no result"))
+                out.append('%s of %s, %s, %s on this commit' % ('the job "%s"' % job if job else "the whole run", path,
+                                                                 said, result or "has no result"))
     return out
 
 
@@ -363,9 +366,20 @@ def gone(evidence, path, job):
     name = Path(path).name
     here = ((evidence or {}).get("runs") or {}).get(name) or {}
     main = ((evidence or {}).get("main") or {}).get(name)
-    if here.get("status") != "completed" or job in (here.get("jobs") or {}) or not isinstance(main, dict):
+    if not job or not ended(here) or job in (here.get("jobs") or {}) or not isinstance(main, dict):
         return False
     return ((main.get("jobs") or {}).get(job) or {}).get("conclusion", "success") == "success"
+
+
+def ended(run):
+    """Whether a run's work is over: the run completed, or only the jobs that hand its result on are left (OWN_JOBS:
+    its merge-ready asks for this very verdict, and until that job ends GitHub still shows the run in progress;
+    GitHub lists such a job only once the jobs it needs are done)."""
+    if run.get("status") == "completed":
+        return True
+    jobs = run.get("jobs") or {}
+    return any(name in OWN_JOBS for name in jobs) and all(
+        j.get("status") == "completed" for name, j in jobs.items() if name not in OWN_JOBS)
 
 
 REPLAYING = "the failed job runs again on this commit: judged when it ends"
@@ -375,8 +389,8 @@ def replaying(commits, evidence):
     """Whether a job a fix must make pass (failed_job_unproven) is still running on this commit: the verdict waits
     for it, never an AI fix for a job that has not ended (the daily check judges it again)."""
     runs = (evidence or {}).get("runs") or {}
-    return any((runs.get(Path(path).name) or {}).get("status") not in (None, "completed")
-               for path, _job in workflow_jobs(commits) | proof_jobs(commits))
+    mine = (runs.get(Path(path).name) or {} for path, _job in workflow_jobs(commits) | proof_jobs(commits))
+    return any(run.get("status") is not None and not ended(run) for run in mine)
 
 
 def sees_less(ref, evidence):
@@ -402,10 +416,6 @@ def verification_problems(evidence):
     for s in tc.unexpected_skips(skips):
         out.append("%s: %s (%s)" % (SKIPPED_WHY, s.get("test", "?"), (s.get("reason") or "")[:120]))
     return out
-
-
-def _on(ref, branches):
-    return any(ref == b or (b.endswith("-") and ref.startswith(b)) for b in branches)
 
 
 def chain_commit_problem(ref, first, files):
@@ -438,8 +448,8 @@ def commit_problem(ref, commits):
         first = msg.split("\n", 1)[0]
         if TRIAL.search(first):
             return "a trial"
-        if AUTOFIX_COMMIT.match(msg):
-            continue
+        if AUTOFIX_COMMIT.match(msg) or REPAIR.match(msg):
+            continue                         # the repair's own files: repair_problem (decide)
         if c.get("files") is None:
             return "the files of a commit could not be read (%s)" % first[:60]
         why = chain_commit_problem(ref, first, c["files"])
@@ -447,7 +457,7 @@ def commit_problem(ref, commits):
             if why:
                 return why
             continue
-        rule = [u for u in UPDATE_COMMITS if u[0].match(first) and _on(ref, u[1])]
+        rule = [u for u in UPDATE_COMMITS if u[0].match(first) and u[1](ref)]
         if not rule:
             return "a commit the automation did not write (%s)" % first[:60]
         if c.get("files") is None:
@@ -476,7 +486,7 @@ def update_files(ref):
     component's."""
     uc = _candidates()
     s = uc.spec(candidate_id(ref))
-    rules = tuple(name for u in UPDATE_COMMITS if _on(ref, u[1]) for name in u[2])
+    rules = tuple(name for u in UPDATE_COMMITS if u[1](ref) for name in u[2])
     return (s["files"] if s else ()) + rules + uc.LICENCE_FILES
 
 
@@ -541,6 +551,41 @@ REFRESH = re.compile(r"^refresh: main ([0-9a-f]{40}) into (automation/[A-Za-z0-9
 # main, and the tree refreshed_tree computes again from them with nothing resolved otherwise (a merge GitHub
 # resolved in another way than this file would is refused, as before).
 UPDATE_BRANCH = re.compile(r"^Merge branch 'main' into (automation/[A-Za-z0-9._/-]{1,120})$")
+
+
+# AUTOMAT's own repair with no AI (tools/automat-repair.py, 2026-12-19): the licence files written again by their
+# tool, an AI's refused test taken back to main's; on every branch of the automation, judged by repair_problem
+REPAIR = re.compile(r"^repair: [^\n]+ \(tools/automat-repair\.py, no AI\)(?:\n|$)")
+
+
+def repairs(commits):
+    return [c for c in commits if REPAIR.match((c.get("commit") or {}).get("message") or "")]
+
+
+def repaired(commits):
+    """The files only the repair's commits wrote (the licence files: its tests are main's again, so in no pull
+    request): no AI's and no update's, their content judged by the licences' own check in the tests. Nothing when a
+    commit's files could not be read."""
+    mine = repairs(commits)
+    rest = [c for c in commits if c not in mine and not is_refresh(_first(c))]
+    if any(c.get("files") is None for c in mine + rest):
+        return set()
+    return {n for c in mine for n in c["files"]} - {n for c in rest for n in c["files"]}
+
+
+def repair_problem(commits, files):
+    """Why a repair's commit keeps the pull request for a person, or "": it changes only the licence files and
+    tests, and each test it changed is main's again (it is no longer among the pull request's files)."""
+    left = {f.get("filename", "") for f in files}
+    for c in repairs(commits):
+        if c.get("files") is None:
+            return "the files of a commit could not be read (%s)" % _first(c)[:60]
+        for name in c["files"]:
+            if not name.startswith(_candidates().LICENCE_FILES) and not TEST_FILE.search(name):
+                return "%s: the repair's commit may not change it" % name
+            if TEST_FILE.search(name) and name in left:
+                return "%s: a test the repair changed is not main's" % name
+    return ""
 
 
 def is_refresh(first_line):
@@ -836,7 +881,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     raised = any(REFRESH.match(_first(c)).group(5) for c in refreshes if REFRESH.match(_first(c)))
     commits = [c for c in commits if c not in refreshes]
     messages = [((c.get("commit") or {}).get("message") or "") for c in commits]
-    why = _messages_problem(ref, messages) or ("no files" if not files else "")
+    why = _messages_problem(ref, messages) or ("no files" if not files else "") or repair_problem(commits, files)
     if why:
         return "person", why
     # AUTOMAT's simple chain (2026-12-02): its AI's files are judged by the same rules as its quick check
@@ -847,7 +892,9 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     why = _files_problem(files, commits, ref)
     if not why and (ref == FIX_MAIN or reserved_ref(ref)):
         # a reserved part's repair (rule 11) is a fix of main too; the version only when it changes what ships
-        why = _fix_main_problem(files, repo, simple, published and ships(f.get("filename", "") for f in files))
+        own = repaired(commits)              # a repair's licence files are no AI's: the tests judge them
+        why = _fix_main_problem([f for f in files if f.get("filename") not in own], repo, simple,
+                                published and ships(f.get("filename", "") for f in files))
     elif not why:
         why = _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of, raised)
     if not why and main_version is not None:
@@ -883,7 +930,7 @@ def _messages_problem(ref, messages):
     """Why these commits are not the automation's own (none, a trial, a commit the fix did not write), or ""."""
     if not messages:
         return "no commits"
-    if (ref == FIX_MAIN or reserved_ref(ref)) and not all(AUTOFIX_COMMIT.match(m) for m in messages):
+    if (ref == FIX_MAIN or reserved_ref(ref)) and not all(AUTOFIX_COMMIT.match(m) or REPAIR.match(m) for m in messages):
         return "a commit the automatic fix did not write (a trial?)"
     if any(TRIAL.search(m.split("\n", 1)[0]) or m.startswith("maintenance:") for m in messages):
         return "a trial or a maintenance candidate"
@@ -989,11 +1036,24 @@ def _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of, 
     return ""
 
 
+def newest_checks(checks):
+    """Each check's newest run on the commit: a check that ran again answers for the commit, and what an earlier run
+    of it left behind says nothing more (the account's suspension of 2026-12-07 left #550's "tests" queued for ever
+    and its "Arch Linux" cancelled beside the runs that later passed, and the judge waited for good)."""
+    newest = {}
+    for c in checks:
+        seen = newest.get(c.get("name"))
+        if seen is None or (c.get("started_at") or "", c.get("id") or 0) >= (seen.get("started_at") or "",
+                                                                            seen.get("id") or 0):
+            newest[c.get("name")] = c
+    return list(newest.values())
+
+
 def _checks_verdict(checks, ref):
     """("wait", why) while a check runs or has not run, ("person", why) when one did not pass, or None when
-    every check the merge needs passed."""
+    every check the merge needs passed; each check by its newest run (newest_checks)."""
     names = {}
-    for c in checks:
+    for c in newest_checks(checks):
         if c.get("name") in OWN_JOBS or (c.get("name") or "").split(" / ")[-1] in OWN_JOBS:
             continue                             # the automation's own reporting jobs (N7), also when called
         if c.get("name") == PROOF_CHECK and not proof_fix(ref):
@@ -1045,7 +1105,7 @@ def step_result(evidence, where):
 
 
 def no_regression(evidence):
-    """(state, detail) of the differential check on the commit, for the drill's report and the signing notice:
+    """(state, detail) of the differential check on the commit, for the signing notice:
     "passed", "failed" or "not verified" (not run there, skipped, still running). Read at the place
     tools/test-categories.py gives the category (the merge requires it with every other: decide)."""
     where = _tool("test-categories").CATEGORIES[NO_REGRESSION][1]
@@ -1063,20 +1123,26 @@ def ai_commits(commits):
 
 
 def ai_files(ref, commits, files):
-    """The files of the pull request an AI commit changed (on the automatic fix's own branch: all)."""
-    if ref == FIX_MAIN or any(c.get("files") is None for c in ai_commits(commits)):
+    """The files of the pull request an AI commit changed (on the automatic fix's own branch: all but the ones only
+    a repair wrote)."""
+    if any(c.get("files") is None for c in ai_commits(commits)):
         return [f for f in files]
+    if ref == FIX_MAIN:
+        own = repaired(commits)
+        return [f for f in files if f.get("filename") not in own]
     names = {n for c in ai_commits(commits) for n in c.get("files") or ()}
     return [f for f in files if f.get("filename") in names]
 
 
 def ai_requirements(pr, commits, files, review):
-    """("merge", "") when the pull request has no AI commit; for AI commits of AUTOMAT's simple chain what
-    it asks (simple_requirements); an AI commit of any other kind is a person's ("person", why)."""
+    """("merge", "") when the pull request has no AI commit or nothing of one left; for AI commits of AUTOMAT's
+    simple chain what it asks (simple_requirements); an AI commit of any other kind is a person's ("person", why)."""
     head = pr.get("head") or {}
     ref, sha = head.get("ref", ""), head.get("sha", "")
     commits = [c for c in commits if not is_refresh(_first(c))]
-    if not ai_commits(commits):
+    if not ai_commits(commits) or not ai_files(ref, commits, files):
+        # no AI commit, or nothing of one left: every file an AI changed is main's again (a refused test the repair
+        # took back, tools/automat-repair.py), so there is nothing for a reviewer to read and no AI is asked
         return "merge", ""
     if all(SIMPLE_CHAIN in ((c.get("commit") or {}).get("message") or "") for c in ai_commits(commits)):
         return simple_requirements(ref, sha, commits, files, review)
@@ -1286,31 +1352,17 @@ def simple_requirements(ref, sha, commits, files, review):
     return "merge", ""
 
 
-DRILL_WHY = "an AUTOMAT drill: everything holds and it would merge, but a drill never does"
 # rule 11: a reserved part's repair that would merge waits for the owner, who approves it while signing
 RESERVED_WHY = "reserved: waits for the owner's signature"
 RESERVED_LABEL = "automat-reserved"
 
 
-def drill(pr, files=()):
-    """An AUTOMAT drill's pull request (tools/automat-drill.py): never merged."""
-    return _tool("automat-drill").is_drill_pr(pr, files)
-
-
 def judge(repo, pr, commits, files, checks, review=None, **kw):
-    """The verdict main() acts on: decide(), then what a commit of an AI needs (ai_requirements). A
-    drill that would merge is "drill" instead, a reserved part's repair "reserved" (rule 11): neither merges here."""
+    """The verdict main() acts on: decide(), then what a commit of an AI needs (ai_requirements). A reserved
+    part's repair that would merge is "reserved" instead (rule 11): it never merges here."""
     kind, why = decide(repo, pr, commits, files, checks, **kw)
-    if why.startswith(RAISE_WHY) and drill(pr, files):
-        # a drill held only by main's published version: a real fix raises it, a drill never merges, and the
-        # refusal never goes to the AIs, which may not change it (2026-12-03). Everything else is judged as for
-        # any fix, its checks first: decide() says the version before the checks, and after 1.1.43 was signed
-        # the Rust drill was called complete at 06:22 while its tests ran until 06:37 (2026-12-04)
-        kind, why = decide(repo, pr, commits, files, checks, **dict(kw, published=False))
     if kind == "merge":
         kind, why = ai_requirements(pr, commits, files, review)
-    if kind == "merge" and drill(pr, files):
-        return "drill", DRILL_WHY
     if kind == "merge" and reserved_ref((pr.get("head") or {}).get("ref", "")):
         return "reserved", RESERVED_WHY
     return kind, why
@@ -1346,8 +1398,7 @@ SKIPPED_WHY = "a required test was skipped"          # a rerun does not change i
 
 def rebuilt_daily(ref):
     """The daily maintenance makes this branch again from main (a component's candidate)."""
-    return ref.startswith(UPDATE_PREFIX) and bool(candidate_id(ref)) and not ref.startswith(ARCH_TESTING_PREFIX) \
-        and not _tool("automat-drill").is_drill_branch(ref)
+    return ref.startswith(UPDATE_PREFIX) and bool(candidate_id(ref)) and not ref.startswith(ARCH_TESTING_PREFIX)
 
 
 def next_step(why, ref, has_ai, again=False):
@@ -1485,11 +1536,11 @@ def retrigger(repo, n):
             os.environ["GH_TOKEN"] = old
 
 
-def person_text(why, owner, sha, step="judge", drill_pr=False):
+def person_text(why, owner, sha, step="judge"):
     """The one comment of a pull request that is not merged. Since the full automation it asks nothing
     of anyone: it says why and what the automation does next; only the missing token names the owner
-    (token_text). A drill's pull request never names the owner."""
-    if why.startswith(TOKEN_WHY) and not drill_pr:
+    (token_text)."""
+    if why.startswith(TOKEN_WHY):
         return token_text(owner, sha)
     if step == "reserved":
         return ("%s\n**Nota informativa.** Questa riparazione di una parte riservata è pronta: tutti i controlli "
@@ -1509,10 +1560,10 @@ def notes(repo, n):
     return [c for c in said if MARK in (c.get("body") or "")]
 
 
-def tell_person(repo, n, why, owner, sha="", step="judge", drill_pr=False):
-    """One comment per pull request (informational; the missing token names the owner, never on a
-    drill's); a later reason is written into that same comment, never in a new one."""
-    body = person_text(why, owner, sha, step, drill_pr)
+def tell_person(repo, n, why, owner, sha="", step="judge"):
+    """One comment per pull request (informational; the missing token names the owner); a later reason is
+    written into that same comment, never in a new one."""
+    body = person_text(why, owner, sha, step)
     mine = notes(repo, n)
     if mine:
         if mine[0].get("body") != body:
@@ -1608,12 +1659,13 @@ def conflicts_with_main(repo, n, tries=6, pause=20):
     return False
 
 
-def refresh_branch(repo, ref, sha, cwd=ROOT, reset=False, reversion=False, raised=False):
+def refresh_branch(repo, ref, sha, cwd=ROOT, reset=False, reversion=False, raised=False, after=None):
     """(commit, why): main merged into the candidate's branch (make_refresh; reset: the files in
     conflict as main's; reversion: the version as main's; raised: the version past main's published one), checked as the merge will check it, pushed
     to that branch only (a fast-forward, never main) with the owner's token IKE_WORKFLOW_TOKEN when set
     (its push starts the pull request's own checks), else with the workflow's token and then Tests,
-    Security and Arch Linux started on it (that token's push starts no workflow)."""
+    Security and Arch Linux started on it (that token's push starts no workflow). after: what makes the commit that
+    follows the refresh, pushed with it (the repair with no AI of the refreshed tree)."""
     import base64
     if not verified_branch(ref) or not ref.startswith("automation/"):
         return "", "not a branch of the automation"
@@ -1626,6 +1678,9 @@ def refresh_branch(repo, ref, sha, cwd=ROOT, reset=False, reversion=False, raise
     why = refresh_problem(commit, ref, cwd)
     if why:
         return "", "the refresh is not what the merge accepts (%s)" % why
+    # what the refreshed tree needs with no AI (tools/automat-repair.py apply: its commit, or "" for none), pushed
+    # with it so that the tests run once, on the repaired commit
+    commit = after(commit) or commit if after else commit
     # the owner's token when set: GitHub runs the pull request's own checks for its push (a push of
     # the workflow's token leaves them "waiting for approval", and main's required check "tests" is
     # then never met); without it the workflow's token, and the checks are started below
@@ -1722,8 +1777,6 @@ def merge_it(repo, pr, sha):
         files = pages("repos/%s/pulls/%d/files" % (repo, n))
     except (RuntimeError, ValueError):
         files = []
-    if drill(pr, files):
-        raise RuntimeError("#%d is an AUTOMAT drill: never merged" % n)
     if reserved_ref(pr.get("head", {}).get("ref", "")):
         raise RuntimeError("#%d is a reserved part's repair: only the owner merges it, while signing" % n)
     if pr.get("draft"):
@@ -1747,7 +1800,27 @@ def merge_it(repo, pr, sha):
     # tests and Arch tests start here; tests.yml and security.yml then ask release-ready.yml
     for workflow in RUNS:
         gh("workflow", "run", workflow, "--repo", repo, "--ref", "main")
+    for workflow in failed_on_main(repo, pr):
+        start(repo, workflow, "main")
     delete_head(repo, pr, sha)
+
+
+def failed_on_main(repo, pr):
+    """The workflows of main whose failure a merged fix of main answered (its commits "autofix: attempt N after a
+    failure of "<name>""), other than RUNS, which start anyway: started again at once (2026-12-07), so the fix is
+    proven and what the failure held (a component's candidate, a daily check) goes on the same day, not at the
+    next schedule. Nothing when they cannot be read: the schedule still runs them."""
+    if (pr.get("head") or {}).get("ref") != FIX_MAIN:
+        return []
+    try:
+        said = (FAILED_IN.match((c.get("commit") or {}).get("message") or "")
+                for c in pages("repos/%s/pulls/%d/commits" % (repo, pr["number"])))
+        names = {m.group(1) for m in said if m}
+        flows = (api("repos/%s/actions/workflows?per_page=100" % repo) or {}).get("workflows") or [] if names else []
+    except (RuntimeError, ValueError, AttributeError) as e:
+        print("::warning::the workflows the fix answered could not be read: %s" % str(e)[:200])
+        return []
+    return sorted({w.get("path", "").rsplit("/", 1)[-1] for w in flows if w.get("name") in names} - set(RUNS))
 
 
 def delete_head(repo, pr, sha, push=None):
@@ -1826,42 +1899,24 @@ def follow(repo, pr, sha, why, step, dry_run=False):
     elif step == "fix":
         start(repo, "autofix.yml", "main", "run_id=%s" % (os.environ.get("GITHUB_RUN_ID") or "0"),
               "work=refused/%s" % sha)
-    tell_person(repo, n, why, owner, sha, step, drill(pr))
+    tell_person(repo, n, why, owner, sha, step)
     return step
-
-
-def drill_complete(repo, pr, sha, dry_run=False):
-    """A drill that would have merged: one note on its pull request (no one named), and the drill's
-    report asked for (tools/automat-drill.py tick ends the drill when every drill is complete)."""
-    n = pr["number"]
-    mark = _tool("automat-drill").DONE_MARK % sha
-    if dry_run:
-        print("#%d (%s): the drill is complete at %s" % (n, pr["head"]["ref"], sha[:10]))
-        return
-    said = gh("api", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
-              '[.[] | select(.user.login == "%s") | .body] | join("\\n")' % BOT)
-    if mark not in said:
-        gh("pr", "comment", str(n), "--repo", repo, "--body",
-           "%s\nEsercitazione: a questo commit tutto è verificato (test, controlli, regole, \"niente peggiora\", "
-           "revisori). Una pull request vera entrerebbe in `main`; questa no, perché è un'esercitazione. Il risultato "
-           "arriva nell'issue dell'esercitazione." % mark)
-    start(repo, "automat-drill.yml", "main", "action=tick")
 
 
 FIX_RUN = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+) round \d+$")     # automat-fix.yml's run-name
 
 
-def fixing_branches(repo, hours=24):
-    """The branches an AUTOMAT fix ran on in the last hours (automat-fix.yml's runs, GET only; none when they
-    cannot be read)."""
+def fixing_branches(repo, hours=24, since="", unread=frozenset()):
+    """The branches an AUTOMAT fix ran on in the last hours, or since a moment GitHub wrote (automat-fix.yml's
+    runs, GET only; unread, none, when they cannot be read)."""
     import datetime
-    since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours)).strftime(
+    since = since or (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours)).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
     try:
         runs = api("repos/%s/actions/workflows/automat-fix.yml/runs?created=%%3E%%3D%s&per_page=100" % (repo, since))
     except (RuntimeError, ValueError) as e:
         print("::warning::the AUTOMAT fix's runs could not be read: %s" % str(e)[:200])
-        return set()
+        return unread
     titles = (FIX_RUN.match(str(r.get("display_title") or "")) for r in (runs or {}).get("workflow_runs") or ())
     return {m.group(1) for m in titles if m}
 
@@ -1926,18 +1981,100 @@ def _checks_ended(repo, sha):
         runs = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
     except (RuntimeError, ValueError, AttributeError):
         return None
+    runs = newest_checks(runs)
     if not runs or any(r.get("status") != "completed" or not r.get("completed_at") for r in runs):
         return None
     return max(r["completed_at"] for r in runs)
+
+
+LOST = {"cancelled", "startup_failure", "stale"}   # a run that ended without judging the code
+STUCK_AFTER_HOURS = 3                                # a run still queued or running this long was lost
+
+
+def _run_lost(repo, run, now=None):
+    """Whether a run of the checks ended, or hangs, without having judged the code: cancelled, never started, stale,
+    queued or running for STUCK_AFTER_HOURS, or "failure" with no job of its own failed (its jobs cancelled or never
+    run: the account's suspension of 2026-12-07 left #550 so)."""
+    if run.get("status") != "completed":
+        return _hours_since(run.get("created_at") or "", now) >= STUCK_AFTER_HOURS
+    if run.get("conclusion") in LOST:
+        return True
+    if run.get("conclusion") != "failure":
+        return False
+    try:
+        jobs = api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run["id"])).get("jobs", [])
+    except (RuntimeError, ValueError, AttributeError):
+        return False
+    return not any(j.get("conclusion") in ("failure", "timed_out") for j in jobs)
+
+
+def lost_checks(repo, sha, workflows=RUNS, now=None):
+    """The workflows whose newest run on this commit was lost (_run_lost): started again on the branch, so a commit
+    whose checks an outage or a suspension cut short is judged after all. workflows: what the merge reads on this
+    commit (runs_of: the job an untested fix must make pass too; #550's was cancelled and never ran again). A
+    workflow with no run of its own on the commit is left alone (not every branch runs every one); runs waiting for
+    a person's approval are not counted."""
+    lost = []
+    for workflow in workflows:
+        try:
+            runs = api("repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=10" % (repo, workflow, sha))
+        except (RuntimeError, ValueError):
+            continue
+        mine = [r for r in (runs or {}).get("workflow_runs", []) if r.get("conclusion") != "action_required"]
+        if mine and _run_lost(repo, mine[0], now):
+            lost.append(workflow)
+    return lost
+
+
+def failed_proof(repo, ref, sha, commits):
+    """The id of the run on this commit in which a job an untested fix must make pass failed (proof_jobs), when no
+    round of AUTOMAT's fix started on the branch since: the failure is the fix's own and nobody acted on it (its
+    hand-over was lost, or the branch's copy of the workflow has none yet), so the plan reads that run
+    (tools/autofix-plan.py _daily_candidates). "" otherwise, and when GitHub cannot be read: never a round on a
+    doubt."""
+    led = _tool("maintenance-ledger")
+    for path, job in sorted(proof_jobs(commits), key=str):
+        try:
+            run = led.run_info(repo, Path(path).name, api, sha=sha) or {}
+        except (RuntimeError, ValueError, KeyError):
+            continue
+        result = ((run.get("jobs") or {}).get(job) or {}) if job else run
+        if run.get("status") != "completed" or result.get("conclusion") != "failure":
+            continue
+        fixing = fixing_branches(repo, since=run.get("created_at") or "", unread=None)
+        if fixing is not None and ref not in fixing:
+            return str(run["id"])
+    return ""
 
 
 def unjudged(repo, dry_run=False, now=None):
     """The hourly pass (2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had
     started, and the fix waited for the next daily check): every open pull request of the automation whose last
     commit's checks all ended more than LOST_AFTER_HOURS ago, with no verdict for that commit, is judged now. A judge that
-    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more."""
+    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more. Checks that
+    were themselves lost (lost_checks) start again first, on the pull request's own branch; a fix's failed proof
+    nobody acted on goes to the automatic fix (failed_proof), with or without a verdict."""
     asked = []
     for p, ref, sha, said in _automation_prs(repo):
+        try:
+            commits = pages("repos/%s/pulls/%d/commits" % (repo, p["number"]))
+        except (RuntimeError, ValueError):
+            commits = None                     # its commits not read: the checks every branch has
+        lost = lost_checks(repo, sha, RUNS if commits is None else runs_of(ref, commits), now)
+        if lost:
+            asked.append((p["number"], ref))
+            print("#%d (%s): its checks were lost (%s): started again" % (p["number"], ref, ", ".join(lost)))
+            for workflow in lost if not dry_run else ():
+                start(repo, workflow, ref)
+            continue
+        proof = failed_proof(repo, ref, sha, commits or ())
+        if proof:
+            asked.append((p["number"], ref))
+            print("#%d (%s): the proof of its fix failed (run %s) and no fix round came since: handed to the "
+                  "automatic fix" % (p["number"], ref, proof))
+            if not dry_run:
+                start(repo, "autofix.yml", "main", "run_id=" + proof)
+            continue
         if any("automerge-verdict: %s " % sha in (c.get("body") or "") for c in said
                if (c.get("user") or {}).get("login") == BOT):
             continue
@@ -1989,8 +2126,7 @@ def main(argv=None):
         for c in refreshes:
             c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
     if not a.dry_run:
-        ensure_runs(a.repo, ref, a.sha,
-                    runs_of(ref, commits) + (("arch-testing.yml",) if ref.startswith(ARCH_TESTING_PREFIX) else ()))
+        ensure_runs(a.repo, ref, a.sha, runs_of(ref, commits))
     has_ai = bool(ai_commits(commits))
     if not a.dry_run and conflicts_with_main(a.repo, n):
         _refresh_conflicting(a.repo, pr, a.sha)
@@ -2002,10 +2138,7 @@ def main(argv=None):
         return 0
     kind, why = verdict
     print("#%d (%s): %s" % (n, ref, {"merge": "fully verified: merge", "wait": "waiting: ", "person": "not merged: ",
-                                     "drill": "not merged: ", "reserved": "ready, not merged: "}[kind] + why))
-    if kind == "drill":
-        drill_complete(a.repo, pr, a.sha, a.dry_run)
-        return 0
+                                     "reserved": "ready, not merged: "}[kind] + why))
     if kind == "reserved":
         if not a.dry_run:
             gh("api", "-X", "POST", "repos/%s/issues/%d/labels" % (a.repo, n), "-f", "labels[]=" + RESERVED_LABEL)
@@ -2072,7 +2205,7 @@ def _sha_at(repo, sha, path):
 def _refresh_conflicting(repo, pr, sha):
     """A pull request in conflict with main, refreshed (main merged in) or followed."""
     # GitHub starts no pull_request run on a pull request in conflict with main, so nothing would ever judge
-    # it (the drill, 2026-11-28: the fix's CHANGELOG line against main's 1.1.31 notes). main merged in first,
+    # it (2026-11-28: the fix's CHANGELOG line against main's 1.1.31 notes). main merged in first,
     # as the refresh of a verified candidate does; the refreshed commit is then tested and judged in full
     n, ref = pr["number"], pr["head"]["ref"]
     commit, why = refresh_branch(repo, ref, sha)

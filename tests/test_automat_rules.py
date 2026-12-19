@@ -174,7 +174,7 @@ def test_in_the_simple_chain_each_provider_is_asked_and_nothing_is_kept_for_a_re
     spec2 = importlib.util.spec_from_file_location("quota_rules", ROOT / "tools" / "ai-quota.py")
     quota = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(quota)
-    budget = quota.Budget(quota.load_limits(), None, "automation/bench/python-p1", available=["Groq", "Z.AI"])
+    budget = quota.Budget(quota.load_limits(), None, "automation/update/python", available=["Groq", "Z.AI"])
     assert budget.allows("Groq", 4000) == (True, "") and budget.allows("Z.AI", 4000) == (True, "")
     assert not hasattr(budget, "reviews_needed")
     text = (ROOT / "tools" / "autofix-reserve.py").read_text()
@@ -244,7 +244,7 @@ def _fg():
 
 
 def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
-    """2026-12-02, the Python drill: a working fix of the password generator was refused at the merge for "import
+    """2026-12-02, a simulated Python update: a working fix of the password generator was refused at the merge for "import
     random" (taken for a reach-out) and for changing one line of protected code. The owner: lines of protected code
     may change, "with the checks of danger". The danger stays refused, whatever the file."""
     fg = _fg()
@@ -483,7 +483,7 @@ def test_a_failing_test_may_be_adapted_to_a_real_update_never_weakened(tmp_path)
     the signing notice then judge that very change (tests/test_automat_fix.py)."""
     failing = ["tests/test_a.py::test_a", "tests/test_b.py::test_b[1]", "tests/../x.py::t", "ike/a.py::t"]
     assert rules.adaptable("automation/update/qt", failing) == ["tests/test_a.py", "tests/test_b.py"]
-    for never in ("automation/autofix-main", "automation/daily-maintenance", "main", "automation/bench/real-x", "chatgpt/x"):
+    for never in ("automation/autofix-main", "automation/daily-maintenance", "main", "automation/builder/x", "chatgpt/x"):
         assert rules.adaptable(never, failing) == [], never             # no component changes there
     for judge in sorted(rules.JUDGE_TESTS):                              # the proofs of what judges the AIs: never
         assert rules.adaptable("automation/update/qt", [judge + "::t"]) == [], judge
@@ -557,20 +557,20 @@ def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():
     spec2 = importlib.util.spec_from_file_location("quota_last", ROOT / "tools" / "ai-quota.py")
     quota = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(quota)
-    budget = quota.Budget(quota.load_limits(), None, "automation/bench/python-p1",
+    budget = quota.Budget(quota.load_limits(), None, "automation/update/python",
                           available=["Antigravity", "Groq", "Z.AI", "OpenRouter"])
     for name in ("Groq", "Z.AI", "OpenRouter"):
         budget.mark_spent(name, "its own headers say nothing is left today")
     assert budget.allows("Antigravity", 5000) == (True, "")
     assert budget.pick(["Groq", "Z.AI", "OpenRouter", "Antigravity"], 5000) == ["Antigravity"]
-    other = quota.Budget(quota.load_limits(), None, "automation/bench/python-p1")
+    other = quota.Budget(quota.load_limits(), None, "automation/update/python")
     for name in ("Z.AI", "OpenRouter"):
         other.mark_spent(name, "its own headers say nothing is left today")
     assert other.allows("Antigravity", 5000) == (True, "") and other.allows("Groq", 5000) == (True, "")
 
 
 def test_a_plain_getattr_is_no_danger_a_computed_one_is():
-    """2026-12-02, the bench: a fix of the bookmarks bar was refused for "getattr(...)" taken for a reach-out. A
+    """2026-12-02: a fix of the bookmarks bar was refused for "getattr(...)" taken for a reach-out. A
     written attribute name is a plain attribute (x.name); a computed name, one that reaches out or a hidden one is
     still refused."""
     fg = _fg()
@@ -601,7 +601,7 @@ def test_a_common_method_is_a_danger_only_on_what_reaches_out():
 def test_ikes_own_code_and_the_interface_may_be_imported_never_what_reaches_out():
     """The owner, 2026-12-05: the danger checks "must have a rule, but not too strict; no new connection to the
     network, the update channel stays untouchable". Every import but a few computing ones was refused: a button,
-    a timer, another module of I.K.E. (2026-12-05, the Qt drill: "from .cybereffects import play"), and a new
+    a timer, another module of I.K.E. (2026-12-05, a simulated Qt update: "from .cybereffects import play"), and a new
     file could do next to nothing."""
     spec2 = importlib.util.spec_from_file_location("guard_imports", ROOT / "tools" / "fix-guard.py")
     fg = importlib.util.module_from_spec(spec2)
@@ -626,7 +626,7 @@ def test_ikes_own_code_and_the_interface_may_be_imported_never_what_reaches_out(
 
 
 def test_sys_only_telling_is_no_danger():
-    """2026-12-02, the Python drill: a fix was refused for using sys at all. What sys only tells (its version, its
+    """2026-12-02, a simulated Python update: a fix was refused for using sys at all. What sys only tells (its version, its
     platform) reaches nothing; any other use of it (exit, modules, argv, passing it on) is still refused."""
     fg = _fg()
     assert fg.danger_problems("ike/window.py", "x = 1\n", "import sys\nv = sys.version_info[:3]\n") == []
@@ -732,7 +732,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     for path in (tool, script):
         assert rules.allowed_path(path) and rules.allowed_path(path, own=True) == "", path
         assert rules.allowed_path(path, own=True, new=True), path                 # never a new one
-    for never in sorted(rules.OWN_NEVER) + [".github/workflows/tests.yml", "tools/automat-bench.json",
+    for never in sorted(rules.OWN_NEVER) + [".github/workflows/tests.yml", "tools/ai-quota.json",
                                             "tests/test_x.py"]:
         assert rules.allowed_path(never, own=True), never
     for path in rules.OWN_NEVER:                 # a tool renamed or removed must not leave its place open
@@ -742,8 +742,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
                   "update-candidates", "component-manifest"):
         assert "tools/%s.py" % judge in rules.OWN_NEVER, judge
     # 2026-12-07, the owner: AUTOMAT repairs itself; never only the signing, the rules, keys, money and privacy
-    for repairable in ("translate-update", "translate-models", "ci-pins", "filter-lists", "ai-work", "automat-drill",
-                       "automat-drill-shim", "automat-bench"):
+    for repairable in ("translate-update", "translate-models", "ci-pins", "filter-lists", "ai-work", "autofix-inner"):
         assert rules.own_tool("tools/%s.py" % repairable), repairable
     repo = _repo(tmp_path)
     (repo / "tools").mkdir()
@@ -759,7 +758,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     out = subprocess.run(["git", "-C", str(repo), "diff"], capture_output=True, text=True).stdout
     assert any("socket" in r for r in rules.check(repo, out, own=True))
     subprocess.run(["git", "-C", str(repo), "checkout", "-q", "--", tool], check=True)
-    # the AIs read it, and the round says where the error was found (tools/automat-bench.py found_in)
+    # the AIs read it, and the round says where the error was found (tools/automat-fix.py found_in)
     spec = importlib.util.spec_from_file_location("reserve_own", ROOT / "tools" / "autofix-reserve.py")
     reserve = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(reserve)
@@ -769,15 +768,15 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     assert "a program under tools/ that is there may change in this run" in told and "automerge.py" in told
     assert reserve.editable(tool) and not reserve.editable("tools/automerge.py")
     reserve.SIMPLE.update(own=False)
-    spec = importlib.util.spec_from_file_location("bench_own", ROOT / "tools" / "automat-bench.py")
-    bench = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(bench)
+    spec = importlib.util.spec_from_file_location("fix_own", ROOT / "tools" / "automat-fix.py")
+    fix = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fix)
     (repo / ".autofix").mkdir()
     for first, found in ((tool, ["--own"]), (script, ["--own"]), ("tools/automerge.py", []), ("ike/a.py", []),
                          ("ike/resources/videoads.js\n" + tool, ["--youtube", "--own"])):
         (repo / ".autofix" / "related.txt").write_text(first + "\ntests/test_a.py\n")
-        assert bench.found_in(repo) == found, first
-    assert bench.found_in(tmp_path / "nowhere") == []
+        assert fix.found_in(repo) == found, first
+    assert fix.found_in(tmp_path / "nowhere") == []
 
 
 def test_nothing_gets_worse_changes_only_on_the_proofs_own_branch(tmp_path):
@@ -804,12 +803,12 @@ def test_nothing_gets_worse_changes_only_on_the_proofs_own_branch(tmp_path):
     out = subprocess.run(["git", "-C", str(repo), "diff"], capture_output=True, text=True).stdout
     assert any("socket" in r for r in rules.check(repo, out, proof=True))
     # the option comes from the branch the fix goes to, never from where an AI says the error is
-    spec = importlib.util.spec_from_file_location("bench_proof", ROOT / "tools" / "automat-bench.py")
-    bench = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(bench)
-    assert bench.found_in(tmp_path / "nowhere", rules.PROOF_FIX) == ["--proof"]
-    assert bench.found_in(tmp_path / "nowhere", "automation/autofix-main") == []
-    assert bench.found_in(tmp_path / "nowhere", "automation/reserved/tool-automerge") == [
+    spec = importlib.util.spec_from_file_location("fix_proof", ROOT / "tools" / "automat-fix.py")
+    fix = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fix)
+    assert fix.found_in(tmp_path / "nowhere", rules.PROOF_FIX) == ["--proof"]
+    assert fix.found_in(tmp_path / "nowhere", "automation/autofix-main") == []
+    assert fix.found_in(tmp_path / "nowhere", "automation/reserved/tool-automerge") == [
         "--reserved", "tools/automerge.py"]                                   # rule 11: from the branch too
     spec = importlib.util.spec_from_file_location("reserve_proof", ROOT / "tools" / "autofix-reserve.py")
     reserve = importlib.util.module_from_spec(spec)
@@ -829,7 +828,7 @@ def test_the_ai_reads_the_very_rules_the_checks_apply():
     spec.loader.exec_module(reserve)
     prompt = (ROOT / ".github/autofix/prompt.md").read_text("utf-8")
     text = prompt + reserve.simple_rules() + reserve.instructions()
-    # 2026-12-05, the owner: no limit of size ("se risolvono va bene"); the Qt drill's fix was ten files
+    # 2026-12-05, the owner: no limit of size ("se risolvono va bene"); a Qt fix was ten files
     assert "at most" not in reserve.simple_rules()
     # 2026-12-07, the owner: the AIs write code as the clean-code rules say, from the first line
     for rule in ("use the one that already does it", "leave\n  nothing unused", "a long function is never made longer",
@@ -862,6 +861,15 @@ WEAKER = {
     "renamed": (WINDOW, WIDTH.replace("width", "breadth"), "test removed or renamed", WIDTH),
     "removed for another": (WINDOW, WIDTH.replace("width", "other"), "test_width", WIDTH),
     "assert True": (WINDOW, WIDTH + "    assert True\n", "assertion that cannot fail", WIDTH),
+    # (2026-12-19, #553) the writer of the checked files run first, so the check can never fail
+    "the writer run first": (WINDOW, WIDTH.replace("():\n", "():\n    subprocess.run(['python3', 'tools/third-party.py'])\n"),
+                             "starts a program or writes a file", WIDTH),
+    "a checked file written": (WINDOW, WIDTH.replace("():\n", "():\n    (ROOT / 'docs' / 'x.md').write_text('new')\n"),
+                               "starts a program or writes a file", WIDTH),
+    "os.system": (WINDOW, WIDTH.replace("():\n", "():\n    os.system('make licences')\n"),
+                  "starts a program or writes a file", WIDTH),
+    "open for writing": (WINDOW, WIDTH.replace("():\n", "():\n    open('docs/x.md', 'w').write('x')\n"),
+                         "starts a program or writes a file", WIDTH),
     "early return": (WINDOW, WIDTH.replace("():\n", "():\n    return\n"), "early return at the top of a test", WIDTH),
     "return after a docstring": (WINDOW, WIDTH.replace("():\n", '():\n    """Width."""\n    return None\n'),
                                  "early return", WIDTH),

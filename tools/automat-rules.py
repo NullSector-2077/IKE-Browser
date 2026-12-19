@@ -16,7 +16,7 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    error there (--youtube: a place of its watch is in one of those files).
 3. **A plain patch**: it applies; no file removed, renamed or made a link (a new one only as rules 4 and 5 say);
    nothing binary; no key or token. Of any size, like every correction (the owner, 2026-12-05: "non mettere limiti, se risolvono va bene"):
-   the Qt drill's fix, ten files and 66 lines over eleven rounds, green on every check, was refused as too large
+   a fix of Qt, ten files and 66 lines over eleven rounds, green on every check, was refused as too large
    for its eight files.
 4. **One new test, never a changed one** (the owner, 2026-12-01): a patch may add one new file
    tests/test_ai_<name>.py (ADDED_TEST), which must fail without the rest of the fix and pass with it
@@ -29,7 +29,7 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    changed what a test checks, no fix of I.K.E.'s code can make that test pass. On the branch of an update
    (ADAPT_ON) the tests the failure names may change (adaptable; --adapt FILE lists them), and only those, never
    the proofs of what judges the AIs (JUDGE_TESTS); never weakened (weakened: no skip, no assertion or test taken away, no assertion that
-   cannot fail). The workflow writes it in the commit (ADAPTED), the reviewing AI must approve that very change
+   cannot fail, nothing it starts or writes). The workflow writes it in the commit (ADAPTED), the reviewing AI must approve that very change
    (tools/ai-review.py) and the signing notice shows it first (tools/release-notice.py).
 7. **AUTOMAT's own tools** (the owner, 2026-12-05: "stiamo costruendo automat per essere indipendente"; until then
    every defect of AUTOMAT itself waited for a person) may change when AUTOMAT found the error there (--own: a
@@ -176,11 +176,10 @@ WORKFLOW_NEVER = frozenset((
     ".github/workflows/automerge.yml", ".github/workflows/ai-review.yml", ".github/workflows/security.yml",
     ".github/workflows/fingerprint-proof.yml", ".github/actions/automat-scope/action.yml",
     ".github/actions/automat-dispatch/action.yml",
-    # AUTOMAT's own fix chain and what holds the AI keys: the plan, the rounds, the bench, OpenCode's program
-    ".github/workflows/autofix.yml", ".github/workflows/automat-fix.yml", ".github/workflows/automat-bench.yml",
-    ".github/actions/opencode-cli/action.yml",
-    # a key or a token beyond the AI keys: the check of IKE_WORKFLOW_TOKEN, the drill's pushes with it
-    ".github/workflows/health.yml", ".github/workflows/automat-drill.yml",
+    # AUTOMAT's own fix chain and what holds the AI keys: the plan, the rounds, OpenCode's program
+    ".github/workflows/autofix.yml", ".github/workflows/automat-fix.yml", ".github/actions/opencode-cli/action.yml",
+    # a key or a token beyond the AI keys: the check of IKE_WORKFLOW_TOKEN
+    ".github/workflows/health.yml",
     # the archive: the weekly cleanup deletes branches
     ".github/workflows/branch-sweep.yml",
     # what tells the owner and starts the others: the daily check (the ledger issue, the fixes, the merge)
@@ -337,7 +336,9 @@ _NOTES = re.compile(r"\n## (?:One problem per attempt|AUTOMAT's memory of this e
 
 def failed_jobs(failure, workflows=Path(".github/workflows")):
     """[(the workflow's file, its failed job)] the plan's failure names, the workflow found by its name; [] when
-    none (the jobs a fix's verification waits for, tools/automat-memory.py settle)."""
+    none (the jobs a fix's verification waits for, tools/automat-memory.py settle). A failure that names failing
+    tests is the whole run's, job "": the job that runs a test is not the same from run to run (Tests' shards are
+    balanced by their durations, tools/shard-tests.py)."""
     head = _NOTES.split(failure or "", 1)[0]
     name = re.search(r"^- Workflow: (.{1,120})$", head, re.M)
     if not name:
@@ -345,20 +346,27 @@ def failed_jobs(failure, workflows=Path(".github/workflows")):
     for path in sorted(Path(workflows).glob("*.yml")):
         own = re.search(r"^name: (.+)$", path.read_text("utf-8", "replace"), re.M)
         if own and own.group(1).strip() == name.group(1).strip():
+            if _tool("autofix-inner").failing_tests(head):
+                return [(path.name, "")]
             return [(path.name, job) for job in dict.fromkeys(_JOB.findall(head))]
     return []
 
 
+WHOLE_RUN = "the whole run"
+
+
 def proof_lines(failure, workflows=Path(".github/workflows")):
-    """The commit's lines of an untested fix (PROOF_NEEDED): each failed job of a REPLAYABLE workflow."""
-    return ["%s: .github/workflows/%s, job %s" % (PROOF_NEEDED, name, job)
+    """The commit's lines of an untested fix (PROOF_NEEDED): each failed job of a REPLAYABLE workflow, or its whole
+    run (job "", failed_jobs)."""
+    return ["%s: .github/workflows/%s, %s" % (PROOF_NEEDED, name, "job " + job if job else WHOLE_RUN)
             for name, job in failed_jobs(failure, workflows) if name in REPLAYABLE]
 
 
 def proof_jobs(message):
-    """{(the failed workflow, its job)} a commit's proof lines name (proof_lines)."""
-    return set(re.findall(r"^%s: (\.github/workflows/[a-z0-9-]+\.yml), job (.+)$" % re.escape(PROOF_NEEDED),
-                          message or "", re.M))
+    """{(the failed workflow, its job)} a commit's proof lines name (proof_lines; job "" for the whole run)."""
+    found = re.findall(r"^%s: (\.github/workflows/[a-z0-9-]+\.yml), (?:job (.+)|%s)$" % (
+        re.escape(PROOF_NEEDED), re.escape(WHOLE_RUN)), message or "", re.M)
+    return {(path, job) for path, job in found}
 
 
 def adapted_in(message):
@@ -501,6 +509,11 @@ def changed_lines(patch_text):
 WEAKENING = re.compile(r"\bpytest\s*\.\s*(skip|xfail|importorskip)\b|\bmark\s*\.\s*(skip|skipif|xfail)\b"
                        r"|\bunittest\s*\.\s*skip|\b(skipif|xfail|importorskip|SkipTest|skipTest|skipIf|skipUnless"
                        r"|expectedFailure)\b|\.\s*skip\b|\bskip\s*\(")
+# a test adapted to an update changes what it expects, never what it does (2026-12-19, JAMS.md 34: a licence test
+# made to run the writer of the files it checks, so it could never fail): no program started, no file written
+ACTING = re.compile(r"\bsubprocess\s*\.\s*(?:run|call|check_call|check_output|Popen|getoutput|getstatusoutput)\b"
+                    r"|\bos\s*\.\s*(?:system|popen|spawn\w*|remove|unlink|rename|replace)\s*\(|\bshutil\s*\.\s*\w+\s*\("
+                    r"|\.\s*(?:write_text|write_bytes|unlink|rename|replace|touch)\s*\(|\bopen\s*\([^)\n]*['\"][wax]")
 # an assertion that can never fail (1.1.18), when the line does not parse alone
 TRIVIAL_ASSERT = re.compile(r"^\s*assert\s*\(?\s*(True|1|not\s+(False|None|0))\s*\)?\s*(,.*)?(#.*)?$")
 TEST_DEF = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w*)\s*\(")
@@ -557,6 +570,9 @@ def weakened(repo, patch_text):
                 reasons.append("%s: adds a skip or xfail: %s" % (current, code.strip()[:120]))
             if TEST_TAMPERING.search(code):
                 reasons.append("%s: removes or stops tests by code: %s" % (current, code.strip()[:120]))
+            if ACTING.search(code):
+                reasons.append("%s: starts a program or writes a file (an adapted test changes what it expects): %s"
+                               % (current, code.strip()[:120]))
             if code.lstrip().startswith("assert"):
                 asserts[current] = asserts.get(current, 0) + 1
         elif sign == "-" and code.lstrip().startswith("assert"):

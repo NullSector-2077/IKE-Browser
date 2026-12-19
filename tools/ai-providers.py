@@ -4,7 +4,8 @@
 Only free providers (the owner's decision of 2026-11-22: no billing on Gemini,
 Groq, Z.AI, OpenRouter or Antigravity; Kilo Gateway's free models since
 2026-12-03, OpenCode's since 2026-12-05, Cloudflare Workers AI's free daily
-allocation since 2026-12-06), no local inference. This file is read,
+allocation since 2026-12-06, Routeway's ":free" models and BeatAPI's "-free"
+models since 2026-12-19), no local inference. This file is read,
 never run, by:
 
 - tools/autofix-agent.py      the Antigravity agent (Gemini), always first: it
@@ -23,7 +24,8 @@ refuses this file, tools/automat-rules.py). The models can also be set
 without a change of code, in the repository variables named below
 (AUTOFIX_MODEL, AUTOFIX_GROQ_MODELS, AUTOFIX_ZAI_MODELS,
 AUTOFIX_OPENROUTER_MODELS, AUTOFIX_KILO_MODELS, AUTOFIX_OPENCODE_MODELS,
-AUTOFIX_CLOUDFLARE_MODELS; names separated by commas, in order).
+AUTOFIX_CLOUDFLARE_MODELS, AUTOFIX_ROUTEWAY_MODELS, AUTOFIX_BEATAPI_MODELS;
+names separated by commas, in order).
 """
 
 # Antigravity (the `agy` CLI with GEMINI_API_KEY): the first to work on a fix.
@@ -50,7 +52,7 @@ CLOUDFLARE_AI = "https://api.cloudflare.com/client/v4/accounts/{account}/ai"
 ACCOUNTS = {"Cloudflare": "CLOUDFLARE_ACCOUNT_ID"}
 # Cloudflare's text models of its free allocation fit for code (the four withdrawn on 2026-11-20 and those its list
 # marks for the paid plan are not here). Like every provider's, they take turns as the first one asked
-# (tools/autofix-reserve.py _in_turn): no older bench's ranking decides who is asked first (2026-12-07)
+# (tools/autofix-reserve.py _in_turn): no ranking decides who is asked first (2026-12-07)
 CLOUDFLARE_MODELS = ("@cf/zai-org/glm-4.7-flash", "@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b",
                      "@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-4-scout-17b-16e-instruct",
                      "@cf/openai/gpt-oss-20b", "@cf/mistralai/mistral-small-3.1-24b-instruct",
@@ -84,14 +86,14 @@ RESERVES = (
     # asked only when the run's own reading of that list shows them free (CATALOGS: never by name alone; no list,
     # no Kilo). Its free models are rate-limited "by IP address", 200 requests an hour, keyed or not. Admitted
     # on the owner's order of 2026-12-03 ("put it in our chain with the others; if it does not do well we remove
-    # it"; "put them all in, we try them all and remove the ones that do not do well"): every candidate
-    # (KILO_CANDIDATES), taking turns as the first one asked (docs/automat/KILO.md)
+    # it"; "put them all in, we try them all and remove the ones that do not do well"): these five, taking
+    # turns as the first one asked (docs/automat/KILO.md)
     ("Kilo", "https://ai-gateway.kilo.ai/api/v1/chat/completions", "KILO_API_KEY",
      "AUTOFIX_KILO_MODELS", ("reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
                              "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free",
                              "baidu/ernie-5.5-flash-preview:free"), 120_000, 12_000),
     # OpenCode's free models (the owner, 2026-12-05: a sixth free provider, "put in every free model fit for
-    # programming, the strongest first: the drills and AUTOMAT's own work will show which ones are worth keeping").
+    # programming, the strongest first"; AUTOMAT's real work shows which ones are worth keeping).
     # They are served to OpenCode's own program only (opencode.ai/docs: "Free-tier chat models require OpenCode"):
     # no HTTP endpoint here but OPENCODE_CLI, and tools/opencode-cli.py runs the program for each question. Asked
     # only while OpenCode's public list of the run shows them at price zero (CATALOGS; no list, no OpenCode), and
@@ -112,15 +114,38 @@ RESERVES = (
     # others', the strong models that cost fewest neurons first (docs/automat/CLOUDFLARE.md)
     ("Cloudflare", CLOUDFLARE_AI + "/v1/chat/completions", "CLOUDFLARE_API_TOKEN",
      "AUTOFIX_CLOUDFLARE_MODELS", CLOUDFLARE_MODELS, 60_000, 6_000),
+    # Routeway (the owner, 2026-12-19: an eighth free provider). Its free models carry ":free" and cost nothing
+    # (docs.routeway.ai/getting-started/models, read on 2026-12-19: "$0.00 -- all tokens are free"; a model without
+    # the suffix is sold and needs a balance): asked only while the run's own reading of its list shows the model
+    # at price zero in and out (CATALOGS, tools/autofix-reserve.py routeway_free; no list, no Routeway), and every
+    # free model that list gains is asked too (ALL_FREE: its free models "can be removed at any time"). These six
+    # were its whole free list on 2026-12-19, one model in six variants with a context of 62,000 tokens: the
+    # request is fitted to it (docs/automat/ROUTEWAY.md)
+    ("Routeway", "https://api.routeway.ai/v1/chat/completions", "ROUTEWAY_API_KEY",
+     "AUTOFIX_ROUTEWAY_MODELS", ("gemma-4-26b-a4b-it-chimerax:free", "gemma-4-26b-a4b-it-darksoul:free",
+                                 "gemma-4-26b-a4b-it-luminous:free", "gemma-4-26b-a4b-it-meromero:free",
+                                 "gemma-4-26b-a4b-it-moonlight:free", "gemma-4-26b-a4b-it-musica:free"),
+     90_000, 6_000),
+    # BeatAPI (the owner, 2026-12-19: a ninth free provider). Its free models are separate ids that end in "-free"
+    # and have "no per-token price" (docs.beatapi.io/free-models, read on 2026-12-19); the same id without the
+    # suffix is the paid sibling, "a separate, billable request". Asked only while the run's own reading of its
+    # public catalogue shows the id in the family "free" with no price (CATALOGS, tools/autofix-reserve.py
+    # beatapi_free; no list, no BeatAPI). Only these three, its whole free list that day: the catalogue gives no
+    # context window for a free id, so a model it gains is not admitted by itself, and the request is kept small.
+    # The host is the one its docs give for text requests ("not subject to Cloudflare's 100-second limit"); the
+    # catalogue is served by api.beatapi.io only (docs/automat/BEATAPI.md)
+    ("BeatAPI", "https://direct.beatapi.io/v1/chat/completions", "BEATAPI_API_KEY",
+     "AUTOFIX_BEATAPI_MODELS", ("glm-5.3-flash-free", "deepseek-v4.1-flash-free", "hy4-flash-free"),
+     60_000, 6_000),
 )
 RESERVES_TIMEOUT = 12 * 60      # seconds for all reserves together
 
-# OpenRouter sells most models: only its ":free" variants may be used. A model
-# without the suffix, also one set in AUTOFIX_OPENROUTER_MODELS, is refused
-# (tools/autofix-reserve.py chain(), tools/provider-check.py), and the weekly
-# check also asks OpenRouter's own price list and key (a name alone proves
-# nothing).
-FREE_SUFFIX = {"OpenRouter": ":free"}
+# OpenRouter, Routeway and BeatAPI sell most models: only their free variants
+# (":free", BeatAPI's "-free") may be used. A model without the suffix, also
+# one set in the provider's variable, is refused (tools/autofix-reserve.py
+# chain(), tools/provider-check.py), and the provider's own price list is
+# asked too (a name alone proves nothing).
+FREE_SUFFIX = {"OpenRouter": ":free", "Routeway": ":free", "BeatAPI": "-free"}
 # OpenRouter's Free Models Router "falls back only to other free models"
 # (openrouter.ai/docs/guides/routing/model-variants/free). It picks a free model at random,
 # so a fix is not reproducible: only the last resort, and only when the run's own listing of
@@ -130,29 +155,25 @@ OPENROUTER_MODELS = "https://openrouter.ai/api/v1/models"
 OPENROUTER_KEY_INFO = "https://openrouter.ai/api/v1/key"
 KILO_MODELS = "https://ai-gateway.kilo.ai/api/v1/models"
 OPENCODE_MODELS = "https://opencode.ai/zen/v1/models"       # public: read without a key
+ROUTEWAY_MODELS = "https://api.routeway.ai/v1/models"
+BEATAPI_MODELS = "https://api.beatapi.io/v1/text/models"    # public: its catalogue, one entry per model
 
 # The providers whose own price list is read at every run (tools/autofix-reserve.py refreshed) and every week
 # (tools/provider-check.py): a model is asked only while that list shows it free. Kilo fails closed: when its list
 # cannot be read, no Kilo model is asked (its free models carry no common suffix: "reflection/beam-contributor" is
 # free by its list, "recursive/flint-v1.1" is the paid twin of "recursive/flint-v1.1:free"), and so does OpenCode
-# ("big-pickle" is free, most of its list is sold).
+# ("big-pickle" is free, most of its list is sold), and Routeway and BeatAPI (a free name alone proves nothing).
 # Cloudflare's text models of the account, its prices and whether a model needs the paid plan (with the key)
 CLOUDFLARE_LIST = CLOUDFLARE_AI + "/models/search?task=Text%20Generation&per_page=100"
 CATALOGS = {"OpenRouter": OPENROUTER_MODELS, "Kilo": KILO_MODELS, "OpenCode": OPENCODE_MODELS,
-            "Cloudflare": CLOUDFLARE_LIST}
-CLOSED = ("Kilo", "OpenCode", "Cloudflare")
+            "Cloudflare": CLOUDFLARE_LIST, "Routeway": ROUTEWAY_MODELS, "BeatAPI": BEATAPI_MODELS}
+CLOSED = ("Kilo", "OpenCode", "Cloudflare", "Routeway", "BeatAPI")
 # The providers whose every free model is asked, the ones their list gains included (OpenRouter: two of them at
-# most; Kilo: none that was not admitted)
-ALL_FREE = ("OpenCode",)
+# most; Kilo and BeatAPI: none that was not admitted)
+ALL_FREE = ("OpenCode", "Routeway")
 # Kilo's routers pick a model by themselves (kilo.ai/docs: "Auto Free may route your requests to providers that log
 # prompts"; kilo-auto/small and others may pick a paid model): never asked, so that no request can land on a paid one
 KILO_NEVER = ("kilo-auto/", "openrouter/")
-# Kilo's free models on trial (its list on 2026-12-03, families AUTOMAT does not use yet first): the bench asks
-# them one at a time (automat-bench.yml, the input "models"); the weekly check asks the first free one a tiny
-# question while none is admitted. Not asked by the automatic fix until moved into RESERVES.
-KILO_CANDIDATES = ("reflection/beam-contributor", "baidu/ernie-5.5-flash-preview:free",
-                   "nvidia/nemotron-3-ultra-550b-a55b:free", "recursive/flint-v1.1:free",
-                   "nvidia/nemotron-3.5-super-vl:free")
 
 # Work that found no free provider at all (every one busy, out of quota, or
 # unavailable): it stays in the maintenance ledger as "retrying", with its
@@ -167,8 +188,7 @@ RETRY_NOTE_TRIES = 5
 # providers if needed"). Each attempt is a new run of the automatic fix with a fresh context:
 # only the earlier fix, the new test logs and its summary go in, as data; the tests run again
 # after each. No attempt ends the work: a failing branch is fixed again every day, the free quotas
-# the only limit (the owner, 2026-12-07; the drill waits for the real updates, tools/ai-quota.py
-# pending_all).
+# the only limit (the owner, 2026-12-07).
 
 
 _ACCOUNT_ID = __import__("re").compile(r"^[0-9a-f]{32}$")
@@ -209,6 +229,16 @@ def is_free_model(provider, model):
     if provider == "Kilo" and str(model).startswith(KILO_NEVER):
         return False
     return bool(model) and (not suffix or model.endswith(suffix))
+
+
+def model_identity(model):
+    """The model behind a provider's id, as the id itself says it, so that one model served by two providers counts
+    once (the choice's agreement, the reviewer's independence): "Provider / " and the publisher's path dropped, a
+    Gemini name written as its API id (gemini_api_id), and a free mark (":free", "-free"). "@cf/openai/gpt-oss-120b"
+    and "openai/gpt-oss-120b" are one model. No catalogue: an id that says nothing more stays its own model; "" for
+    none."""
+    m = gemini_api_id(str(model or "").rpartition(" / ")[2].rsplit("/", 1)[-1])
+    return __import__("re").sub(r"[:-]free$", "", m)
 
 
 # The providers' new free models, found each week by tools/provider-check.py (discover) and passed to the automatic

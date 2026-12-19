@@ -29,8 +29,8 @@ def load_tool():
 def _newer_engine():
     """A version of adblock-rust newer than the one in use: the next minor one. Never a fixed number: the day
     the engine really reaches it, a fixed "0.14.0" would be the version in use and the update candidate would
-    fail here, on a test no AI may change (found by AUTOMAT's Rust drill, 2026-12-04, whose simulated release
-    is 0.14.0)."""
+    fail here, on a test no AI may change (found by a simulated Rust update, 2026-12-04, whose release
+    was 0.14.0)."""
     cur = re.search(r'^adblock = \{ version = "=(\d+)\.(\d+)\.', (ROOT / "ike-adblock" / "Cargo.toml").read_text(
         "utf-8"), re.M)
     return "%s.%d.0" % (cur.group(1), int(cur.group(2)) + 1)
@@ -223,23 +223,71 @@ def test_failing_source_is_reported_alone(tool, repo, tmp_path, monkeypatch):
     assert "tool_errors=1\n" in out.read_text()
 
 
-@pytest.mark.parametrize("error, unreachable", [
-    (lambda t: t.SourceUnreachable("git clone: timed out"), True),
-    (lambda t: OSError("network unreachable"), True),
-    (lambda t: TimeoutError("timed out"), True),
-    (lambda t: subprocess.CalledProcessError(101, ["cargo"], stderr="error: failed to download from crates.io"), True),
+@pytest.mark.parametrize("error, said", [
+    (lambda t: t.SourceUnreachable("git clone: timed out"), "source unreachable: "),
+    (lambda t: OSError("network unreachable"), "source unreachable: "),
+    (lambda t: TimeoutError("timed out"), "source unreachable: "),
+    (lambda t: subprocess.CalledProcessError(101, ["cargo"], stderr="error: failed to download from crates.io"),
+     "source unreachable: "),
     (lambda t: subprocess.CalledProcessError(101, ["cargo"], stderr="error: failed to select a version for pyo3"),
-     False),
-    (lambda t: FileNotFoundError(2, "No such file or directory", "ike/resources/x.json"), False),
-    (lambda t: KeyError("version"), False),
+     "AUTOMAT's own tool failed: "),
+    (lambda t: FileNotFoundError(2, "No such file or directory", "ike/resources/x.json"), "AUTOMAT's own tool failed: "),
+    (lambda t: KeyError("version"), "AUTOMAT's own tool failed: "),
+    # 2026-12-07: the browser's own reader refuses today's data: the same repair as AUTOMAT's own tool, on main
+    (lambda t: t.BrowserRefused("ike/crlitefetch.py refuses: unknown encoding"),
+     "the browser refuses today's upstream data: "),
 ])
-def test_an_exception_of_a_check_is_the_network_or_automats_own_tool(error, unreachable):
+def test_an_exception_of_a_check_is_the_network_or_automats_own_tool(error, said):
     """A network error is "source unreachable", tried again tomorrow; any other exception is AUTOMAT's own tool's
     (until 2026-12-07 every one was "unreachable": a cargo resolution error stopped its family for good)."""
     tool = load_tool()
     info = tool.failed_check(error(tool))
-    assert info["error"].startswith("source unreachable: " if unreachable else "AUTOMAT's own tool failed: ")
-    assert bool(info.get("tool_error")) is not unreachable
+    assert info["error"].startswith(said)
+    assert bool(info.get("tool_error")) is (said != "source unreachable: ")
+
+
+def _http(code):
+    import urllib.error
+    return urllib.error.HTTPError("https://example.org/list.json", code, "status", {}, None)
+
+
+@pytest.mark.parametrize("raised, said", [
+    (None, ""),
+    (ValueError("unknown encoding version 4"), "the browser refuses today's upstream data: "),
+    (KeyError("records"), "the browser refuses today's upstream data: "),
+    (lambda: _http(404), "the browser refuses today's upstream data: "),
+    (lambda: _http(503), "source unreachable: "),
+    (lambda: __import__("urllib.error").error.URLError("timed out"), "source unreachable: "),
+])
+def test_every_list_the_browser_keeps_current_itself_is_tried_every_day(raised, said, monkeypatch, tmp_path):
+    """2026-12-07: what ike/ keeps current with ike/ownfetch.py (Dark Reader's lists, Brave's debounce list,
+    Mozilla's CRLite) is found by itself and tried daily with the browser's own reader, with the browser's
+    User-Agent and no Qt; a refusal goes to the simple chain, the network is tried again tomorrow."""
+    tool = load_tool()
+    assert sorted(tool.fetching_modules(ROOT)) == sorted(tool.BROWSER_FETCHES) == ["crlitefetch", "darklists",
+                                                                                   "debounce"]
+
+    def attempt(ike, folder):
+        assert "Chrome/" in ike.osinfo.browser_user_agent() and folder.is_dir()
+        if raised:
+            raise raised() if callable(raised) else raised
+        return "bundled", "today"
+    monkeypatch.setitem(tool.BROWSER_FETCHES, "newlist", ("A new list", (), attempt))
+    monkeypatch.setattr(tool, "fetching_modules", lambda root: ["newlist"])
+    (row,) = tool.browser_fetch_checks(ROOT, tmp_path)
+    assert row[4] == "browser-newlist" and row[0].startswith("A new list (fetched by the browser: ike/newlist.py)")
+    try:
+        info = row[1](ROOT)
+    except Exception as e:
+        info = tool.failed_check(e)
+    assert info.get("error", "").startswith(said) and info.get("update") is False
+    if not raised:
+        assert (info["current"], info["latest"]) == ("bundled", "today")
+    (osinfo,) = tool.ike_modules(ROOT, ("osinfo",))
+    assert osinfo.browser_user_agent.__name__ == "browser_user_agent"           # put back
+    # a module that fetches and that the table does not know: an error of AUTOMAT's own tool, never forgotten
+    with pytest.raises(LookupError, match="BROWSER_FETCHES"):
+        tool.try_browser_fetch(ROOT, "unknown", tmp_path)
 
 
 @needs_node
@@ -649,6 +697,9 @@ def test_the_arch_workflows():
     assert "needs: [check, lists]" in jobs["update-issue"] and "needs.check.outputs.updates != ''" in jobs["update-issue"]
     assert re.search(r"permissions:\n\s+actions: read .*\n\s+contents: read\n", jobs["check"])
     assert "--save-arch-tested arch-tested.json" in jobs["check"] and "--arch arch-tested.json" in jobs["check"]
+    # 2026-12-07: the lists the browser keeps current by itself, tried with its own reader (CRLite's signature needs
+    # cryptography, at the version the tests pin)
+    assert "--browser-fetches" in jobs["check"] and "grep -E '^cryptography==' tools/test-requirements.txt" in jobs["check"]
     # the token only in the step that reads GitHub, not where others' sources are built
     steps = jobs["check"].split("      - ")
     assert [s.split("\n")[0] for s in steps if "GH_TOKEN" in s] == ["name: The Arch versions last tested on main"]

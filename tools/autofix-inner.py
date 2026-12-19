@@ -1,23 +1,39 @@
 #!/usr/bin/env python3
-"""The tests a fix of AUTOMAT answers, and what they say about it (no AI here).
+"""The tests a fix of AUTOMAT answers, and what a run of them proves (no AI here).
 
 - **The tests that failed** (failing_tests): the ids of the failing tests of the description; only ids of a safe
-  shape. The simple chain runs them first on each fix (tools/automat-fix.py), and so does autofix.yml's job try.
-- **Their verdict** (try_verdict): what pytest's own output (data) says about a fix: passed, failed (the same
-  error, or another that is not the machine's own), or not-run.
+  shape. The simple chain runs them first on each fix (tools/automat-fix.py).
+- **A run of them** (run_tests): in a copy of the branch, with its AdBlock engine and without a display; what it
+  proves (ran: a skipped test proves nothing), the end of its output the AIs read (tail) and the error it names
+  (failed).
 
     autofix-inner.py tests --failure FILE [--out FILE]       (the test ids, one per line)
-    autofix-inner.py verdict --failure FILE --output FILE --ids FILE --code N    (passed | failed | not-run)
 """
 
 import argparse
+import importlib.util
+import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
 
 TEST_ID = re.compile(r"^(?:FAILED|ERROR) (tests/[\w./-]+\.py(?:::\w+)*(?:\[[^\]\n]{0,200}\])?)(?=\s|$)")
 SAFE_TEST_ID = re.compile(r"^tests/[\w./-]+\.py(?:::[A-Za-z_][\w]*){0,3}(?:\[[\w., -]{0,120}\])?$")
 MAX_TESTS = 25
+OUTPUT_TAIL = 6000
+TEST_TIMEOUT = 600
+ENGINE_SOURCE = "ike-adblock"
+ENGINE_BUILT = "vendor/adblock/ike_adblock.abi3.so"     # where the test environment puts the built engine
+# a verdict on tests that did not run here: no proof either way (the whole run on the branch judges)
+NOT_RUN = "the failing tests did not run here (%s: skipped, or none found): no proof either way"
+# pytest's last line ("2 passed, 1 skipped in 0.12s") and the reasons -rsx lists ("SKIPPED [1] file:3: reason")
+_SUMMARY = re.compile(r"^=*\s*((?:\d+ \w+(?:, )?)+) in [\d.]+s\b", re.M)
+_SKIPPED = re.compile(r"^SKIPPED \[\d+\] [^:\n]+(?::\d+)?: (.*)$", re.M)
+ERROR_NAME = re.compile(r"\b\w*(?:Error|Exception)\b: ")
 
 
 def failing_tests(failure, limit=MAX_TESTS):
@@ -34,98 +50,109 @@ def failing_tests(failure, limit=MAX_TESTS):
     return out[:limit]
 
 
-SUMMARY_LINE = re.compile(r"^(?:FAILED|ERROR) (tests/[\w./-]+\.py(?:::\w+)*(?:\[[^\]\n]{0,200}\])?)(?: - (.*))?$")
+def _test_categories():
+    spec = importlib.util.spec_from_file_location("inner_test_categories", ROOT / "tools" / "test-categories.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
-def _normalise(text):
-    """An error message without what changes between runs (as AUTOMAT's memory reads it)."""
+def run(cmd, cwd, env=None, timeout=TEST_TIMEOUT):
     try:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("inner_memory", Path(__file__).resolve().parent /
-                                                      "automat-memory.py")
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod.normalise(text)[:160]
-    except Exception:
-        return re.sub(r"\s+", " ", re.sub(r"\d+", "N", str(text))).strip().lower()[:160]
+        done = subprocess.run(cmd, cwd=str(cwd), env=env, capture_output=True, text=True, timeout=timeout)
+        return done.returncode, (done.stdout or "") + (done.stderr or "")
+    except subprocess.TimeoutExpired as e:
+        return 124, "timed out after %d s\n%s" % (timeout, (e.stdout or "") if isinstance(e.stdout, str) else "")
 
 
-def failures_in(text):
-    """{test id: normalised error} of pytest's summary lines in a text."""
-    out = {}
-    for raw in (text or "").splitlines():
-        m = SUMMARY_LINE.match(re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", raw).strip())
-        if m:
-            out.setdefault(m.group(1), _normalise(m.group(2) or ""))
-    return out
+def engine(workdir, root=ROOT):
+    """(code, output) of the built AdBlock engine put in the copy. Without it the tests that need it are skipped
+    there, and a skipped test counts as passed: a real failure of ad blocking would be called chance and no AI
+    asked, and an answer that broke it would pass (found 2026-12-05, before it happened). Root's own engine when
+    the sources are the same, else built from the copy's as the test environment builds it; nothing where root
+    has none, or the folder holds no engine to build."""
+    workdir, root = Path(workdir), Path(root)
+    built = root / ENGINE_BUILT
+    if not built.is_file() or workdir.resolve() == root.resolve() \
+            or not (workdir / ENGINE_SOURCE / "Cargo.toml").is_file():
+        return 0, ""
+    code, out = run(["diff", "-rq", "-x", "target", str(root / ENGINE_SOURCE), str(workdir / ENGINE_SOURCE)],
+                    workdir)
+    if code != 0:
+        target = root / ENGINE_SOURCE / "target"
+        code, out = run(["cargo", "build", "--release", "--locked", "--quiet", "--manifest-path",
+                         str(workdir / ENGINE_SOURCE / "Cargo.toml"), "--target-dir", str(target)], workdir)
+        if code != 0:
+            return code, "the AdBlock engine does not build:\n" + out
+        built = target / "release" / "libike_adblock.so"
+    shutil.copy2(built, workdir / ENGINE_BUILT)
+    return 0, ""
 
 
-def try_verdict(failure, output, ids, code):
-    """What the tests that failed say about a fix, read from pytest's own output (data):
+def run_tests(workdir, tests, env=None, full=False):
+    """(passed, output tail) of these tests in the copy, with its AdBlock engine and without a display; full: the
+    whole output (the errors are counted on it: 2026-12-02, with many failing tests one error was out of the tail
+    and a fix that took it away was judged as having changed nothing). Passed only when they ran and passed
+    (ran): pytest ends with 0 when every test was skipped, and a skipped test proves nothing."""
+    env = dict(env or os.environ, QT_QPA_PLATFORM="offscreen")
+    code, out = engine(workdir)
+    if code == 0:
+        code, out = run([sys.executable, "-m", "pytest", "-q", "-rfEsxXp", "-o", "addopts=", "-p", "no:cacheprovider",
+                         *tests], workdir, env)
+    return ran(out, code) == "passed", out if full else tail(out)
 
-    "passed"   pytest ran them (exit status 0, "N passed", nothing failed): the fix is published;
-    "failed"   exit status 1 and at least one of them still fails with the same error the failure
-               description has for it, or fails now in another way that is not the machine's own
-               (ENVIRONMENT, 2026-11-28): the fix is not published, the same AI gets the output;
-    "not-run"  anything else: none to run, the environment could not be set up, they could not be
-               collected, or they fail only for the machine. The fix is published and GitHub's whole
-               suite decides, as before this job existed."""
-    ids = [i for i in ids if i]
-    if not ids:
+
+def tail(out):
+    """The end of a run's output that the AIs and the records read: without the list of passed tests (run_tests asks
+    for it to tell a passed test from a skipped one), which would push the errors out."""
+    return re.sub(r"(?m)^PASSED \S+\n?", "", out or "")[-OUTPUT_TAIL:]
+
+
+def ran(out, code=0):
+    """What a run of tests proves, read from its whole output (run_tests full) and exit code: "passed" (they ran
+    and passed; a skip only where the environment's own reason is known, tools/test-categories.py EXPECTED_SKIPS),
+    "failed", "partial" (some passed, others were skipped or expected to fail for another reason: no proof) or
+    "not-run" (none passed: every one skipped, or none found)."""
+    counts = {}
+    for found in _SUMMARY.findall(out or "")[-1:]:
+        counts = {word: int(n) for n, word in re.findall(r"(\d+) (\w+)", found)}
+    if code not in (0, 4, 5) or counts.get("failed") or counts.get("error") or counts.get("errors") or \
+            not (counts or "no tests ran" in (out or "")):
+        return "failed"
+    if not counts.get("passed"):
         return "not-run"
-    code = str(code).strip()
-    if code == "0":
-        ran = re.search(r"\b(\d+) passed\b", output or "")
-        return "passed" if ran and int(ran.group(1)) > 0 and not re.search(r"\b\d+ (?:failed|errors?)\b", output or "") \
-            else "not-run"
-    if code != "1":
-        return "not-run"
-    before, after = failures_in(error_part(failure)), failures_in(output)
-    for i in ids:
-        if i in after and (not before.get(i) or not after[i] or after[i] == before[i]):
-            return "failed"
-    # 2026-11-28 (the drill): a test of this group that now fails in another way is the fix's own failure too
-    # (Gemini's fix of a rename broke a test that stubs the old name): the same AI gets the output at once,
-    # instead of a whole round of the suite. Only what reads as the machine, not the code, is left to GitHub
-    for i in ids:
-        if i in after and after[i] and not ENVIRONMENT.search(after[i]):
-            return "failed"
-    return "not-run"
+    known = [p for p, _ in _test_categories().EXPECTED_SKIPS]
+    unknown = [r for r in _SKIPPED.findall(out) if not any(re.search(p, r.strip()) for p in known)]
+    return "partial" if unknown or counts.get("xfailed") else "passed"
 
 
-# what a failure of the test machine itself reads like (a library or display missing, a crash, a time limit):
-# never the fix's own failure
-ENVIRONMENT = re.compile(r"\.so\b|shared object|libegl|libgl\b|display|xcb|wayland|fatal python error|segmentation"
-                         r"|core dumped|timeout|timed out|no space left|connection refused|killed", re.I)
+def last(out, limit=300):
+    lines = [ln.strip() for ln in (out or "").splitlines() if ln.strip()]
+    return " | ".join(lines[-3:])[-limit:]
 
 
-def error_part(failure):
-    return re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                    r"|Why earlier fixes were refused|Previous automatic fix|The fix of this attempt's last round)",
-                    failure or "")[0]
-
+def failed(out, limit=300):
+    """What went wrong, for the memory the next AI reads: the error itself (its last "...Error: ..." line, as
+    raised inside the browser), and the test that failed; never the harness's own lines."""
+    lines = [ln.strip() for ln in (out or "").splitlines()]
+    # (not a line of AUTOMAT's watch, 'File "ike/x.py", line N, in f: ...Error': where exceptions were raised, often
+    # normal ones; 2026-12-02 the memory said "weather.py: FileNotFoundError" for a fix that broke another test)
+    # (nor a line of pytest's summary, "FAILED test - AssertionError: ...": 2026-12-07, with a dozen failing tests
+    # it was the last line that names an error, and every refused answer was remembered by the same test)
+    errors = [re.sub(r"^E\s+", "", ln) for ln in lines
+              if ERROR_NAME.search(ln) and not ln.startswith(('File "', "FAILED ", "ERROR "))]
+    tests = [ln for ln in lines if ln.startswith(("FAILED ", "ERROR "))]
+    said = "; ".join(([errors[-1]] if errors else []) + tests[:1])
+    return (said or last(out))[:limit]
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    v = sub.add_parser("verdict")
-    v.add_argument("--failure", required=True)
-    v.add_argument("--output", required=True)
-    v.add_argument("--ids", required=True)
-    v.add_argument("--code", default="")
     t = sub.add_parser("tests")
     t.add_argument("--failure", required=True)
     t.add_argument("--out")
     a = ap.parse_args(argv)
-    if a.cmd == "verdict":
-        def read(path):
-            try:
-                return Path(path).read_text("utf-8", "replace")
-            except OSError:
-                return ""
-        print(try_verdict(read(a.failure), read(a.output), read(a.ids).split("\n"), a.code))
-        return 0
     try:
         ids = failing_tests(Path(a.failure).read_text("utf-8", "replace"))
     except OSError:
