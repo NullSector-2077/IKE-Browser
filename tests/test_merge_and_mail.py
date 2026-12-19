@@ -354,6 +354,12 @@ def test_a_fully_verified_candidate_merges():
              "files": ["tools/test-requirements.txt"]}
     assert cand(commits=[tools], files=[f("tools/test-requirements.txt", "@@ -1 +1 @@\n-ruff==0.9\n+ruff==1.0")],
                 ref="automation/update/test-tools", published=True) == ("merge", "")
+    # a candidate whose own Security found main's advisory took the fixed crate on its own branch (autofix.yml
+    # security-update): the engine's candidate and one that ships no crate alike (#562, #563; JAMS.md 39)
+    assert cand(commits=[MAINT, SECURITY_COMMIT, FIX]) == ("merge", "")
+    assert cand(commits=[tools, SECURITY_COMMIT], ref="automation/update/test-tools", files=[
+        f("tools/test-requirements.txt", "@@ -1 +1 @@\n-ruff==0.9\n+ruff==1.0"),
+        f("ike-adblock/Cargo.lock", LOCK)]) == ("merge", "")
     # a new engine, its filter lists checked on its own commit, merges by the same one rule
     assert cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:]) == ("merge", "")
     # the weekly fingerprinting proof holds only its own fix (tools/automat-rules.py rule 8): failing elsewhere, it
@@ -501,6 +507,13 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("a person's commit on the candidate", lambda: cand(commits=[MAINT, FIX, {"sha": "2" * 40, "files": [],
                                                                            "commit": {"message": "Fix by hand"}}]),
      "person", "a commit the automation did not write"),
+    # the security update on a candidate's own branch: the engine's Cargo and licence files only, never the version
+    ("the security update beyond the crates", lambda: cand(commits=[MAINT, dict(SECURITY_COMMIT, files=[
+        "ike-adblock/Cargo.lock", "ike/updater.py"]), FIX]), "person", "ike/updater.py: the update's commit may not"),
+    ("the security update moving a candidate's version", lambda: cand(commits=[MAINT, dict(SECURITY_COMMIT, files=[
+        "ike-adblock/Cargo.lock", "ike/__init__.py"]), FIX]), "person", "ike/__init__.py: the update's commit may not"),
+    ("the security update on main's fix branch", lambda: decide(commits=COMMITS + [SECURITY_COMMIT]),
+     "person", "a commit the automatic fix did not write"),
     ("a commit's files not read", lambda: cand(commits=[dict(MAINT, files=None), FIX]),
      "person", "could not be read"),
     ("a file no commit accounts for", lambda: cand(files=CAND_FILES + [f("ike/tabs.py")]),
@@ -1031,7 +1044,7 @@ def test_a_conflict_beyond_changelog_and_version_goes_to_a_person(tmp_path, monk
 
 
 def test_a_candidate_in_conflict_with_main_is_refreshed_before_any_check(monkeypatch):
-    """GitHub starts no pull_request run on a pull request in conflict with main (the drill, 2026-11-28): the
+    """GitHub starts no pull_request run on a pull request in conflict with main (a simulated update, 2026-11-28): the
     candidate is refreshed at once (main merged in, CHANGELOG resolved), with no check of its own yet; when the
     refresh stops, one informational comment says why and what happens next."""
     p = dict(pr("automation/update/ubo-scriptlets"),
@@ -1106,6 +1119,43 @@ def test_the_refresh_commit_is_accepted_and_a_disguised_one_refused(tmp_path):
     # a refresh commit accounts for no file by itself
     kind, why = dark(after + [f("ike/resources/ubo-scriptlets.json")], commits=[DARK_COMMIT, refresh_commit("")])
     assert kind == "person" and "no commit of the branch accounts for it" in why
+
+
+LICENCE = f("licenses/RUST-CRATES.txt")
+DARK_AFTER = [DARK_DATA, f("CHANGELOG.md", "@@ -4,0 +5 @@\n+" + DARK_BULLET), LICENCE]
+AI_COMMIT = dict(COMMITS[0], files=["ike/window.py", "CHANGELOG.md"])
+
+
+def repaired(*files, first="repair: the licence files written again (tools/automat-repair.py, no AI)"):
+    return {"sha": "7" * 40, "commit": {"message": first + "\n\nx\n"}, "files": None if files == (None,) else list(files)}
+
+
+@pytest.mark.parametrize("ref, commits, files, review, kind, why", [
+    # a candidate's licence files written again by AUTOMAT's own repair: the update's files, as if its commit had
+    (DARK, [DARK_COMMIT, repaired(LICENCE["filename"])], DARK_AFTER, None, "merge", ""),
+    (DARK, [DARK_COMMIT, repaired(LICENCE["filename"], "ike/a.py")], DARK_AFTER, None, "person",
+     "ike/a.py: the repair's commit may not change it"),
+    (DARK, [DARK_COMMIT, repaired(LICENCE["filename"], "tests/test_x.py")], DARK_AFTER + [f("tests/test_x.py")], None,
+     "person", "tests/test_x.py: a test the repair changed is not main's"),
+    (DARK, [DARK_COMMIT, repaired(None)], DARK_AFTER, None, "person", "the files of a commit could not be read"),
+    (DARK, [DARK_COMMIT, repaired(LICENCE["filename"], first="repair: the licence files")], DARK_AFTER, None,
+     "person", "a commit the automation did not write"),
+    # main's own fix branch: the repair alone, or beside an AI's fix whose review reads the AI's files only
+    ("automation/autofix-main", [repaired(LICENCE["filename"])], [LICENCE], None, "merge", ""),
+    ("automation/autofix-main", [AI_COMMIT, repaired(LICENCE["filename"])], CODE + [LICENCE], True, "merge", ""),
+    ("automation/autofix-main", [dict(AI_COMMIT, files=AI_COMMIT["files"] + [LICENCE["filename"]])], CODE + [LICENCE],
+     True, "person", "AUTOMAT's simple rules refuse the AI's change: licenses/RUST-CRATES.txt"),
+    # every file of the AI's commit is main's again (its test taken back): nothing of an AI left, no review asked
+    ("automation/autofix-main", [dict(AI_COMMIT, files=["tests/test_x.py"]),
+                                 repaired(LICENCE["filename"], "tests/test_x.py")], [LICENCE], None, "merge", ""),
+])
+def test_automats_own_repair_is_judged_by_its_files(ref, commits, files, review, kind, why):
+    """tools/automat-repair.py's commit (2026-12-19, JAMS.md 37) on any branch of the automation: only the licence
+    files and tests, each test main's again; what it wrote is no AI's, so no reviewer is asked for it."""
+    p = pr(ref)
+    got = merge.judge(REPO, p, commits, files, FULL_CHECKS, review=approved(p["head"]["sha"]) if review else None,
+                      evidence=with_no_regression(VERIFIED), main_version="1.1.23" if ref == DARK else None)
+    assert got[0] == kind and got[1].startswith(why), got
 
 
 def test_the_refresh_is_pushed_to_the_candidates_branch_only(tmp_path, monkeypatch):

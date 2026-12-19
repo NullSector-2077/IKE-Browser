@@ -51,7 +51,7 @@ decisions, status) and CHANGELOG.md.
   Antigravity, Groq, Z.AI, OpenRouter...), and no agent ever merges its own
   work. Claude merges the PRs the owner asked for when all checks are green
   (the owner's standing order). Claude's own fixes of AUTOMAT (its tools,
-  workflows, tests and drills, never the browser's code) are merged by Claude
+  workflows and tests, never the browser's code) are merged by Claude
   as soon as every check is green, without asking (the owner, 2026-12-04:
   "I tuoi errori li devi correggere senza chiedermi il permesso. Le unisci e
   vai avanti"); the other rules here still hold. The same for AUTOMAT's work of the other Claude
@@ -205,17 +205,19 @@ decisions, status) and CHANGELOG.md.
   the old one is removed in the same change. A test is never weakened to make
   it shorter, and AUTOMAT's AIs still never remove a test (tier B): cutting
   duplicates is the agents' work in their own pull requests.
+- **AUTOMAT works on real maintenance only** (the owner's definitive
+  decision of 2026-12-19): the AIs take care only of I.K.E.'s real
+  maintenance, its updates and the fixes needed to integrate them. No free
+  quota for exercises, simulations, benchmarks or problems already solved:
+  the drill and the replay bench were deleted, and no such system is added
+  again without the owner's word. The AIs are judged by real maintenance
+  alone (fixes merged and refused, requests used, results verified).
 - **When AUTOMAT cannot integrate an update** (the owner's procedure of
-  2026-12-07, for every Claude session that follows AUTOMAT): pause the
-  drill and the bench at once (disable `automat-drill.yml` and
-  `automat-bench.yml`) so the machines and the free quotas stay for the real
-  work; let AUTOMAT try to repair it by itself; where it jams, refine only
-  AUTOMAT's own code (never hints to its AIs, never the repair done by hand),
-  until AUTOMAT integrates the update by itself; then enable the drill and
-  the bench again. The same round every time it happens again. The same
-  for the drill and the bench (the owner, 2026-12-07): where they show
-  AUTOMAT doing something wrong or jamming, refine AUTOMAT's code the same
-  way. Every change an AI makes to a workflow, one of AUTOMAT's tools, a test
+  2026-12-07, for every Claude session that follows AUTOMAT): let AUTOMAT
+  try to repair it by itself; where it jams, refine only AUTOMAT's own code
+  (never hints to its AIs, never the repair done by hand), until AUTOMAT
+  integrates the update by itself. The same round every time it happens
+  again. Every change an AI makes to a workflow, one of AUTOMAT's tools, a test
   or protected code is told to the owner in capitals, above the signing
   command (`tools/release-notice.py ai_banner`) and while signing (the
   owner, 2026-12-07: "voglio avvisi chiari scritti in stampatello").

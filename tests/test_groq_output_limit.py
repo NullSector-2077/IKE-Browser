@@ -1,4 +1,4 @@
-"""A limit of the answer's tokens is not one of the request (Groq, the drill of 2026-11-28).
+"""A limit of the answer's tokens is not one of the request (Groq, 2026-11-28).
 
 One Groq model said "on output tokens per minute (OTPM): Limit 1000"; it was learned as Groq's limit of tokens a
 minute, kept for the next days, and no request fitted it any more: Groq was never asked again, so nothing could

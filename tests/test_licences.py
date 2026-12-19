@@ -172,11 +172,7 @@ def test_rust_inventory_agrees_with_the_licence_file():
     for n, v, lic, source, texts in inventory:
         refs = re.findall(r"\[(\d+)\]", texts)
         assert refs and set(refs) <= numbers, (n, texts)
-        # (an AUTOMAT drill's simulated release of a crate is built from tools/automat-drill-crates/, only on
-        # the drill's branch: 2026-12-04)
-        simulated = (ROOT / "tools" / "automat-drill.active").is_file() and \
-            (ROOT / "tools" / "automat-drill-crates" / n).is_dir()
-        if n != "ike-adblock" and not simulated:
+        if n != "ike-adblock":
             assert re.fullmatch(r"https://crates\.io/api/v1/crates/%s/%s/download \(sha256 [0-9a-f]{64}\)"
                                 % (re.escape(n), re.escape(v)), source), source
     # every licence named is approved, and every approved one is known to the tool

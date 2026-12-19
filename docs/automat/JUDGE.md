@@ -37,7 +37,7 @@ Each answer gets one verdict:
 - `progress`: fewer tests or build errors fail, and none is new. The detail gives the count (`_gone`).
 - `untested`: no test names the failure, or the tests that name it did not run here (skipped, or none found).
   The failed job itself is the proof (see "Proof at the merge"). A skipped test never proves anything: the
-  judge reads pytest's own lines (`tools/automat-bench.py ran`: failed, not run, partial or passed), not its
+  judge reads pytest's own lines (`tools/autofix-inner.py ran`: failed, not run, partial or passed), not its
   exit code, which is 0 when every test was skipped. Only the documented environment skips
   (`tools/test-categories.py EXPECTED_SKIPS`) leave a run whole.
 - `no-effect`: only comments or documents changed, and no test can judge the answer. Nothing that runs changed
@@ -45,7 +45,7 @@ Each answer gets one verdict:
   the other files' lines without the whole-line comments sure to be ones). When in doubt a line counts:
   indentation, blank lines, a filter list's `##` rule, a CSS selector and a linter's directive all do. It is
   recorded `ineffective` and never chosen.
-- `build`, `patch-refused`, `lint`, `tests-new`, `tests-today`, `start` and `no-patch` stay as before.
+- `build`, `patch-refused`, `lint`, `tests-new`, `start` and `no-patch` stay as before.
 
 For each answer the judge also writes its `effect` (a fingerprint of what it adds and removes, comments aside)
 and its `size` into `verdict.json`.
@@ -65,7 +65,7 @@ The answer is chosen by what was proved, never by who answered first. The order 
 
 The provider order only breaks a full tie.
 
-### Record (`tools/automat-bench.py record_round`, `tools/automat-memory.py`)
+### Record (`tools/automat-fix.py record_round`, `tools/automat-memory.py`)
 
 The round's answers are noted with the chosen one last, so that no answer of a round closes another. Each record
 keeps:
@@ -118,11 +118,12 @@ When a fix merges, its record gets `merged_at` and `verified`:
   calls only) and marks the fix `proven` once the job passed in a run that began after the merge. If that job
   never runs again, the fix stays `pending`. It is never assumed proven. Only then is it a "SOLVED BEFORE" hint
   for the next rounds: a pending fix is never shown to the AIs as a solution.
-- `proven`: an exercise's fix at its merge (the bench's whole check is its proof), or a real fix after `settle`.
+- `proven`: a fix after `settle`. Nothing else proves one (since 2026-12-19 there are no exercises: every record
+  is of real maintenance).
 - `failed`: the same error was attempted again before any proof, on the fix's component or in one of its jobs
   (the same words in another build's job are a like error, not this one). The fix did not hold. Its
   patch joins the fingerprints "already failed", the next round's prompt lists it, and the normal plan repairs
-  `main` again. An exercise (bench or drill) only replays an error, so it never marks a real fix failed.
+  `main` again.
 - `unverified`: nothing names a job that could prove it (older records).
 
 Proven and unverified never mix. This holds for every fix: updates of I.K.E., repairs of `main`, and AUTOMAT's
@@ -160,8 +161,8 @@ The stricter rules for workflows and reserved parts (`WORKFLOW_REVIEWS`) are unc
 
 - **Models.** Inside each provider the models take turns as the first one asked, round by round
   (`tools/autofix-reserve.py _in_turn`). Before, this held for Kilo and OpenCode only. Now it holds for every
-  provider, Antigravity's Gemini models included. No order taken from an older bench decides who is asked
-  first.
+  provider, Antigravity's Gemini models included. No order taken from an older ranking decides who is
+  asked first.
 - **Reviewers.** They take turns as above.
 
 ### Reset of the old evaluations
@@ -170,8 +171,8 @@ The old judge's evaluations are wrong in a known way: same-round answers were re
 to the wrong answer, and provider errors were counted as failures. Once this change is merged, one commit on
 `automat/memory` (made by Claude by hand, not by code in the repository) resets them:
 
-- **Removed:** the exercises' records and rows (`automation/bench/`, `automation/update/drill-`). The bench and
-  the drills start again from nothing.
+- **Removed:** the exercises' records and rows (`automation/bench/`, `automation/update/drill-`). The
+  exercises themselves were deleted on 2026-12-19 (ROADMAP.md), with what was left of their records.
 - **Re-judged:** PR #540's round, with the new judge's verdicts. The pushed fix (Antigravity's) becomes
   `published` with proof `untested` and `verify` `daily-maintenance.yml|candidate (translate-runtime)`. Groq's
   comment-only answer becomes `ineffective`. Kilo, OpenCode and Cloudflare become `candidate`. The row of
@@ -183,8 +184,7 @@ to the wrong answer, and provider errors were counted as failures. Once this cha
   - `quota.json` (quotas, limits, availability).
 - **Archive:** the branch's history before that commit holds the original data. It is never read by the judge.
 
-No other part of AUTOMAT reads an evaluation. `tools/automat-bench.py provider` reads only the exercises'
-records, and those are removed. `tools/ai-quota.py long_retried` reads the rows of real failures. The weekly
+No other part of AUTOMAT reads an evaluation. `tools/ai-quota.py long_retried` reads the rows of real failures. The weekly
 scoreboard counts requests, not merits.
 
 ## The consolidation of 2026-12-07
@@ -225,7 +225,8 @@ What remains uncertain:
 ## Integration with the main conversation
 
 The main conversation agreed to keep away from these files until this change is merged:
-`tools/automat-memory.py`, `tools/automat-bench.py`, `judge` and `choose` in `tools/automat-fix.py`, `review` in
+`tools/automat-memory.py`, the round's record (then in a tool deleted on 2026-12-19, now
+`tools/automat-fix.py record_round`), `judge` and `choose` in `tools/automat-fix.py`, `review` in
 `tools/ai-review.py`, and the proof requirement in `tools/automerge.py`. This change also touches:
 
 - `tools/autofix-reserve.py`: `chain`, `_in_turn`, `TAKE_TURNS` removed;

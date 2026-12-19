@@ -299,6 +299,31 @@ def test_advisories_come_only_from_cargo_deny(fixture_repo):
     assert bad["crate:serde_json"]["vulnerabilities"].startswith("none named for this crate")
 
 
+@pytest.mark.parametrize("line, files, packages", [
+    ('python -m pip install -q -r tools/test-requirements.txt', ["tools/test-requirements.txt"], []),
+    ('"$RUNNER_TEMP/convert/bin/pip" install -q "ctranslate2==$ct2" sentencepiece', [],
+     [("ctranslate2", "$ct2"), ("sentencepiece", "")]),
+    ('pip install -q --index-url https://download.pytorch.org/whl/cpu torch', [], [("torch", "")]),
+    ('pip install "$(grep -E \'^pytest==\' tools/test-requirements.txt || echo pytest)" ${EXTRA:-ruff}', [],
+     [("ruff", "")]),
+    ('"$env/bin/pip" install -q "pybind11==${PYBIND11_VERSION}" wheel || true', [],
+     [("pybind11", "${PYBIND11_VERSION}"), ("wheel", "")]),
+])
+def test_what_a_workflow_or_a_build_script_installs_with_pip(fixture_repo, line, files, packages):
+    """2026-12-07: pip through a virtual environment's own pip ("$env/bin/pip" install) and in the build scripts
+    (tools/*.sh) is read too; an option's value or a computed pin is never taken for a package; a version written
+    in a workflow, which no tool moves, is a finding."""
+    assert inv_tool.pip_install(line) == (files, packages)
+    write(fixture_repo, "tools/build-x.sh", "#!/bin/bash\n" + line + "\n")
+    found = ids(inv_tool.inventory(fixture_repo, offline=True))
+    assert all("pypi-ci:%s" % name in found or "pypi-test:%s" % name in found for name, _ in packages)
+    write(fixture_repo, "tools/build-x.sh", "pip install black==24.1.0\n")
+    inv = inv_tool.inventory(fixture_repo, offline=True)
+    assert [(f["finding"], f["component"]) for f in inv["findings"]] == [("pinned where no tool follows it",
+                                                                        "pypi-ci:black")]
+    assert not inv_tool.update_path(ids(inv)["pypi-ci:black"])
+
+
 def test_the_real_repository_is_covered():
     """Offline, on this repository: every PKGBUILD dependency, every default
     filter list and every crate is there, and no module, program or build
@@ -306,6 +331,8 @@ def test_the_real_repository_is_covered():
     inv = inv_tool.inventory(ROOT, offline=True)
     found = ids(inv)
     assert inv["findings"] == [], inv["findings"]
+    # what the Translation Engine's workflows and build script install with pip
+    assert {"pypi-ci:torch", "pypi-ci:transformers", "pypi-ci:pybind11", "pypi-ci:auditwheel"} <= set(found)
     pkg = inv_tool.parse_pkgbuild((ROOT / "PKGBUILD").read_text())
     for name in pkg["depends"]:
         assert "arch-package:" + name in found, name
@@ -318,12 +345,8 @@ def test_the_real_repository_is_covered():
     lists = inv_tool.default_lists(ROOT)
     assert lists and all("filter-list:" + e["name"] in found for e in lists)
     crates = inv_tool.parse_cargo_lock((ROOT / "ike-adblock/Cargo.lock").read_text())
-    # ike-adblock itself is no component; nor is an AUTOMAT drill's simulated release of a crate, a path crate
-    # under tools/automat-drill-crates/ that exists only on the drill's branch (2026-12-04)
-    drill = ROOT / "tools" / "automat-drill-crates"
-    simulated = [c for c in crates if not c["source"] and (ROOT / "tools" / "automat-drill.active").is_file()
-                 and (drill / c["name"]).is_dir()]
-    assert sum(r["kind"] in ("crate", "adblock-engine") for r in inv["components"]) == len(crates) - 1 - len(simulated)
+    # ike-adblock itself is no component
+    assert sum(r["kind"] in ("crate", "adblock-engine") for r in inv["components"]) == len(crates) - 1
     for kind in ("python-module", "pyqt-module", "runtime-tool", "github-action", "pypi-test", "integrated",
                  "build-tool", "node", "ci-tool"):
         assert inv["counts"].get(kind), kind
@@ -845,6 +868,23 @@ LOG_403 = """2026-11-22T06:20:01.0000000Z ##[group]Run git fetch -q --no-tags --
 def _failed(*steps):
     return [{"name": "tests", "conclusion": "failure",
              "steps": [{"name": s, "conclusion": "failure"} for s in steps]}]
+
+
+def test_an_engine_that_does_not_compile_in_the_test_environment_is_the_codes_failure():
+    log = ("   Compiling ike-adblock v1.0.0 (/home/runner/work/IKE-Browser/IKE-Browser/ike-adblock)\n"
+           "error[E0599]: no associated function or constant named `new_with_filter_set` found\n"
+           "   --> src/lib.rs:210:30\n"
+           "error: could not compile `ike-adblock` (lib) due to 6 previous errors\n")
+    assert plan_tool.engine_build_failed(log)
+    assert not plan_tool.engine_build_failed("error: failed to download from `https://static.crates.io/x`")
+    assert not plan_tool.engine_build_failed(None)
+    jobs = [{"name": "tests shard %d/4" % n, "steps": [{"name": "Test environment", "conclusion": "failure"}]}
+            for n in (1, 2)]
+    assert plan_tool.env_only("Tests", jobs)
+    assert plan_tool.infra_failure("Tests", jobs).startswith("a step of GitHub")      # a download, a mirror...
+    assert plan_tool.infra_failure("Tests", jobs, engine_build=True) == ""             # the code's: a fix
+    jobs[0]["steps"].append({"name": "Upload results", "conclusion": "failure"})
+    assert not plan_tool.env_only("Tests", jobs)
 
 
 def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():

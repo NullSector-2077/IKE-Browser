@@ -4,7 +4,7 @@ A round of AUTOMAT's simple chain (`automat-fix.yml`) asks every free provider a
 Until 2026-12-07 each provider's job set up the tests' environment and ran the failing tests again, and then each
 answer's check did both once more. With seven providers, the same work was done fourteen times. It was also done in
 the job that holds the AI keys. This page says what changed, what it saves and what was left as it was. It holds for
-every branch the chain repairs: an update of a component, a repair of `main`, a repair of AUTOMAT, and the drills.
+every branch the chain repairs: an update of a component, a repair of `main` and a repair of AUTOMAT.
 How the answers are judged, chosen and reviewed is unchanged (docs/automat/JUDGE.md).
 
 ## What was measured
@@ -14,7 +14,7 @@ Two real rounds of 2026-12-07. Machine time is the sum of the jobs' durations.
 | Round | Providers | Answers | Machine time | Of which the AIs answering | Wall time |
 |---|---|---|---|---|---|
 | Translation runtime's build (run 47886449462) | 7 | 5 | 5128 s | 2263 s | 37 min |
-| Drill "sistema" (run 47838465007) | 7 | 3 | 3066 s | 1618 s | 18 min |
+| A simulated update of the system's modules (run 47838465007) | 7 | 3 | 3066 s | 1618 s | 18 min |
 
 Where the rest went:
 
@@ -25,7 +25,7 @@ Where the rest went:
 - **The failure, run again** (`prepare`): about 33 to 43 s for failing tests (the failing tests on main's code,
   then on the branch's), about 3 s for a build. It ran in every ask and again in every check, on the same commit
   and with the same inputs.
-- **The same answer judged twice.** In the drill's round Groq and Cloudflare wrote the same 219 lines, byte for
+- **The same answer judged twice.** In the second round Groq and Cloudflare wrote the same 219 lines, byte for
   byte, and two machines judged them.
 
 ## What changed
@@ -34,12 +34,12 @@ Where the rest went:
 
 `base` runs once a round, after `prep` and before the asks. It holds no key and runs no AI. It sets up the tests'
 environment and runs `tools/automat-fix.py prepare --keep`. Its result goes into the artifact `fix-base`
-(80 kB for the drill's round):
+(80 kB for the second round):
 
 - the copy's `.autofix/` as the preparation left it: the failure, the code shown, the errors, the tests that fail
   and what is normal;
 - `prepare.json`;
-- `basis.json`: what the preparation was made from (`tools/automat-bench.py basis`):
+- `basis.json`: what the preparation was made from (`tools/automat-fix.py basis`):
   - code: the branch's commit, the round's tools (the run's own commit of `main`: `base`, `ask` and `check`
     all check it out), the failure, the list beside it, AUTOMAT's memory, the branch and the round's width;
   - machine: Python's version, the digest of every installed Python package, the digest of every system package,
@@ -96,7 +96,7 @@ first the old way and then the new way:
 
 - every verdict was the same both ways;
 - every ask's `.autofix/` was byte for byte `base`'s;
-- the drill's preparation took 33 s once instead of 33 s fourteen times;
+- the second round's preparation took 33 s once instead of 33 s fourteen times;
 - each later take took 0.2 s;
 - Groq's answer was judged once, by Cloudflare's check, and got the same verdict;
 - the answer chosen was the same.
@@ -112,7 +112,7 @@ the measured preparations, and about 10 s for each light ask's setup.
 | Round | Machine time before | After | Work besides the AIs, before | After |
 |---|---|---|---|---|
 | Translation runtime's build | 5128 s | about 3160 s | about 2870 s | about 900 s |
-| Drill "sistema" | 3066 s | about 2170 s | about 1450 s | about 560 s |
+| The simulated update | 3066 s | about 2170 s | about 1450 s | about 560 s |
 
 The network traffic falls in the same way. Seven asks no longer download 320 MB of caches each. The cost of
 sharing is one artifact of tens of kB, uploaded once and downloaded by each job, which takes about a second.
@@ -133,9 +133,6 @@ a mirror is slow, only `base` can meet it before the AIs answer, instead of any 
   between two checks, about a minute. What made answers wait 20 minutes in PR #540's round was a slow tests'
   environment in an ask, and that is gone. `decide` still needs every answer before it chooses, so that every
   usable answer reaches the judge.
-- **The bench (`automat-bench.yml`) is unchanged.** Its preparation runs only main's own code, with no key at
-  risk. Its copy's state is more than `.autofix/` (a drill's marker and a real fault's commit), so the same sharing
-  would need more than this.
 - **No sharing of an AdBlock engine built for a branch.** A branch that changes `ike-adblock/` builds it in each
-  check (`tools/automat-bench.py engine`). That is rare (an update of the engine), and an answer may change it
+  check (`tools/autofix-inner.py engine`). That is rare (an update of the engine), and an answer may change it
   again.
