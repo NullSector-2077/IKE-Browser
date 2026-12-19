@@ -259,13 +259,13 @@ def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature()
 def test_the_reviewer_is_never_the_author():
     assert rv.authors([commit("Groq"), commit("Z.AI", 2)]) == ("Z.AI", ["Groq", "Z.AI"])
     assert rv.reviewers_for("Z.AI", ["Groq", "Z.AI"]) == ["Antigravity", "OpenRouter", "Kilo", "OpenCode",
-                                                             "Cloudflare", "Groq"]              # fresh first
+                                                             "Cloudflare", "Routeway", "Groq"]  # fresh first
     assert "Groq" not in rv.reviewers_for("Groq") and rv.reviewers_for("") == [] and rv.reviewers_for("Me") == []
     # no reviewer is always the first: each commit starts the groups at another provider (2026-12-07)
     assert rv.reviewers_for("Z.AI", ["Groq", "Z.AI"], seed="00000002" + "a" * 32) == [
-        "Kilo", "OpenCode", "Cloudflare", "Antigravity", "OpenRouter", "Groq"]
+        "Kilo", "OpenCode", "Cloudflare", "Routeway", "Antigravity", "OpenRouter", "Groq"]
     assert rv.reviewers_for("Groq", unavailable={"Z.AI"}) == ["Antigravity", "OpenRouter", "Kilo", "OpenCode",
-                                                              "Cloudflare"]
+                                                              "Cloudflare", "Routeway"]
     assert rv.author_of("autofix: attempt 1 after a failure of \"Tests\"\n\nPrepared.\n") == ""
     fake = FakeReserve({"Z.AI": OK, "OpenRouter": OK})
     result = rv.review("diff --git a/x b/x\n+x\n", "the failure", "Groq", ["Groq"], ENV, None, fake, nonce="N0NCE")

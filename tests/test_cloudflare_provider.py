@@ -123,7 +123,7 @@ def asked(seen):
 
 
 def test_cloudflare_is_the_seventh_provider_and_reuses_the_common_registry(reg):
-    assert reg.all_names() == ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode", "Cloudflare")
+    assert reg.all_names()[:7] == ("Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode", "Cloudflare")
     name, url, key_var, models_var, default, budget, tokens = [r for r in reg.RESERVES if r[0] == "Cloudflare"][0]
     assert (key_var, models_var) == ("CLOUDFLARE_API_TOKEN", "AUTOFIX_CLOUDFLARE_MODELS")
     assert reg.endpoint("Cloudflare", url, ENV) == CHAT and reg.cloudflare_list(CHAT) == LIST

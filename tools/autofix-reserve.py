@@ -392,12 +392,25 @@ def kilo_free(m):
             and int(top.get("max_completion_tokens") or 0) >= MIN_OUT)
 
 
+def routeway_free(m):
+    """A model of Routeway's own list that is free and can be asked: the ":free" id, offered now, served by the chat
+    endpoint, and a price of zero for what goes in and what comes out, each written as a number (its prices are
+    {"input": {"price_per_million_t": 0.0}, "output": {...}}: a model without them is not proven free)."""
+    pricing = m.get("pricing") if isinstance(m.get("pricing"), dict) else {}
+    prices = [(pricing.get(side) or {}).get("price_per_million_t") if isinstance(pricing.get(side), dict) else None
+              for side in ("input", "output")]
+    endpoints = m.get("endpoints") if isinstance(m.get("endpoints"), list) else []
+    return (bool(MODEL_ID.match(str(m.get("id") or ""))) and m.get("available") is True
+            and "/v1/chat/completions" in endpoints
+            and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x == 0 for x in prices))
+
+
 def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter", url=""):
     """The provider's free models at this moment, from its own list (GET /api/v1/models, REGISTRY.CATALOGS):
     [(id, context)], the largest context first. OpenRouter: ids of the usual shape (":free") at zero price in its
-    own price list (the Free Models Router too, FREE_ROUTER). Kilo: kilo_free. OpenCode: its public list, read
-    without the key (tools/opencode-cli.py). Cloudflare: cloudflare_catalog, with url its chat address. None when
-    the list cannot be read."""
+    own price list (the Free Models Router too, FREE_ROUTER). Kilo: kilo_free. Routeway: routeway_free. OpenCode:
+    its public list, read without the key (tools/opencode-cli.py). Cloudflare: cloudflare_catalog, with url its
+    chat address. None when the list cannot be read."""
     if provider == "OpenCode":
         return _tool("opencode-cli").free_models(REGISTRY.CATALOGS[provider], opener, MIN_OUT)
     if provider == "Cloudflare":
@@ -418,6 +431,8 @@ def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter", url=
                 continue
             if provider == "Kilo":
                 ok = bool(ANY_ID.match(mid)) and kilo_free(m)
+            elif provider == "Routeway":
+                ok = routeway_free(m)
             else:
                 ok = priced_free(m) and (MODEL_ID.match(mid) or (
                     mid == REGISTRY.FREE_ROUTER and isinstance(m.get("pricing"), dict)))
