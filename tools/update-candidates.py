@@ -183,10 +183,11 @@ def candidate_for(rec):
     One rule for every kind (the owner, 2026-12-07): a version written in this repository has a candidate
     that rewrites it. "" only where none is written here: Arch's packages and the modules and programs they
     provide (users get them with pacman -Syu, arch.yml tests them; the PKGBUILD's minima move with the
-    candidate pkgbuild), the lists the browser fetches, the runner's apt packages, a container at its tag
-    "latest", what every build makes again (vendored), what follows another record (pypi-ci follows
-    tools/test-requirements.txt; a major version of a crate only adblock brings needs adblock's own
-    requirement, so it comes with a new adblock)."""
+    candidate pkgbuild), the lists the browser fetches (the filter lists, and what it keeps current itself with
+    ike/ownfetch.py, tried every day), the runner's apt packages, a container at its tag "latest", what every
+    build makes again (vendored), what is the newest at every run or follows another record (pypi-ci: unpinned,
+    or the pin a variable gives, a version written in a workflow being a finding of the inventory; a major
+    version of a crate only adblock brings needs adblock's own requirement, so it comes with a new adblock)."""
     kind, name = rec.get("kind", ""), str(rec.get("name", ""))
     compat = str(rec.get("compatibility", ""))
     if rec.get("candidate") and spec(rec["candidate"]):

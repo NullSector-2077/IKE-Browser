@@ -55,7 +55,7 @@ archive, a model and, when the archive is for another Python than the one
 running pytest, that interpreter:
 
 ```bash
-IKE_TEST_CT2_RUNTIME=/path/to/ike-translate-runtime-4.9.1-cp314.zip \
+IKE_TEST_CT2_RUNTIME=/path/to/ike-translate-runtime-<version>-cp314.zip \
 IKE_TEST_CT2_MODEL=/path/to/en-it-tiny IKE_TEST_CT2_PYTHON=/usr/bin/python3.14 \
   python3 -m pytest -q -rs tests/test_local_translate_worker.py::test_published_runtime_without_mkl
 ```
