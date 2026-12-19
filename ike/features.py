@@ -427,6 +427,8 @@ class WindowFeatures:
 
     def _apply_vtabs_icons(self):
         on = bool(self.app.config["vtabs_icons_only"])
+        if self.qml_tabs is not None:
+            self.qml_tabs.restyle()
         SP = QStyle.StandardPixmap
         self.vicons_btn.setIcon(_theme(("view-list-details", "view-list-symbolic"), SP.SP_FileDialogDetailedView) if on
                                 else _theme(("view-grid", "view-grid-symbolic"), SP.SP_FileDialogListView))
@@ -502,6 +504,8 @@ class WindowFeatures:
     def _apply_vtabs(self, show):
         """show: vertical tabs are in use and the window chrome is visible."""
         self._apply_vtabs_icons()
+        if self.qml_tabs is not None:
+            self.qml_tabs.place(self.app.config["tabs_position"] == "vertical")
         auto = bool(self.app.config["vtabs_autohide"])
         SP = QStyle.StandardPixmap
         self.vhide_btn.setIcon(_theme(("window-pin", "view-pin-symbolic"), SP.SP_ArrowRight) if auto
@@ -1172,6 +1176,8 @@ class WindowFeatures:
             item = self.vtabs.item(i)
             if item:
                 item.setHidden(hidden)
+        if self.qml_tabs is not None:
+            self.qml_tabs.refresh()
         for v in self.views:
             if v.group:
                 self._tab_changed(v)

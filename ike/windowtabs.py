@@ -548,8 +548,7 @@ class WindowTabs:
         prev = getattr(self, "_preview", None)
         if t in (QEvent.Type.Leave, QEvent.Type.MouseButtonPress, QEvent.Type.Wheel,
                  QEvent.Type.Hide):
-            if prev is not None:
-                prev.hide_preview()
+            self._preview_at(-1, None)
             return False
         if t not in (QEvent.Type.ToolTip, QEvent.Type.MouseMove):
             return False
@@ -561,6 +560,14 @@ class WindowTabs:
         else:
             item = self.vtabs.itemAt(pos)
             i = self.vtabs.row(item) if item else -1
+        shown = self._preview_at(i, obj.mapToGlobal(pos), again=t == QEvent.Type.ToolTip)
+        return shown and t == QEvent.Type.ToolTip
+
+    def _preview_at(self, i, global_pos, again=True):
+        """The preview card of tab i at global_pos (-1: none); True when it shows it. again=False: a
+        card already showing tab i stays where it is. Both the classic bars and Cyber QML's strip
+        (qmltabs.py) ask here."""
+        prev = getattr(self, "_preview", None)
         view = self.views[i] if 0 <= i < len(self.views) else None
         pm = getattr(view, "preview", None)
         if view is None or pm is None or view is self.current_view():
@@ -570,11 +577,11 @@ class WindowTabs:
         if prev is None:
             from .tabpreview import TabPreview
             prev = self._preview = TabPreview(self)
-        if t == QEvent.Type.MouseMove and prev.index == i:
+        if not again and prev.index == i:
             return False
         tip = self.tabbar.tabToolTip(i) or view.title()
-        prev.show_for(i, pm, tip, obj.mapToGlobal(pos), view)
-        return t == QEvent.Type.ToolTip
+        prev.show_for(i, pm, tip, global_pos, view)
+        return True
 
     PREVIEW_AGAIN = 1.0      # seconds: the mouse coming back to the tabs sooner takes no new picture
 
