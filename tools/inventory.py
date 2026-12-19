@@ -131,13 +131,17 @@ UPDATE_MODES = {
     "adblock-engine": "candidate: tools/check-components.py --apply (automation/update/adblock)",
     "vendored": "rebuilt from ike-adblock/ (crates) in every build and in the signed self-update",
     "pypi-test": "candidate: tools/check-components.py --apply (tools/test-requirements.txt)",
-    "pypi-ci": "follows tools/test-requirements.txt",
+    "pypi-ci": "the newest release at every run (pip install, unpinned), or the pin a variable gives (the build "
+               "script's, followed by its candidate)",
     "npm": "imported by a tool (tools/*.mjs) when it runs: no lockfile pins it",
     "npm-ci": "candidate: tools/ci-pins.py (the action's package.json, its package-lock.json written again by "
               "npm install --package-lock-only --ignore-scripts; automation/update/ci-<name>)",
     "node": "candidate: tools/ci-pins.py (setup-node, automation/update/ci-<name>)",
     "integrated": "candidate: tools/check-components.py --apply (rebuilt by I.K.E.'s builder)",
     "filter-list": "runtime: each browser downloads it (ike/blocker.py); checked daily in the bundled engine",
+    "browser-fetch": "runtime: each browser keeps it current itself (ike/ownfetch.py); tried daily on today's "
+                     "upstream data with the browser's own reader (tools/check-components.py --browser-fetches): "
+                     "a refusal is repaired on main by AUTOMAT's simple chain",
     "github-action": "candidate: tools/ci-pins.py (automation/update/ci-<name>); Dependabot's monthly check too",
     "ci-tool": "candidate: tools/ci-pins.py (version pinned in the workflow, automation/update/ci-<name>)",
     "ci-runtime": "candidate: tools/ci-pins.py (automation/update/ci-<name>)",
@@ -628,11 +632,41 @@ def _run_blocks(text):
     return text.replace("\\\n", " ").splitlines()
 
 
+PIP_INSTALL = re.compile(r"\bpip3?[\"']?\s+install\b|-m\s+pip\s+install\b")
+# pip's options followed by a value that is not a package
+PIP_VALUE_OPTIONS = ("-i", "--index-url", "--extra-index-url", "-f", "--find-links", "-c", "--constraint", "-t",
+                     "--target", "--prefix", "--root", "--platform", "--python-version")
+
+
+def pip_install(line):
+    """([requirement files], [(package, version)]) of one `pip install` line: a version a variable gives is said
+    as it is ("$VAR"), what a command substitution computes (a pin read from a file) is left out."""
+    words = re.sub(r"\$\([^()]*\)", " ", PIP_INSTALL.split(line, 1)[-1]).split()
+    files, packages = [], []
+    i = 0
+    while i < len(words):
+        w = words[i].strip("'\"")
+        if w in ("|", "||", "&&", ";") or w.startswith(">"):
+            break
+        if w in ("-r", "--requirement") + PIP_VALUE_OPTIONS:
+            if w in ("-r", "--requirement") and i + 1 < len(words):
+                files.append(words[i + 1].strip("'\""))
+            i += 2
+            continue
+        name = re.sub(r"^\$\{\w+:-(.*)\}$", r"\1", w)                 # ${VAR:-package}: its default
+        found = re.match(r"^([A-Za-z][A-Za-z0-9._-]*)(?:==(\$\{?\w+\}?|[\w.]+))?$", name)
+        if found:
+            packages.append((found.group(1), found.group(2) or ""))
+        i += 1
+    return files, packages
+
+
 def scan_workflows(root):
-    """Everything the workflows use: actions, pip, cargo install, rustup, setup-python/node, images, apt."""
+    """Everything the workflows and the build scripts (tools/*.sh) use: actions, pip, cargo install, rustup,
+    setup-python/node, images, apt."""
     found = {"actions": {}, "pip_files": {}, "pip": {}, "cargo_install": {}, "rustup": {}, "python": {},
              "node": {}, "runners": {}, "containers": {}, "apt": {}}
-    for f in workflow_files(root):
+    for f in workflow_files(root) + sorted((Path(root) / "tools").glob("*.sh")):
         where = rel(root, f)
         text = f.read_text("utf-8", "replace")
         for m in USES.finditer(text):
@@ -648,26 +682,12 @@ def scan_workflows(root):
             entry["files"].add(where)
         for line in _run_blocks(text):
             s = line.strip()
-            if re.search(r"\bpip3?\s+install\b|-m\s+pip\s+install\b", s):
-                words = s.split("pip install", 1)[-1].split()
-                i = 0
-                while i < len(words):
-                    w = words[i].strip("'\"")
-                    if w in ("-r", "--requirement") and i + 1 < len(words):
-                        found["pip_files"].setdefault(words[i + 1].strip("'\""), set()).add(where)
-                        i += 2
-                        continue
-                    if w.startswith("-") or w in ("|", "&&", ";", ">", "2>&1") or w.startswith((">", "$(")):
-                        if w in ("|", "&&", ";"):
-                            break
-                        i += 1
-                        continue
-                    name = re.sub(r"^\$\{\w+:-", "", w).rstrip("}")
-                    m2 = re.match(r"^([A-Za-z][A-Za-z0-9._-]*)(?:==([\w.]+))?", name)
-                    if m2:
-                        found["pip"].setdefault(m2.group(1), {"files": set(), "version": m2.group(2) or ""})
-                        found["pip"][m2.group(1)]["files"].add(where)
-                    i += 1
+            if PIP_INSTALL.search(s):
+                files, packages = pip_install(s)
+                for path in files:
+                    found["pip_files"].setdefault(path, set()).add(where)
+                for name, version in packages:
+                    found["pip"].setdefault(name, {"files": set(), "version": version})["files"].add(where)
             for m2 in re.finditer(r"cargo install\s+(?:--\S+\s+)*([A-Za-z0-9_-]+)@([\w.]+)", s):
                 found["cargo_install"].setdefault((m2.group(1), m2.group(2)), set()).add(where)
             m2 = re.search(r"rustup toolchain install\s+([\w.-]+)", s)
@@ -837,6 +857,7 @@ def discover(root, arch_tested=None):
     _cargo_components(found, root)
     _workflow_components(found, root)
     _integrated_components(found, root)
+    _browser_fetches(found, root)
     return found.records, found.findings, found.notes
 
 
@@ -915,11 +936,17 @@ def _translation_runtime(found, root, top, info):
                notes=["imported only by the translation worker: %s" % ", ".join(info["files"][:6])]))
     if top != "ctranslate2":
         return
-    # built into CTranslate2's library (static), and the models the runtime reads
-    add(record("onednn", "translation-runtime", "on demand", ["tools/build-translate-runtime.sh"],
-               "linked into I.K.E.'s CTranslate2 (the version CTranslate2's own build script names)",
-               _runtime_pin("ONEDNN")(root) or UNKNOWN,
-               notes=["no advisory database covers it: its version follows CTranslate2's"]))
+    # built into CTranslate2's library and Python module, each at the newest release of the major CTranslate2
+    # names (tools/translate-update.py LIBRARIES), and the models the runtime reads
+    for name, how in (("onednn", "linked into"), ("pybind11", "compiled into the Python module of"),
+                      ("spdlog", "a submodule of CTranslate2, compiled into"),
+                      ("cpu_features", "a submodule of CTranslate2, compiled into")):
+        add(record(name, "translation-runtime", "on demand", ["tools/build-translate-runtime.sh"],
+                   "%s I.K.E.'s CTranslate2 (the newest release of the major version CTranslate2 names)" % how,
+                   _runtime_pin(name.upper())(root) or UNKNOWN))
+    add(record("ctranslate2-headers", "translation-runtime", "on demand", ["tools/build-translate-runtime.sh"],
+               "headers in CTranslate2's repository (BS::thread_pool, avx_mathfun), compiled into its library",
+               "CTranslate2's tag", notes=["they come with CTranslate2's tag: no release of their own is used"]))
     units = translation_models(root)
     add(record("opus-mt", "translation-model", "on demand", ["tools/translate-models.py"],
                "I.K.E.'s GitHub releases (converted from Helsinki-NLP's OPUS-MT, pinned revisions)",
@@ -1047,7 +1074,18 @@ def _workflow_components(found, root):
         if rid in records:
             records[rid]["origin"] = sorted(set(records[rid]["origin"]) | info["files"])
             continue
-        add(record(name, "pypi-ci", "ci", info["files"], "PyPI", info["version"] or "unpinned"))
+        version = info["version"]
+        by_variable = version.startswith("$")
+        rec = add(record(name, "pypi-ci", "ci", info["files"], "PyPI",
+                         "pinned by a variable" if by_variable else version or "unpinned",
+                         notes=["pip install %s==%s" % (name, version)] if by_variable else []))
+        if re.match(r"^\d", version):
+            # a version written in a workflow or a script: no tool moves it
+            rec["update_mode"] = UNKNOWN
+            found.finding("pinned where no tool follows it", rec["id"],
+                          "pip install %s==%s in %s: pin it in tools/test-requirements.txt (its candidate follows "
+                          "it), take it from a pin a tool follows, or leave it unpinned"
+                          % (name, version, ", ".join(sorted(info["files"]))))
     for (name, version), files in sorted(wf["cargo_install"].items()):
         add(record(name, "ci-tool", "ci", files, "crates.io (cargo install)", version))
     for channel, files in sorted(wf["rustup"].items()):
@@ -1081,6 +1119,17 @@ def _integrated_components(found, root):
                          "HTTPS: %s" % urllib.parse.urlsplit(entry["url"]).hostname,
                          "not pinned (each browser downloads it)", url=entry["url"],
                          enabled=bool(entry.get("enabled", True))))
+
+
+def _browser_fetches(found, root):
+    """What each browser keeps current by itself with ike/ownfetch.py, found in ike/ (a module that fetches and
+    that tools/check-components.py BROWSER_FETCHES does not know how to try has no update path: the guard fails)."""
+    tool = _components_tool()
+    for name in tool.fetching_modules(root):
+        known = tool.BROWSER_FETCHES.get(name)
+        found.add(record(known[0] if known else name, "browser-fetch", "runtime", "ike/%s.py" % name,
+                         "HTTPS, through ike/ownfetch.py", "not pinned (each browser fetches it)", fetch=name,
+                         update_mode=UPDATE_MODES["browser-fetch"] if known else UNKNOWN))
 
 
 def _builder_records(found, root):
@@ -1365,15 +1414,8 @@ def _lookup(rec, net, arch_get, components, lists):
                 rec["result"] = "ok" if head and head == rec.get("commit") else (
                     "new upstream commit" if head else "unknown")
                 rec["compatibility"] = "an update only if the rebuilt files differ (tools/check-components.py)"
-        elif kind == "filter-list":
-            row = next((r for r in (lists or {}).get("lists", []) if r.get("url") == rec.get("url")), None)
-            if row:
-                rec["available"] = "downloaded today" if row.get("state") != "unreachable" else UNKNOWN
-                rec["available_source"] = "tools/check-components.py --filter-lists"
-                rec["result"] = row.get("state", UNKNOWN)
-                if "network" in row:
-                    rec["compatibility"] = "%d network / %d cosmetic rules read; %d unsupported, %d errors" % (
-                        row["network"], row["cosmetic"], row.get("unsupported", 0), row.get("errors", 0))
+        elif kind in ("filter-list", "browser-fetch"):
+            _read_today(rec, components, lists)
     except LookupError as e:
         if str(e) == "offline":
             return
@@ -1381,6 +1423,30 @@ def _lookup(rec, net, arch_get, components, lists):
     except Exception as e:      # the network, a site, an answer laid out differently: never guessed
         rec["available"] = "unknown (source unreachable: %s)" % ("%s: %s" % (type(e).__name__, e))[:160]
         rec["result"] = "unreachable"
+
+
+def _read_today(rec, components, lists):
+    """A default filter list loaded today into the bundled engine (tools/check-components.py --filter-lists), or a
+    list the browser keeps current by itself tried today with its own reader (--browser-fetches)."""
+    if rec["kind"] == "browser-fetch":
+        comp = next((c for c in (components or {}).get("components", [])
+                     if c.get("id") == "browser-" + rec.get("fetch", "")), None)
+        if comp:
+            rec["available"] = comp.get("latest") or "unknown (%s)" % comp.get("error", "")[:120]
+            rec["available_source"] = "tools/check-components.py --browser-fetches"
+            rec["result"] = ("ok" if not comp.get("error") else "unreachable"
+                             if comp["error"].startswith("source unreachable") else "refused")
+            rec["compatibility"] = ("the browser's own reader accepts today's data" if not comp.get("error")
+                                    else comp["error"][:200])
+        return
+    row = next((r for r in (lists or {}).get("lists", []) if r.get("url") == rec.get("url")), None)
+    if row:
+        rec["available"] = "downloaded today" if row.get("state") != "unreachable" else UNKNOWN
+        rec["available_source"] = "tools/check-components.py --filter-lists"
+        rec["result"] = row.get("state", UNKNOWN)
+        if "network" in row:
+            rec["compatibility"] = "%d network / %d cosmetic rules read; %d unsupported, %d errors" % (
+                row["network"], row["cosmetic"], row.get("unsupported", 0), row.get("errors", 0))
 
 
 def _component_result(components, name):

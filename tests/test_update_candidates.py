@@ -21,7 +21,7 @@ def load(name):
 uc, ci, inv = load("update-candidates"), load("ci-pins"), load("inventory")
 # the kinds with no version written in this repository (candidate_for's docstring says why)
 NO_VERSION_HERE = ("arch-package", "arch-optional", "arch-build", "build-tool", "runtime-tool", "python-module",
-                   "pyqt-module", "filter-list", "ci-package", "vendored", "pypi-ci")
+                   "pyqt-module", "filter-list", "ci-package", "vendored", "pypi-ci", "browser-fetch")
 MAJOR = "major update: needs a requirement change"
 
 

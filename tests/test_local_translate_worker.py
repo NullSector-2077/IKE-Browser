@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import re
 import select
 import subprocess
 import sys
@@ -267,7 +268,8 @@ def test_published_runtime_without_mkl(tmp_path):
     )
     assert reply.stderr == b""
     ready, loaded, done = [json.loads(line) for line in reply.stdout.splitlines()]
-    assert ready["op"] == "ready" and ready["ct2"] == "4.9.1" and "int8" in ready["types"]
+    pinned = re.search(r"^CT2_VERSION=(\S+)", (ROOT / "tools" / "build-translate-runtime.sh").read_text("utf-8"), re.M)
+    assert ready["op"] == "ready" and ready["ct2"] == pinned.group(1) and "int8" in ready["types"]
     assert loaded["op"] == "loaded"
     assert done["op"] == "done" and len(done["out"][0]["runs"]) == 3 and done["out"][0]["runs"][1]
 
