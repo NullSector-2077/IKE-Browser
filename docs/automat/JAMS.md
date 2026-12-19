@@ -417,6 +417,18 @@ left free (21, the old recipes, 2026-12-07).
   `test_the_waiting_security_branches_locks_are_read_and_one_not_read_is_left_out`.
 - **Rule**: before a new branch, look whether a waiting one already does the work.
 
+### 33. A security update moved the crates but not their licences (2026-12-19, #553)
+
+- **Sign**: #553 (serde 1.0.229 -> 1.0.230, no AI) failed `tests/test_credits.py`
+  `test_rust_libraries_match_cargo_lock`: docs/THIRD-PARTY.md still listed serde 1.0.229.
+- **Cause**: the daily maintenance rewrites the licence files whenever it moves the engine's crates
+  (`tools/third-party.py`); autofix.yml's security update ran `cargo update` alone and allowed only the Cargo files.
+- **Done**: the security update runs `tools/third-party.py` right after `cargo update`; docs/THIRD-PARTY.md and
+  licenses/RUST-CRATES.txt are allowed and committed with the Cargo files. When the licence files cannot be
+  written the AI fix takes the branch, never a person.
+- **Guard**: `tests/test_maintenance.py`, `test_the_security_workflows_are_wired`.
+- **Rule**: every path that moves a component moves what follows it, in the same commit.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
