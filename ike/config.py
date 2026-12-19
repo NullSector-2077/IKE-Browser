@@ -217,7 +217,7 @@ DEFAULTS = {
     "tabs_position": "horizontal",      # horizontal | vertical
     "interface": "classic",             # classic | cyber-qml (experimental, after a restart; qmltabs.py)
     "interface_fell_back": False,       # Cyber QML turned itself off after a bad end: said once
-    "cyber_tab_shape": "facet",         # Cyber QML's tabs: facet | line | chip
+    "qml_tab_shape": "facet",         # Cyber QML's tabs: facet | line | chip
     "show_menubar": False,              # 1.1.9: off for a new installation (it takes room for little)
     "show_bookmarks_bar": False,        # (before 1.0.3; replaced by bookmarks_bar)
     "bookmarks_bar": "newtab",          # always | newtab | never
@@ -493,7 +493,7 @@ def _robot_settings(d, stored):
 WEATHER_CHOICES = {"weather_unit": ("celsius", "fahrenheit"),
                    "weather_wind_unit": ("auto", "kmh", "mph", "ms", "kn"),
                    "weather_pressure_unit": ("auto", "hpa", "mbar", "inhg", "mmhg")}
-INTERFACE_CHOICES = {"interface": ("classic", "cyber-qml"), "cyber_tab_shape": ("facet", "line", "chip")}
+INTERFACE_CHOICES = {"interface": ("classic", "cyber-qml"), "qml_tab_shape": ("facet", "line", "chip")}
 
 
 def sound_settings(stored):

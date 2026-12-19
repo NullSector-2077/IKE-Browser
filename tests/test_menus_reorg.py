@@ -136,6 +136,9 @@ def test_nothing_reachable_was_lost(run_ike):
     items = [{json.dumps(choices_kept(i)) for p in inv["settings"] for i in p["items"]} for inv in (BEFORE, after)]
     lost = {json.loads(i)[1] if json.loads(i)[0] == "label" else i for i in items[0] - items[1]}
     lost -= ENGINE_ONLY | GONE_ABOUTS | GONE_OPTIONS | GONE_TWICE | GONE_LABELS | GONE_MERGED | GONE_WIDEVINE
+    # a choice may gain entries (a new theme, a new icon set): it is lost only when one of its own is gone
+    now = [set(json.loads(i)[1]) for i in items[1] if json.loads(i)[0] == "choice"]
+    lost = {i for i in lost if not (i.startswith('["choice"') and any(set(json.loads(i)[1]) <= c for c in now))}
     assert not lost, sorted(lost)
     assert after["extensions"] == BEFORE["extensions"]
     assert after["settings_icon"] == [28, 28]

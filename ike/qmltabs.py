@@ -24,7 +24,7 @@ from PyQt6.QtWidgets import QToolTip
 from .config import INTERFACE_CHOICES
 
 QML_DIR = Path(__file__).resolve().parent / "qml"
-SHAPES = INTERFACE_CHOICES["cyber_tab_shape"]      # the tabs' geometries
+SHAPES = INTERFACE_CHOICES["qml_tab_shape"]      # the tabs' geometries
 # QQuickWidget.setInitialProperties (6.9); Qt Quick Shapes' curve renderer needs 6.6
 QT_LEAST = (6, 9)
 
@@ -166,7 +166,7 @@ class Look(QObject):
             "line": _mix(lines, bg, 0.55) if lines else _mix(text, bg, 0.82 if dark else 0.78),
             "raised": _mix(bg, text, 0.10 if dark else 0.06), "hover": _mix(bg, text, 0.06 if dark else 0.04),
             "danger": QColor("#ff4d5e" if dark else "#d92d3f"), "dark": dark,
-            "shape": cfg["cyber_tab_shape"], "iconsOnly": bool(cfg["vtabs_icons_only"]),
+            "shape": cfg["qml_tab_shape"], "iconsOnly": bool(cfg["vtabs_icons_only"]),
             "motion": polish.moving(cfg, "tab_hover"),
             # a group folds as the classic bars' does (polish.FoldStrip): same switch, same time
             "foldMs": effects.duration(polish.FOLD_MS) if polish.moving(cfg, "group_fold") else 0,
