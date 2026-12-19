@@ -129,18 +129,16 @@ MIN_SHARE = 0.5
 STORE_NAME = "brave-debounce.json"
 
 
-def check(data, bundled_data=None, site_of=None):
-    """Why a fetched list cannot be used, or "" (bundled_data: the copy I.K.E. came with; site_of: the
-    registrable domain of a host, shields.site_of when None, which needs Qt: the daily component check has
-    none, tools/check-components.py)."""
+def check(data, bundled_data=None):
+    """Why a fetched list cannot be used, or "" (bundled_data: the copy I.K.E. came with)."""
     if not isinstance(data, list) or not data or not all(isinstance(r, dict) for r in data):
         return "not a list of rules"
     refused = []
-    usable = compile_rules(data, site_of=site_of, refused=refused)
+    usable = compile_rules(data, refused=refused)
     if len(refused) > len(data) * MAX_REFUSED_SHARE:
         return "%d of %d rules refused by I.K.E.'s limits" % (len(refused), len(data))
     if bundled_data:
-        have = len(compile_rules(bundled_data, site_of=site_of))
+        have = len(compile_rules(bundled_data))
         if have and len(usable) < have * MIN_SHARE:
             return "%d usable rules where I.K.E. came with %d" % (len(usable), have)
     if not usable:
@@ -163,9 +161,9 @@ def load_fetched():
     return data if not check(data) else None
 
 
-def fetch(bundled_data=None, opener=None, site_of=None):
+def fetch(bundled_data=None, opener=None):
     """Fetch and check Brave's list (blocking; the background thread runs it). Returns the
-    list to keep, or raises ValueError with the reason (site_of: as check)."""
+    list to keep, or raises ValueError with the reason."""
     from . import ownfetch
     raw = ownfetch.fetch(SOURCE, HOST, MAX_BYTES, opener)
     if b"\x00" in raw:
@@ -174,7 +172,7 @@ def fetch(bundled_data=None, opener=None, site_of=None):
         data = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, ValueError):
         raise ValueError("not JSON") from None
-    why = check(data, bundled_data, site_of)
+    why = check(data, bundled_data)
     if why:
         raise ValueError(why)
     return data
