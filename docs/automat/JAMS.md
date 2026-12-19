@@ -9,6 +9,8 @@ For each jam: **the sign** (what is seen on GitHub), **the cause**, **what
 was done**, **the guard** that keeps it from coming back, and **the rule** for
 the next time. A jam whose guard is a test is in `tests/test_lessons.py` or
 next to the code it guards.
+Numbers never change: an entry whose part of AUTOMAT is gone is removed and its number
+left free (21, the old recipes, 2026-12-07).
 
 ## How to read a red pull request (in this order)
 
@@ -267,27 +269,11 @@ next to the code it guards.
   minutes (2026-11-28), and each time "Ricerche di nomi (DNS) dell'agente bloccate: ~150".
 - **Cause**: the Antigravity CLI looks up names besides the Gemini API (pinned in /etc/hosts); the closed room
   refuses every lookup, so the CLI never reached its work. Gemini had made no fix at all.
-- **Done**: the CLI is not started (only with `AUTOFIX_AGENT_CLI=on`); Gemini is asked through its own API by
-  the reserves' step (the host the reviewers already use), under Antigravity's name and quota, with a budget
-  that holds whole large files (`tools/autofix-reserve.py` `chain`, `tools/ai-providers.py` `GEMINI_OPENAI`).
+- **Done**: Gemini is asked through its own API by the reserves' step (the host the reviewers already use),
+  under Antigravity's name and quota, with a budget that holds whole large files (`tools/autofix-reserve.py`
+  `chain`, `tools/ai-providers.py` `GEMINI_OPENAI`); the CLI was removed with the old fix on 2026-12-02.
 - **Guard**: `tests/test_gemini_api_first.py`.
 - **Rule**: a provider that never produced an answer is first a question about whether it can run at all.
-
-### 21. The recipe that read the release notes changed too many files at once (2026-11-30)
-
-- **Sign**: the Qt drill's first attempt on 1.1.35: "upstream-renames: its result was refused (... too many files
-  changed by the AI: 8 (at most 5))"; the narrower `renamed-symbol` made the fix instead.
-- **Cause**: the new recipe read every declared rename in every ordinary module (eight of them use the renamed
-  names, `ike/battery.py` too, which no break of the drill lists), and an attempt may change at most five files
-  (`tools/check-autofix-patch.py`). The workflow did not know the recipe's name either.
-- **Done**: at most five files an attempt, the files the failure names first; the next attempt takes the rest
-  (what is done is left as it is). `autofix.yml` keeps an `upstream-renames` fix like the other recipes' fixes.
-- **Later** (2026-12-05): a release that changed names used in ten modules did stop at the limit of eight files
-  for all the AI commits of a pull request: the Qt drill, solved and green, was refused as too large. The owner
-  decided: no correction has a limit of size (AUTOMAT's simple chain, YouTube's lines, a new test, a person's
-  patch), the tests judge a large fix like a small one.
-- **Guard**: `tests/test_recipe_compatible_rename.py`.
-- **Rule**: a recipe obeys every limit an AI's fix obeys; when its work is bigger, it is split over attempts.
 
 ### 22. A correct fix undone because a line "a person must read" was touched (2026-11-30)
 
@@ -353,6 +339,83 @@ next to the code it guards.
 - **Guard**: `tests/test_full_auto.py`, `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`;
   `tests/test_merge_and_mail.py`, `test_the_token_rights_are_the_least_needed`.
 - **Rule**: a step that waits for an event also has a slower path that finds the work by itself.
+
+### 27. A merged repair of main waited for the next day to run (2026-12-07, #540)
+
+- **Sign**: #540 repaired the build of the translation runtime that made the daily maintenance fail; the judge
+  merged it at 22:08 UTC and started main's Tests, Security and Arch Linux, but not the daily maintenance. The
+  failed job, the candidate it held and the proof that the fix worked all waited for the next schedule, 06:17
+  UTC the next day.
+- **Cause**: after a merge the judge started only the checks every commit runs (`RUNS`), never the workflow
+  whose failure the fix answered.
+- **Done**: after merging a fix of main (`automation/autofix-main`) the judge also starts on main each workflow
+  its commits name ("autofix: attempt N after a failure of "<name>""), other than those it starts anyway
+  (`tools/automerge.py failed_on_main`); when they cannot be read nothing more starts and the schedule runs them.
+- **Guard**: `tests/test_branch_sweep.py`, `test_merge_it_starts_main_again_and_deletes_the_branch_as_its_last_step`.
+- **Rule**: a repair is proven where the failure was, as soon as it is merged.
+
+### 28. Checks cut short by the account's suspension were never run again (2026-12-07 to 2026-12-19, #550)
+
+- **Sign**: #550, AUTOMAT's repair of the translator's link error, was pushed minutes before the account was
+  suspended. Its Tests and Arch Linux runs ended "failure" and "cancelled" with no job of their own failed, and
+  their check runs stayed "queued". After the account came back the hourly pass skipped it every hour (a check
+  still running) and nothing started its checks again.
+- **Cause**: the hourly pass judged only commits whose checks had all ended; a run cut short by GitHub (cancelled,
+  never started, stale, or "failure" with its jobs never run) was taken as running or failed, never as lost.
+- **Done**: every hour, before judging, `tools/automerge.py lost_checks` reads the newest run of each check
+  (Tests, Security, Arch Linux) on the pull request's last commit and starts again on its own branch each one that
+  was lost: cancelled, never started, stale, queued or running for three hours, or "failure" with no job failed.
+  A real failure is left to the fix chain; a run waiting for a person's approval is not counted.
+- **Guard**: `tests/test_full_auto.py`, `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`.
+- **Rule**: a check that never judged the code is run again, not read as a verdict.
+
+### 29. The weekly run with Arch's testing packages never started (2026-12-02 to 2026-12-19)
+
+- **Sign**: every run of "Arch Linux (testing)" (arch-testing.yml) ended in startup_failure, with no job and no
+  log, since #448 gave arch.yml's first job `pull-requests: read`. Nothing reported it: a run that never starts
+  fails no job, so the fix chain had nothing to plan.
+- **Cause**: a called workflow never gets more than its caller's job grants; arch-testing.yml's job granted
+  `contents: read` and `actions: write` only.
+- **Done**: arch-testing.yml's job grants `pull-requests: read` too (read only).
+- **Guard**: `tests/test_shards.py`, `test_a_called_workflow_gets_every_permission_its_jobs_ask`: for every
+  workflow that calls another, each permission any job of the called one asks is granted by the caller's job.
+- **Rule**: a change to a called workflow's permissions is a change to all its callers.
+
+### 30. An advisory AUTOMAT was already repairing asked the owner to step in (2026-12-19, #552)
+
+- **Sign**: serde 1.0.229 was yanked; the issue "Rust advisories" told the owner "serve il tuo intervento" while
+  AUTOMAT had already opened its update (#553, no AI). Nothing ever closed that issue.
+- **Cause**: security.yml's notice dated from before AUTOMAT updated a crate by itself, and spoke only on failure.
+- **Done**: the notice says it is for information (AUTOMAT repairs it; an advisory with no fixed version is told
+  apart, by autofix-plan.py's own issue), and main's next clean run closes it.
+- **Guard**: `tests/test_merge_and_mail.py`, `test_every_notice_names_the_owner`.
+- **Rule**: a notice asks the owner for something only when AUTOMAT cannot do it, and ends when its cause does.
+
+### 31. AUTOMAT waited 90 minutes behind every pull request while a version waited for its signature (2026-12-19, #553)
+
+- **Sign**: #553 (serde's update, no AI) sat 40 minutes and more in "tests already passed" and "Arch Linux already
+  passed": "A release round first" took the Claude sessions' pull requests (#548, #549, #554) for a release.
+- **Cause**: `tools/release-round.py` counted main's own version not published yet (1.2.2, waiting for its
+  signature) as a release on any pull request that carried it, and every pull request carries main's version.
+- **Done**: with main's own version not published yet, only the pull request whose title names that version
+  ("1.2.2: ...", as every release's has it) is the release's round; another version than main's still counts on
+  any pull request. Its `gh_api` is now `tools/same-tree.py`'s, no longer a copy.
+- **Guard**: `tests/test_release_round.py`, `test_a_release_with_mains_own_version_not_published_yet_is_a_release_round`.
+- **Rule**: stepping aside for a release is for the release's own round, never for every pull request.
+
+### 32. A second security branch for a crate the first had already moved (2026-12-19, #553)
+
+- **Sign**: serde 1.0.229, serde_core and serde_derive were yanked together. #553 (serde's update) moved all three
+  to 1.0.230, but the next Security run on main planned automation/update/security-yanked-serde-core-1.0.229 as
+  well: `cargo update -p serde_core` alone could not move it (cargo-deny says so itself) and an AI round started
+  for nothing.
+- **Cause**: `_main_advisories` took an advisory as waiting only when a branch of its own id was open.
+- **Done**: the plan reads the AdBlock engine's Cargo.lock on every waiting security branch
+  (`security_locks`); an advisory whose crate one of them has already moved off the reported version gets no
+  branch of its own (`_taken`). A lock that cannot be read counts as not moved: nothing is left behind.
+- **Guard**: `tests/test_maintenance.py`, `test_a_rustsec_finding_plans_an_isolated_security_fix` and
+  `test_the_waiting_security_branches_locks_are_read_and_one_not_read_is_left_out`.
+- **Rule**: before a new branch, look whether a waiting one already does the work.
 
 ## Prepared responses (what Claude does, in order)
 

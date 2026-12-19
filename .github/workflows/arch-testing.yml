@@ -52,6 +52,9 @@ jobs:
     permissions:
       contents: read
       actions: write        # arch.yml's hand-over and merge-ready (a dispatch each, nothing else)
+      # read only, for arch.yml's first job (adopt): a called workflow never gets more than its caller
+      # grants, and without it every run ended in startup_failure (JAMS.md 29)
+      pull-requests: read
     uses: ./.github/workflows/arch.yml
     with:
       testing: true
