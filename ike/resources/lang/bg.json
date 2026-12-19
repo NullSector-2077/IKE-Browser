@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Твърде много изтегляния чакат проверка.",
 "Verify SHA-256 from clipboard": "Провери SHA-256 от клипборда",
 "Verifying SHA-256": "Проверка на SHA-256",
-"Verifying download": "Проверка на изтеглянето"
+"Verifying download": "Проверка на изтеглянето",
+"Interface": "Интерфейс",
+"Classic": "Класически",
+"Cyber QML (experimental, after a restart)": "Cyber QML (експериментален, след рестартиране)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: собствените раздели на I.K.E., изрисувани от Qt Quick. Ако след това I.K.E. не се затвори нормално, класическият интерфейс се връща сам.",
+"Tab shape": "Форма на разделите",
+"Facet": "Фасета",
+"Line": "Линия",
+"Chip": "Плочка",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Класическият интерфейс е върнат: I.K.E. не се затвори нормално, докато се използваше Cyber QML."
 }
 }

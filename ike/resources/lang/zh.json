@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "等待验证的下载过多。",
 "Verify SHA-256 from clipboard": "使用剪贴板中的 SHA-256 验证",
 "Verifying SHA-256": "正在验证 SHA-256",
-"Verifying download": "正在验证下载"
+"Verifying download": "正在验证下载",
+"Interface": "界面",
+"Classic": "经典",
+"Cyber QML (experimental, after a restart)": "Cyber QML (实验性，重启后生效)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML：由 Qt Quick 绘制的 I.K.E. 自有标签页。如果之后 I.K.E. 未能正常关闭，将自动恢复经典界面。",
+"Tab shape": "标签页形状",
+"Facet": "切面",
+"Line": "线条",
+"Chip": "纸片",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "经典界面已恢复：使用 Cyber QML 期间 I.K.E. 未能正常关闭。"
 }
 }

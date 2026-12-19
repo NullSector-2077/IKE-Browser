@@ -22,7 +22,7 @@ FocusScope {
 
     activeFocusOnTab: true
     Accessible.role: Accessible.PageTabList
-    Accessible.name: qsTr("Tabs")
+    Accessible.name: root.strip.words["Tabs"]
     Keys.onLeftPressed: strip.cycle(-1)
     Keys.onRightPressed: strip.cycle(1)
     Keys.onUpPressed: strip.cycle(-1)
@@ -99,7 +99,7 @@ FocusScope {
             onClicked: root.strip.newTab()
         }
         Accessible.role: Accessible.Button
-        Accessible.name: qsTr("New tab")
+        Accessible.name: root.strip.words["New tab"]
     }
 
     // empty room across: a double click opens a new tab; tabs of other windows land here
@@ -136,7 +136,7 @@ FocusScope {
                 }
                 Text {
                     visible: !root.iconsOnly
-                    text: qsTr("New tab")
+                    text: root.strip.words["New tab"]
                     color: root.look.text
                     font.pixelSize: 13
                     renderType: Text.NativeRendering
@@ -264,10 +264,11 @@ FocusScope {
                         }
                         MouseArea { id: muteArea; anchors.fill: parent; hoverEnabled: true; onClicked: root.strip.mute(tab.index) }
                         Accessible.role: Accessible.Button
-                        Accessible.name: tab.audio === "muted" ? qsTr("Unmute tab") : qsTr("Mute tab")
+                        Accessible.name: tab.audio === "muted" ? root.strip.words["Unmute tab"] : root.strip.words["Mute tab"]
                     }
                     CloseMark {
                         look: root.look
+                        name: root.strip.words["Close tab"]
                         shown: tab.current || tab.hover > 0 || !root.chip
                         onPressed: root.strip.close(tab.index)
                     }

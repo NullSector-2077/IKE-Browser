@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Doğrulamayı bekleyen çok fazla indirme var.",
 "Verify SHA-256 from clipboard": "Panodaki SHA-256 ile doğrula",
 "Verifying SHA-256": "SHA-256 doğrulanıyor",
-"Verifying download": "İndirme doğrulanıyor"
+"Verifying download": "İndirme doğrulanıyor",
+"Interface": "Arayüz",
+"Classic": "Klasik",
+"Cyber QML (experimental, after a restart)": "Cyber QML (deneysel, yeniden başlatmadan sonra)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: I.K.E.'nin Qt Quick ile çizilen kendi sekmeleri. I.K.E. daha sonra normal kapanmazsa klasik arayüz kendiliğinden geri gelir.",
+"Tab shape": "Sekme şekli",
+"Facet": "Faset",
+"Line": "Çizgi",
+"Chip": "Çip",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Klasik arayüz geri geldi: Cyber QML kullanılırken I.K.E. normal kapanmadı."
 }
 }

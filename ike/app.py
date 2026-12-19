@@ -446,8 +446,7 @@ class IkeApp(QObject):
                                                                  "off: I.K.E. did not close normally while the card "
                                                                  "decoded videos. It can be turned on again in Settings.")),
                           ("interface_fell_back", self._t("The classic interface is back: I.K.E. did not close "
-                                                          "normally while Cyber QML was in use. It can be chosen "
-                                                          "again in Settings, Appearance."))):
+                                                          "normally while Cyber QML was in use."))):
             if self.config[key]:
                 self.config[key] = False
                 self.config.save()

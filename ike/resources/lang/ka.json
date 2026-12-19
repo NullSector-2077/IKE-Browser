@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "შემოწმებას ზედმეტად ბევრი ჩამოტვირთვა ელის.",
 "Verify SHA-256 from clipboard": "SHA-256-ის შემოწმება გაცვლის ბუფერიდან",
 "Verifying SHA-256": "SHA-256-ის შემოწმება",
-"Verifying download": "ჩამოტვირთვის შემოწმება"
+"Verifying download": "ჩამოტვირთვის შემოწმება",
+"Interface": "ინტერფეისი",
+"Classic": "კლასიკური",
+"Cyber QML (experimental, after a restart)": "Cyber QML (ექსპერიმენტული, გადატვირთვის შემდეგ)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: I.K.E.-ის საკუთარი ჩანართები, დახატული Qt Quick-ით. თუ ამის შემდეგ I.K.E. ნორმალურად არ დაიხურება, კლასიკური ინტერფეისი თავისით დაბრუნდება.",
+"Tab shape": "ჩანართების ფორმა",
+"Facet": "წახნაგი",
+"Line": "ხაზი",
+"Chip": "ფირფიტა",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "კლასიკური ინტერფეისი დაბრუნდა: I.K.E. ნორმალურად არ დაიხურა, როცა Cyber QML გამოიყენებოდა."
 }
 }

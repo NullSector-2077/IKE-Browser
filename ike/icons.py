@@ -32,8 +32,11 @@ class PaintedEngine(QIconEngine):
 
 _DIR = RES_DIR / "icons" / "fallback"
 _SETS_DIR = RES_DIR / "icons" / "sets"
-SETS = (("ike", "I.K.E."), ("lucide", "Lucide"), ("phosphor", "Phosphor"), ("phosphor-bold", "Phosphor Bold"),
+SETS = (("ike", "I.K.E."), ("cyber", "I.K.E. Cyber Icons"), ("lucide", "Lucide"), ("phosphor", "Phosphor"),
+        ("phosphor-bold", "Phosphor Bold"),
         ("breeze", "Breeze (KDE)"))       # 1.1.24: KDE's own, built by tools/build-breeze-icons.py
+# "cyber" (Cyber QML's set, I.K.E.'s own drawing, docs/cyber-qml/ICONS.md): 45-degree cuts and the octagon,
+# one stroke, the interface's colours; for the classic interface and Cyber QML alike
 _cache = {}
 _system_theme = None
 _set = None                 # name of the shipped set in use, if any
