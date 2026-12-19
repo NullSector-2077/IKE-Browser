@@ -1916,7 +1916,7 @@
    "answered_for": {
     "automation/update/security-yanked-serde-core-1.0.229": 2
    },
-   "no_provider": 0,
+   "no_provider": 1,
    "providers": {
     "Cloudflare": {
      "by": {
@@ -2047,7 +2047,10 @@
      "tokens": 82797
     }
    },
-   "runs": 2
+   "runs": 3,
+   "unasked": {
+    "automation/update/security-yanked-serde-core-1.0.229": 1
+   }
   }
  },
  "schema": 1
