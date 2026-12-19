@@ -25,8 +25,8 @@ def _api(prs, versions, runs):
     return api
 
 
-def _pr(n, ref, sha, draft=False):
-    return {"number": n, "draft": draft, "head": {"ref": ref, "sha": sha}}
+def _pr(n, ref, sha, draft=False, title=""):
+    return {"number": n, "draft": draft, "head": {"ref": ref, "sha": sha}, "title": title}
 
 
 RUNNING = [{"name": "Tests", "status": "in_progress"}]
@@ -94,10 +94,15 @@ def test_arch_linux_ending_last_is_still_the_release_round():
 
 def test_a_release_with_mains_own_version_not_published_yet_is_a_release_round():
     """2026-11-30: AUTOMAT raised main to 1.1.36 first; the release's pull request then carried main's version and
-    AUTOMAT did not step aside. A version not published yet counts; one already published does not."""
-    prs = [_pr(282, "claude/perf", "h2")]
-    runs = {"h2": RUNNING}
-    waiting = {"main": "1.1.36", "h2": "1.1.36", "published": "1.1.35"}
-    assert rr.release_rounds("o/r", _api(prs, waiting, runs)) == [(282, "1.1.36")]
-    done = {"main": "1.1.36", "h2": "1.1.36", "published": "1.1.36"}
+    AUTOMAT did not step aside. A version not published yet counts; one already published does not. 2026-12-19
+    (JAMS.md 31): with 1.2.2 waiting for its signature every other pull request carries main's version too, and
+    AUTOMAT waited 90 minutes on each; only the one whose title names that version is the release's."""
+    prs = [_pr(282, "claude/perf", "h2", title="1.1.36: lighter"), _pr(283, "claude/ike", "h3", title="I.K.E. 1.1.36: x"),
+           _pr(548, "claude/automat", "h4", title="AUTOMAT: lost checks run again"),
+           _pr(549, "claude/downloads", "h5", title="Download content verification (1.1.36 too)"),
+           _pr(550, "claude/older", "h6", title="1.1.35: an older title")]
+    runs = {h: RUNNING for h in ("h2", "h3", "h4", "h5", "h6")}
+    waiting = {"main": "1.1.36", "published": "1.1.35", **{h: "1.1.36" for h in runs}}
+    assert rr.release_rounds("o/r", _api(prs, waiting, runs)) == [(282, "1.1.36"), (283, "1.1.36")]
+    done = dict(waiting, published="1.1.36")
     assert rr.release_rounds("o/r", _api(prs, done, runs)) == []
