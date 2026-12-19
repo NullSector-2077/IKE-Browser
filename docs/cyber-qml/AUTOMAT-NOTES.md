@@ -19,8 +19,12 @@ AUTOMAT conversation (none of AUTOMAT's rules is changed by this work).
 
 PyQt6's `QtQml`, `QtQuick` and `QtQuickWidgets` need Arch's `qt6-declarative`. It is already
 installed wherever `qt6-webengine` is (its own dependency); it is now used directly, so
-`tools/inventory.py` rightly asks for it to be declared. The adaptation agreed with the AUTOMAT
-conversation is recorded in the pull request. pip's `PyQt6` (the test requirements) already
+`tools/inventory.py` rightly asks for it to be declared. Agreed with the AUTOMAT conversation
+(2026-12-19), in one commit of its own: the PKGBUILD's depends, `QtQuickWidgets` in
+`tools/inventory.py`'s `QT_MODULE_PACKAGES`, `qt6-declarative` among `tools/check-components.py`'s
+followed `ARCH_PACKAGES`, and in `tests/test_components.py` among the packages brought by another
+(qt6-webengine brings it, so `arch.yml` is not touched) with its version in the test's `ARCH_NOW`.
+No baseline file is added. pip's `PyQt6` (the test requirements) already
 contains these modules: nothing new to install on GitHub's machines.
 
 ## Qt and PyQt6 updates
