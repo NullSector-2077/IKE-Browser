@@ -307,6 +307,10 @@ JS_RISKY = re.compile(r"\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBe
                       r"|postMessage|localStorage|sessionStorage|indexedDB|document\.cookie|window\.open|__IKE_CFG__"
                       r"|qt\.webChannelTransport|new\s+Worker|serviceWorker|\bdebugger\b"
                       r"|setAttribute\s*\(\s*['\"](?:on|src|href)")
+# QML (I.K.E.'s Qt Quick interface, ike/qml/) is script too: what a page script may not add, and QML's own ways
+# to bring code or a module in, or to hand an address to the system
+QML_RISKY = re.compile(JS_RISKY.pattern + r"|^\.?import\b|\bLoader\b"
+                       r"|\bQt\s*\.\s*(?:openUrlExternally|createQmlObject|createComponent|include)\b")
 RUST_RISKY = re.compile(r"\bunsafe\b|std::(process|net|fs|env|os|ffi|ptr|mem::transmute)|\bCommand\b"
                         r"|include_(bytes|str)!|\benv!|option_env!|\basm!|global_asm!|\bextern\b|#\s*\[\s*link"
                         r"|#\s*\[\s*no_mangle|\blibc\b|\bTcp|\bUdp|\bFile::|\bOpenOptions\b")
@@ -1305,11 +1309,30 @@ def json_superset(old, new):
 
 # --- the danger checks of AUTOMAT's simple chain ------------------------------------------------------------
 
+# the kinds of script of I.K.E.'s own code and what a new line of each may not hold. A page of I.K.E.'s
+# (ike/resources/*.html) carries its script in it and is read as one (docs/automat/JAMS.md 48)
+SCRIPTS = {".js": JS_RISKY, ".mjs": JS_RISKY, ".html": JS_RISKY, ".qml": QML_RISKY, ".rs": RUST_RISKY}
+
+
+def script_problems(name, old, new, risky):
+    """What a change of a script adds that is dangerous: a new line that reaches out or loads code (risky: its
+    kind's, SCRIPTS), a new address or host."""
+    before = set(_code_lines(old))
+    added = [ln for ln in _code_lines(new) if ln not in before]
+    code = (lambda ln: ln) if risky is RUST_RISKY else _js_code
+    out = ["%s: a new line reaches out or loads code (%s)" % (name, ln[:70]) for ln in added
+           if risky.search(code(ln))]
+    # an address in a script is a text (a string literal): its code's own a.b is never one (2026-12-03:
+    # "e.isTrusted" was taken for a host name and a fix of a page script was refused)
+    return out + ["%s: the change adds %s" % (name, w)
+                  for w in sorted(hosts_in(_strings("\n".join(added))) - hosts_in(_strings(old)))]
+
+
 def danger_problems(name, old, new, reserved=False):
     """What makes a change of I.K.E.'s own code dangerous whatever else it does, for AUTOMAT's simple chain (the
     owner, 2026-12-02: an AI may change lines of protected code too, "but with the checks of danger"): nothing new
-    that reaches the network, the system, files or other code (Python: capabilities; page scripts and Rust: a new
-    line of RISKY), no new address or host, no weak randomness, a protection table only grows, a build script
+    that reaches the network, the system, files or other code (Python: capabilities; every kind of script, SCRIPTS: a
+    new line of its RISKY), no new address or host, no weak randomness, a protection table only grows, a build script
     changes nothing of what it downloads or trusts (shell_problems), and a workflow only the run and with of its steps
     as rule 10 allows (workflow_problems); the reserved part rule 11 repairs (reserved) within the limits no AI
     passes (reserved_workflow_problems, reserved_text_problems). old is "" for a file that is new. A list; empty:
@@ -1327,18 +1350,8 @@ def danger_problems(name, old, new, reserved=False):
         return shell_problems(name, old, new)
     if WORKFLOW_PATH.match(name):
         return (reserved_workflow_problems if reserved else workflow_problems)(name, old, new)
-    if name.endswith((".js", ".mjs", ".rs")):
-        risky = RUST_RISKY if name.endswith(".rs") else JS_RISKY
-        before = set(_code_lines(old))
-        added = [ln for ln in _code_lines(new) if ln not in before]
-        code = _js_code if risky is JS_RISKY else (lambda ln: ln)
-        out = ["%s: a new line reaches out or loads code (%s)" % (name, ln[:70]) for ln in added
-               if risky.search(code(ln))]
-        # an address in a script is a text (a string literal): its code's own a.b is never one (2026-12-03:
-        # "e.isTrusted" was taken for a host name and a fix of a page script was refused)
-        return out + ["%s: the change adds %s" % (name, w)
-                      for w in sorted(hosts_in(_strings("\n".join(added))) - hosts_in(_strings(old)))]
-    return []
+    risky = SCRIPTS.get(Path(name).suffix)
+    return script_problems(name, old, new, risky) if risky else []
 
 
 # What only the measuring tools say (2026-11-24, the review of "Nothing gets worse"): code an AI adds
