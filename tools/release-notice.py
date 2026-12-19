@@ -175,10 +175,11 @@ def gather(repo, api=gh_api):
     drill = _tool("automat-drill")
     info = {"last": "", "changes": [], "pending": [], "unread": [], "quota": None}
     try:
-        info["last"] = (api("repos/%s/releases/latest" % repo) or {}).get("tag_name", "")
+        latest = api("repos/%s/releases/latest" % repo) or {}
+        info["last"], since = latest.get("tag_name", ""), latest.get("published_at") or ""
         commits = api("repos/%s/compare/%s...main" % (repo, info["last"])).get("commits", []) if info["last"] else []
     except (RuntimeError, ValueError, AttributeError):
-        commits = []
+        commits, since = [], ""
         info["unread"].append("le modifiche dall'ultima versione pubblicata")
     for c in commits:
         first = ((c.get("commit") or {}).get("message") or "").split("\n", 1)[0]
@@ -205,6 +206,12 @@ def gather(repo, api=gh_api):
     except Exception:
         info["unread"].append("il registro della manutenzione")
     try:
+        # the fixes merged since the last version that nothing proved yet: no negative result is left out (2026-12-07)
+        info["unproven"] = unproven_lines(_tool("automat-memory").unproven(
+            _tool("ai-quota").read_data(repo, api, "memory.json"), since))
+    except Exception:
+        info["unread"].append("le prove delle correzioni unite (la memoria di AUTOMAT)")
+    try:
         # the use of the free quotas, from the data branch (tools/ai-quota.py); the limits from this checkout
         quota = _tool("ai-quota")
         state = quota.read_data(repo, api, quota.FILE)
@@ -230,7 +237,11 @@ def _verdicts(change):
                                 else "respinge") for r in reviews.get("reviews") or []) or "nessuna risposta"
     n = len(reviews.get("reviews") or [])
     how_many = "un'AI indipendente" if n <= 1 else "%s AI indipendenti" % ({2: "due", 3: "tre"}.get(n) or n)
-    return "revisione di %s (scritta da %s): %s" % (how_many, plain(change.get("author") or "?", 20), said)
+    # an objection the reviewers overruled is shown too: no reviewer's "no" is hidden from the signature (2026-12-07)
+    overruled = ["%s: %s" % (plain(r.get("provider"), 20), plain("; ".join(r.get("reasons") or []), 200))
+                 for r in reviews.get("set_aside") or [] if str(r.get("standing") or "").startswith("overruled")]
+    return "revisione di %s (scritta da %s): %s%s" % (how_many, plain(change.get("author") or "?", 20), said, "".join(
+        "; **obiezione superata** di %s" % o for o in overruled))
 
 
 def quota_lines(rows):
@@ -293,6 +304,13 @@ def _adapted(changes, link):
     return out + [""]
 
 
+def unproven_lines(found):
+    """The notice's lines of the merged fixes nothing proved yet (tools/automat-memory.py unproven)."""
+    return ["%s: %s" % (plain(component, 80), "**FALLITA**: lo stesso errore è tornato dopo l'unione"
+                        if r.get("verified") == "failed" else "in attesa che passi su main: %s" % plain(
+                            ", ".join(r.get("verify") or ()), 160)) for component, r in found]
+
+
 def _still_running(info):
     """The updates still being retried, the free quotas and what could not be read: the notice's last part."""
     pending = info.get("pending") or []
@@ -310,6 +328,10 @@ def _still_running(info):
     else:
         out.append("Nessuno: tutto quello che è stato trovato è in questa versione.")
     out.append("")
+    if info.get("unproven"):
+        out += ["### Correzioni unite non ancora dimostrate", "",
+                "Sono in questa versione, ma la prova che l'errore è sparito su `main` non c'è ancora (o l'errore "
+                "è tornato).", ""] + ["- %s" % u for u in info["unproven"][:MAX_LISTED]] + [""]
     if info.get("quota"):
         out += ["### Quota gratuita degli assistenti AI", "",
                 "Solo fornitori gratuiti. Quanto è stato usato oggi. AUTOMAT chiede a un fornitore finché questo non "
