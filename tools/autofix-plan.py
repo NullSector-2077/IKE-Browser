@@ -701,6 +701,13 @@ def _own_advisories(plan, run, branch, findings, open_issues):
     fixed = [f for f in findings if f.get("fix")]
     if not fixed:
         return _no_fix_anywhere(plan, run, findings, open_issues)
+    moved = _elsewhere(run, branch, fixed)
+    if len(moved) == len(fixed):
+        # serde_core's own branch, made before #555, asked every AI for 7 rounds while #553 moved it (2026-12-19)
+        plan["reason"] = "%s: %s (%s): no AI here; this branch is clean once that one merges" % (
+            branch, ELSEWHERE, "; ".join("%s on %s" % (i, ", ".join(refs)) for i, refs in sorted(moved.items())))
+        return plan
+    fixed = [f for f in fixed if f["id"] not in moved]
     plan.update(action="fix", kind="security", checkout=run.get("_tip") or "", push_branch=branch,
                 attempt=str(run.get("_attempts", 0) + 1),
                 reason="%s still reports %s, which has a fixed version: the AI fix on that branch under AUTOMAT's "
@@ -708,11 +715,24 @@ def _own_advisories(plan, run, branch, findings, open_issues):
     return plan
 
 
-def _taken(finding, locks):
-    """Whether a waiting security branch already moved this crate off the reported version (its Cargo.lock): serde's
-    update takes serde_core and serde_derive along, which cargo cannot move alone (2026-12-19, JAMS.md 32)."""
-    crate, version = finding.get("crate"), finding.get("version")
-    return bool(crate and version) and any(version not in lock.get(crate, []) for lock in locks.values())
+# a plan's reason that the work is done on another waiting branch: no AI for it, in this plan or in any later round
+# of the same failure (automat-fix.yml prep, --needed; 2026-12-19, JAMS.md 35)
+ELSEWHERE = "already being done on another waiting branch"
+NOT_NEEDED = "not needed: "
+
+
+def _elsewhere(run, branch, findings):
+    """{finding id: the waiting security branches that already moved its crate off the reported version (their
+    Cargo.lock)}, the branch's own lock set aside: serde's update takes serde_core and serde_derive along, which
+    cargo cannot move alone (2026-12-19, JAMS.md 32)."""
+    out = {}
+    for f in findings:
+        crate, version = f.get("crate"), f.get("version")
+        refs = sorted(ref for ref, lock in (run.get("_security_locks") or {}).items()
+                      if ref != branch and crate and version and version not in lock.get(crate, []))
+        if refs:
+            out[f["id"]] = refs
+    return out
 
 
 def _main_advisories(plan, run, findings, waiting, open_issues):
@@ -720,8 +740,9 @@ def _main_advisories(plan, run, findings, waiting, open_issues):
     already moved on one that waits, gets its deterministic update on automation/update/security-<id>, made from
     main; the rest the next day's run."""
     blocked = [f for f in findings if not f.get("fix")]
-    locks = run.get("_security_locks") or {}
-    todo = [f for f in findings if f.get("fix") and security_branch(f["id"]) not in waiting and not _taken(f, locks)]
+    todo = [f for f in findings if f.get("fix") and security_branch(f["id"]) not in waiting]
+    taken = _elsewhere(run, "main", todo)
+    todo = [f for f in todo if f["id"] not in taken]
     if not todo:
         if blocked:
             return _no_fix_anywhere(plan, run, blocked, open_issues)
@@ -1722,6 +1743,35 @@ def _failure_text(repo, run, failed, plan, arch):
     return plan, "".join(parts)
 
 
+def still_needed(repo, run_id, branch):
+    """"" when the AIs are still needed for this failed run's fix on branch, else why not: the plan read again now
+    says the work is done on another waiting branch (ELSEWHERE). Every round of AUTOMAT's chain asks it first, so a
+    round started before that other branch existed, its next rounds and the ones resumed stop too. A doubt (GitHub
+    not read) keeps the round: never a repair stopped by an error."""
+    try:
+        run, failed = _failed_run(repo, run_id, "")
+        plan, _ = _run_plan(repo, run_id, run, failed)
+    except (RuntimeError, KeyError, ValueError) as e:
+        print("::notice::the plan was not read again (%s): the round goes on" % str(e)[:200].replace("::", ": "),
+              file=sys.stderr)
+        return ""
+    if plan["action"] != "skip" or ELSEWHERE not in plan["reason"] or (run.get("head_branch") or "") != branch:
+        return ""
+    return plan["reason"]
+
+
+def _needed_main(argv):
+    ap = argparse.ArgumentParser(description="whether the AIs are still needed for a failed run's fix")
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--branch", required=True)
+    ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
+    a = ap.parse_args(argv)
+    why = still_needed(a.repo, a.run_id, a.branch)
+    if why:
+        print(NOT_NEEDED + why)                   # the one line the workflow reads (the plan prints notices too)
+    return 0
+
+
 def main(argv=None):
     if argv is None:
         argv = sys.argv[1:]
@@ -1729,6 +1779,8 @@ def main(argv=None):
         return _refused_main(argv)
     if argv[:1] == ["--builder-work"]:
         return _builder_main(argv)
+    if argv[:1] == ["--needed"]:
+        return _needed_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--logs", required=True)
