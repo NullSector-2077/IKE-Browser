@@ -5,12 +5,15 @@ second whole round on main for code that already passed it on its pull request).
 A push to main that is one merge commit on top of the main before it (first parent = the push's
 "before"), whose files are exactly those of the pull request's head (the same git tree: the pull
 request held main when it was tested, so GitHub's test merge and this merge are the same files),
-was already tested: the last finished run of the workflow on that head whose gate job passed, within the last 48 hours, is
-printed (its id), and the workflow on main takes its results instead of running everything again.
+was already tested: when the newest run of the workflow on that head finished, passed its gate job and ended
+within the last 48 hours, its id is printed, and the workflow on main takes its results instead of running
+everything again. Only the newest run counts (the audit of 2026-12-07: an older passed run was taken over a newer
+failed one).
 
 Anything else prints nothing, and the workflow runs everything as before: a push of more than one
 merge, a merge whose files differ from the head's (main moved, or the pull request did not hold
-it), a head with no passed run, a gate that was skipped (a draft round only) or failed, a run of
+it), a head whose newest run did not pass or is still running, a gate that was skipped (a draft round only)
+or failed, a run of
 only AUTOMAT's tests (a pull request of AUTOMAT's own files: not the browser's whole suite), any error
 of the API. Never an error itself: a doubt is a whole round, never a skipped one.
 
@@ -54,24 +57,23 @@ def tested_run(repo, sha, before, workflow, gate, api=gh_api, now=None):
     head = api("repos/%s/commits/%s" % (repo, parents[1])) or {}
     if not tree or ((head.get("commit") or {}).get("tree") or {}).get("sha") != tree:
         return ""
-    runs = (api("repos/%s/actions/workflows/%s/runs?head_sha=%s&status=completed&per_page=20"
-                % (repo, workflow, parents[1])) or {}).get("workflow_runs") or []
-    for run in sorted(runs, key=lambda r: r.get("created_at") or "", reverse=True):
-        if run.get("head_sha") != parents[1] or run.get("conclusion") != "success":
-            continue
-        if not recent(run, now):
-            continue                         # GitHub's machines and Arch's packages may have moved since
-        jobs = (api("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=100" % (repo, run.get("id")))
-                or {}).get("jobs") or []
-        if not any(j.get("name") == gate and j.get("conclusion") == "success" for j in jobs):
-            continue
-        # a whole round only: a pull request of AUTOMAT's own files ran AUTOMAT's tests, not the browser's suite
-        # (.github/actions/automat-scope; 2026-12-02: main took such a run and had no results of the suite)
-        if any(j.get("name") in PARTIAL and j.get("conclusion") == "success" for j in jobs) or \
-                any(j.get("name") in PLANS and j.get("conclusion") == "skipped" for j in jobs):
-            continue
-        return str(run["id"])
-    return ""
+    runs = [r for r in (api("repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=20"
+                            % (repo, workflow, parents[1])) or {}).get("workflow_runs") or []
+            if r.get("head_sha") == parents[1]]
+    run = max(runs, key=lambda r: r.get("created_at") or "", default={})
+    # GitHub's machines and Arch's packages may have moved since an older run (recent)
+    if run.get("status") != "completed" or run.get("conclusion") != "success" or not recent(run, now):
+        return ""
+    jobs = (api("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=100" % (repo, run.get("id")))
+            or {}).get("jobs") or []
+    if not any(j.get("name") == gate and j.get("conclusion") == "success" for j in jobs):
+        return ""
+    # a whole round only: a pull request of AUTOMAT's own files ran AUTOMAT's tests, not the browser's suite
+    # (.github/actions/automat-scope; 2026-12-02: main took such a run and had no results of the suite)
+    if any(j.get("name") in PARTIAL and j.get("conclusion") == "success" for j in jobs) or \
+            any(j.get("name") in PLANS and j.get("conclusion") == "skipped" for j in jobs):
+        return ""
+    return str(run["id"])
 
 
 # a job that ran only for a pull request of AUTOMAT's own files, and the plans skipped then: such a run is no whole
