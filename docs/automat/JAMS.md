@@ -381,6 +381,16 @@ left free (21, the old recipes, 2026-12-07).
   workflow that calls another, each permission any job of the called one asks is granted by the caller's job.
 - **Rule**: a change to a called workflow's permissions is a change to all its callers.
 
+### 30. An advisory AUTOMAT was already repairing asked the owner to step in (2026-12-19, #552)
+
+- **Sign**: serde 1.0.229 was yanked; the issue "Rust advisories" told the owner "serve il tuo intervento" while
+  AUTOMAT had already opened its update (#553, no AI). Nothing ever closed that issue.
+- **Cause**: security.yml's notice dated from before AUTOMAT updated a crate by itself, and spoke only on failure.
+- **Done**: the notice says it is for information (AUTOMAT repairs it; an advisory with no fixed version is told
+  apart, by autofix-plan.py's own issue), and main's next clean run closes it.
+- **Guard**: `tests/test_merge_and_mail.py`, `test_every_notice_names_the_owner`.
+- **Rule**: a notice asks the owner for something only when AUTOMAT cannot do it, and ends when its cause does.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
