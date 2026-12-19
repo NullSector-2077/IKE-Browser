@@ -354,6 +354,21 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_branch_sweep.py`, `test_merge_it_starts_main_again_and_deletes_the_branch_as_its_last_step`.
 - **Rule**: a repair is proven where the failure was, as soon as it is merged.
 
+### 28. Checks cut short by the account's suspension were never run again (2026-12-07 to 2026-12-19, #550)
+
+- **Sign**: #550, AUTOMAT's repair of the translator's link error, was pushed minutes before the account was
+  suspended. Its Tests and Arch Linux runs ended "failure" and "cancelled" with no job of their own failed, and
+  their check runs stayed "queued". After the account came back the hourly pass skipped it every hour (a check
+  still running) and nothing started its checks again.
+- **Cause**: the hourly pass judged only commits whose checks had all ended; a run cut short by GitHub (cancelled,
+  never started, stale, or "failure" with its jobs never run) was taken as running or failed, never as lost.
+- **Done**: every hour, before judging, `tools/automerge.py lost_checks` reads the newest run of each check
+  (Tests, Security, Arch Linux) on the pull request's last commit and starts again on its own branch each one that
+  was lost: cancelled, never started, stale, queued or running for three hours, or "failure" with no job failed.
+  A real failure is left to the fix chain; a run waiting for a person's approval is not counted.
+- **Guard**: `tests/test_full_auto.py`, `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`.
+- **Rule**: a check that never judged the code is run again, not read as a verdict.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

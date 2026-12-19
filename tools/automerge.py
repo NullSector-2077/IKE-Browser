@@ -1954,13 +1954,58 @@ def _checks_ended(repo, sha):
     return max(r["completed_at"] for r in runs)
 
 
+LOST = {"cancelled", "startup_failure", "stale"}   # a run that ended without judging the code
+STUCK_AFTER_HOURS = 3                                # a run still queued or running this long was lost
+
+
+def _run_lost(repo, run, now=None):
+    """Whether a run of the checks ended, or hangs, without having judged the code: cancelled, never started, stale,
+    queued or running for STUCK_AFTER_HOURS, or "failure" with no job of its own failed (its jobs cancelled or never
+    run: the account's suspension of 2026-12-07 left #550 so)."""
+    if run.get("status") != "completed":
+        return _hours_since(run.get("created_at") or "", now) >= STUCK_AFTER_HOURS
+    if run.get("conclusion") in LOST:
+        return True
+    if run.get("conclusion") != "failure":
+        return False
+    try:
+        jobs = api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run["id"])).get("jobs", [])
+    except (RuntimeError, ValueError, AttributeError):
+        return False
+    return not any(j.get("conclusion") in ("failure", "timed_out") for j in jobs)
+
+
+def lost_checks(repo, sha, now=None):
+    """The workflows of RUNS whose newest run on this commit was lost (_run_lost): started again on the branch, so a
+    commit whose checks an outage or a suspension cut short is judged after all. A workflow with no run of its own on
+    the commit is left alone (not every branch runs every one); runs waiting for a person's approval are not counted."""
+    lost = []
+    for workflow in RUNS:
+        try:
+            runs = api("repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=10" % (repo, workflow, sha))
+        except (RuntimeError, ValueError):
+            continue
+        mine = [r for r in (runs or {}).get("workflow_runs", []) if r.get("conclusion") != "action_required"]
+        if mine and _run_lost(repo, mine[0], now):
+            lost.append(workflow)
+    return lost
+
+
 def unjudged(repo, dry_run=False, now=None):
     """The hourly pass (2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had
     started, and the fix waited for the next daily check): every open pull request of the automation whose last
     commit's checks all ended more than LOST_AFTER_HOURS ago, with no verdict for that commit, is judged now. A judge that
-    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more."""
+    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more. Checks that
+    were themselves lost (lost_checks) start again first, on the pull request's own branch."""
     asked = []
     for p, ref, sha, said in _automation_prs(repo):
+        lost = lost_checks(repo, sha, now)
+        if lost:
+            asked.append((p["number"], ref))
+            print("#%d (%s): its checks were lost (%s): started again" % (p["number"], ref, ", ".join(lost)))
+            for workflow in lost if not dry_run else ():
+                start(repo, workflow, ref)
+            continue
         if any("automerge-verdict: %s " % sha in (c.get("body") or "") for c in said
                if (c.get("user") or {}).get("login") == BOT):
             continue
