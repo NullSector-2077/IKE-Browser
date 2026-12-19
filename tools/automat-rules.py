@@ -29,7 +29,7 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    changed what a test checks, no fix of I.K.E.'s code can make that test pass. On the branch of an update
    (ADAPT_ON) the tests the failure names may change (adaptable; --adapt FILE lists them), and only those, never
    the proofs of what judges the AIs (JUDGE_TESTS); never weakened (weakened: no skip, no assertion or test taken away, no assertion that
-   cannot fail). The workflow writes it in the commit (ADAPTED), the reviewing AI must approve that very change
+   cannot fail, nothing it starts or writes). The workflow writes it in the commit (ADAPTED), the reviewing AI must approve that very change
    (tools/ai-review.py) and the signing notice shows it first (tools/release-notice.py).
 7. **AUTOMAT's own tools** (the owner, 2026-12-05: "stiamo costruendo automat per essere indipendente"; until then
    every defect of AUTOMAT itself waited for a person) may change when AUTOMAT found the error there (--own: a
@@ -510,6 +510,11 @@ def changed_lines(patch_text):
 WEAKENING = re.compile(r"\bpytest\s*\.\s*(skip|xfail|importorskip)\b|\bmark\s*\.\s*(skip|skipif|xfail)\b"
                        r"|\bunittest\s*\.\s*skip|\b(skipif|xfail|importorskip|SkipTest|skipTest|skipIf|skipUnless"
                        r"|expectedFailure)\b|\.\s*skip\b|\bskip\s*\(")
+# a test adapted to an update changes what it expects, never what it does (2026-12-19, JAMS.md 34: a licence test
+# made to run the writer of the files it checks, so it could never fail): no program started, no file written
+ACTING = re.compile(r"\bsubprocess\s*\.\s*(?:run|call|check_call|check_output|Popen|getoutput|getstatusoutput)\b"
+                    r"|\bos\s*\.\s*(?:system|popen|spawn\w*|remove|unlink|rename|replace)\s*\(|\bshutil\s*\.\s*\w+\s*\("
+                    r"|\.\s*(?:write_text|write_bytes|unlink|rename|replace|touch)\s*\(|\bopen\s*\([^)\n]*['\"][wax]")
 # an assertion that can never fail (1.1.18), when the line does not parse alone
 TRIVIAL_ASSERT = re.compile(r"^\s*assert\s*\(?\s*(True|1|not\s+(False|None|0))\s*\)?\s*(,.*)?(#.*)?$")
 TEST_DEF = re.compile(r"^\s*(?:async\s+)?def\s+(test_\w*)\s*\(")
@@ -566,6 +571,9 @@ def weakened(repo, patch_text):
                 reasons.append("%s: adds a skip or xfail: %s" % (current, code.strip()[:120]))
             if TEST_TAMPERING.search(code):
                 reasons.append("%s: removes or stops tests by code: %s" % (current, code.strip()[:120]))
+            if ACTING.search(code):
+                reasons.append("%s: starts a program or writes a file (an adapted test changes what it expects): %s"
+                               % (current, code.strip()[:120]))
             if code.lstrip().startswith("assert"):
                 asserts[current] = asserts.get(current, 0) + 1
         elif sign == "-" and code.lstrip().startswith("assert"):

@@ -429,6 +429,20 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_maintenance.py`, `test_the_security_workflows_are_wired`.
 - **Rule**: every path that moves a component moves what follows it, in the same commit.
 
+### 34. An AI "adapted" a test so that it could never fail (2026-12-19, #553)
+
+- **Sign**: on #553 (serde 1.0.230) the licence files were out of date; Cloudflare's answer, pushed as "a test
+  adapted to the update" (rule 6), made `tests/test_licences.py` run `tools/third-party.py` before its `--check`:
+  the test rewrote the files it checks, so it passed whatever the files were.
+- **Cause**: `tools/automat-rules.py weakened` refused skips, removed assertions and tampering, but not a test made
+  to act: start a program or write a file.
+- **Done**: `ACTING`: an adapted test that starts a program (subprocess, os.system, ...) or writes a file
+  (write_text, open for writing, shutil, ...) in its added lines is weakened: an adaptation changes what a test
+  expects, never what it does. The verified merge reads the same rules, so the branch cannot merge it.
+- **Guard**: `tests/test_automat_rules.py`, `test_a_weakened_test_is_refused` (the writer run first, a file written,
+  os.system, open for writing).
+- **Rule**: a test adapted to an update keeps checking; it never repairs what it checks.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
