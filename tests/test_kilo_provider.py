@@ -331,14 +331,15 @@ def test_the_reviewer_reads_kilos_list_too():
     assert review.author_of("Author: Kilo / reflection/beam-contributor") == "Kilo"
 
 
-def test_the_workflows_hand_the_key_to_the_steps_that_ask_only():
+@pytest.mark.parametrize("secret", ["KILO_API_KEY", "ROUTEWAY_API_KEY"])
+def test_the_workflows_hand_the_key_to_the_steps_that_ask_only(secret):
     for name in ("automat-fix.yml", "health.yml", "ai-review.yml"):
         text = (ROOT / ".github" / "workflows" / name).read_text("utf-8")
-        assert "KILO_API_KEY: ${{ secrets.KILO_API_KEY }}" in text, name
+        assert "%s: ${{ secrets.%s }}" % (secret, secret) in text, name
         # never printed, never put in a file or an output
         for line in text.splitlines():
-            if "KILO_API_KEY" in line and "secrets.KILO_API_KEY" not in line:
-                assert re.search(r"^\s*#|\"KILO_API_KEY\"|KILO_API_KEY\)|KILO_API_KEY e", line), (name, line)
+            if secret in line and "secrets." + secret not in line:
+                assert re.search(r"^\s*#|\"%s\"|%s\)|%s e" % (secret, secret, secret), line), (name, line)
     fix = (ROOT / ".github" / "workflows" / "automat-fix.yml").read_text("utf-8")
     # a runner for Kilo only when a model of it is admitted
     assert 'names="$names,Kilo"' in fix and "r[4]" in fix

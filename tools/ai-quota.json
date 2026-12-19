@@ -329,6 +329,49 @@
     "https://developers.cloudflare.com/workers-ai/platform/errors/",
     "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/"
    ]
+  },
+  "Routeway": {
+   "what": "Routeway's \":free\" models only (price zero in its own list of the run; OpenAI-compatible)",
+   "requests_per_minute": 5,
+   "tokens_per_minute": null,
+   "verified": false,
+   "source": "docs.routeway.ai/getting-started/rate-limits, read on 2026-12-19: free models '5 Requests Per Minute (RPM)' and '200 Requests Per Day (RPD)'; its FAQ and its models page say 20 a minute and 200 a day: the lower, conservative number is taken. 'Hard caps with no way to increase them', shared by every free model (shared_free_models); no limit of tokens is published. Only models its own list shows free are asked (tools/ai-providers.py CATALOGS); read on the provider's pages, not a person's check",
+   "headers": {
+    "requests": {
+     "limit": "X-RateLimit-Limit-Day",
+     "remaining": "X-RateLimit-Remaining-Day",
+     "reset": "X-RateLimit-Reset-Day",
+     "window": "day"
+    }
+   },
+   "day_words": [
+    "per-day",
+    "per day",
+    "(RPD)",
+    "daily"
+   ],
+   "minute_words": [
+    "per-minute",
+    "per minute",
+    "(RPM)"
+   ],
+   "model_words": [],
+   "words_source": "docs.routeway.ai/getting-started/rate-limits, read on 2026-12-19: a limit answers 429 {\"error\": {\"message\": \"API key per-minute rate limit exceeded (60 RPM).\", \"type\": \"rate_limit_error\", \"code\": \"rate_limit_exceeded\"}} with Retry-After (seconds) and, for the limit that was hit, X-RateLimit-Limit/Remaining/Reset-Minute or -Day ('Seconds until the daily window resets (UTC midnight)'); only the minute's message is shown there, the day's wording ('per-day', 'RPD') is not: not verified, so the day is read first from the headers and the wait. docs.routeway.ai/getting-started/errors: 502 is an upstream provider's error (once more, then the next model); a model sold needs 'a positive account balance', and an answer that asks for money stops the provider (tools/autofix-reserve.py BILLING)",
+   "reset": {
+    "time": "00:00",
+    "zone": "UTC",
+    "verified": false,
+    "source": "docs.routeway.ai/getting-started/faq, read on 2026-12-19: 'The daily limit (200 RPD) resets at 00:00 UTC each day. The per-minute limit ... is a rolling window' (read on the provider's page, not checked by a person)"
+   },
+   "shared_free_models": true,
+   "source_verified_on": "2026-12-19",
+   "source_urls": [
+    "https://docs.routeway.ai/getting-started/models",
+    "https://docs.routeway.ai/getting-started/rate-limits",
+    "https://docs.routeway.ai/getting-started/errors",
+    "https://docs.routeway.ai/getting-started/faq",
+    "https://api.routeway.ai/v1/models"
+   ]
   }
  }
 }
