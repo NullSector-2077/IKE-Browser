@@ -51,6 +51,23 @@ or ends loading: what a window losing focus did by hand
   is beside the element, with Configure and Remove. Dropped by its place, an
   element goes back there and keeps its size.
 
+### Every external part followed by the automatic maintenance
+
+An audit of every part I.K.E. takes from others found some that the
+automatic maintenance did not keep up to date, and now does:
+
+- the lists the browser keeps current by itself (Dark Reader's lists,
+  Brave's debounce list, Mozilla's revocation lists) are tried every day
+  with the browser's own reader on that day's data: a change upstream that
+  the browser would refuse is repaired before you are left with old lists.
+  A new list of this kind is found by itself;
+- the Translation Engine's libraries (oneDNN, pybind11, spdlog,
+  cpu_features) follow their own releases within the versions CTranslate2
+  is built with, instead of staying at old ones; their licences are listed
+  with the others;
+- the Python tools the translation's build installs are all listed, and a
+  version written by hand where nothing would update it is reported.
+
 ### Code that is easier to read and to change (nothing you see changes)
 
 The browser window and Settings, the two largest parts of I.K.E.'s code,
