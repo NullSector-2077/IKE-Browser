@@ -403,6 +403,20 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_release_round.py`, `test_a_release_with_mains_own_version_not_published_yet_is_a_release_round`.
 - **Rule**: stepping aside for a release is for the release's own round, never for every pull request.
 
+### 32. A second security branch for a crate the first had already moved (2026-12-19, #553)
+
+- **Sign**: serde 1.0.229, serde_core and serde_derive were yanked together. #553 (serde's update) moved all three
+  to 1.0.230, but the next Security run on main planned automation/update/security-yanked-serde-core-1.0.229 as
+  well: `cargo update -p serde_core` alone could not move it (cargo-deny says so itself) and an AI round started
+  for nothing.
+- **Cause**: `_main_advisories` took an advisory as waiting only when a branch of its own id was open.
+- **Done**: the plan reads the AdBlock engine's Cargo.lock on every waiting security branch
+  (`security_locks`); an advisory whose crate one of them has already moved off the reported version gets no
+  branch of its own (`_taken`). A lock that cannot be read counts as not moved: nothing is left behind.
+- **Guard**: `tests/test_maintenance.py`, `test_a_rustsec_finding_plans_an_isolated_security_fix` and
+  `test_the_waiting_security_branches_locks_are_read_and_one_not_read_is_left_out`.
+- **Rule**: before a new branch, look whether a waiting one already does the work.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
