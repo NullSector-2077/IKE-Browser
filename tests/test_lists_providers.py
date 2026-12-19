@@ -443,7 +443,9 @@ def test_the_registry_is_the_one_place():
     # rest of the check stays weekly
     daily = '- cron: "41 7 * * 0,2-6"'
     assert '- cron: "41 7 * * 1"' in text and daily in text
-    assert "WEEKLY: ${{ github.event.schedule != '41 7 * * 0,2-6' }}" in text and "if:" not in step
+    # the schedule's own time, or the one AUTOMAT's clock stands in for (tools/automat-clock.py)
+    assert "WEEKLY: ${{ (github.event.schedule || inputs.schedule) != '41 7 * * 0,2-6' }}" in text
+    assert "if:" not in step
     assert "if: env.WEEKLY == 'true'" in text.split("- name: Check the automation", 1)[1].split("run:", 1)[0]
 
 
