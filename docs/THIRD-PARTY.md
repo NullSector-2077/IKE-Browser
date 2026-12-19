@@ -276,8 +276,8 @@ regex-syntax v0.8.12 — MIT OR Apache-2.0 — https://github.com/rust-lang/rege
 rustc-hash v2.1.4 — Apache-2.0 OR MIT — https://github.com/rust-lang/rustc-hash
 seahash v4.1.0 — MIT — https://gitlab.redox-os.org/redox-os/seahash
 selectors v0.32.0 — MPL-2.0 — https://github.com/servo/stylo
-serde v1.0.229 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
-serde_core v1.0.229 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
+serde v1.0.230 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
+serde_core v1.0.230 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
 serde_json v1.0.157 — MIT OR Apache-2.0 — https://github.com/serde-rs/json
 servo_arc v0.4.3 — MIT OR Apache-2.0 — https://github.com/servo/stylo
 siphasher v1.0.4 — MIT OR Apache-2.0 — https://github.com/jedisct1/rust-siphash
@@ -317,7 +317,7 @@ rand v0.8.8 — MIT OR Apache-2.0 — https://github.com/rust-random/rand
 rand_core v0.6.4 — MIT OR Apache-2.0 — https://github.com/rust-random/rand
 rustc_version v0.4.1 — MIT OR Apache-2.0 — https://github.com/djc/rustc-version-rs
 semver v1.0.28 — MIT OR Apache-2.0 — https://github.com/dtolnay/semver
-serde_derive v1.0.229 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
+serde_derive v1.0.230 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
 syn v2.0.119 — MIT OR Apache-2.0 — https://github.com/dtolnay/syn
 syn v3.0.10 — MIT OR Apache-2.0 — https://github.com/dtolnay/syn
 synstructure v0.14.0 — MIT — https://github.com/mystor/synstructure
