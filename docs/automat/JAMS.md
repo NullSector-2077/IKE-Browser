@@ -625,6 +625,25 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: a provider whose reasoning cannot be turned down gets the room for it from the first day; a check
   that asks 16 tokens says the provider answers, not that its answers are usable.
 
+### 45. The chosen answer took the earlier fix back: an empty pull request, proven again (2026-12-19, #550)
+
+- **Sign**: the first fix of #550 took `-DCMAKE_CXX_FLAGS="-msse4.1"` out of the translator's build script and
+  its proof failed. In the next round (run 50543647872) Antigravity's and OpenCode's answers put the flag back,
+  Kilo's, Routeway's and Z.AI's changed the CPU dispatch instead; all were "untested" and the one that put the
+  flag back was chosen. The pull request then held no change at all, and its checks and proof ran on main's
+  own code, where the work had failed in the first place.
+- **Cause**: nothing compared an answer's result with main. The AIs are rightly told that an earlier fix may be
+  corrected or taken away; an answer that takes every one of them away and adds nothing was judged as any
+  other, and among "untested" equals the agreement of two providers and its size chose it.
+- **Done**: `tools/automat-fix.py back_to_main`: when every file the branch or the answer changes runs as
+  main's again, the verdict is "no-effect" (never taken, recorded as ineffective in the memory), whatever a
+  test says: on an update's branch it would take the update itself away. A branch that cannot be compared
+  with main, or does not differ from it, is never refused by this.
+- **Guard**: `tests/test_automat_fix.py`,
+  `test_an_answer_that_only_takes_the_branch_back_to_main_is_never_taken` and the judge's own test.
+- **Rule**: a fix is judged against main too, not only against the branch: main's code is the one state known
+  not to be the answer.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
