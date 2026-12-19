@@ -1200,6 +1200,39 @@ def test_the_waiting_security_branches_locks_are_read_and_one_not_read_is_left_o
     assert plan_tool.security_locks("o/r", waiting) == {"automation/update/security-a": {"serde": ["1.0.230"]}}
 
 
+def test_a_round_for_work_another_waiting_branch_does_asks_no_ai(monkeypatch):
+    """JAMS.md 35 (2026-12-19): serde_core's own branch, made before #555, asked every AI for 7 rounds (204 of the
+    day's 242 requests) while #553 had already moved it. Its own failure is planned as done elsewhere; every round
+    reads the plan again (still_needed), so the rounds already started, the next ones and the resumed ones stop. A
+    finding no other branch moved, another failure, another branch or a plan not read keep the AIs."""
+    own = "automation/update/security-yanked-serde-core-1.0.229"
+    serde = "automation/update/security-yanked-serde-1.0.229"
+    core = [dict(id="yanked-serde_core-1.0.229", crate="serde_core", version="1.0.229", fix="newest compatible",
+                 kind="yanked")]
+    moved = {serde: {"serde": ["1.0.230"], "serde_core": ["1.0.230"], "itoa": ["1.0.0"]}, own: {"serde_core": ["1.0.229"]}}
+    run = security_run(own, _advisories=core, _security_prs={serde: "553"}, _security_locks=moved)
+    plan = plan_tool.decide(run, ADVISORY_JOB, "")
+    assert plan["action"] == "skip" and plan_tool.ELSEWHERE in plan["reason"] and serde in plan["reason"]
+    # its own lock alone (serde_core still 1.0.229 there) never counts as moved
+    alone = plan_tool.decide(dict(run, _security_locks={own: {"serde_core": ["1.0.230"]}}), ADVISORY_JOB, "")
+    assert alone["action"] == "fix" and alone["push_branch"] == own
+    # one finding moved elsewhere, one not: the AIs for the other one only
+    itoa = dict(core[0], id="RUSTSEC-2099-0002", crate="itoa", version="1.0.0", fix="1.0.1")
+    both = plan_tool.decide(dict(run, _advisories=core + [itoa]), ADVISORY_JOB, "")
+    assert both["action"] == "fix" and "RUSTSEC-2099-0002" in both["reason"] and "serde_core" not in both["reason"]
+    monkeypatch.setattr(plan_tool, "open_pr", lambda repo, branch: "")
+    monkeypatch.setattr(plan_tool, "open_reports", lambda repo, name: [])
+    for given, branch, expected in ((run, own, True), (dict(run, _security_locks={}), own, False),
+                                    (run, serde, False)):
+        monkeypatch.setattr(plan_tool, "_failed_run", lambda repo, run_id, event, given=given: (given, ADVISORY_JOB))
+        assert bool(plan_tool.still_needed("o/r", "7", branch)) is expected, (branch, expected)
+
+    def unread(repo, run_id, event):
+        raise RuntimeError("HTTP 502")
+    monkeypatch.setattr(plan_tool, "_failed_run", unread)
+    assert plan_tool.still_needed("o/r", "7", own) == ""
+
+
 def test_a_rustsec_finding_plans_an_isolated_security_fix():
     found = security_fix.parse(CARGO_DENY_LOG)
     assert [(f["id"], f["crate"], f["version"], f["fix"]) for f in found] == [

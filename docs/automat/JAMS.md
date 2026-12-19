@@ -412,7 +412,7 @@ left free (21, the old recipes, 2026-12-07).
 - **Cause**: `_main_advisories` took an advisory as waiting only when a branch of its own id was open.
 - **Done**: the plan reads the AdBlock engine's Cargo.lock on every waiting security branch
   (`security_locks`); an advisory whose crate one of them has already moved off the reported version gets no
-  branch of its own (`_taken`). A lock that cannot be read counts as not moved: nothing is left behind.
+  branch of its own (`_elsewhere`). A lock that cannot be read counts as not moved: nothing is left behind.
 - **Guard**: `tests/test_maintenance.py`, `test_a_rustsec_finding_plans_an_isolated_security_fix` and
   `test_the_waiting_security_branches_locks_are_read_and_one_not_read_is_left_out`.
 - **Rule**: before a new branch, look whether a waiting one already does the work.
@@ -442,6 +442,21 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_automat_rules.py`, `test_a_weakened_test_is_refused` (the writer run first, a file written,
   os.system, open for writing).
 - **Rule**: a test adapted to an update keeps checking; it never repairs what it checks.
+
+### 35. AI rounds went on for work another waiting branch already did (2026-12-19, #553)
+
+- **Sign**: 204 of the day's 242 AI requests went to `automation/update/security-yanked-serde-core-1.0.229`,
+  while #553 (serde 1.0.230) already moved serde, serde_derive and serde_core together.
+- **Cause**: jam 32 stopped new branches for a crate already moved, but a branch made before it kept going: the
+  next round ("nobody solved it") and every resumed round asked the AIs again without reading the plan again.
+- **Done**: the plan of a security branch (`_own_advisories`) asks no AI when every finding it repairs is already
+  moved on another waiting branch's lock (`_elsewhere`, shared with `_main_advisories`); and every round's prep
+  asks `tools/autofix-plan.py --needed` first, so a round already started, queued or resumed stops asking as
+  soon as the work is done elsewhere. A finding moved nowhere else is still repaired; a plan that cannot be read
+  keeps the round going.
+- **Guard**: `tests/test_maintenance.py`, `test_a_round_for_work_another_waiting_branch_does_asks_no_ai`;
+  `tests/test_automat_fix.py`, `test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai`.
+- **Rule**: an AI is asked only for work nobody else is already doing, read again before every round.
 
 ## Prepared responses (what Claude does, in order)
 
