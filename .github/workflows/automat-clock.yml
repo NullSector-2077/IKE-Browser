@@ -1,0 +1,47 @@
+# AUTOMAT's own clock (2026-12-19, JAMS.md 36; tools/automat-clock.py, no AI). After the account was reinstated
+# GitHub started no scheduled run at all, even with every schedule turned off and on again, while every run an
+# event starts went on: the daily maintenance, the hourly judge and the rounds' resume waited for nothing. Each
+# time one of AUTOMAT's runs ends, the scheduled workflows whose time went by 30 minutes ago with no run of that
+# work since are started here by dispatch, on main; GitHub's own scheduled runs go first, and a workflow turned
+# off (the drill, the bench) stays off. Started by events only: no loop, no runner kept waiting.
+name: AUTOMAT clock
+
+on:
+  workflow_run:
+    workflows: ["Tests", "Security", "Arch Linux", "Automatic fix", "AUTOMAT fix"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+# one tick at a time; GitHub keeps one waiting and drops the rest, which would only say the same
+concurrency:
+  group: automat-clock
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write           # read the runs and the workflows' state, start a scheduled workflow on main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: The scheduled work GitHub did not start, started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          python3 -I tools/automat-clock.py --repo "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/due.tsv"
+          while IFS="$(printf '\t')" read -r file cron; do
+            if [ -n "$cron" ]; then
+              gh workflow run "$file" --ref main -f schedule="$cron" || continue
+            else
+              gh workflow run "$file" --ref main || continue
+            fi
+            echo "started by AUTOMAT's clock: $file ${cron:+(stands in for $cron)}" | tee -a "$GITHUB_STEP_SUMMARY"
+          done < "$RUNNER_TEMP/due.tsv"
