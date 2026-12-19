@@ -286,10 +286,16 @@ jobs:
           ids=$(python3 -I -c 'import json,sys; print(",".join(f["id"] for f in json.load(open(sys.argv[1]))))' "$out/findings.json")
           python3 -I tools/security-fix.py apply --findings "$out/findings.json" \
               --manifest ike-adblock/Cargo.toml --out "$out/result.json"
+          # the licence files follow the engine's crates (tools/third-party.py, as the daily maintenance does): a
+          # crate moved without them fails "Licences" and test_credits.py (#553, JAMS.md 33)
+          licences=""
+          if ! python3 -I tools/third-party.py > "$out/licences.txt" 2>&1; then
+            licences="the licence files were not written: $(tail -c 300 "$out/licences.txt" | tr '\n' ' ')"
+          fi
           outcome() { echo "outcome=$1" >> "$GITHUB_OUTPUT"; echo "reason=$1: $2" >> "$GITHUB_OUTPUT"; echo "::notice::$1: $2"; exit 0; }
           # only the engine's Cargo files: Cargo.lock, and Cargo.toml when a requirement was raised (the owner,
           # 2026-12-07); anything else is undone, never pushed, and the branch goes to the AI fix (never a person)
-          allowed=" ike-adblock/Cargo.lock "
+          allowed=" ike-adblock/Cargo.lock docs/THIRD-PARTY.md licenses/RUST-CRATES.txt "
           if jq -e '.raised | length > 0' "$out/result.json" > /dev/null; then allowed="$allowed ike-adblock/Cargo.toml "; fi
           stray=""
           for f in $(git status --porcelain | sed 's/^...//' | sort -u); do
@@ -304,6 +310,9 @@ jobs:
           set -e
           if [ -n "$stray" ]; then
             outcome ai "$ids: the update changed more than the engine's Cargo files ($stray, undone): the AI fix takes the branch"
+          fi
+          if [ -n "$licences" ]; then
+            outcome ai "$ids: $licences: the AI fix takes the branch"
           fi
           if ! python3 -I tools/security-fix.py verify "$out/after.txt" --ids "$ids"; then
             outcome ai "$ids: cargo-deny still reports it after the update: the AI fix takes the branch"
@@ -329,7 +338,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           msg=$(python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print("; ".join(["%s: %s %s -> %s" % (u["id"], u["crate"], u["from"], u["to"]) for u in r["updates"]] + ["%s: %s %s, requirement %s, to the AI fix" % (u["id"], u.get("crate"), u.get("version"), r["raised"].get(u.get("crate"), "as it was")) for u in r["unresolved"]]))' "$out/result.json")
           printf 'security: %s (cargo update, no AI)\n\nRun: %s\n' "$msg" "$RUN_URL" > "$out/message"
-          git add ike-adblock/Cargo.lock ike-adblock/Cargo.toml
+          git add ike-adblock/Cargo.lock ike-adblock/Cargo.toml docs/THIRD-PARTY.md licenses/RUST-CRATES.txt
           isolated=""
           case "$PUSH_BRANCH" in automation/update/security-*) isolated=1 ;; esac
           # nothing changed (cargo could take nothing): no commit, the AI fix starts from the commit the plan read

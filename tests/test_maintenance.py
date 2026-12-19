@@ -1309,7 +1309,14 @@ def test_the_security_workflows_are_wired():
     update = jobs["security-update"]
     assert "tools/security-fix.py apply" in update and "tools/security-fix.py verify" in update
     # only the engine's Cargo files, Cargo.toml when a requirement was raised; anything else undone, to the AI fix
-    assert 'allowed=" ike-adblock/Cargo.lock "' in update and "jq -e '.raised | length > 0'" in update
+    assert 'allowed=" ike-adblock/Cargo.lock docs/THIRD-PARTY.md licenses/RUST-CRATES.txt "' in update and \
+        "jq -e '.raised | length > 0'" in update
+    # (2026-12-19, JAMS.md 33) the licence files follow the crates moved, as the daily maintenance's; when they
+    # cannot be written the AI fix takes the branch, and they are committed with the Cargo files
+    licences = update.index("python3 -I tools/third-party.py")
+    assert update.index("tools/security-fix.py apply") < licences < update.index("for f in $(git status --porcelain")
+    assert 'outcome ai "$ids: $licences: the AI fix takes the branch"' in update
+    assert "git add ike-adblock/Cargo.lock ike-adblock/Cargo.toml docs/THIRD-PARTY.md licenses/RUST-CRATES.txt" in update
     assert 'outcome ai "$ids: the update changed more than' in update and "exit 1" not in update.split("id: push")[0]
     assert 'gh workflow run tests.yml --ref "$PUSH_BRANCH"' in update
     assert 'gh workflow run security.yml --ref "$PUSH_BRANCH"' in update
