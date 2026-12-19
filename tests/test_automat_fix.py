@@ -1428,25 +1428,27 @@ def test_no_patch_is_told_apart_from_nobody_asked():
     assert all(o in mem.OUTCOMES for v, o in fix.OUTCOME.items() if v != "not-asked")
 
 
-@pytest.mark.parametrize("out, said, never", [
+@pytest.mark.parametrize("out, said, never, whole", [
     # the error itself, never the harness's own lines
     ("E           File \"tests/harness.py\", line 43, in _step\nE             wait = next(_gen)\n"
      "E         AttributeError: module 'platform' has no attribute 'python_version'\n"
      "FAILED tests/test_about_131.py::test_about_names_only_the_lists - AssertionError\n",
-     ("AttributeError: module 'platform'", "tests/test_about_131.py"), "harness"),
+     ("AttributeError: module 'platform'", "tests/test_about_131.py"), "harness", False),
     # 2026-12-02: never a normal exception of AUTOMAT's watch, printed last ("weather.py: FileNotFoundError" was
     # remembered for a fix that had broken another test)
     ("E   AssertionError: {'sleeping': [False]}\nFAILED tests/test_resources.py::test_x - AssertionError\n"
      '  File "ike/weather.py", line 218, in __init__: FileNotFoundError: [Errno 2] No such file\n',
-     ("sleeping", "test_resources"), "weather"),
+     ("AssertionError: {'sleeping'", "test_resources"), "weather", False),
     # 2026-12-07: nor a line of pytest's summary, the last one that names an error and the same for every answer
     ("E   TypeError: the real one\nFAILED tests/test_a.py::test_a - AssertionError: a\n"
      "FAILED tests/test_z.py::test_z - AssertionError: z\n",
-     ("TypeError: the real one; FAILED tests/test_a.py::test_a - AssertionError: a",), "test_z"),
+     ("TypeError: the real one; FAILED tests/test_a.py::test_a - AssertionError: a",), "test_z", True),
 ])
-def test_the_memory_says_the_tests_error_not_the_harness_nor_the_watch(out, said, never):
+def test_the_memory_says_the_tests_error_not_the_harness_nor_the_watch(out, said, never, whole):
+    """said: what the memory's line starts with (all of it when whole), then what else it names."""
     told = load("autofix-inner").failed(out)
-    assert all(part in told for part in said) and never not in told, told
+    assert (told == said[0] if whole else told.startswith(said[0])), told
+    assert all(part in told for part in said[1:]) and never not in told, told
 
 
 def _answers(tmp_path, rows, failure="E   AttributeError: x\nFAILED tests/test_a.py::t\n"):
