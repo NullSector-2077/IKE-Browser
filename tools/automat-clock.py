@@ -7,6 +7,9 @@ time one of AUTOMAT's runs ends (automat-clock.yml), this prints the workflows w
 GRACE ago with no run of that work since: the workflow then starts each of them by dispatch, on main. GitHub's
 own scheduled run goes first (it is often late), and a workflow turned off stays off.
 
+The clock ticks at its own times too (JAMS.md 43): with nothing of AUTOMAT running no run ends, and a missed
+time waited for GitHub alone. Those times are only ticks: the clock is never started by itself (OWN).
+
 A workflow whose jobs tell a schedule from a dispatch declares the dispatch input "schedule": the clock passes the
 time it stands in for (its cron line), and the run is named "<name> (clock)", so only such a run counts as that
 work done; for any other workflow every run on main started by a schedule or a dispatch counts. A workflow whose
@@ -27,6 +30,7 @@ WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
 CRON = re.compile(r"""^\s*- cron:\s*["']([^"']+)["']""", re.M)
 CLOCK_INPUT = re.compile(r"^      schedule:\s*$", re.M)       # an input of workflow_dispatch, six spaces in
 CLOCK_MARK = " (clock)"
+OWN = "automat-clock.yml"               # its times are ticks: a missed one is not work to start
 # an input's default that says something: a dispatch with no input is then another run than the scheduled one
 HAND_DEFAULT = re.compile(r"""^        default:[ \t]+(?!(?:""|''|false)[ \t]*(?:#.*)?$)\S""", re.M)
 GRACE = dt.timedelta(minutes=30)        # GitHub's own scheduled run is often late: it goes first
@@ -133,7 +137,7 @@ def due(repo, now, root=WORKFLOWS, api=gh_api):
     out = []
     for path in sorted(root.glob("*.yml")):
         text = path.read_text("utf-8")
-        if not startable(text) or ".github/workflows/" + path.name not in active:
+        if path.name == OWN or not startable(text) or ".github/workflows/" + path.name not in active:
             continue
         try:
             found = missed(path.name, text, now, api, repo)
