@@ -320,9 +320,11 @@ def proof_fix(ref):
 def runs_of(ref, commits=()):
     """The workflows the merge reads on this branch's commit: Tests, Security and Arch Linux, the fingerprinting
     proof on its own fix's branch (rule 8), each workflow an AI repaired where its own step failed (rule 10:
-    workflow_jobs) and each whose failed job an untested fix must make pass (proof_jobs)."""
+    workflow_jobs), each whose failed job an untested fix must make pass (proof_jobs), and Arch's testing packages
+    on their own fix's branch."""
     replayed = sorted({Path(path).name for path, _job in workflow_jobs(commits) | proof_jobs(commits)} - set(RUNS))
-    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(replayed)
+    testing = ("arch-testing.yml",) if ref.startswith(ARCH_TESTING_PREFIX) else ()
+    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(replayed) + testing
 
 
 def workflow_jobs(commits):
@@ -1023,11 +1025,24 @@ def _branch_problem(files, commits, repo, ref, simple, published, tags, sha_of, 
     return ""
 
 
+def newest_checks(checks):
+    """Each check's newest run on the commit: a check that ran again answers for the commit, and what an earlier run
+    of it left behind says nothing more (the account's suspension of 2026-12-07 left #550's "tests" queued for ever
+    and its "Arch Linux" cancelled beside the runs that later passed, and the judge waited for good)."""
+    newest = {}
+    for c in checks:
+        seen = newest.get(c.get("name"))
+        if seen is None or (c.get("started_at") or "", c.get("id") or 0) >= (seen.get("started_at") or "",
+                                                                            seen.get("id") or 0):
+            newest[c.get("name")] = c
+    return list(newest.values())
+
+
 def _checks_verdict(checks, ref):
     """("wait", why) while a check runs or has not run, ("person", why) when one did not pass, or None when
-    every check the merge needs passed."""
+    every check the merge needs passed; each check by its newest run (newest_checks)."""
     names = {}
-    for c in checks:
+    for c in newest_checks(checks):
         if c.get("name") in OWN_JOBS or (c.get("name") or "").split(" / ")[-1] in OWN_JOBS:
             continue                             # the automation's own reporting jobs (N7), also when called
         if c.get("name") == PROOF_CHECK and not proof_fix(ref):
@@ -1955,6 +1970,7 @@ def _checks_ended(repo, sha):
         runs = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
     except (RuntimeError, ValueError, AttributeError):
         return None
+    runs = newest_checks(runs)
     if not runs or any(r.get("status") != "completed" or not r.get("completed_at") for r in runs):
         return None
     return max(r["completed_at"] for r in runs)
@@ -1981,12 +1997,14 @@ def _run_lost(repo, run, now=None):
     return not any(j.get("conclusion") in ("failure", "timed_out") for j in jobs)
 
 
-def lost_checks(repo, sha, now=None):
-    """The workflows of RUNS whose newest run on this commit was lost (_run_lost): started again on the branch, so a
-    commit whose checks an outage or a suspension cut short is judged after all. A workflow with no run of its own on
-    the commit is left alone (not every branch runs every one); runs waiting for a person's approval are not counted."""
+def lost_checks(repo, sha, workflows=RUNS, now=None):
+    """The workflows whose newest run on this commit was lost (_run_lost): started again on the branch, so a commit
+    whose checks an outage or a suspension cut short is judged after all. workflows: what the merge reads on this
+    commit (runs_of: the job an untested fix must make pass too; #550's was cancelled and never ran again). A
+    workflow with no run of its own on the commit is left alone (not every branch runs every one); runs waiting for
+    a person's approval are not counted."""
     lost = []
-    for workflow in RUNS:
+    for workflow in workflows:
         try:
             runs = api("repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=10" % (repo, workflow, sha))
         except (RuntimeError, ValueError):
@@ -2005,7 +2023,11 @@ def unjudged(repo, dry_run=False, now=None):
     were themselves lost (lost_checks) start again first, on the pull request's own branch."""
     asked = []
     for p, ref, sha, said in _automation_prs(repo):
-        lost = lost_checks(repo, sha, now)
+        try:
+            needed = runs_of(ref, pages("repos/%s/pulls/%d/commits" % (repo, p["number"])))
+        except (RuntimeError, ValueError):
+            needed = RUNS                      # its commits not read: the checks every branch has
+        lost = lost_checks(repo, sha, needed, now)
         if lost:
             asked.append((p["number"], ref))
             print("#%d (%s): its checks were lost (%s): started again" % (p["number"], ref, ", ".join(lost)))
@@ -2063,8 +2085,7 @@ def main(argv=None):
         for c in refreshes:
             c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
     if not a.dry_run:
-        ensure_runs(a.repo, ref, a.sha,
-                    runs_of(ref, commits) + (("arch-testing.yml",) if ref.startswith(ARCH_TESTING_PREFIX) else ()))
+        ensure_runs(a.repo, ref, a.sha, runs_of(ref, commits))
     has_ai = bool(ai_commits(commits))
     if not a.dry_run and conflicts_with_main(a.repo, n):
         _refresh_conflicting(a.repo, pr, a.sha)
