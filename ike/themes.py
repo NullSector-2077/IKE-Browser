@@ -23,6 +23,8 @@ from PyQt6.QtWidgets import QApplication
 from .i18n import T
 
 COLOURS = ("background", "text", "accent", "toolbar", "tabs")
+# a sixth colour a theme may give: the lines of the one-colour icons (the text's when it gives none)
+LINES = "lines"
 
 # names are translated when shown (see names())
 BUILTIN = {
@@ -39,6 +41,9 @@ BUILTIN = {
                "toolbar": "#111a30", "tabs": "#0c1324", "second": "#a78bfa", "art": "aurora"},
     "porcelain": {"name": "Porcelain", "background": "#f4f6f9", "text": "#1d2532", "accent": "#1a6fae",
                   "toolbar": "#ffffff", "tabs": "#e8ecf1", "art": "dots"},
+    # Cyber QML's look (the owner, 2026-12-19: "grigio scuro non blu, le linee azzurro cyber")
+    "graphite": {"name": "Cyber graphite", "background": "#1c1d20", "text": "#e4e6ea", "accent": "#2ad4ff",
+                 "toolbar": "#222428", "tabs": "#17181b", "lines": "#58dcff", "art": "carbon", "glow": 0.6},
     "contrast": {"name": "High contrast", "background": "#000000", "text": "#ffffff",
                  "accent": "#ffd400", "toolbar": "#000000", "tabs": "#000000"},
 }
@@ -60,6 +65,12 @@ def current(config):
         theme = (config["ui_themes"] or {}).get(choice[5:])
         return theme if valid(theme) else None
     return None
+
+
+def lines(theme):
+    """The colour of the icons' lines in theme (None: the text's, as the palette gives it)."""
+    colour = (theme or {}).get(LINES) or ""
+    return colour if QColor.isValidColorName(colour) and colour.lower() != theme["text"].lower() else None
 
 
 def valid(theme):
@@ -159,6 +170,8 @@ def apply(config, preview=None):
             app.setFont(_original.pop("font"))
         from . import icons
         icons.apply_scheme(config)
+    from . import icons
+    icons.set_lines(lines(theme))
     for w in app.topLevelWidgets():
         if hasattr(w, "apply_theme"):
             w.apply_theme(theme)

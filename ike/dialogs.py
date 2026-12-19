@@ -758,7 +758,7 @@ class ThemeEditor(QDialog):
     """Colours and font of the interface, shown live; saved as a user theme."""
 
     LABELS = (("background", "Background"), ("text", "Text"), ("accent", "Accent"),
-              ("toolbar", "Toolbars"), ("tabs", "Tabs"))
+              ("toolbar", "Toolbars"), ("tabs", "Tabs"), ("lines", "Icon lines"))
 
     def __init__(self, app, start, parent=None):
         from PyQt6.QtWidgets import QFontComboBox
@@ -777,6 +777,7 @@ class ThemeEditor(QDialog):
         if not themes.valid(theme):
             theme = self._from_palette()
         self.theme = {k: theme[k] for k in themes.COLOURS}
+        self.theme[themes.LINES] = themes.lines(theme) or theme["text"]
         self.theme["font_family"] = theme.get("font_family", "")
         self.theme["font_size"] = int(theme.get("font_size") or 0)
 

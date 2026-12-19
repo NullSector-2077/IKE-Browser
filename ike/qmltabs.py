@@ -192,7 +192,7 @@ class Look(QObject):
         self.update()
 
     def update(self):
-        from . import polish
+        from . import icons, polish
         from .themes import _mix
         cfg = self.strip.win.app.config
         pal = self.strip.palette()        # its row's or its side panel's (themes.style_window)
@@ -202,7 +202,9 @@ class Look(QObject):
         shape = cfg["cyber_tab_shape"] if cfg["cyber_tab_shape"] in SHAPES else SHAPES[0]
         self._values = {
             "ground": bg, "text": text, "accent": accent,
-            "dim": _mix(text, bg, 0.42), "line": _mix(text, bg, 0.82 if dark else 0.78),
+            # the dividers: the theme's colour of lines when it gives one (Cyber graphite's azure)
+            "dim": _mix(text, bg, 0.42),
+            "line": _mix(icons.lines_colour() or text, bg, 0.55 if icons.lines_colour() else 0.82 if dark else 0.78),
             "raised": _mix(bg, text, 0.10 if dark else 0.06), "hover": _mix(bg, text, 0.06 if dark else 0.04),
             "danger": QColor("#ff4d5e" if dark else "#d92d3f"), "dark": dark,
             "shape": shape, "iconsOnly": bool(cfg["vtabs_icons_only"]),
