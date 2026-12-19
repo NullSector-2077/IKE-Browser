@@ -391,6 +391,18 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_merge_and_mail.py`, `test_every_notice_names_the_owner`.
 - **Rule**: a notice asks the owner for something only when AUTOMAT cannot do it, and ends when its cause does.
 
+### 31. AUTOMAT waited 90 minutes behind every pull request while a version waited for its signature (2026-12-19, #553)
+
+- **Sign**: #553 (serde's update, no AI) sat 40 minutes and more in "tests already passed" and "Arch Linux already
+  passed": "A release round first" took the Claude sessions' pull requests (#548, #549, #554) for a release.
+- **Cause**: `tools/release-round.py` counted main's own version not published yet (1.2.2, waiting for its
+  signature) as a release on any pull request that carried it, and every pull request carries main's version.
+- **Done**: with main's own version not published yet, only the pull request whose title names that version
+  ("1.2.2: ...", as every release's has it) is the release's round; another version than main's still counts on
+  any pull request. Its `gh_api` is now `tools/same-tree.py`'s, no longer a copy.
+- **Guard**: `tests/test_release_round.py`, `test_a_release_with_mains_own_version_not_published_yet_is_a_release_round`.
+- **Rule**: stepping aside for a release is for the release's own round, never for every pull request.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

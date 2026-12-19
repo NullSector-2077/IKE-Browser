@@ -376,8 +376,9 @@ every push to `main`, whose full runs the release and the verified merge read on
 ## A release round has every machine (2026-11-29)
 
 The owner's rule: AUTOMAT's work starts only when no new version is being tested. A release round is an open
-pull request to `main`, not a draft and not AUTOMAT's own, that carries another version than `main` and whose
-Tests are running. While one runs, every round of `tests.yml` and `arch.yml` on an AUTOMAT branch
+pull request to `main`, not a draft and not AUTOMAT's own, that carries another version than `main` (or `main`'s
+own not published yet, with that version in its title, as every release's pull request has it: 2026-12-19) and
+whose Tests are running. While one runs, every round of `tests.yml` and `arch.yml` on an AUTOMAT branch
 (`automation/*`) waits in its first job ("A release round first", `tools/release-round.py`, read from `main`),
 for at most 90 minutes, then goes on. AUTOMAT is delayed, never stopped. So `tests.yml` runs in 6 shards
 (`SHARDS`) for the sources and 6 for the installed package (8 for the sources and none for the installed package
