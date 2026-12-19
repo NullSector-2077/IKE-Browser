@@ -1,8 +1,8 @@
 """Kilo Gateway, AUTOMAT's fifth free provider (the owner, 2026-12-03).
 
 Free only, and proven at each run: a Kilo model is asked only while Kilo's own list of models of that moment shows
-it free ("isFree" true and every price zero); no list, no Kilo; its routers are never asked; a model is admitted to
-the automatic fix only after the bench (tools/ai-providers.py KILO_CANDIDATES); a request that asks for money stops
+it free ("isFree" true and every price zero); no list, no Kilo; its routers are never asked; only the models admitted
+in tools/ai-providers.py RESERVES are asked; a request that asks for money stops
 the provider for good; the free models' 429 (a limit of an hour, by IP) leaves the provider alone instead of
 waiting; the key is in no log and no file. Offline: a fake Kilo, no key, no network.
 """
@@ -135,7 +135,6 @@ def test_a_candidate_is_not_asked_by_the_automatic_fix_until_admitted(reg, reser
     assert list(admitted) == ["reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
                               "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free",
                               "baidu/ernie-5.5-flash-preview:free"]
-    assert set(admitted) == set(reg.KILO_CANDIDATES)
     asked = [p[3] for p in reserve.chain({"KILO_API_KEY": KEY}) if p[0] == "Kilo"]
     assert asked == list(admitted) and "particle-ai/particle-1:free" not in asked
     # nor does the weekly discovery hand it models (AUTOFIX_DISCOVERED is for the providers without a list)
@@ -144,7 +143,7 @@ def test_a_candidate_is_not_asked_by_the_automatic_fix_until_admitted(reg, reser
 
 def test_kilos_models_take_turns_as_the_first_asked(reg, reserve):
     # a model is asked only when the one before it gave no fix: without turns the first one would be the only one
-    # ever tried (2026-12-04, the first bench round: only reflection/beam-contributor answered)
+    # ever tried (2026-12-04: only reflection/beam-contributor answered)
     admitted = list([r for r in reg.RESERVES if r[0] == "Kilo"][0][4])
     firsts = []
     for n in range(len(admitted)):
@@ -155,7 +154,7 @@ def test_kilos_models_take_turns_as_the_first_asked(reg, reserve):
     assert sorted(firsts) == sorted(admitted)
     assert [p[3] for p in reserve.chain({"KILO_API_KEY": KEY, "GITHUB_RUN_NUMBER": "x"}) if p[0] == "Kilo"] == \
         admitted
-    # every provider's models take turns: no order judged by an older bench decides who is asked first (2026-12-07)
+    # every provider's models take turns: no older ranking decides who is asked first (2026-12-07)
     for env in ({"GROQ_API_KEY": "g"}, {"GEMINI_API_KEY": "g"}):
         plan = [p[3] for p in reserve.chain(env)]
         assert [p[3] for p in reserve.chain(dict(env, GITHUB_RUN_NUMBER="1"))] == plan[1:] + plan[:1]
@@ -283,9 +282,9 @@ def test_the_weekly_check_proves_kilo_free_from_its_own_list():
     # one tiny question, to a free model only
     asked = [json.loads(d)["model"] for url, _h, d in seen if url == CHAT]
     assert asked == ["reflection/beam-contributor"]
-    # no model named: the admitted ones (all of them candidates) are checked
+    # no model named: the admitted ones are checked
     rows = check.check({"KILO_API_KEY": KEY}, kilo([]))
-    assert {r["model"] for r in rows} <= set(load("ai-providers").KILO_CANDIDATES)
+    assert {r["model"] for r in rows} <= set([r for r in load("ai-providers").RESERVES if r[0] == "Kilo"][0][4])
     # no list: failing, nothing asked
     seen = []
     rows = check.check({"KILO_API_KEY": KEY}, kilo(seen, catalog=None))
@@ -333,7 +332,7 @@ def test_the_reviewer_reads_kilos_list_too():
 
 
 def test_the_workflows_hand_the_key_to_the_steps_that_ask_only():
-    for name in ("automat-fix.yml", "automat-bench.yml", "health.yml", "ai-review.yml"):
+    for name in ("automat-fix.yml", "health.yml", "ai-review.yml"):
         text = (ROOT / ".github" / "workflows" / name).read_text("utf-8")
         assert "KILO_API_KEY: ${{ secrets.KILO_API_KEY }}" in text, name
         # never printed, never put in a file or an output

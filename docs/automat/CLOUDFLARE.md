@@ -140,10 +140,10 @@ Reasoning tokens are answer tokens: a model that reasons long costs more. The pr
   10000; a wrong account 404 code 7003 ("Could not route to /client/v4/accounts/.../ai/v1/chat/completions",
   the path repeated: the account is taken out of the words); a malformed body 400 with the schema's words.
 
-## The bench
+## The first measurement (2026-12-06)
 
-One run of the throw-away probe's bench part (commit `6d22086`, run 47647194274), on three of the bench's own
-cases (`tools/automat-bench.py`), with automat-bench.yml's own steps: `prepare`, then `tools/autofix-reserve.py`
+One run of a throw-away probe (commit `6d22086`, run 47647194274), on three simulated cases, with a round's
+steps: `prepare`, then `tools/autofix-reserve.py`
 asking Cloudflare alone (one model at a time, `AUTOFIX_CLOUDFLARE_MODELS`, a fresh broken copy each, no memory of
 earlier attempts), then `check` on another machine without the keys. Nothing was recorded in AUTOMAT's memory.
 
@@ -168,7 +168,7 @@ earlier attempts), then `check` on another machine without the keys. Nothing was
   Groq's gpt-oss-120b at its fourth attempt.
 - Every request answered: no 429, no 5xx, no timeout. Five answers were cut off by the model's reasoning (6,000
   tokens of answer); each was asked again with its thinking off (`reasoning_params` "off") and gave a patch.
-- The neurons are not logged by the reserves yet: from the requests' sizes the bench and the probes used about
+- The neurons are not logged by the reserves yet: from the requests' sizes the probes used about
   7,000 to 8,000 of the day's 10,000. The day's limit (3036) was not reached.
-- One run each is a small sample: AUTOMAT's own bench rounds, with its memory, keep or reorder the models after
-  this, as for Kilo and OpenCode.
+- One run each is a small sample: AUTOMAT's real rounds, with its memory, show which models are worth keeping,
+  as for Kilo and OpenCode.

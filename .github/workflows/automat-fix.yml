@@ -27,7 +27,7 @@
 #          branch not brought up to date, the failed run not started again, the answer refused by the last check of
 #          AUTOMAT's rules): the next round waits (automat-waiting), never nothing left pending (2026-12-07).
 # resume:  every hour, no AI: a waiting round starts again when nothing newer happened on its branch (2026-12-02:
-#          the quotas came back at their reset and nobody started the drill's rounds again until a new failure).
+#          the quotas came back at their reset and nobody started the waiting rounds again until a new failure).
 name: AUTOMAT fix
 # a run AUTOMAT's clock started stands in for a scheduled one (tools/automat-clock.py, JAMS.md 36)
 run-name: ${{ github.event_name == 'schedule' && 'AUTOMAT resume' || inputs.schedule && 'AUTOMAT resume (clock)' || format('AUTOMAT fix {0} round {1}', inputs.push_branch, inputs.round) }}
@@ -217,9 +217,9 @@ jobs:
           else
             echo unknown > "$c/pending"
           fi
-      # the branch moved since the failure (a fix or a new candidate pushed, a drill started again from main): the
+      # the branch moved since the failure (a fix or a new candidate pushed, a branch made again from main): the
       # failure is of a commit the branch no longer is, its own tests decide; no AI is asked for it (2026-12-04: a
-      # round on the Rust drill's old commit asked every AI after the drill was made again, with quotas spent)
+      # round on a branch's old commit asked every AI after the branch was made again, with quotas spent)
       - name: The branch still where the failure was
         id: moved
         env:
@@ -236,7 +236,7 @@ jobs:
                 "$PUSH_BRANCH" "${tip:0:10}" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           # the work ended: the branch's pull request was closed at this very commit, not merged, and none is open
-          # (2026-12-05: the Qt drill's rounds went on for hours after the drill was complete and its pull request
+          # (2026-12-05: a branch's rounds went on for hours after its work was complete and its pull request
           # closed, every free AI asked each time). Only what is read counts: unread, the round goes on. A failure
           # of main's own commit is no work of the branch's: the branch is only where its fix goes, and its tip may
           # be a pull request closed long ago (2026-12-07: the translation runtime's repair of main asked no AI,
@@ -346,8 +346,8 @@ jobs:
           if [ "$HAS_GROQ" = "true" ]; then names="$names,Groq"; fi
           if [ "$HAS_ZAI" = "true" ]; then names="$names,Z.AI"; fi
           if [ "$HAS_OPENROUTER" = "true" ]; then names="$names,OpenRouter"; fi
-          # Kilo: a job only when a model of it is admitted (tools/ai-providers.py RESERVES, or the variable): its
-          # candidates are tried by the bench alone (KILO_CANDIDATES), never a runner for nothing
+          # Kilo: a job only when a model of it is admitted (tools/ai-providers.py RESERVES, or the variable),
+          # never a runner for nothing
           kilo=$(python3 -I -c 'import importlib.util as u; s = u.spec_from_file_location("p", "tools/ai-providers.py"); m = u.module_from_spec(s); s.loader.exec_module(m); print("yes" if any(r[0] == "Kilo" and r[4] for r in m.RESERVES) else "")')
           if [ "$HAS_KILO" = "true" ] && { [ -n "$KILO_MODELS" ] || [ -n "$kilo" ]; }; then names="$names,Kilo"; fi
           if [ "$HAS_OPENCODE" = "true" ]; then names="$names,OpenCode"; fi
@@ -392,7 +392,7 @@ jobs:
       ready: ${{ steps.prep.outputs.ready }}
     steps:
       # the run's own commit of main (checkout's default), the same in base, ask and check: one set of tools a
-      # round (tools/automat-bench.py basis), and origin/main is that commit (the earlier rounds' fixes the AIs are
+      # round (tools/automat-fix.py basis), and origin/main is that commit (the earlier rounds' fixes the AIs are
       # shown are read against it: tools/autofix-context.py kept_fixes)
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -480,14 +480,14 @@ jobs:
               --reuse "$RUNNER_TEMP/base" --shown --out "$b/prepare.json"; then
             cp "$RUNNER_TEMP/copy/.autofix/failure-core.md" "$b/"
             # and the whole of what the AIs read (the failure with what changed upstream and the memory, the code
-            # shown), kept with the answer: who checks a round afterwards sees what the AI saw (2026-12-07: the
-            # drill "sistema" ran a day without its release notes, and no artifact could show it)
+            # shown), kept with the answer: who checks a round afterwards sees what the AI saw (2026-12-07: a
+            # branch ran a day without its release notes, and no artifact could show it)
             cp "$RUNNER_TEMP/copy/.autofix/failure.md" "$RUNNER_TEMP/copy/.autofix/context.md" "$b/" || true
             echo "ready=yes" >> "$GITHUB_OUTPUT"
           fi
-          python3 tools/automat-bench.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
+          python3 tools/automat-fix.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
           echo "$PROVIDER" > "$b/provider.txt"
-          python3 tools/automat-bench.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"
+          python3 tools/automat-fix.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"
       - name: The AI's answer
         if: steps.prep.outputs.ready == 'yes'
         timeout-minutes: 15
@@ -534,7 +534,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: bench-${{ matrix.provider }}
+          name: answer-${{ matrix.provider }}
           path: ${{ runner.temp }}/answer/
           retention-days: 14
 
@@ -567,7 +567,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
-          pattern: bench-*
+          pattern: answer-*
           path: ${{ runner.temp }}/answers
       # no answer (the quota spent, nothing written): judged without the tests' environment, in seconds. The same
       # answer, byte for byte, as a provider asked before: judged by that one's check, whose verdict decide gives
@@ -579,7 +579,7 @@ jobs:
           PROVIDER: ${{ matrix.provider }}
         run: |
           mkdir -p "$RUNNER_TEMP/answer" "$RUNNER_TEMP/verdict"
-          cp -R "$RUNNER_TEMP/answers/bench-$PROVIDER/." "$RUNNER_TEMP/answer/" 2> /dev/null || true
+          cp -R "$RUNNER_TEMP/answers/answer-$PROVIDER/." "$RUNNER_TEMP/answer/" 2> /dev/null || true
           same=$(python3 -I tools/automat-fix.py same --answers "$RUNNER_TEMP/answers" --names "$NAMES" --provider "$PROVIDER")
           if [ -n "$same" ]; then
             echo "same=yes" >> "$GITHUB_OUTPUT"
@@ -606,7 +606,7 @@ jobs:
           git fetch -q --depth 30 origin "$CHECKOUT"   # the AI's earlier fixes on the branch: its whole change is judged
           git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
           # the job base's preparation, the very one the AI was shown, when this machine is the same as base's (the
-          # same Python, packages, system and image: tools/automat-bench.py basis); else made again here, as before
+          # same Python, packages, system and image: tools/automat-fix.py basis); else made again here, as before
           python3 tools/automat-fix.py prepare --workdir "$RUNNER_TEMP/copy" --failure "$RUNNER_TEMP/context/failure.md" \
               --component "$PUSH_BRANCH" --memory "$RUNNER_TEMP/context/memory.json" --round "$ROUND" \
               --reuse "$RUNNER_TEMP/base" --out "$RUNNER_TEMP/verdict/prepare.json" | tee -a "$GITHUB_STEP_SUMMARY" || true
@@ -641,7 +641,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
-          pattern: bench-*
+          pattern: answer-*
           path: ${{ runner.temp }}/answers
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
@@ -813,7 +813,7 @@ jobs:
             fi
             next=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("next", ""))' "$RUNNER_TEMP/round.json")
             # the branch may have moved while this round ran: a next round of an older failure would take the place
-            # of the new failure's own round, as only one round of a branch waits (2026-12-04: the Rust drill's
+            # of the new failure's own round, as only one round of a branch waits (2026-12-04: a branch's
             # stale rounds 5 and 6 pushed its fresh round 1 out)
             now_tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$PUSH_BRANCH" --jq '.commit.sha' 2> /dev/null || true)
             if printf '%s' "$now_tip" | grep -Eq '^[0-9a-f]{40}$' && [ "$now_tip" != "$CHECKOUT" ] && [ "$now_tip" != "$PUSH_TIP" ]; then
@@ -833,7 +833,7 @@ jobs:
             fi
             exit 0
           fi
-          a="$RUNNER_TEMP/answers/bench-$winner"
+          a="$RUNNER_TEMP/answers/answer-$winner"
           # the patch the check job judged: without a new test of the AI's that proved nothing (tools/automat-fix.py)
           patch="$RUNNER_TEMP/verdicts/verdict-$winner/fix.patch"
           [ -s "$patch" ] || patch="$a/fix.patch"

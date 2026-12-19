@@ -74,6 +74,23 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Owner's decisions
 
+- 2026-12-19, **AUTOMAT works on real maintenance only** (the owner's
+  definitive decision: the AIs take care only of I.K.E.'s real maintenance,
+  its updates and the fixes needed to integrate them; no free quota is spent
+  on exercises, simulations or problems already solved). The AUTOMAT drill
+  and the replay bench are deleted, not disabled: their workflows
+  (`automat-drill.yml`, `automat-bench.yml`), tools, scenarios, cases, tests,
+  the drill's simulated release in the test environment, the class of
+  background work of the free quotas (class 4, and the wait for a release's
+  signature that only it had), the drill's verdict in the verified merge,
+  its ids among the candidates and its exceptions in the ledger, the sweep
+  and the scoreboard. What the real chain used from them stays, in one
+  place each: the running of the tests and what a run proves
+  (`tools/autofix-inner.py`), where AUTOMAT found the error, the reuse of a
+  round's preparation and the record of a round in AUTOMAT's memory
+  (`tools/automat-fix.py`). The AIs are judged by real maintenance alone:
+  fixes merged and refused, requests used, results verified. No other
+  benchmark, exercise or simulation takes their place.
 - 2026-12-07, **A reserved repair waits for the signature** (the owner's
   decision of that day: nothing of AUTOMAT waits for any person except the
   owner's signature). Rule 11 of `tools/automat-rules.py`: when AUTOMAT finds
@@ -116,8 +133,8 @@ are agreed with the project owner; do not reopen them without asking.
   what judges the AIs and lets a change into main, the signing, the release
   and the package, what holds a key, and the owner's rules on money, privacy,
   security verdicts and the archive; the translation engine's tools, the
-  workflows' pins, the filter lists' tool, `ai-work.py`, the drill and the
-  bench are repairable. Workflows only by rules 10 and 11.
+  workflows' pins, the filter lists' tool and `ai-work.py` are repairable.
+  Workflows only by rules 10 and 11.
 - 2026-12-07, **A very large update waits behind the others; a refused key and
   too few providers are said plainly** (the owner's decisions of that day,
   points 2, 4 and 5). An update whose row of failures reached many failed
@@ -209,7 +226,7 @@ are agreed with the project owner; do not reopen them without asking.
     Arch Linux and Security), at most 90 minutes, never stopped. The wait holds one runner: a concurrency
     group would hold none, but GitHub cancels an older pending run when a newer one queues. Measured: a
     release round peaks at 19 runners of GitHub's 20.
-  - **D, the Qt drill: in progress.** The last drill ended 0 of 6: the AIs undid each other's renames, and
+  - **D, the Qt drill** (removed on 2026-12-19 with the drills, above). The last drill ended 0 of 6: the AIs undid each other's renames, and
     two breaks are silent (no error names them). The recipe `upstream-renames` (#264) reads every rename
     the release notes declare in the ordinary modules from both releases (B1, B2, B5, B6 on the drill's
     own notes). The protected B4 and the semantic B3 stay with the AIs. Next: the drill again on 1.1.35,
@@ -235,9 +252,9 @@ are agreed with the project owner; do not reopen them without asking.
     4. the filter lists and uBlock Origin's scriptlets: a rule syntax or a scriptlet name that changes;
     5. the free AIs themselves: a model withdrawn or renamed, a provider gone for a day;
     6. combined: two of these on the same day (Qt and the AdBlock engine, say).
-  - **The replay bench (the owner, 2026-12-01): built.** The free AIs tested for real on the drills' breaks, one attempt an hour,
+  - **The replay bench (the owner, 2026-12-01; removed on 2026-12-19, above).** The free AIs tested for real on the drills' breaks, one attempt an hour,
     AUTOMAT isolating the code itself, every error recorded in its memory so that the next attempt does not repeat it,
-    until the break is solved (`tools/automat-bench.py`, `automat-bench.yml`, docs/MAINTENANCE.md "The replay bench").
+    until the break is solved.
   - **E, the free AIs: mostly there.** Quotas are counted per provider and per model, and learned from the
     providers' own answers (#262). Routing ranks providers by the fixes really merged (`automat-route`).
     The same per model, not only per provider, waits for enough samples (on 2026-11-30 almost every
@@ -341,8 +358,8 @@ are agreed with the project owner; do not reopen them without asking.
   candidate's share of a provider holds only while another real update is
   pending at the same time;
   OpenRouter's free models are one budget of the account
-  (`tools/ai-quota.py`, docs/MAINTENANCE.md "Real updates first"). The
-  verified merge deletes the candidate branch it merged, and a weekly sweep
+  (`tools/ai-quota.py`, docs/MAINTENANCE.md "Real updates first"). The class
+  of background work was removed on 2026-12-19 (above). The verified merge deletes the candidate branch it merged, and a weekly sweep
   deletes branches merged into `main` at their tip, never a protected one or
   one with commits not in `main`, always by compare-and-swap
   (`tools/branch-sweep.py`, `branch-sweep.yml`). Still to do by a person:
@@ -368,8 +385,8 @@ are agreed with the project owner; do not reopen them without asking.
   release of Qt, PyQt and jeepney on `automation/update/drill-qt` (six
   breaks in I.K.E.'s code, one in a protected module), and AUTOMAT's real
   chain fixes it; it is never merged, never in the signing notice or the
-  ledger, and mails the owner once, at its end, with the report
-  (`tools/automat-drill.py`, docs/MAINTENANCE.md "The AUTOMAT drill").
+  ledger, and mails the owner once, at its end, with the report. Removed
+  on 2026-12-19 (above).
 - 2026-11-23, **AUTOMAT, part 2** (what the first part left unbuilt; the
   owner wants nothing left behind). Built, all inert towards `main` until a
   check passes: (the notice "DEVI AIUTARCI CON CHATGPT", with a ready
@@ -506,8 +523,7 @@ are agreed with the project owner; do not reopen them without asking.
 - **In progress** (branches kept, not merged yet): Qt WebEngine 146 on
   its own branch (`experiment/qtwebengine-146`), the font names experiment
   of Kontrol and Maximum (`claude/font-names-*`, results in
-  docs/review/fontmask-names/), and the AUTOMAT drills
-  (`automation/update/drill-*`, never merged; docs/MAINTENANCE.md).
+  docs/review/fontmask-names/).
 - **Open pull requests waiting for the owner**: #283 (new animated logos)
   and #316 (AUTOMAT: house rules for the AIs).
 - **Dark Engine**: no open point. When a new case comes, the diagnosis tools
@@ -517,9 +533,8 @@ are agreed with the project owner; do not reopen them without asking.
   "Owner's decisions" above; how it works today is docs/MAINTENANCE.md.
   Waiting for the owner: the recovery when I.K.E. does not start (point K).
 - AUTOMAT block 1 (2026-11-24, branch `automation/block1-priority`, merged):
-  real updates may use all of the free quota, background work (the drill,
-  the CI's updates) only the day's leftovers and never while a real update
-  is pending, OpenRouter's free models as one budget, the merged candidate
+  real updates may use all of the free quota, the CI's updates only the
+  day's leftovers and never while a real update is pending, OpenRouter's free models as one budget, the merged candidate
   branches deleted and a weekly branch sweep (two independent reviews'
   findings fixed); the providers' reset times are not verified.
 - **Kept for the owner's decision**: `release/rollback-command` (point 5 of

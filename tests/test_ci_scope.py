@@ -16,13 +16,13 @@ spec = importlib.util.spec_from_file_location("scope_select", ROOT / "tools" / "
 sel = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sel)
 
-TESTS = {"tests/test_automat_bench.py": "automat-bench", "tests/test_automation.py": "workflows",
+TESTS = {"tests/test_automat_fix.py": "automat-fix", "tests/test_automation.py": "workflows",
          "tests/test_startup.py": "ike.app", "tests/test_x.py": "from ike import window", "tests/test_q.py": "ai-quota"}
 
 
 def test_only_automats_own_files_run_only_automats_tests():
-    got = sel.automat_scope(["tools/ai-quota.py", "tests/test_automat_bench.py", "docs/MAINTENANCE.md"], TESTS)
-    assert got == {"tests/test_automat_bench.py", "tests/test_automation.py", "tests/test_q.py"}
+    got = sel.automat_scope(["tools/ai-quota.py", "tests/test_automat_fix.py", "docs/MAINTENANCE.md"], TESTS)
+    assert got == {"tests/test_automat_fix.py", "tests/test_automation.py", "tests/test_q.py"}
     for browser in ("ike/window.py", "ike/resources/fingerprint.js", "PKGBUILD", "tests/conftest.py",
                     "tests/automat_raised/sitecustomize.py", "tools/test-select.py", "tools/shard-tests.py",
                     "tools/release-gate.py", "tools/publish.py", "tools/make-release.py", ".github/workflows/tests.yml",
