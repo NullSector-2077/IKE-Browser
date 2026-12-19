@@ -151,6 +151,7 @@ BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "startup_failure", "stal
 # what the automatic fix writes (autofix.yml); anything else on its branch
 # (a trial, by any spelling) is never merged
 AUTOFIX_COMMIT = re.compile(r"^autofix: attempt \d+ after a failure of ")
+FAILED_IN = re.compile(r'^autofix: attempt \d+ after a failure of "([^"]+)"')   # the workflow it answered
 TRIAL = re.compile(r"\btrials?\b", re.I)          # the word, not a part of another ("industrial")
 VERSION = re.compile(r"\d+\.\d+\.\d+(?:-\d+)?")
 VERSION_LINES = {
@@ -1749,7 +1750,27 @@ def merge_it(repo, pr, sha):
     # tests and Arch tests start here; tests.yml and security.yml then ask release-ready.yml
     for workflow in RUNS:
         gh("workflow", "run", workflow, "--repo", repo, "--ref", "main")
+    for workflow in failed_on_main(repo, pr):
+        start(repo, workflow, "main")
     delete_head(repo, pr, sha)
+
+
+def failed_on_main(repo, pr):
+    """The workflows of main whose failure a merged fix of main answered (its commits "autofix: attempt N after a
+    failure of "<name>""), other than RUNS, which start anyway: started again at once (2026-12-07), so the fix is
+    proven and what the failure held (a component's candidate, a daily check) goes on the same day, not at the
+    next schedule. Nothing when they cannot be read: the schedule still runs them."""
+    if (pr.get("head") or {}).get("ref") != FIX_MAIN:
+        return []
+    try:
+        said = (FAILED_IN.match((c.get("commit") or {}).get("message") or "")
+                for c in pages("repos/%s/pulls/%d/commits" % (repo, pr["number"])))
+        names = {m.group(1) for m in said if m}
+        flows = (api("repos/%s/actions/workflows?per_page=100" % repo) or {}).get("workflows") or [] if names else []
+    except (RuntimeError, ValueError, AttributeError) as e:
+        print("::warning::the workflows the fix answered could not be read: %s" % str(e)[:200])
+        return []
+    return sorted({w.get("path", "").rsplit("/", 1)[-1] for w in flows if w.get("name") in names} - set(RUNS))
 
 
 def delete_head(repo, pr, sha, push=None):
@@ -1933,13 +1954,58 @@ def _checks_ended(repo, sha):
     return max(r["completed_at"] for r in runs)
 
 
+LOST = {"cancelled", "startup_failure", "stale"}   # a run that ended without judging the code
+STUCK_AFTER_HOURS = 3                                # a run still queued or running this long was lost
+
+
+def _run_lost(repo, run, now=None):
+    """Whether a run of the checks ended, or hangs, without having judged the code: cancelled, never started, stale,
+    queued or running for STUCK_AFTER_HOURS, or "failure" with no job of its own failed (its jobs cancelled or never
+    run: the account's suspension of 2026-12-07 left #550 so)."""
+    if run.get("status") != "completed":
+        return _hours_since(run.get("created_at") or "", now) >= STUCK_AFTER_HOURS
+    if run.get("conclusion") in LOST:
+        return True
+    if run.get("conclusion") != "failure":
+        return False
+    try:
+        jobs = api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run["id"])).get("jobs", [])
+    except (RuntimeError, ValueError, AttributeError):
+        return False
+    return not any(j.get("conclusion") in ("failure", "timed_out") for j in jobs)
+
+
+def lost_checks(repo, sha, now=None):
+    """The workflows of RUNS whose newest run on this commit was lost (_run_lost): started again on the branch, so a
+    commit whose checks an outage or a suspension cut short is judged after all. A workflow with no run of its own on
+    the commit is left alone (not every branch runs every one); runs waiting for a person's approval are not counted."""
+    lost = []
+    for workflow in RUNS:
+        try:
+            runs = api("repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=10" % (repo, workflow, sha))
+        except (RuntimeError, ValueError):
+            continue
+        mine = [r for r in (runs or {}).get("workflow_runs", []) if r.get("conclusion") != "action_required"]
+        if mine and _run_lost(repo, mine[0], now):
+            lost.append(workflow)
+    return lost
+
+
 def unjudged(repo, dry_run=False, now=None):
     """The hourly pass (2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had
     started, and the fix waited for the next daily check): every open pull request of the automation whose last
     commit's checks all ended more than LOST_AFTER_HOURS ago, with no verdict for that commit, is judged now. A judge that
-    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more."""
+    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more. Checks that
+    were themselves lost (lost_checks) start again first, on the pull request's own branch."""
     asked = []
     for p, ref, sha, said in _automation_prs(repo):
+        lost = lost_checks(repo, sha, now)
+        if lost:
+            asked.append((p["number"], ref))
+            print("#%d (%s): its checks were lost (%s): started again" % (p["number"], ref, ", ".join(lost)))
+            for workflow in lost if not dry_run else ():
+                start(repo, workflow, ref)
+            continue
         if any("automerge-verdict: %s " % sha in (c.get("body") or "") for c in said
                if (c.get("user") or {}).get("login") == BOT):
             continue

@@ -799,19 +799,39 @@ def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkey
 def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkeypatch):
     """2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had started, and
     the fix waited for the next daily check. Every hour, a pull request of the automation whose checks all ended
-    more than half an hour ago, with no verdict for its last commit, is judged; nothing else."""
+    more than half an hour ago, with no verdict for its last commit, is judged; nothing else. Checks that were lost
+    themselves (the account's suspension of 2026-12-07 cut #550's short: cancelled, never started, hanging) start
+    again on the pull request's own branch first; a real failure is the fix chain's, never started again here."""
     def pr_at(n, sha, ref="automation/autofix-main"):
         return {"number": n, "head": {"ref": ref, "sha": sha, "repo": {"full_name": "o/r"}}}
     ended = {"1": "2026-12-07T19:28:35Z", "2": "2026-12-07T19:28:35Z", "3": "2026-12-07T20:10:00Z", "4": None,
-             "5": "2026-12-07T19:28:35Z", "6": "2026-12-07T19:28:35Z"}
+             "5": "2026-12-07T19:28:35Z", "6": "2026-12-07T19:28:35Z", "9": "2026-12-07T19:28:35Z"}
     prs = [pr_at(1, "1" * 40), pr_at(2, "2" * 40), pr_at(3, "3" * 40), pr_at(4, "4" * 40),
-           pr_at(5, "5" * 40, "fix/a-persons-branch"), pr_at(6, "6" * 40)]
+           pr_at(5, "5" * 40, "fix/a-persons-branch"), pr_at(6, "6" * 40), pr_at(7, "7" * 40),
+           pr_at(8, "8" * 40, "automation/update/qt"), pr_at(9, "9" * 40), pr_at(10, "a" * 40, "automation/update/x")]
     verdict = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("2" * 40, "retrying")}
     older = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("0" * 40, "retrying")}
     someone = {"user": {"login": "someone"}, "body": merge.VERDICT % ("6" * 40, "merge")}
-    said = {1: [older], 2: [verdict], 3: [], 4: [], 6: [someone]}
+    said = {1: [older], 2: [verdict], 3: [], 4: [], 6: [someone], 7: [], 8: [], 9: [], 10: []}
+
+    def run(n, conclusion, status="completed", created="2026-12-07T17:00:00Z"):
+        return {"id": n, "status": status, "conclusion": conclusion, "created_at": created}
+    good = {"workflow_runs": [run(1, "success")]}
+    # #7: Tests "failed" with no job of its own failed (cut short), #8: Arch cancelled, #9: Tests really failed,
+    # #10: Security still queued after hours, and a run waiting for a person's approval that does not count
+    runs = {("7", "tests.yml"): {"workflow_runs": [run(70, "failure")]},
+            ("8", "arch.yml"): {"workflow_runs": [run(80, "cancelled"), run(81, "success")]},
+            ("9", "tests.yml"): {"workflow_runs": [run(90, "failure")]},
+            ("a", "security.yml"): {"workflow_runs": [run(100, "action_required"), run(101, None, "queued")]},
+            ("a", "arch.yml"): {"workflow_runs": []}}
+    jobs = {"70": [{"conclusion": "success"}, {"conclusion": None}, {"conclusion": "cancelled"}],
+            "90": [{"conclusion": "success"}, {"conclusion": "failure"}]}
 
     def api(path):
+        if "/actions/workflows/" in path:
+            return runs.get((path.split("head_sha=")[1][0], path.split("/")[5]), good)
+        if "/actions/runs/" in path:
+            return {"jobs": jobs[path.split("/")[5]]}
         if "/check-runs" in path:
             when = ended[path.split("/")[4][0]]
             return {"check_runs": [{"status": "completed", "completed_at": "2026-12-07T18:00:00Z"},
@@ -823,8 +843,13 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
     now = dt.datetime(2026, 12, 7, 20, 20, tzinfo=dt.timezone.utc)
     # #1: a verdict of an older commit only; #6: a "verdict" not written by the judge. #2 judged already, #3's checks
     # ended 10 minutes ago (its own judge comes), #4's still run, #5 is a person's branch
-    assert merge.unjudged("o/r", now=now) == [(1, "automation/autofix-main"), (6, "automation/autofix-main")]
-    assert calls == ["workflow run automerge.yml --repo o/r --ref main -f sha=" + s * 40 for s in "16"]
+    assert merge.unjudged("o/r", now=now) == [(n, "automation/autofix-main") for n in (1, 6, 7)] + [
+        (8, "automation/update/qt"), (9, "automation/autofix-main"), (10, "automation/update/x")]
+    judge = "workflow run automerge.yml --repo o/r --ref main -f sha="
+    assert calls == [judge + "1" * 40, judge + "6" * 40,
+                     "workflow run tests.yml --repo o/r --ref automation/autofix-main",
+                     "workflow run arch.yml --repo o/r --ref automation/update/qt", judge + "9" * 40,
+                     "workflow run security.yml --repo o/r --ref automation/update/x"]
     workflow = (WORKFLOWS / "automerge.yml").read_text()
     assert "schedule:" in workflow and 'tools/automerge.py --repo "${{ github.repository }}" --unjudged' in workflow
 
