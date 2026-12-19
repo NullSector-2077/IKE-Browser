@@ -158,6 +158,7 @@ jobs:
       contents: read
       actions: read          # the plan's failure (its artifact) and the pending work, read only
       pull-requests: read
+      issues: read           # the plan read again (tools/autofix-plan.py --needed): its open reports
     outputs:
       providers: ${{ steps.who.outputs.providers }}
       behind: ${{ steps.behind.outputs.behind }}
@@ -215,6 +216,7 @@ jobs:
           CHECKOUT: ${{ github.event.inputs.checkout }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
           PUSH_TIP: ${{ github.event.inputs.push_tip }}
+          FAILED: ${{ github.event.inputs.failed_run }}
         run: |
           tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/$PUSH_BRANCH" --jq '.commit.sha' 2> /dev/null || true)
           if printf '%s' "$tip" | grep -Eq '^[0-9a-f]{40}$' && [ "$tip" != "$CHECKOUT" ] && [ "$tip" != "$PUSH_TIP" ]; then
@@ -238,6 +240,26 @@ jobs:
             echo "moved=yes" >> "$GITHUB_OUTPUT"
             printf 'the pull request of %s was closed at this commit: that work ended, no AI is asked\n' \
                 "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          # merged at the failure's very commit (an unrelated advisory never holds a merge): that work is in main,
+          # whose own runs say what is left; a round queued or started again would ask every AI about a branch
+          # GitHub deleted (2026-12-19, JAMS.md 35). Only the failure's commit counts: main's fix branch may sit at a
+          # pull request merged long ago
+          merged=$(gh api "$pulls&state=closed" --jq '[.[] | select(.merged_at != null) | .head.sha] | join(" ")' \
+              2> /dev/null || true)
+          if [ "$open" = "0" ] && printf ' %s ' "$merged" | grep -q " $CHECKOUT "; then
+            echo "moved=yes" >> "$GITHUB_OUTPUT"
+            printf 'the pull request of %s was merged at this commit: that work is in main, no AI is asked\n' \
+                "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          # the plan read again, every round (first, next and resumed alike): work another waiting branch already does
+          # asks no AI (2026-12-19, JAMS.md 35: serde_core's own branch asked every AI for 7 rounds while #553 moved
+          # it). Only that reason stops the round; a plan not read keeps it going
+          elsewhere=$(python3 -I tools/autofix-plan.py --needed --run-id "$FAILED" --branch "$PUSH_BRANCH" \
+              | sed -n 's/^not needed: //p' | tail -n 1 || true)
+          if [ -n "$elsewhere" ]; then
+            echo "moved=yes" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "$elsewhere" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # GitHub tests the branch merged with main, and the merge takes it up to date: on a branch that main's
       # commits merge into, the AIs would work on older code and tests; it is brought up to date first (job
