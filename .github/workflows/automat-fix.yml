@@ -781,7 +781,7 @@ jobs:
           if [ "$REPAIR" = "yes" ]; then
             # no AI was asked: the commit of what the job prep found (git alone here, nothing of the branch runs);
             # the next steps push it and start its tests, whose failure left comes back to this chain
-            git fetch -q origin main "$CHECKOUT"
+            git fetch -q origin main "$CHECKOUT" || true
             git fetch -q origin "+refs/heads/$PUSH_BRANCH:refs/remotes/origin/$PUSH_BRANCH" 2> /dev/null || true
             new=$(python3 -I tools/automat-repair.py apply --checkout "$CHECKOUT" --found "$RUNNER_TEMP/context/repair" || true)
             old=$(git rev-parse -q --verify "refs/remotes/origin/$PUSH_BRANCH" || true)
