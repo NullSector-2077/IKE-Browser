@@ -2416,7 +2416,7 @@ def test_a_fix_of_an_arch_failure_is_tested_on_arch():
     assert 'retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in text
     assert 'retry gh workflow run security.yml --ref "$PUSH_BRANCH"' in text
     assert ('if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \\\n'
-            '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ]; then\n'
+            '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ] || [ "$REPAIR" = "yes" ]; then\n'
             '              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"') in text
 
 
