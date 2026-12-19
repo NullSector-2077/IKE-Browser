@@ -1096,6 +1096,10 @@ that a person verifies a number.
   Workers Free plan nothing more can be bought. Neurons are priced per model and per token, so the day holds
   from about 8 requests (Qwen 3.8) to about 60 (GLM 4.7 Flash). 429 code 3036 is the day's (left alone until the
   reset), code 3040 one model's capacity (the next model). See `docs/automat/CLOUDFLARE.md`.
+- **Routeway** (`docs.routeway.ai/getting-started/rate-limits`, `/models`, `/errors`, read on 2026-12-19, the
+  eighth provider): its `:free` models cost nothing, 5 requests a minute and 200 a day for all of them together
+  (its FAQ says 20 a minute: the lower number is taken), reset at 00:00 UTC; a 429 carries `Retry-After` and
+  `X-RateLimit-*-Minute` or `-Day`. Free models "can be removed at any time". See `docs/automat/ROUTEWAY.md`.
 - **Cline** (tried and taken out, 2026-12-06): its free models were added on the owner's order and tried the
   same day. The weekly check's tiny question was answered by one free model of three; with a real
   question, of three models its own list showed free (price zero, ":free") one gave no answer (HTTP 500, then no
@@ -1109,7 +1113,8 @@ that a person verifies a number.
   `glm-4.7-flash`, `glm-4.5-flash`; OpenRouter rebuilt from its own list each run (see "Reserves" below);
   Kilo the five free models admitted on 2026-12-03 (`RESERVES`); OpenCode every free chat model
   of its public list, the listed ones first; Cloudflare `CLOUDFLARE_MODELS` while the account's own list shows
-  them on its free allocation.
+  them on its free allocation; Routeway every `:free` model its own list shows at price zero, the listed ones
+  first.
 
 ### PyQt's API compared from its wheels (2026-11-27)
 
@@ -1853,11 +1858,12 @@ provider's change of its free plan that keeps the model listed (the answers' bil
 **One place** for the providers: `tools/ai-providers.py` (protected, read by
 the agent, the reserves, the weekly check and the queue). It holds the order
 (Antigravity first, then `RESERVES` in order: Groq, Z.AI, OpenRouter, Kilo,
-OpenCode, Cloudflare),
+OpenCode, Cloudflare, Routeway),
 the default models, the time limits, the free-model rule and the retry cap.
 The models can still be chosen in the repository variables (`AUTOFIX_MODEL`,
 `AUTOFIX_GROQ_MODELS`, `AUTOFIX_ZAI_MODELS`, `AUTOFIX_OPENROUTER_MODELS`,
-`AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`, `AUTOFIX_CLOUDFLARE_MODELS`).
+`AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`, `AUTOFIX_CLOUDFLARE_MODELS`,
+`AUTOFIX_ROUTEWAY_MODELS`).
 There is no cap of attempts a day and no limit of size (the owner, 2026-12-03 and 2026-12-05).
 
 **Free only, also when it runs.** OpenRouter's models must end in `:free`:
@@ -1912,6 +1918,15 @@ address names the account (`CLOUDFLARE_ACCOUNT_ID`, `endpoint`), which is kept
 out of every log and file like the token. `docs/automat/CLOUDFLARE.md` tells
 how each of these was verified.
 
+**Routeway: free by its own list of the run, or not asked.** Routeway sells
+most of its models; the free ones carry `:free`. A model is asked only while
+Routeway's list of the run shows that id offered now, served by the chat
+endpoint, at a price of zero in and out (`routeway_free`; no list, no
+Routeway, `CLOSED`), and every free model the list gains is asked too
+(`ALL_FREE`): its free models come and go. A name without `:free` is refused
+before any list is read (`FREE_SUFFIX`). `docs/automat/ROUTEWAY.md` tells what
+was read and what is not proven.
+
 **The providers' check** (`health.yml`, step "The AI providers answer and are
 free", `tools/provider-check.py`, with the keys in that step only; every day
 since 2026-12-07, so that a provider marked unavailable is asked again the next
@@ -1936,6 +1951,9 @@ day, never a week later):
   its own program;
 - Cloudflare: the same with the account's own list, read only while the
   account is proven on the free plan (a model of the paid plan refuses it);
+- Routeway: the same with its own list (`:free`, price zero); when its
+  configured models are gone, the free ones its list has now are asked, as a
+  real run asks them (OpenCode the same);
 - a refused key or an unknown model is reported as before; a busy provider
   (429, 5xx) is not a fault.
 

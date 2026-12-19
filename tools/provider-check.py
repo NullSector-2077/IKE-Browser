@@ -3,7 +3,7 @@
 
 Run daily by .github/workflows/health.yml, with the providers' keys in that
 one step only. For each provider that has a key (tools/ai-providers.py: the
-Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenCode and Cloudflare):
+Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenCode, Cloudflare and Routeway):
 
 - the endpoint and the first configured model answer one tiny request
   ("Answer with the word OK.", at most 16 tokens);
@@ -20,6 +20,9 @@ Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenC
 - Cloudflare: the same with the account's own list of text models (none that
   requires the paid plan), read only while a model that requires it refuses the
   account (code 5035: the Workers Free plan, where nothing can be charged);
+- Routeway: the same with its own list (/v1/models): a ":free" model offered
+  now at price zero in and out; the free models its list has gained are asked
+  when the configured ones are gone, as a real run asks them (ALL_FREE);
 - any answer that reports a cost, a paid tier or a billing error (HTTP 402,
   "payment required", "insufficient balance", Z.AI's code 1113, Gemini's
   BILLING_DISABLED...) marks the provider **unavailable**: the automatic fix
@@ -228,10 +231,13 @@ def tiny_cli(url, key, model, opener):
 
 
 def check_listed(name, url, key, models, opener):
-    """Kilo, OpenCode and Cloudflare (REGISTRY.CLOSED): the provider's own list of models read now (the same reading
-    as the automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no router; OpenCode
-    a chat model at price zero; Cloudflare a model of its free plan, the plan proven); each configured model must be free there, and the first free one answers a tiny question; one
-    that gives no answer now says nothing of the provider, so the next free one is asked (LISTED_TRIES at most).
+    """Kilo, OpenCode, Cloudflare and Routeway (REGISTRY.CLOSED): the provider's own list of models read now (the
+    same reading as the automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no
+    router; OpenCode a chat model at price zero; Cloudflare a model of its free plan, the plan proven; Routeway a
+    ":free" model at price zero); each configured model must be free there, and the first free one answers a tiny
+    question; one that gives no answer now says nothing of the provider, so the next free one is asked
+    (LISTED_TRIES at most). A provider whose every free model is asked (REGISTRY.ALL_FREE) is checked with the
+    free models its list has now too, as a real run asks them: its configured ones may all be gone.
     No list, no model of it asked: free unproven."""
     found = RESERVE.free_catalog(key, opener, name, url)
     if found is None:
@@ -246,6 +252,8 @@ def check_listed(name, url, key, models, opener):
         else:
             rows.append({"provider": name, "model": m, "state": "unavailable", "free": "no",
                          "reason": "not free in %s's own list of today (or gone, or a router): never asked" % name})
+    if name in REGISTRY.ALL_FREE:
+        usable += [mid for mid, _ctx in found if mid not in usable]
     if not usable:
         return rows
     for model in usable[:LISTED_TRIES]:
@@ -277,11 +285,11 @@ def check(env=os.environ, opener=urllib.request.urlopen):
         if not key or not url:
             continue
         models = [m.strip() for m in (env.get(models_var) or "").split(",") if m.strip()] or list(default)
-        if name in REGISTRY.FREE_SUFFIX:
-            rows += check_openrouter(name, url, key, models, opener)
-            continue
         if name in REGISTRY.CLOSED:
             rows += check_listed(name, url, key, models, opener)
+            continue
+        if name in REGISTRY.FREE_SUFFIX:
+            rows += check_openrouter(name, url, key, models, opener)
             continue
         state, reason = tiny(url, key, models[0], opener)
         rows.append({"provider": name, "model": models[0], "state": state, "reason": reason,
