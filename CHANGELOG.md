@@ -3,6 +3,7 @@
 ## 1.2.2
 
 - The automation's verified fixes, in a new version after the last signed one (no AI).
+- Security: yanked-serde-1.0.229: serde 1.0.229 -> 1.0.230
 
 ## 1.2.1
 
