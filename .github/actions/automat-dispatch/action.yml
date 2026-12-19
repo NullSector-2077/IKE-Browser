@@ -3,7 +3,7 @@
 # drifted). A run started with GITHUB_TOKEN sends no "workflow_run" (events of that token start nothing else;
 # found on 2026-11-19), so its result is asked for with a dispatch:
 #   ask fix    a failed run, to the automatic fix (autofix.yml): a dispatch of the automation, a run it started
-#              again (a pull request's run reads its own branch, never "<number>/merge": the drill of
+#              again (a pull request's run reads its own branch, never "<number>/merge": found on
 #              2026-11-23) and, with every-run (Security's findings), any run but a pull request's (a
 #              candidate's pull request run reaches the fix by autofix.yml's workflow_run: one path each)
 #   ask merge  a passed dispatch of the automation, to the verified merge (automerge.yml, review 2 of 1.1.19,

@@ -12,13 +12,12 @@ while they still had quota). The rule is now:
   checked again with one request after SPENT_RECHECK (never one of money asked).
 - **Real work first** (the owner's decision of 2026-11-24): every piece of AI work has a class by its branch
   (priority_of; the prefixes are data, "priority" in tools/ai-quota.json): 1 security fixes, 2 updates of what
-  ships to users, 3 the CI and the tools, 4 background (the AUTOMAT drill, the replay bench, self-evolution).
-  Classes 1 and 2 may always ask. Classes 3 and 4 wait while work of class 1 or 2 is pending or retrying
-  (pending_all: an open pull request whose latest checks are not green, a row of failures in AUTOMAT's memory
-  whose pull request was not closed after it) or while that list could not be read (UNKNOWN: fail closed); class 4
-  also while a release is in preparation or waits for its signature (release_work). An update of the CI or the
-  tools (class 3) never waits for that signature, a person's step (the owner, 2026-12-07: an update found is
-  integrated). A quota answer (429) to work of class 3 or 4 never spends a provider for classes 1 and 2.
+  ships to users, 3 the CI and the tools. Since 2026-12-19 (the owner) the AIs work on real maintenance only:
+  no class of exercises or benchmarks. Classes 1 and 2 may always ask. Class 3 waits while work of class 1 or 2
+  is pending or retrying (pending_all: an open pull request whose latest checks are not green, a row of failures
+  in AUTOMAT's memory whose pull request was not closed after it) or while that list could not be read (UNKNOWN:
+  fail closed); it never waits for a release's signature, a person's step (the owner, 2026-12-07: an update found
+  is integrated). A quota answer (429) to work of class 3 never spends a provider for classes 1 and 2.
 - **A very large update does not eat everyone's quota** (the owner, 2026-12-07): an update (class 2) whose row of
   failures in AUTOMAT's memory reached many_failures failed rounds ("priority" in tools/ai-quota.json;
   long_retried) asks a provider only while no other security fix or update is pending (waits_behind). Never
@@ -45,10 +44,7 @@ while they still had quota). The rule is now:
     ai-quota.py show --state quota.json [--limits tools/ai-quota.json]
     ai-quota.py gate --state quota.json --provider NAME --tokens N [--purpose fix|review] [--candidate ID]
                      [--available A,B,C] [--memory memory.json] (exit 0: it may be asked)
-    ai-quota.py priority --candidate ID [--state quota.json] [--memory memory.json]
-                     (the class of a branch and whether background work may run now; for the logs)
     ai-quota.py pending --repo OWNER/NAME [--memory memory.json] [--out FILE]   (the real work still pending)
-    ai-quota.py release --repo OWNER/NAME --version X.Y.Z   (why background work waits for a release, or "")
 """
 
 import argparse
@@ -75,21 +71,20 @@ FALLBACK = {"requests_per_minute": 2, "tokens_per_minute": 6000, "verified": Fal
 LIMIT_KEYS = ("requests_per_minute", "tokens_per_minute")
 PURPOSES = ("fix", "review")
 # the classes of AI work (the owner's decision of 2026-11-24): the lower, the sooner
-SECURITY, UPDATE, CI, BACKGROUND = 1, 2, 3, 4
-CLASSES = {SECURITY: "security fix", UPDATE: "update of what ships", CI: "CI and tools", BACKGROUND: "background"}
+SECURITY, UPDATE, CI = 1, 2, 3
+CLASSES = {SECURITY: "security fix", UPDATE: "update of what ships", CI: "CI and tools"}
 # what is used when tools/ai-quota.json has no "priority" (or a value cannot be read)
 PRIORITY = {"security": ("automation/update/security-",), "ci": ("automation/update/ci-",),
-            "background": ("automation/update/drill-", "automation/bench/", "automation/evolve/"),
             "pending_days": 2, "many_failures": 20}
 # a reset the provider's own headers gave is used only this close to now
 OBSERVED_RESET_MAX = 2 * 86400
-# a branch is only ever made a background one by a prefix of the automation's own work, and never a
+# a branch is only ever made a CI one by a prefix of the automation's own work, and never a
 # security fix's or a real update's own branch prefix as a whole
 NEVER_LOW = ("automation/update/", "automation/builder/", "automation/update/security-", "automation/autofix-main")
 # the long-lived branches of the maintenance: never "closed" for the priority (their pull request is closed and
 # opened again while the work goes on: a broken main's fix retrying stays pending)
 LONG_LIVED = ("automation/autofix-main", "automation/audit")
-# the pending work could not be read (the plan's call to GitHub failed): background work pauses, real work never
+# the pending work could not be read (the plan's call to GitHub failed): the CI's work pauses, real work never
 UNKNOWN = "unknown"
 # the watchdog (2026-11-25): a branch whose runs asked no provider at all for this many days in a row is named in the
 # notices ("niente deve rimanere indietro")
@@ -150,7 +145,7 @@ def load_priority(raw):
     """The "priority" of tools/ai-quota.json, checked: what cannot be read is the default (PRIORITY)."""
     raw = raw if isinstance(raw, dict) else {}
     out = {}
-    for key in ("security", "ci", "background"):
+    for key in ("security", "ci"):
         value = raw.get(key)
         if isinstance(value, list) and value:
             good = tuple(str(p) for p in value if _good_prefix(p, key))
@@ -169,7 +164,7 @@ def load_priority(raw):
 def _good_prefix(p, key):
     """A prefix of the classes: a branch prefix of the automation that ends in "-" or "/" and is at least one
     segment longer than automation/<word>/ when it is under automation/update/ or automation/builder/; a
-    background or CI prefix is never a prefix of a real update's own branches."""
+    CI prefix is never a prefix of a real update's own branches."""
     if not isinstance(p, str) or not p.startswith("automation/") or not p.endswith(("-", "/")) or ".." in p:
         return False
     if not re.fullmatch(r"automation/[a-z0-9._/-]{2,80}", p) or "//" in p or p.count("/") < 2:
@@ -197,14 +192,11 @@ def branch_of(candidate):
 
 def priority_of(candidate, limits=None):
     """The class of a piece of AI work by its branch (branch_of):
-    1 security, 2 an update of what ships (also anything unknown: never starved), 3 CI and tools,
-    4 background."""
+    1 security, 2 an update of what ships (also anything unknown: never starved), 3 CI and tools."""
     pr = (limits or {}).get("priority") or PRIORITY
     ref = branch_of(candidate)
     if ref.startswith(tuple(pr.get("security") or PRIORITY["security"])):
         return SECURITY
-    if ref.startswith(tuple(pr.get("background") or PRIORITY["background"])):
-        return BACKGROUND
     if ref.startswith(tuple(pr.get("ci") or PRIORITY["ci"])):
         return CI
     return UPDATE
@@ -354,45 +346,15 @@ def gather_prs(repo, api, memory=None, limits=None, now=None, runs=True):
         prs["open"] = sorted({r for r in prs["open"] if r.startswith("automation/")})
     rows = [r for r in pending_work(memory, limits, now) if r not in prs["open"]]
     prs["closed"] = closed_branches(repo, api, rows, memory)
-    # 2026-11-27 (the drill): the row of a failure of main (automation/autofix-main) ends when main's tests are
-    # green again after it, whoever fixed main (that evening a person's pull request did, and the row kept the
-    # drill paused as if a real update were pending)
+    # 2026-11-27: the row of a failure of main (automation/autofix-main) ends when main's tests are green again
+    # after it, whoever fixed main (that evening a person's pull request did, and the row kept the other work
+    # paused as if a real update were pending)
     if FIX_OF_MAIN in rows and main_green_since(repo, api, ((memory or {}).get("streak") or {}).get(FIX_OF_MAIN)):
         prs["closed"] = sorted(set(prs["closed"]) | {FIX_OF_MAIN})
     return prs
 
 
 FIX_OF_MAIN = "automation/autofix-main"
-
-
-VERSION_FILE = "ike/__init__.py"
-
-
-def release_work(repo, api, version):
-    """Why background work (the drill, the replay bench) waits for a release ("" when none): the owner,
-    2026-12-01: "the bench follows AUTOMAT's rules, real updates or work on a new release first; when the new
-    release is signed it starts again". A release is in preparation while an open pull request into main
-    changes the version (VERSION_FILE; a pull request of the background itself, a drill's, never counts), and waits for its signature while main's version is not the newest
-    published release's. GET calls only; anything unread counts as a release in progress (fail closed)."""
-    try:
-        latest = str((api("repos/%s/releases/latest" % repo) or {}).get("tag_name") or "")
-        if version and latest.lstrip("v") != version:
-            return "release %s waits for its signature (the newest published is %s)" % (version, latest or "none")
-        for page in range(1, 6):
-            got = api("repos/%s/pulls?state=open&base=main&per_page=100&page=%d" % (repo, page)) or []
-            for pr in got:
-                # the background's own pull requests (a drill's simulated update) never become a release
-                head = str(((pr.get("head") or {}) if isinstance(pr, dict) else {}).get("ref") or "")
-                if head.startswith(PRIORITY["background"]):
-                    continue
-                files = api("repos/%s/pulls/%d/files?per_page=100" % (repo, int(pr.get("number") or 0))) or []
-                if any(isinstance(f, dict) and f.get("filename") == VERSION_FILE for f in files):
-                    return "a new release is in preparation (pull request #%s changes the version)" % pr.get("number")
-            if len(got) < 100:
-                break
-    except Exception as e:               # anything unread: rather wait than take a release's machines
-        return "the releases could not be read (%s): the background waits" % _text(e, 120)
-    return ""
 
 
 def main_green_since(repo, api, row):
@@ -429,7 +391,7 @@ def pending_all(memory, limits=None, now=None, prs=None):
     """The work of class 1 or 2 pending now: the open pull requests with checks that are not green (prs, from
     pending_from_prs) together with the rows of failures of AUTOMAT's memory (pending_work); when the open pull
     requests are known, a memory row of a branch whose newest pull request was closed after it is left out
-    (closed_branches; never a long-lived branch). UNKNOWN in prs["pending"] stays: background work pauses."""
+    (closed_branches; never a long-lived branch). UNKNOWN in prs["pending"] stays: the CI's work pauses."""
     rows = pending_work(memory, limits, now)
     if prs is not None:
         opened = set(prs.get("open") or ())
@@ -557,7 +519,7 @@ def _prov(state, day, name):
 
 
 def _add_class(p, klass, requests, tokens):
-    """The day's use of one class of work (1 security ... 4 background), for the signing notice."""
+    """The day's use of one class of work (1 security ... 3 CI and tools), for the signing notice."""
     row = p["classes"].setdefault(str(klass), {"requests": 0, "tokens": 0})
     row["requests"] = _count(row.get("requests")) + requests
     row["tokens"] = _count(row.get("tokens")) + tokens
@@ -773,7 +735,7 @@ class Budget:
     changed in memory only; delta() is what the run leaves for the job that writes the data branch."""
 
     def __init__(self, limits=None, state=None, candidate="", now=None, available=None, clock=None,
-                 pending=None, release="", behind=()):
+                 pending=None, behind=()):
         self.limits = limits or load_limits()
         self.limits.setdefault("priority", load_priority(None))
         self.state = state if isinstance(state, dict) and isinstance(state.get("days"), dict) else empty_state()
@@ -782,11 +744,9 @@ class Budget:
         self.started = self.clock()
         self.now = now_utc(now)
         self.day = day_of(now)
-        # real work first (2026-11-24): this run's class, the work of class 1 or 2 still pending, and a release in
-        # preparation or waiting for its signature (release_work: why, or "")
+        # real work first (2026-11-24): this run's class and the work of class 1 or 2 still pending
         self.priority = priority_of(self.candidate, self.limits)
         self.pending = sorted({str(c) for c in pending or () if c == UNKNOWN or priority_of(c, self.limits) <= UPDATE})
-        self.release = _text(release, 300)
         self.behind = sorted({str(c) for c in behind})         # long_retried: the updates that ask after the others
         self.available = tuple(available) if available is not None else NAMES
         self.calls = []                 # [(provider, requests, tokens, purpose)] of this run
@@ -823,7 +783,7 @@ class Budget:
 
     def spent(self, provider):
         """Why the provider said its quota is over, until its reset, for this run's class ("" when it did not): a
-        429 that work of class 3 or 4 got spends it only for classes 3 and 4 (spent_low), never for security fixes
+        429 that work of class 3 got spends it only for class 3 (spent_low), never for security fixes
         and real updates. A mark older than SPENT_RECHECK is checked again with one request (mark_expired)."""
         p = self._p(provider)
         if self.priority >= CI and self._mark(p, "spent_low"):
@@ -893,30 +853,25 @@ class Budget:
         return next_reset(self.conf(provider), self.now, obs)
 
     # --- real work first (the owner's decision of 2026-11-24) ---
-    def paused(self, klass=BACKGROUND):
-        """Why work of this class (3 or 4) waits now ("" when it may ask): work of class 1 or 2 is pending or
-        retrying; for background work (class 4) also a release in preparation or waiting for its signature. Never
-        lifted while it is: real work comes first. An update of the CI or the tools (class 3) never waits for the
-        signature, a person's step (the owner, 2026-12-07)."""
-        if self.pending:
-            if UNKNOWN in self.pending:
-                return ("paused for real updates first: the pending security fixes and real updates could not be "
-                        "read (unknown), so the background waits")
-            return "paused for real updates first: work of class 1 or 2 is pending or retrying (%s)" % _names(
-                self.pending)
-        if self.release and klass >= BACKGROUND:
-            return "paused for the release first: %s" % self.release
-        return ""
+    def paused(self):
+        """Why the CI's work (class 3) waits now ("" when it may ask): work of class 1 or 2 is pending or retrying.
+        Never lifted while it is: real work comes first. It never waits for a release's signature, a person's step
+        (the owner, 2026-12-07)."""
+        if not self.pending:
+            return ""
+        if UNKNOWN in self.pending:
+            return ("paused for real updates first: the pending security fixes and real updates could not be read "
+                    "(unknown), so the CI's work waits")
+        return "paused for real updates first: work of class 1 or 2 is pending or retrying (%s)" % _names(self.pending)
 
     def priority_why(self, provider=None, requests=1, tokens=0, purpose="fix", klass=None):
         """"" when work of this class may ask now, else why not: security fixes and real updates (classes 1 and 2)
-        always may, an update with many failed rounds after the others (waits_behind); the CI's updates and
-        background work (classes 3 and 4) wait while real work is pending, the background also while a release
-        waits (paused)."""
+        always may, an update with many failed rounds after the others (waits_behind); the CI's updates (class 3)
+        wait while real work is pending (paused)."""
         klass = self.priority if klass is None else klass
         if klass <= UPDATE:
             return self.waits_behind() if klass == UPDATE else ""
-        why = self.paused(klass)
+        why = self.paused()
         return "class %d (%s) waits: %s" % (klass, CLASSES[klass], why) if why else ""
 
     def waits_behind(self):
@@ -1040,7 +995,7 @@ class Budget:
             if one_model:
                 pass
             elif scope == "day":
-                # work of class 3 or 4 spends it only for itself: security fixes and real updates still ask
+                # work of class 3 spends it only for itself: security fixes and real updates still ask
                 self._set_mark(p, "spent_low" if self.priority >= CI else "spent", why)
             else:
                 self.blocked_until[provider] = max(self.blocked_until.get(provider, 0), self.clock() + wait)
@@ -1061,7 +1016,7 @@ class Budget:
         return found
 
     def mark_spent(self, provider, why):
-        """Spent until its reset: for everybody, except a quota answer (429) that work of class 3 or 4 got."""
+        """Spent until its reset: for everybody, except a quota answer (429) that work of class 3 got."""
         if provider in self.limits["providers"]:
             low = self.priority >= CI and "429" in str(why)
             self._set_mark(self._p(provider), "spent_low" if low else "spent", why)
@@ -1228,7 +1183,7 @@ def stuck_text(state, now=None, days=UNASKED_DAYS):
 
 def summary(limits, state, now=None):
     """Rows for the signing notice: per provider today's use (of its own day), whether it said its quota is over
-    and when it resets, the use of the last days, and today's use by real work and by background work."""
+    and when it resets, the use of the last days, and today's use by real work and by the CI's work."""
     budget = Budget(limits, state, now=now)
     rows = []
     for name in NAMES:
@@ -1247,41 +1202,19 @@ def summary(limits, state, now=None):
                      "reset": budget.next_reset(name).strftime("%Y-%m-%d %H:%M UTC"),
                      "live": bool((budget._p(name).get("observed") or {})),
                      "week_requests": week[0], "week_tokens": week[1],
-                     # real work first: today's use of classes 1 and 2, and of the CI's and background work
-                     "real_requests": of((SECURITY, UPDATE)), "background_requests": of((CI, BACKGROUND)),
+                     # real work first: today's use of classes 1 and 2, and of the CI's work
+                     "real_requests": of((SECURITY, UPDATE)), "ci_requests": of((CI,)),
                      "day": budget.day_for(name),
                      "reset_verified": bool((conf.get("reset") or {}).get("verified")),
                      "account": (budget._p(name).get("account") or "")})
     return rows
 
 
-def background_status(limits, state, memory=None, now=None, available=None, pending=None, klass=BACKGROUND, prs=None,
-                      release=""):
-    """Whether background work (class 4; or class 3 with klass) may ask a free AI now: {"state": "released" |
-    "paused", "why", "pending", "providers": [those that did not say their quota is over]}. Paused while work of
-    class 1 or 2 is pending or retrying, or, for class 4, while a release waits (release: release_work's why); else
-    released.
-    Read by the drill's scheduler (tools/automat-drill.py) before it starts any of the drill's work again. prs: what
-    pending_from_prs read of the open pull requests (with "closed": branches whose pull request was closed)."""
-    limits = limits or load_limits()
-    pending = pending_all(memory, limits, now, prs) if pending is None else list(pending)
-    names = tuple(available) if available is not None else NAMES
-    budget = Budget(limits, state, "automation/update/drill-" if klass == BACKGROUND else "", now=now,
-                    available=names, pending=pending, release=release)
-    room = [n for n in names if n in limits["providers"] and not budget.spent(n) and not budget._p(n).get("spent_low")]
-    why = budget.paused(klass)
-    if why:
-        return {"state": "paused", "why": why, "pending": pending, "providers": room}
-    return {"state": "released", "why": "no real work is pending and no release waits: background work may ask "
-                                        "(%s)" % (", ".join(room) or "every provider said its quota is over today"),
-            "pending": pending, "providers": room}
-
-
 def pending_for_run(memory_path=None, pending_path=None, limits=None):
     """The pending work of class 1 or 2 a run of the automatic fix waits for: the plan's list (pending_path: the
     open pull requests with checks not green and the memory's rows still open, one branch a line; empty: nothing
     pending), else the memory's rows alone. Fail closed: a list that says UNKNOWN (the plan could not read
-    GitHub) or that is missing gives the memory's rows and UNKNOWN, so background work pauses; real work never
+    GitHub) or that is missing gives the memory's rows and UNKNOWN, so the CI's work pauses; real work never
     waits for it."""
     if pending_path:
         try:
@@ -1325,14 +1258,6 @@ def main(argv=None):
     g.add_argument("--candidate", default="")
     g.add_argument("--available", default="")
     g.add_argument("--memory", help="AUTOMAT's memory.json: the work of class 1 or 2 still pending")
-    q = sub.add_parser("priority")
-    q.add_argument("--candidate", default="")
-    q.add_argument("--state", default="")
-    q.add_argument("--limits")
-    q.add_argument("--memory")
-    r = sub.add_parser("release")
-    r.add_argument("--repo", required=True)
-    r.add_argument("--version", required=True, help="main's version (ike/__init__.py)")
     w = sub.add_parser("pending")
     w.add_argument("--repo", required=True)
     w.add_argument("--memory")
@@ -1340,14 +1265,11 @@ def main(argv=None):
     w.add_argument("--out", help="the JSON {pending, open, closed}; without it the pending branches, comma-separated")
     w.add_argument("--no-runs", action="store_true", help="only the open and closed pull requests (no runs read)")
     a = ap.parse_args(argv)
-    if a.cmd == "release":
-        print(release_work(a.repo, gh_api, a.version))
-        return 0
     if a.cmd == "pending":
         limits = load_limits(a.limits)
         try:
             prs = gather_prs(a.repo, gh_api, read_json(a.memory), limits, runs=not a.no_runs)
-        except Exception as e:                   # not read: UNKNOWN (background pauses), and nothing is closed
+        except Exception as e:                   # not read: UNKNOWN (the CI's work pauses), and nothing is closed
             print("::warning::the pending work could not be read: %s" % _text(e, 200), file=sys.stderr)
             if not a.out:
                 print(UNKNOWN)
@@ -1357,18 +1279,6 @@ def main(argv=None):
             Path(a.out).write_text(json.dumps(prs, indent=1, sort_keys=True) + "\n", "utf-8")
         else:
             print(",".join(prs["all"]))
-        return 0
-    if a.cmd == "priority":
-        limits = load_limits(a.limits)
-        klass = priority_of(a.candidate, limits)
-        print("class=%d" % klass)
-        print("what=%s" % CLASSES[klass])
-        if klass >= CI:
-            status = background_status(limits, load_state(a.state) if a.state else empty_state(),
-                                       read_json(a.memory), klass=klass)
-            print("background=%s" % status["state"])
-            if status["why"]:
-                print("why=%s" % _text(status["why"], 300))
         return 0
     state = load_state(a.state)
     if a.cmd == "merge":

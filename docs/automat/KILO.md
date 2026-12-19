@@ -58,20 +58,17 @@ This is the dated record of what was read and measured. What AUTOMAT runs on is 
 
 ## Admission
 
-A candidate is not asked by the automatic fix: it is tried on the bench, one run each (automat-bench.yml
-started by hand with `provider: Kilo` and `kilo_models: <id>`), on the same cases as the other providers,
-which are not changed for it. Only a model that solves cases, or makes real progress on them, is moved
-into `RESERVES` (and the automatic fix then starts a runner for Kilo). The results are added below.
+Only a model of `RESERVES` is asked; with none admitted the automatic fix starts no runner for Kilo.
 
 **2026-12-03, the owner's order**: "put it in our chain with the others; if it does not do well we remove it".
 Then: "put them all in, we try them all and remove the ones that do not do
-well". Every candidate is admitted in `RESERVES` before the bench, the four that fixed the real test task first
-(Beam, Nemotron Ultra, Nemotron Super VL, Flint), then ERNIE (cut off once by its own reasoning on a bench
-case): the automatic fix, the reviewer and the bench ask them with the other providers, and their results there
-decide which ones stay.
+well". Every candidate is admitted in `RESERVES`, the four that fixed the real test task first
+(Beam, Nemotron Ultra, Nemotron Super VL, Flint), then ERNIE (cut off once by its own reasoning on a test
+case): the automatic fix and the reviewer ask them with the other providers, and their results in real
+maintenance decide which ones stay (since 2026-12-19 AUTOMAT has no exercises or benchmarks).
 
 **Turns (2026-12-04).** A provider's next model is asked only when the one before it gave no fix, and a fix
-that fails the tests still counts as given: the first bench round with Kilo asked Beam only. Kilo's models
+that fails the tests still counts as given: the first round with Kilo asked Beam only. Kilo's models
 therefore take turns as the first one asked, one step a run (`GITHUB_RUN_NUMBER`, `TAKE_TURNS` in
 `tools/autofix-reserve.py`), so each of the five meets real cases. The other providers keep their order.
 
@@ -107,8 +104,3 @@ router, room for a fix), the five candidates among them. One small task (a Pytho
   could ever be billed: if Kilo ever charged a free model on the key, the answer's cost or a 402 stops it, and
   dropping the key from the requests is the next guard to consider.
 
-### The bench
-
-The candidates are tried on the bench after this change is on `main` (the bench runs `main`'s tools), one
-run per model, `kilo_models` set by hand, during no release and after real work. The results and the models
-admitted are recorded here then.

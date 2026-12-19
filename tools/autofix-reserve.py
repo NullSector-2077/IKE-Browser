@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The AI side of AUTOMAT's simple chain (no AI here: this calls them).
 
-Each ask job of .github/workflows/automat-fix.yml (and the bench, automat-bench.yml) runs this script for one
+Each ask job of .github/workflows/automat-fix.yml runs this script for one
 free provider (AUTOFIX_UNAVAILABLE holds the others): Gemini (under Antigravity's name), Groq, Z.AI, OpenRouter
 or Kilo, models from tools/ai-providers.py, free models only (OpenRouter's and Kilo's as their own lists of this
 run show them: refreshed; no list of Kilo's, no Kilo). A provider without its key is skipped.
@@ -324,7 +324,7 @@ def _in_turn(models, env):
     """The models, each round (GITHUB_RUN_NUMBER) starting from the next one: a model is asked only when the one
     before it gave no fix, so a fixed order would only ever try the first. Every provider's models take turns (the
     owner, 2026-12-04, Kilo's and OpenCode's: "li dobbiamo provare tutti"; 2026-12-07, every model: "tutti i modelli
-    partono alla pari"): no order judged by an older bench decides who is asked first."""
+    partono alla pari"): no older ranking decides who is asked first."""
     turn = _run_number(env) % len(models) if models else 0
     return models[turn:] + models[:turn]
 
@@ -546,8 +546,7 @@ def _refreshed_one(plan, provider, opener, listed):
                   flush=True)
     have = {p[3] for p in keep}
     if provider == "OpenRouter" or provider in REGISTRY.ALL_FREE:
-        # Kilo: never a model it offers that was not admitted (a candidate proves itself on the bench first:
-        # REGISTRY.KILO_CANDIDATES)
+        # Kilo: never a model it offers that was not admitted into REGISTRY.RESERVES
         more = [mid for mid, ctx in found if mid not in have and mid != REGISTRY.FREE_ROUTER and ctx >= 32_000]
         keep += [(name, url, key, mid, budget, tokens)
                  for mid in (more if provider in REGISTRY.ALL_FREE else more[:DISCOVERED])]
@@ -703,7 +702,7 @@ def reasoning_params(url, model, level):
 
 
 # the providers whose OpenAI-compatible endpoint offers JSON mode (response_format json_object): the answer is
-# then always one JSON object (2026-11-28, the drill: "no JSON object in the answer" from Gemini). OpenRouter's
+# then always one JSON object (2026-11-28, a simulated update: "no JSON object in the answer" from Gemini). OpenRouter's
 # free models differ from one to the next: not asked there. Cloudflare's: every admitted model took it on 2026-12-06
 JSON_MODE = ("generativelanguage.googleapis.com/", "api.groq.com/", "api.z.ai/", "ai-gateway.kilo.ai/",
              "api.cloudflare.com/")
@@ -822,7 +821,7 @@ def parse(text):
     if start < 0 or end <= start:
         raise ValueError("no JSON object in the answer")
     # strict=False: a line break or a tab written as it is inside a string (code copied across lines, not as
-    # "\n") is read as that character, as the model meant it (2026-12-04: Antigravity's fix on the bench was lost
+    # "\n") is read as that character, as the model meant it (2026-12-04: an Antigravity fix was lost
     # to "Invalid control character"); the text to replace must still be in the file exactly once
     obj = json.loads(text[start:end + 1], strict=False)
     if not isinstance(obj, dict) or not isinstance(obj.get("edits", []), list):
@@ -1720,7 +1719,7 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
         outcome = "error"
     if outcome == "config" and provider == "OpenRouter" and not ch.discovered:
         # a listed free model is gone: try the free ones OpenRouter has now (never Kilo's: a model is admitted
-        # there after the bench only, REGISTRY.KILO_CANDIDATES)
+        # there by REGISTRY.RESERVES only)
         ch.discovered = True
         asked = {m for _p, _u, _k, m, _b, _t in plan}
         for m in free_models(key, opener, exclude=asked):
