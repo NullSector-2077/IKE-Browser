@@ -43,7 +43,7 @@ on:
       mode:
         description: "per-component (one candidate per component, the default), builder (a repaired builder's update)"
         required: false
-        default: "per-component"
+        default: ""        # as the scheduled run has it: a dispatch with no input is the daily maintenance itself
       id:
         description: "mode builder: the component whose builder was repaired (its id: ubo-scriptlets, darkreader, breeze-icons...)"
         required: false

@@ -1353,6 +1353,7 @@ mirror is never news.
 | When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's repair (`automation/builder/<id>`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow AUTOMAT's simple rules (`tools/automat-rules.py`), or on a candidate of the engine the wrapper's danger checks, or on a builder's branch the repair rule. Tests, Security and Arch Linux are each started on the commit when they have not run there (`ensure_runs`; the daily check's judging reaches it too, so a branch left with no run is not stuck). A fix of ChatGPT (`chatgpt/...`) that passes the simple rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again. After every merge the other open pull requests of the automation are judged again. Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
 | When the tests of `main` pass (after a merge by itself: when its Tests and Security pass), and every day at 08:13 UTC | A version in `main` that is not published yet, with `tests` and `sandbox` green on its last commit | `release-ready.yml` | An issue "LA RELEASE E' PRONTA DA FIRMARE: I.K.E. <version>" (until 2026-11-22: "C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"), its first line the same words and right under it the one command, in `bash -c '...'` so it is the same in any shell, with the exact command, assigned to the owner and naming the owner (GitHub mails it), listing what was merged by itself since the last release (fully verified, so the owner knows what the signature covers); a reminder comment each week; closed by itself once the version is published; never opened again for a version whose notice the owner closed |
 | When one of AUTOMAT's runs ends (Tests, Security, Arch Linux, the automatic fix, a round) | AUTOMAT's own clock (2026-12-19): every scheduled workflow above whose time went by 30 minutes ago with no run of that work since is started by dispatch on `main`; GitHub's own scheduled run goes first, a workflow turned off stays off, and a workflow that tells a schedule from a dispatch gets the input `schedule` (the time it stands in for) and a run named `<name> (clock)` (JAMS.md 36) | `automat-clock.yml`, `tools/automat-clock.py` | The scheduled work runs even when GitHub starts no scheduled run |
+| Before any AI is asked, in every round of the automatic fix | AUTOMAT's own repair with no AI (2026-12-19): licence files that no longer follow the engine's crates are written again by main's `tools/third-party.py`, and a test an AI adapted in a way the rules refuse goes back to `main`'s; one commit `repair: ... (no AI)`, pushed with the refresh when the branch was behind `main`; the verified merge accepts it only for the licence files and tests that are `main`'s again (JAMS.md 37) | `automat-fix.yml` (prep, decide), `tools/automat-repair.py` | A generated file out of step costs no AI request |
 
 ### The tests in parallel jobs (2026-11-24)
 
@@ -1443,8 +1444,9 @@ group of them, `--only <id>`):
 | Brave's debounce list (skipping a tracker's stop on the way to a page, AMP pages; read by `ike/debounce.py`) | `brave-debounce` | `ike/resources/brave-debounce.json`, its commit and sha256 in `components.json` (a plain download, `tools/component-manifest.py`, `"fetched_by_browser": true`) | **No candidate** (1.1.34): the browser fetches the list itself once a day (`ike/debounce.py`: https from raw.githubusercontent.com only, no cookies, a size cap, JSON of rules only, refused when more than a fifth of its rules break I.K.E.'s limits or it is much shorter than the bundled copy, the last good copy kept); the daily check only notes a newer commit "(the browser fetches it itself)". The bundled copy, still checked against its sha256, serves a new profile or one that could not fetch the list yet |
 | The packages of the automatic tests: Qt's wheels; pytest, ruff and theirs; the other libraries | `test-qt`, `test-tools`, `test-libs` | `tools/test-requirements.txt` | A newer package set on PyPI (no new version of I.K.E.: nothing ships) |
 | The workflows' pins: every GitHub Action, every cargo tool (cargo-deny), setup-python's and setup-node's versions, the Rust toolchain, GitHub's Ubuntu runner (to the one GitHub names `ubuntu-latest`), the npm program an action installs (OpenCode's) | `ci-<name>` | `.github/workflows/*.yml`, `.github/actions/*` (`tools/ci-pins.py`) | A newer release (see "The workflows' pins") |
-| The Translation Engine's runtime: CTranslate2 (without Intel MKL), oneDNN, SentencePiece (1.1.41) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json`, `ike/translatehw.py` (its `PYTHON_TAGS`) | A newer stable CTranslate2 tag (with the oneDNN its own build script names), a SentencePiece with a wheel for every Python the runtime ships for, or Arch Linux's new Python as soon as SentencePiece has its wheel (2026-12-07: the translation never stops working for the users); checked every day. See "The Translation Engine" below |
+| The Translation Engine's runtime: CTranslate2 (without Intel MKL), the libraries it is built with (oneDNN, pybind11, its submodules spdlog and cpu_features; 2026-12-07), SentencePiece (1.1.41) | `translate-runtime` | `tools/build-translate-runtime.sh` (and the licence line of `tools/translate-models.py`), `ike/resources/translate-catalog.json`, `ike/translatehw.py` (its `PYTHON_TAGS`) | A newer stable CTranslate2 tag, a newer release of a library it is built with within the major version CTranslate2 names (`LIBRARIES` of `tools/translate-update.py`), a SentencePiece with a wheel for every Python the runtime ships for, or Arch Linux's new Python as soon as SentencePiece has its wheel (2026-12-07: the translation never stops working for the users); checked every day. See "The Translation Engine" below |
 | The Translation Engine's models: OPUS-MT, Helsinki-NLP (1.1.41) | `translate-models` | `tools/translate-models.py` (the pinned revisions), `ike/resources/translate-catalog.json` | A change on Hugging Face of a model's weights, tokenizer or configuration (not of its card or README), the licence unchanged; read every day |
+| What the browser keeps current by itself with `ike/ownfetch.py`: Dark Reader's lists, Brave's debounce list, Mozilla's revocation lists (CRLite) (2026-12-07) | none: `browser-<module>` rows of the daily check | the browser's profile | **No candidate**: every day `tools/check-components.py --browser-fetches` (`daily-check.yml`) finds every module of `ike/` that fetches with `ike/ownfetch.py` and runs its own `fetch()` and reader on today's upstream data (`BROWSER_FETCHES`), with the browser's User-Agent and no Qt. A refusal (a new format, a moved file, a rotated key, data the reader's limits refuse, CRLite lists older than its 10 days) fails the daily component check as an error of AUTOMAT's own tool does, and the simple chain repairs the browser's reader on main; the network is "source unreachable", tried again the next day. A module that fetches and is not in `BROWSER_FETCHES` is an error of the tool, and the inventory's record of it has no update path (the guard fails) |
 | The PKGBUILD's depends, optdepends and minima | `pkgbuild` | `PKGBUILD` (`tools/pkgbuild-sync.py`) | A module, Qt module or program the code uses and no package declares, a package needed at run time that is only optional, or a `# needs: <package> >= <version>` the code declares (see "Arch Linux's own packages") |
 
 The browser itself runs on Arch Linux's `qt6-webengine`, updated with the
@@ -1458,16 +1460,27 @@ lists into the bundled engine: see "The default filter lists" below).
 `tools/translate-update.py` is AUTOMAT's own tool for the runtime and the models of the Translation Engine; no
 AI, no person, the owner only signs:
 
-- **check** (`tools/check-components.py`, its checks `translate-runtime` and `translate-models` every day): CTranslate2's tags (`git ls-remote`), the oneDNN version CTranslate2's
-  `python/tools/prepare_build_environment_linux.sh` names at the new tag, SentencePiece on PyPI (a wheel and its
+- **check** (`tools/check-components.py`, its checks `translate-runtime` and `translate-models` every day): CTranslate2's tags (`git ls-remote`), the libraries it is built
+  with (`LIBRARIES`: oneDNN, pybind11, and its git submodules spdlog and cpu_features, each by its GitHub tags),
+  each at its newest release of the major version CTranslate2 names at its tag (oneDNN: its
+  `python/tools/prepare_build_environment_linux.sh`; pybind11: `python/install_requirements.txt`; a submodule:
+  the release tag of the commit its tag names, read with GitHub's API), never older than the pin; a newer major
+  waits until CTranslate2 names it and is said in the note (2026-12-07: CTranslate2 4.9.2 built with oneDNN
+  3.14.2, spdlog 1.17.0 and cpu_features 0.11.0 instead of the 3.4.0, 1.10.0 and 0.7.0 it names translates the
+  same on the SSE4.1, AVX and AVX2 paths and runs the real worker in its sandbox); a version this tool cannot
+  read is an error of AUTOMAT's own tool, never a silent wait. The headers CTranslate2 carries in its own
+  repository (`third_party/BS_thread_pool.hpp`, `avx_mathfun.h`, `avx512_mathfun.h`) come with its tag.
+  SentencePiece on PyPI (a wheel and its
   sha256 for every Python ABI the runtime ships for, else it waits), Arch Linux's Python (a new ABI is said: it
   needs the runtime built for it). For the models, Hugging Face's API (`/api/models/Helsinki-NLP/<repo>/revision/
   <rev>?blobs=true`): the content ids of the files the conversion reads (the weights, the SentencePiece models,
   `vocab.json`, the configuration files) at the pinned revision and at `main`; the same files means a change of
   documentation only, no update. A licence other than the pinned one keeps the model and is said. The model made
   from a Tatoeba-MT archive (English to Korean) is pinned by its sha256: the archive never changes.
-- **apply**: only the pins change (`CT2_VERSION`, `CT2_COMMIT`, `ONEDNN_VERSION`, `SPM_VERSION`, the
-  `SPM_SHA256` block; a model's revision).
+- **apply**: only the pins change (`CT2_VERSION`, `CT2_COMMIT`, `ONEDNN_VERSION`, `PYBIND11_VERSION`,
+  `SPDLOG_VERSION`, `CPU_FEATURES_VERSION`, `SPM_VERSION`, the `SPM_SHA256` block, and the versions of the
+  catalog's licence line; a model's revision). `translate-engine.yml` and `daily-maintenance.yml` read the
+  CTranslate2 version of the converter from the build script.
 - **build** (`daily-maintenance.yml`, the candidate's job, after the version is set): only what changed is built,
   for the release of the candidate's version (`tools/translate-models.py --keep`: every other model keeps its
   address, version and hash). A new runtime: built (`tools/build-translate-runtime.sh`), then run on a published
@@ -1806,9 +1819,21 @@ no change of the tool:
   program; since 2026-12-06), compared with npm's newest: a newer one gets
   its pin's candidate (`tools/ci-pins.py`, `automation/update/ci-<name>`,
   its `package-lock.json` written again by npm; since 2026-12-07);
-- the PyPI packages the workflows install (`-r tools/test-requirements.txt`
-  and single packages), `cargo install` tools (cargo-deny), the Rust,
-  Python and Node.js versions, the runner images and apt packages;
+- the PyPI packages the workflows and the build scripts (`tools/*.sh`)
+  install (`-r tools/test-requirements.txt` and single packages, through a
+  virtual environment's own pip too, an option's value or a pin computed
+  by `$(...)` never taken for a package; 2026-12-07), `cargo install` tools
+  (cargo-deny), the Rust, Python and Node.js versions, the runner images
+  and apt packages. An unpinned package is the newest at every run; a
+  version a variable gives follows the pin it comes from; a version written
+  in a workflow or a script, which no tool moves, is a finding and has no
+  update path;
+- the Translation Engine's runtime: CTranslate2, the libraries it is built
+  with (oneDNN, pybind11, spdlog, cpu_features), the headers it carries and
+  SentencePiece, at the pins of `tools/build-translate-runtime.sh`;
+- what the browser keeps current by itself with `ike/ownfetch.py` (every
+  module of `ike/` that imports it, 2026-12-07), each tried every day with
+  its own reader (`--browser-fetches`, "Components followed");
 - every `uses:` of a GitHub Action with the commit it is pinned to;
 - Dark Reader's lists, uBlock Origin's scriptlets, the default filter lists
   (`ike/config.py` `DEFAULT_LISTS`) and the vendored AdBlock engine.

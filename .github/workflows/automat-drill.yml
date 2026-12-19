@@ -22,6 +22,7 @@
 # No AI and no AI key here. Only on main. The owner's IKE_WORKFLOW_TOKEN (when set) only pushes the
 # drill's branch and opens its pull request, as the daily maintenance does, so its own checks start.
 name: AUTOMAT drill
+run-name: ${{ inputs.schedule && format('{0} (clock)', github.workflow) || '' }}
 
 on:
   workflow_dispatch:
@@ -39,6 +40,10 @@ on:
         type: boolean
         required: false
         default: false
+      schedule:
+        description: "set by AUTOMAT's clock only (tools/automat-clock.py): the scheduled time this run stands in for, so it is the tick and never a start"
+        required: false
+        default: ""
   schedule:
     - cron: "41 */3 * * *"     # every three hours: nothing to do when no drill runs
 
@@ -70,9 +75,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}
-          ACTION: ${{ github.event.inputs.action || 'tick' }}
+          # the clock's dispatch (inputs.schedule) is the scheduled tick: never the default "start" of a start by hand
+          ACTION: ${{ inputs.schedule && 'tick' || github.event.inputs.action || 'tick' }}
           SCENARIO: ${{ github.event.inputs.scenario || 'qt' }}
-          RESTART: ${{ github.event.inputs.restart }}
+          RESTART: ${{ !inputs.schedule && github.event.inputs.restart }}
         run: |
           case "$ACTION" in start|tick|stop|report) ;; *) echo "::error::not an action: $ACTION"; exit 1 ;; esac
           case "$SCENARIO" in *[!a-z0-9,]*|"") echo "::error::not a scenario: $SCENARIO"; exit 1 ;; esac
