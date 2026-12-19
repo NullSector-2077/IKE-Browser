@@ -810,18 +810,24 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
     the fix waited for the next daily check. Every hour, a pull request of the automation whose checks all ended
     more than half an hour ago, with no verdict for its last commit, is judged; nothing else. Checks that were lost
     themselves (the account's suspension of 2026-12-07 cut #550's short: cancelled, never started, hanging) start
-    again on the pull request's own branch first; a real failure is the fix chain's, never started again here."""
+    again on the pull request's own branch first, the job an untested fix must make pass too; a real failure is the
+    fix chain's, never started again here. What an earlier run of a check left queued does not keep a commit whose
+    checks ran again from its judge."""
     def pr_at(n, sha, ref="automation/autofix-main"):
         return {"number": n, "head": {"ref": ref, "sha": sha, "repo": {"full_name": "o/r"}}}
     ended = {"1": "2026-12-07T19:28:35Z", "2": "2026-12-07T19:28:35Z", "3": "2026-12-07T20:10:00Z", "4": None,
              "5": "2026-12-07T19:28:35Z", "6": "2026-12-07T19:28:35Z", "9": "2026-12-07T19:28:35Z"}
     prs = [pr_at(1, "1" * 40), pr_at(2, "2" * 40), pr_at(3, "3" * 40), pr_at(4, "4" * 40),
            pr_at(5, "5" * 40, "fix/a-persons-branch"), pr_at(6, "6" * 40), pr_at(7, "7" * 40),
-           pr_at(8, "8" * 40, "automation/update/qt"), pr_at(9, "9" * 40), pr_at(10, "a" * 40, "automation/update/x")]
+           pr_at(8, "8" * 40, "automation/update/qt"), pr_at(9, "9" * 40), pr_at(10, "a" * 40, "automation/update/x"),
+           pr_at(11, "b" * 40)]
     verdict = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("2" * 40, "retrying")}
     older = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("0" * 40, "retrying")}
     someone = {"user": {"login": "someone"}, "body": merge.VERDICT % ("6" * 40, "merge")}
-    said = {1: [older], 2: [verdict], 3: [], 4: [], 6: [someone], 7: [], 8: [], 9: [], 10: []}
+    said = {1: [older], 2: [verdict], 3: [], 4: [], 6: [someone], 7: [], 8: [], 9: [], 10: [], 11: []}
+    # #11: an untested fix whose proof, the failed job done again on its commit, was cancelled
+    proof = {"commit": {"message": 'autofix: attempt 1 after a failure of "Daily maintenance candidate"\n\n'
+                        "%s: .github/workflows/daily-maintenance.yml, job candidate (x)" % mm.RULES.PROOF_NEEDED}}
 
     def run(n, conclusion, status="completed", created="2026-12-07T17:00:00Z"):
         return {"id": n, "status": status, "conclusion": conclusion, "created_at": created}
@@ -832,7 +838,8 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
             ("8", "arch.yml"): {"workflow_runs": [run(80, "cancelled"), run(81, "success")]},
             ("9", "tests.yml"): {"workflow_runs": [run(90, "failure")]},
             ("a", "security.yml"): {"workflow_runs": [run(100, "action_required"), run(101, None, "queued")]},
-            ("a", "arch.yml"): {"workflow_runs": []}}
+            ("a", "arch.yml"): {"workflow_runs": []},
+            ("b", "daily-maintenance.yml"): {"workflow_runs": [run(110, "cancelled")]}}
     jobs = {"70": [{"conclusion": "success"}, {"conclusion": None}, {"conclusion": "cancelled"}],
             "90": [{"conclusion": "success"}, {"conclusion": "failure"}]}
 
@@ -843,8 +850,13 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
             return {"jobs": jobs[path.split("/")[5]]}
         if "/check-runs" in path:
             when = ended[path.split("/")[4][0]]
-            return {"check_runs": [{"status": "completed", "completed_at": "2026-12-07T18:00:00Z"},
-                                   {"status": "completed" if when else "in_progress", "completed_at": when}]}
+            return {"check_runs": [
+                {"name": "sandbox", "status": "completed", "completed_at": "2026-12-07T18:00:00Z"},
+                {"name": "tests", "status": "queued", "started_at": "2026-12-07T16:00:00Z"},      # an earlier run's
+                {"name": "tests", "status": "completed" if when else "in_progress", "completed_at": when,
+                 "started_at": "2026-12-07T17:00:00Z"}]}
+        if "/commits?" in path:
+            return [proof] if "/pulls/11/" in path else []
         return prs if "/pulls?" in path else said[int(path.split("/")[4])]
     calls = []
     monkeypatch.setattr(merge, "api", api)
@@ -853,12 +865,14 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
     # #1: a verdict of an older commit only; #6: a "verdict" not written by the judge. #2 judged already, #3's checks
     # ended 10 minutes ago (its own judge comes), #4's still run, #5 is a person's branch
     assert merge.unjudged("o/r", now=now) == [(n, "automation/autofix-main") for n in (1, 6, 7)] + [
-        (8, "automation/update/qt"), (9, "automation/autofix-main"), (10, "automation/update/x")]
+        (8, "automation/update/qt"), (9, "automation/autofix-main"), (10, "automation/update/x"),
+        (11, "automation/autofix-main")]
     judge = "workflow run automerge.yml --repo o/r --ref main -f sha="
     assert calls == [judge + "1" * 40, judge + "6" * 40,
                      "workflow run tests.yml --repo o/r --ref automation/autofix-main",
                      "workflow run arch.yml --repo o/r --ref automation/update/qt", judge + "9" * 40,
-                     "workflow run security.yml --repo o/r --ref automation/update/x"]
+                     "workflow run security.yml --repo o/r --ref automation/update/x",
+                     "workflow run daily-maintenance.yml --repo o/r --ref automation/autofix-main"]
     workflow = (WORKFLOWS / "automerge.yml").read_text()
     assert "schedule:" in workflow and 'tools/automerge.py --repo "${{ github.repository }}" --unjudged' in workflow
 
