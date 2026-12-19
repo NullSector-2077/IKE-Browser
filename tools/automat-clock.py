@@ -9,8 +9,10 @@ own scheduled run goes first (it is often late), and a workflow turned off stays
 
 A workflow whose jobs tell a schedule from a dispatch declares the dispatch input "schedule": the clock passes the
 time it stands in for (its cron line), and the run is named "<name> (clock)", so only such a run counts as that
-work done; for any other workflow every run on main started by a schedule or a dispatch counts. Read only (GET),
-and a workflow that cannot be read is left out: a doubt never starts anything.
+work done; for any other workflow every run on main started by a schedule or a dispatch counts. A workflow whose
+dispatch has an input with a default (a start by hand that is not its scheduled work, as the deleted drill's
+"start") is started only when it declares "schedule" too. Read only (GET), and a workflow that cannot be read is
+left out: a doubt never starts anything.
 
 Usage: automat-clock.py --repo OWNER/NAME     (one line per workflow to start: "<file>\\t<cron or empty>")
 """
@@ -25,6 +27,8 @@ WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
 CRON = re.compile(r"""^\s*- cron:\s*["']([^"']+)["']""", re.M)
 CLOCK_INPUT = re.compile(r"^      schedule:\s*$", re.M)       # an input of workflow_dispatch, six spaces in
 CLOCK_MARK = " (clock)"
+# an input's default that says something: a dispatch with no input is then another run than the scheduled one
+HAND_DEFAULT = re.compile(r"""^        default:[ \t]+(?!(?:""|''|false)[ \t]*(?:#.*)?$)\S""", re.M)
 GRACE = dt.timedelta(minutes=30)        # GitHub's own scheduled run is often late: it goes first
 LOOKBACK = dt.timedelta(days=8)         # far enough for the weekly ones
 BOUNDS = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 7))
@@ -96,6 +100,14 @@ def counts(run, marked):
     return run["event"] == "schedule" or not marked or str(run.get("display_title") or "").endswith(CLOCK_MARK)
 
 
+def startable(text):
+    """Whether a dispatch can stand in for the workflow's scheduled run: it is scheduled, takes a dispatch, and a
+    dispatch with no input is that same run, or the workflow takes the clock's own input and tells them apart."""
+    head = text.split("\njobs:\n", 1)[0]
+    return bool(CRON.search(head)) and "\n  workflow_dispatch:" in head and \
+        bool(CLOCK_INPUT.search(head) or not HAND_DEFAULT.search(head))
+
+
 def missed(name, text, now, api, repo):
     """(slot, file, cron to pass or "") when the workflow's last scheduled time went by with no run of that work
     since; None otherwise."""
@@ -121,8 +133,7 @@ def due(repo, now, root=WORKFLOWS, api=gh_api):
     out = []
     for path in sorted(root.glob("*.yml")):
         text = path.read_text("utf-8")
-        if not CRON.search(text) or "\n  workflow_dispatch:" not in text or \
-                ".github/workflows/" + path.name not in active:
+        if not startable(text) or ".github/workflows/" + path.name not in active:
             continue
         try:
             found = missed(path.name, text, now, api, repo)

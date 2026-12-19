@@ -478,6 +478,62 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: work that must happen at a time has a second clock in AUTOMAT itself; GitHub's schedule is never the
   only one.
 
+### 37. Licence files out of step went to the AIs, and one "solved" it in the test (2026-12-19, #553)
+
+- **Sign**: #553 moved serde to 1.0.230 without the licence files (jam 33 writes them with the update since, but
+  the branch was made before); every round asked every AI to repair files only `tools/third-party.py` can write,
+  none of them may change `licenses/`, and Cloudflare's answer changed the test instead (jam 34). AUTOMAT's memory
+  kept that answer as "published: solved".
+- **Cause**: a generated file out of step had no repair of its own: after the update's commit only an AI could
+  touch the branch, also after a refresh that merges main's crates with the branch's.
+- **Done**: `tools/automat-repair.py`, before any AI in every round (job prep, step "What needs no AI", no token):
+  main's `tools/third-party.py --root` writes the licence files of the branch's tree again, and a test an AI's
+  commit adapted that the rules refuse as they are now (`weakened`) goes back to main's. On a branch behind main
+  it reads the refreshed tree, and the refresh is pushed with the repair (`refresh_branch(after=)`). The job
+  decide only puts those files in one commit `repair: ... (tools/automat-repair.py, no AI)` (git alone, the
+  licence files of that very tree and nothing else) and starts the tests; no provider is asked in that round.
+  The verified merge accepts that commit on every branch of the automation when it changes only the licence files
+  and tests that are main's again (`repair_problem`), and asks no reviewer when no file of an AI's commit is left
+  differing from main. The round's record ends the AI's fix as `merge-refused` with the rule's words
+  (`automat-fix.py taken_back`). `third-party.py --root` is the same tool on another copy, nothing else changed.
+- **Guard**: `tests/test_automat_repair.py` (the scenario of #553 from the commits to the merge with no AI
+  request, another component, a hand-written file, a skipped test, an allowed adaptation left alone, the refresh,
+  what apply never takes, the memory); `tests/test_merge_and_mail.py`,
+  `test_automats_own_repair_is_judged_by_its_files`.
+- **Rule**: what a tool generates is repaired by that tool, before any AI is asked; an AI never guesses it.
+
+### 38. AUTOMAT's clock started a drill (2026-12-19, #560)
+
+- **Sign**: the clock's first tick started every scheduled workflow that was late, the daily maintenance among
+  them, and also a new drill (#560): `automat-drill.yml`, turned on again with the other schedules, took the
+  clock's dispatch for a start by hand.
+- **Cause**: a dispatch with no input takes each input's default, and the drill's `action` defaults to `start`,
+  while its scheduled run is the tick. The clock only told apart the workflows that read
+  `github.event_name == 'schedule'`.
+- **Done**: `tools/automat-clock.py startable`: a workflow whose dispatch has an input with a default that says
+  something is started only when it declares the clock's input `schedule`; `daily-maintenance.yml`'s `mode`
+  defaults to nothing, as its scheduled run has it. The drill was stopped by its own `stop`, and the drill and
+  the bench were deleted the same day (#564).
+- **Guard**: `tests/test_automat_clock.py`,
+  `test_a_start_by_hand_that_is_another_run_is_never_taken_for_the_scheduled_one` (every real scheduled workflow
+  is startable).
+- **Rule**: the clock starts only a run that is the scheduled one; a default made for a person is never its.
+
+### 39. The judge refused the security update AUTOMAT itself put on a candidate (2026-12-19, #562, #563)
+
+- **Sign**: every candidate of the day was red on `rust-advisories` for main's yanked serde; AUTOMAT took the
+  fixed crate on each candidate's own branch, with no AI, and the judge then said "not merged: a commit the
+  automation did not write (security: ...)", next step "judge", for good.
+- **Cause**: the planner and `autofix.yml`'s security update write that commit on a candidate's own branch since
+  2026-12-07, but the judge's list of the automation's own commits knew it only on `automation/update/security-*`.
+- **Done**: `tools/automerge.py` `UPDATE_COMMITS`: the security update is the automation's own commit on a
+  candidate's branch too, with the same files (the engine's Cargo files and the licence files) and never the
+  version, which a candidate has already.
+- **Guard**: `tests/test_merge_and_mail.py`, `test_a_fully_verified_candidate_merges` (the engine's candidate and
+  one that ships no crate) and `test_each_missing_piece_keeps_it_from_main_with_a_reason` (more than the crates,
+  the version, main's fix branch: refused).
+- **Rule**: what one part of AUTOMAT writes on a branch, the judge knows as the automation's own on that branch.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
