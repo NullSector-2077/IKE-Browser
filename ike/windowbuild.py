@@ -45,6 +45,10 @@ class WindowBuild:
         self._build_vtab_panel()
         right = self._build_page_area()
         self._build_side_splitter(right)
+        self.qml_tabs = None                 # Cyber QML's strip (qmltabs.py), when that interface runs
+        if self.app.interface == "cyber-qml":
+            from . import qmltabs
+            self.qml_tabs = qmltabs.install(self)
 
     def _build_tabbar(self):
         """The tabs across the window: closed, moved, torn off and dropped here."""
@@ -82,6 +86,7 @@ class WindowBuild:
         plus.setToolTip(T("New tab"))
         plus.clicked.connect(lambda: self.add_tab())
         row.addWidget(plus)
+        self.htab_plus = plus
 
     def _build_vtabs(self):
         """The tabs down the side, with their close and mute buttons."""
