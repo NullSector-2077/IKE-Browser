@@ -121,13 +121,6 @@ branch the daily maintenance does not rebuild gets the raise here, as tools/prep
 ledger shows these as "retrying" (tools/maintenance-ledger.py reads the comment's
 verdict mark).
 
-**An AUTOMAT drill is never merged** (tools/automat-drill.py, 2026-11-23). A drill's pull request (its
-branch automation/update/drill-*, its title "DRILL...", its label automat-drill or its file
-tools/automat-drill.active: any one is enough) is judged like any other, so that the static guard,
-"Nothing gets worse" and the two reviewers really run on it; where it would merge, judge() says
-"drill" instead: the pull request gets a note that the drill is complete and the drill's report is
-asked for. The merge call itself refuses one too, and nothing about a drill names the owner.
-
     automerge.py --repo OWNER/NAME --sha HEAD_SHA [--dry-run]
     automerge.py --repo OWNER/NAME --daily [--dry-run]      (the daily check: every open pull request of
                                                             the automation is judged again, its checks or
@@ -1048,7 +1041,7 @@ def step_result(evidence, where):
 
 
 def no_regression(evidence):
-    """(state, detail) of the differential check on the commit, for the drill's report and the signing notice:
+    """(state, detail) of the differential check on the commit, for the signing notice:
     "passed", "failed" or "not verified" (not run there, skipped, still running). Read at the place
     tools/test-categories.py gives the category (the merge requires it with every other: decide)."""
     where = _tool("test-categories").CATEGORIES[NO_REGRESSION][1]
@@ -1289,31 +1282,17 @@ def simple_requirements(ref, sha, commits, files, review):
     return "merge", ""
 
 
-DRILL_WHY = "an AUTOMAT drill: everything holds and it would merge, but a drill never does"
 # rule 11: a reserved part's repair that would merge waits for the owner, who approves it while signing
 RESERVED_WHY = "reserved: waits for the owner's signature"
 RESERVED_LABEL = "automat-reserved"
 
 
-def drill(pr, files=()):
-    """An AUTOMAT drill's pull request (tools/automat-drill.py): never merged."""
-    return _tool("automat-drill").is_drill_pr(pr, files)
-
-
 def judge(repo, pr, commits, files, checks, review=None, **kw):
-    """The verdict main() acts on: decide(), then what a commit of an AI needs (ai_requirements). A
-    drill that would merge is "drill" instead, a reserved part's repair "reserved" (rule 11): neither merges here."""
+    """The verdict main() acts on: decide(), then what a commit of an AI needs (ai_requirements). A reserved
+    part's repair that would merge is "reserved" instead (rule 11): it never merges here."""
     kind, why = decide(repo, pr, commits, files, checks, **kw)
-    if why.startswith(RAISE_WHY) and drill(pr, files):
-        # a drill held only by main's published version: a real fix raises it, a drill never merges, and the
-        # refusal never goes to the AIs, which may not change it (2026-12-03). Everything else is judged as for
-        # any fix, its checks first: decide() says the version before the checks, and after 1.1.43 was signed
-        # the Rust drill was called complete at 06:22 while its tests ran until 06:37 (2026-12-04)
-        kind, why = decide(repo, pr, commits, files, checks, **dict(kw, published=False))
     if kind == "merge":
         kind, why = ai_requirements(pr, commits, files, review)
-    if kind == "merge" and drill(pr, files):
-        return "drill", DRILL_WHY
     if kind == "merge" and reserved_ref((pr.get("head") or {}).get("ref", "")):
         return "reserved", RESERVED_WHY
     return kind, why
@@ -1349,8 +1328,7 @@ SKIPPED_WHY = "a required test was skipped"          # a rerun does not change i
 
 def rebuilt_daily(ref):
     """The daily maintenance makes this branch again from main (a component's candidate)."""
-    return ref.startswith(UPDATE_PREFIX) and bool(candidate_id(ref)) and not ref.startswith(ARCH_TESTING_PREFIX) \
-        and not _tool("automat-drill").is_drill_branch(ref)
+    return ref.startswith(UPDATE_PREFIX) and bool(candidate_id(ref)) and not ref.startswith(ARCH_TESTING_PREFIX)
 
 
 def next_step(why, ref, has_ai, again=False):
@@ -1488,11 +1466,11 @@ def retrigger(repo, n):
             os.environ["GH_TOKEN"] = old
 
 
-def person_text(why, owner, sha, step="judge", drill_pr=False):
+def person_text(why, owner, sha, step="judge"):
     """The one comment of a pull request that is not merged. Since the full automation it asks nothing
     of anyone: it says why and what the automation does next; only the missing token names the owner
-    (token_text). A drill's pull request never names the owner."""
-    if why.startswith(TOKEN_WHY) and not drill_pr:
+    (token_text)."""
+    if why.startswith(TOKEN_WHY):
         return token_text(owner, sha)
     if step == "reserved":
         return ("%s\n**Nota informativa.** Questa riparazione di una parte riservata è pronta: tutti i controlli "
@@ -1512,10 +1490,10 @@ def notes(repo, n):
     return [c for c in said if MARK in (c.get("body") or "")]
 
 
-def tell_person(repo, n, why, owner, sha="", step="judge", drill_pr=False):
-    """One comment per pull request (informational; the missing token names the owner, never on a
-    drill's); a later reason is written into that same comment, never in a new one."""
-    body = person_text(why, owner, sha, step, drill_pr)
+def tell_person(repo, n, why, owner, sha="", step="judge"):
+    """One comment per pull request (informational; the missing token names the owner); a later reason is
+    written into that same comment, never in a new one."""
+    body = person_text(why, owner, sha, step)
     mine = notes(repo, n)
     if mine:
         if mine[0].get("body") != body:
@@ -1725,8 +1703,6 @@ def merge_it(repo, pr, sha):
         files = pages("repos/%s/pulls/%d/files" % (repo, n))
     except (RuntimeError, ValueError):
         files = []
-    if drill(pr, files):
-        raise RuntimeError("#%d is an AUTOMAT drill: never merged" % n)
     if reserved_ref(pr.get("head", {}).get("ref", "")):
         raise RuntimeError("#%d is a reserved part's repair: only the owner merges it, while signing" % n)
     if pr.get("draft"):
@@ -1849,26 +1825,8 @@ def follow(repo, pr, sha, why, step, dry_run=False):
     elif step == "fix":
         start(repo, "autofix.yml", "main", "run_id=%s" % (os.environ.get("GITHUB_RUN_ID") or "0"),
               "work=refused/%s" % sha)
-    tell_person(repo, n, why, owner, sha, step, drill(pr))
+    tell_person(repo, n, why, owner, sha, step)
     return step
-
-
-def drill_complete(repo, pr, sha, dry_run=False):
-    """A drill that would have merged: one note on its pull request (no one named), and the drill's
-    report asked for (tools/automat-drill.py tick ends the drill when every drill is complete)."""
-    n = pr["number"]
-    mark = _tool("automat-drill").DONE_MARK % sha
-    if dry_run:
-        print("#%d (%s): the drill is complete at %s" % (n, pr["head"]["ref"], sha[:10]))
-        return
-    said = gh("api", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
-              '[.[] | select(.user.login == "%s") | .body] | join("\\n")' % BOT)
-    if mark not in said:
-        gh("pr", "comment", str(n), "--repo", repo, "--body",
-           "%s\nEsercitazione: a questo commit tutto è verificato (test, controlli, regole, \"niente peggiora\", "
-           "revisori). Una pull request vera entrerebbe in `main`; questa no, perché è un'esercitazione. Il risultato "
-           "arriva nell'issue dell'esercitazione." % mark)
-    start(repo, "automat-drill.yml", "main", "action=tick")
 
 
 FIX_RUN = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+) round \d+$")     # automat-fix.yml's run-name
@@ -2070,10 +2028,7 @@ def main(argv=None):
         return 0
     kind, why = verdict
     print("#%d (%s): %s" % (n, ref, {"merge": "fully verified: merge", "wait": "waiting: ", "person": "not merged: ",
-                                     "drill": "not merged: ", "reserved": "ready, not merged: "}[kind] + why))
-    if kind == "drill":
-        drill_complete(a.repo, pr, a.sha, a.dry_run)
-        return 0
+                                     "reserved": "ready, not merged: "}[kind] + why))
     if kind == "reserved":
         if not a.dry_run:
             gh("api", "-X", "POST", "repos/%s/issues/%d/labels" % (a.repo, n), "-f", "labels[]=" + RESERVED_LABEL)
@@ -2140,7 +2095,7 @@ def _sha_at(repo, sha, path):
 def _refresh_conflicting(repo, pr, sha):
     """A pull request in conflict with main, refreshed (main merged in) or followed."""
     # GitHub starts no pull_request run on a pull request in conflict with main, so nothing would ever judge
-    # it (the drill, 2026-11-28: the fix's CHANGELOG line against main's 1.1.31 notes). main merged in first,
+    # it (2026-11-28: the fix's CHANGELOG line against main's 1.1.31 notes). main merged in first,
     # as the refresh of a verified candidate does; the refreshed commit is then tested and judged in full
     n, ref = pr["number"], pr["head"]["ref"]
     commit, why = refresh_branch(repo, ref, sha)

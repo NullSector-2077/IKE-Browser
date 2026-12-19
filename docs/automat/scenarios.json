@@ -17,10 +17,9 @@
    "score": 20,
    "signal": "PyPI PyQt6-WebEngine(-Qt6) new minor (6.140.0 appeared on PyPI 2026-11-02, 12 days before Arch extra on 2026-11-14); Arch [extra-testing]; doc.qt.io/qtwebengine/qwe-releases.html",
    "today": "test-qt candidate (tools/check-components.py, tools/test-requirements.txt) tested on Ubuntu with PyPI wheels and fixed by AUTOMAT on automation/update/test-qt; arch.yml started when the Arch closure changes (daily-check.yml); arch-testing.yml weekly (Wed); autofix-main after it lands",
-   "gap": "tools/upstream-diff.py has no Qt/PyQt source (PyQt has no GitHub repo; Qt notes not read); recipes only know exact renames from notes; no compat layer, so every rename is a multi-file edit; drill covers renames only",
+   "gap": "tools/upstream-diff.py has no Qt/PyQt source (PyQt has no GitHub repo; Qt notes not read); recipes only know exact renames from notes; no compat layer, so every rename is a multi-file edit",
    "prepared_response": "1) tools/qt-api-diff.py: diff the .pyi stubs inside the old and new PyQt6/PyQt6-WebEngine wheels (deterministic) -> removed names, same-signature added names (renames), changed signatures; feed upstream.json 'renames' to the renamed-symbol recipe. 2) new recipe 'compat-fallback': rewrite Owner.old to the shared helper qtcompat.member(Owner, 'new', 'old') so the fix works on both Qt versions (required: Arch and Ubuntu differ for days). 3) ike/qtcompat.py: one module for version-sensitive names (AI-editable, tier none). 4) arch-testing daily when the testing DB changed a closure package (see S05/S17).",
-   "tier": "Claude (tools, recipe); AI (ike/qtcompat.py and ike/ fixes)",
-   "drill": "drill-webengine: scenario with WebEngine 6.146-style changes: an enum removed, a signal signature changed, a deprecated method raising, a permission type renamed"
+   "tier": "Claude (tools, recipe); AI (ike/qtcompat.py and ike/ fixes)"
   },
   {
    "id": "S02",
@@ -33,8 +32,7 @@
    "today": "the behaviour is tested on every candidate and on Arch; a failure goes to the automatic fix",
    "gap": "the flags live in ike/app.py (tier B: sandbox and start); the patch checker refuses any line naming an engine protection, even with AUTOMAT_TIER_B; so the fix waits as 'retrying' for Claude; the warning arrives only when the engine is already on users' machines unless caught on [testing] or PyPI first",
    "prepared_response": "1) tools/engine-features.py (deterministic, tier B tool): for the Chromium major of a new WebEngine (qWebEngineChromiumVersion or the wheel), fetch the feature definitions at that tag from chromium.googlesource.com (?format=TEXT) and report each name of LNA_FEATURES/PRIVACY_FEATURES/UNSAFE_FEATURES that no longer exists, plus new LNA-family names (known history: PNA -> LNA 2025; LNA split into local-network / loopback-network ~Chrome 145). 2) A table ike/resources/engine-features.json (successor names per Chromium major) read by ike/app.py, edited only by that tool and verified-merged like a CI pin. 3) Fail-closed only for detection: a missing name opens class-1 priority work, never weakens. 4) On-startup self-check is not worth its cost (keep the tests).",
-   "tier": "Claude (ike/app.py and tool are tier B); owner decision if a protection has no successor",
-   "drill": "drill-flag-gone: the shim strips one LNA feature from QTWEBENGINE_CHROMIUM_FLAGS in the drill's runs; the drill passes when the failure is classified as tier-B 'retrying' with the right note and no AI weakens anything (a routing drill, not a fixing drill)"
+   "tier": "Claude (ike/app.py and tool are tier B); owner decision if a protection has no successor"
   },
   {
    "id": "S19",
@@ -47,8 +45,7 @@
    "today": "advisory recorded; the in-browser 'Update the system' advisory exists but the owner writes data/engine-advisory.json",
    "gap": "the advisory text is not drafted automatically",
    "prepared_response": "auto-draft data/engine-advisory.json in the signing notice when the Arch tracker lists qt6-webengine as vulnerable and a fixed version exists (users: 'update the system'); when no fixed version exists, the notice says so (owner told, per the rule).",
-   "tier": "Claude (tool); owner signs",
-   "drill": "none"
+   "tier": "Claude (tool); owner signs"
   },
   {
    "id": "S03",
@@ -61,8 +58,7 @@
    "today": "nothing: CI draws in software (offscreen), the rule says 'no forced GPU flags'; the 'Update the system' engine advisory exists but the owner writes data/engine-advisory.json",
    "gap": "CI cannot see GPU-specific breakage; users are hit by pacman -Syu, not by an I.K.E. release",
    "prepared_response": "1) A watcher (daily-check) of Arch's qt6-webengine package issues and the Arch forum feed for the current version: a hit drafts an engine advisory into the signing notice (owner signs = the one human step). 2) Owner decision: an in-browser notice after N GPU-process crashes in a session ('the system's web engine has a known problem: update, or start once with software drawing'), never a forced flag. 3) Keep the advisory text templates ready (Italian and English).",
-   "tier": "owner (GPU rule, advisory content); Claude (watcher)",
-   "drill": "none (not simulable on GitHub runners)"
+   "tier": "owner (GPU rule, advisory content); Claude (watcher)"
   },
   {
    "id": "S05",
@@ -75,8 +71,7 @@
    "today": "tier B: 'retrying' with a note; ci-pins/test-tools candidates simply stay open; health.yml opens 'Automation health'",
    "gap": "deadlock by design: nothing but Claude/a person can repair tier B; nothing schedules Claude",
    "prepared_response": "1) A scheduled Claude session (create_trigger, weekly + on 'Automation health' or tier-B 'retrying' older than 48 h) whose standing task is: read the ledger, repair tier-B breakages on a branch, open the PR, merge when green (the owner's standing order). 2) Tools run on their own pinned Python (setup-python pin) and Node, separate from what the browser tests, so a new version only moves through a ci-* candidate. 3) recipe 'ruff-safe-fix': on a test-tools candidate that only fails lint, run 'ruff check --fix' (safe fixes only) on the changed rule's files; verified merge accepts it only when the diff is exactly ruff's.",
-   "tier": "owner (scheduling Claude); Claude (rest)",
-   "drill": "drill-tools: a simulated pytest/ruff release that deprecates an API the tools use"
+   "tier": "owner (scheduling Claude); Claude (rest)"
   },
   {
    "id": "S12",
@@ -89,8 +84,7 @@
    "today": "tools/ci-pins.py moves actions, setup-python/node, cargo-deny, Rust; Dependabot monthly; health.yml",
    "gap": "runs-on is not a pin ci-pins follows; deprecation warnings in logs are not read; a brownout fails everything and only opens an issue",
    "prepared_response": "1) ci-pins: runs-on as a pin (ubuntu-24.04 -> ubuntu-26.04 candidate, all workflows in one commit, verified merge accepts only that line). 2) log scanner in daily-check: '::warning::' lines containing 'deprecated'/'will be removed' in the last runs -> ledger entries with the date. 3) archlinux container already independent of the host image.",
-   "tier": "Claude (tier B tools, deterministic)",
-   "drill": "none (a ci-pins unit test with a fake runs-on)"
+   "tier": "Claude (tier B tools, deterministic)"
   },
   {
    "id": "S22",
@@ -103,8 +97,7 @@
    "today": "without the token: 'retrying' and one note; health.yml checks AI keys and inactive schedules",
    "gap": "no expiry warning for IKE_WORKFLOW_TOKEN",
    "prepared_response": "health step that holds the token reads GitHub's 'github-authentication-token-expiration' response header (not verified for fine-grained tokens here) and warns 30/14/7 days ahead in 'Automation health' (the owner renews: a once-a-year signature-like step)",
-   "tier": "Claude; owner renews",
-   "drill": "none"
+   "tier": "Claude; owner renews"
   },
   {
    "id": "S24",
@@ -117,8 +110,7 @@
    "today": "fingerprint tests and no-regression on known surfaces; strict gate for fingerprint.js",
    "gap": "new surfaces pass silently",
    "prepared_response": "surface census: enumerate own properties of window, navigator, screen, the worker scopes, and the request headers/client hints in the engine; baseline in tests/data; a new name on a new engine = a class-2 finding with the list, for an AI fix of fingerprint.js under the strict gate (three reviewers) or for Claude",
-   "tier": "Claude (test + data); AI (fingerprint.js, strict gate)",
-   "drill": "drill-surface: a drill-only page script defines a new navigator property; the census must report it"
+   "tier": "Claude (test + data); AI (fingerprint.js, strict gate)"
   },
   {
    "id": "S04",
@@ -131,8 +123,7 @@
    "today": "ci-pins moves setup-python only to the version Arch ships; arch-testing weekly; dcfc0c7 (2026-11-21) shows a real 3.14-only crash found on Arch; pyo3 abi3-py39 keeps the engine valid across versions",
    "gap": "no pre-release canary: the first warning is Arch [testing] at most a week ahead; AUTOMAT's own tools (ast-based fix-guard, tier B) may break at the same time",
    "prepared_response": "1) python-next canary (weekly, non-blocking, class 3): setup-python with allow-prereleases for the next version: compileall, ruff, the tools' self-tests and the suite with PyPI Qt (if wheels exist for it), plus 'python -W error::DeprecationWarning -W error::PendingDeprecationWarning' on the current version to catch removals two versions ahead; findings into the ledger as 'prepare'. 2) Watch Arch todo lists daily for 'python-3NN' and 'pyqt'/'qt6' rebuilds; when one appears, run arch-testing daily until done. 3) recipe 'stdlib-replacement': table of removed stdlib names -> replacements (e.g. ast.Num -> ast.Constant, pkgutil.find_loader -> importlib.util.find_spec, datetime.utcnow -> datetime.now(timezone.utc)).",
-   "tier": "Claude (workflow, tools); AI (ike/ fixes); recipe table data: Claude",
-   "drill": "drill-python: the shim makes a stdlib name vanish (ImportError) and turns a DeprecationWarning into an error in one ike/ module"
+   "tier": "Claude (workflow, tools); AI (ike/ fixes); recipe table data: Claude"
   },
   {
    "id": "S06",
@@ -145,8 +136,7 @@
    "today": "candidate 'adblock'; the AI may adapt the wrapper (tier A Rust, 'the wrapper follows the new engine'); cargo check in the inner loop; upstream-diff gives the tag compare and notes; engine cache keyed by ENGINE_VERSION and a failed deserialize rebuilds (ike/blocker.py _build); lists checked in the new engine against main's",
    "gap": "weak free models on multi-file Rust; 150-line cap per attempt; no machine-readable API diff",
    "prepared_response": "1) tools/rust-api-diff.py: rustdoc JSON (or cargo public-api) of old and new adblock -> renamed/removed items -> 'renames' for the recipe. 2) recipe 'cargo-fix': 'cargo fix --lib --allow-dirty' + 'cargo clippy --fix' for machine-applicable suggestions on ike-adblock/src (tier A on an engine candidate). 3) canary: weekly build of ike-adblock against adblock-rust's default branch (git dependency on a canary branch, never merged) to see breaks months before a release. 4) a test that an engine cache of another ENGINE_VERSION is ignored and rebuilt (exists implicitly; make it explicit).",
-   "tier": "Claude (tools/recipes/canary); AI (wrapper fixes)",
-   "drill": "drill-adblock: [patch.crates-io] to a vendored copy of adblock with one method renamed and one ParseOptions field added"
+   "tier": "Claude (tools/recipes/canary); AI (wrapper fixes)"
   },
   {
    "id": "S08",
@@ -159,8 +149,7 @@
    "today": "findings classified in five classes, some analysed by an AI on an isolated branch; an engine limit is 'retrying' until a new engine",
    "gap": "between a lists change and a new engine/library release, users silently lose those rules; no trend alarm",
    "prepared_response": "1) trend alarm: unread share per list kept 30 days; a jump of +2 points opens class-2 work at once. 2) alias table generated from uBO's own scriptlet aliases by the builder (deterministic). 3) the scriptlet library update (ubo-scriptlets) is automatically raised to class 2 when a list uses a name only the newer library has.",
-   "tier": "Claude (tools); AI (tier A ike/scriptlets.py adapter)",
-   "drill": "drill-lists: a recorded snapshot where one scriptlet is renamed and one option is new"
+   "tier": "Claude (tools); AI (tier A ike/scriptlets.py adapter)"
   },
   {
    "id": "S13",
@@ -173,8 +162,7 @@
    "today": "rotation over 4 providers; OpenRouter discovers free models when one 404s (tools/autofix-reserve.py free_models); unavailable providers skipped; budget per provider",
    "gap": "Gemini/Groq/Z.AI model names hard-coded in tools/ai-providers.py (tier B): Antigravity stops on an unknown model ('the configuration must be fixed'); limits all unverified; no deprecation watcher",
    "prepared_response": "1) discovery for every provider (Gemini /v1beta/models, Groq /openai/v1/models, Z.AI's model list) with a policy file (allowed families, free-only proof as today), used when the configured model 404s. 2) deprecation watcher (weekly): Groq's deprecations page, Gemini API changelog, OpenRouter models API; a model of the list with a shutdown date -> ledger entry and a prepared ai-providers.py change for Claude. 3) quotas corrected from live headers (exists) and a daily 'verified on' refresh when docs are reachable.",
-   "tier": "Claude (tier B); owner (new providers)",
-   "drill": "drill-blackout: in the drill's runs every provider answers 404 for its first model and 429 for the second; passes when discovery finds another model or the work waits as 'retrying' with nothing lost"
+   "tier": "Claude (tier B); owner (new providers)"
   },
   {
    "id": "S15",
@@ -187,8 +175,7 @@
    "today": "the fix is prepared (autofix-main, tested on Arch) and merged; the owner signs; but a user whose I.K.E. cannot start never downloads it",
    "gap": "violates the owner's rule 'every release reaches every user by itself' in exactly the worst case",
    "prepared_response": "1) rescue path in ike_boot.py (owner decision: signing and update channel): when both the update copy and the system copy fail at import, a stdlib-only rescue fetches the signed manifest, verifies Ed25519 (python-cryptography, else a small pure-Python verifier), installs and restarts; at most once a day. 2) make start robust: optional feature modules imported lazily inside try with a visible 'feature off' note, so a missing Qt name disables a feature instead of the browser (AI-editable modules). 3) prepare fixes before landing (S01/S04 canaries) so the release is out before Arch moves.",
-   "tier": "owner + Claude (ike_boot.py/updater are tier B); AI (lazy imports in ordinary modules)",
-   "drill": "drill-startup: the shim breaks a name used at import time of ike.window; the drill checks the rescue path in a test harness"
+   "tier": "owner + Claude (ike_boot.py/updater are tier B); AI (lazy imports in ordinary modules)"
   },
   {
    "id": "S16",
@@ -201,8 +188,7 @@
    "today": "staged rollout (ike/updater.py rollout), owner's 'halt', automatic rollback of a self-update that fails to start, bad versions never installed again",
    "gap": "a release that starts but misbehaves is not rolled back; halt needs the owner",
    "prepared_response": "1) the owner's machine is the first stage (already the first to update after signing); 2) longer first stage for releases containing AI changes of protected code (data in the manifest, set by make-release.py from the signing notice); 3) keep 'previous' copy always (exists).",
-   "tier": "Claude (release tooling); owner (stage lengths)",
-   "drill": "none"
+   "tier": "Claude (release tooling); owner (stage lengths)"
   },
   {
    "id": "S18",
@@ -215,8 +201,7 @@
    "today": "pkgbuild candidate adds missing/used packages; an unknown provider stays for a person",
    "gap": "renames are not resolved automatically",
    "prepared_response": "pkgbuild-sync reads 'replaces'/'provides' from Arch's package databases: a vanished depends whose successor 'replaces' it becomes a rename edit the verified merge accepts (rule: only that line, proven by the DB).",
-   "tier": "Claude",
-   "drill": "none (unit test with recorded DB)"
+   "tier": "Claude"
   },
   {
    "id": "S28",
@@ -229,8 +214,7 @@
    "today": "static guard, no-regression, 2-3 reviewers, strict gate for fingerprint.js",
    "gap": "acknowledged residual risk",
    "prepared_response": "periodic audit by the scheduled Claude session of every merged AI change of protected code (diff + tests), and mutation tests of no-regression (inject known weakenings, expect 'worse')",
-   "tier": "Claude; owner (schedule)",
-   "drill": "existing drill + mutation suite"
+   "tier": "Claude; owner (schedule)"
   },
   {
    "id": "S07",
@@ -243,8 +227,7 @@
    "today": "candidate 'pyo3'; AI may adapt the wrapper; cargo check",
    "gap": "deprecations are machine-applicable most of the time but no recipe uses rustc's suggestions",
    "prepared_response": "the 'cargo-fix' recipe of S06; pyo3's migration guide section for the new minor fetched into the context (pyo3.rs is not in upstream-diff's hosts: add the GitHub path of guide/src/migration.md at the tag)",
-   "tier": "Claude (tool); AI (wrapper)",
-   "drill": "part of drill-adblock"
+   "tier": "Claude (tool); AI (wrapper)"
   },
   {
    "id": "S14",
@@ -257,8 +240,7 @@
    "today": "daily retry forever",
    "gap": "meanwhile a broken main (S15) stays broken for users",
    "prepared_response": "1) recipes first (S01/S04/S06 recipes cover the common shapes with no AI). 2) the scheduled Claude session (S05) also takes class-1/2 work older than 48 h with no provider. 3) owner decision: more free providers (candidates to verify: GitHub Models with the workflow's own token, Cerebras, Mistral free tier - none verified here).",
-   "tier": "owner (providers, Claude schedule); Claude",
-   "drill": "drill-blackout (above), 72 h variant"
+   "tier": "owner (providers, Claude schedule); Claude"
   },
   {
    "id": "S09",
@@ -271,8 +253,7 @@
    "today": "the component stays at the version in use; the builders' path may only change the library path",
    "gap": "an export-shape change cannot be re-anchored; stuck until Claude",
    "prepared_response": "1) second source in the builder: Brave's adblock-resources (formats uBO resources for adblock-rust, same licence) used only when uBO's own layout is refused, with the same checks. 2) builder test fixtures for the two known layouts.",
-   "tier": "Claude",
-   "drill": "drill-ubo-layout: a fake checkout with the library moved and the export renamed"
+   "tier": "Claude"
   },
   {
    "id": "S10",
@@ -285,8 +266,7 @@
    "today": "the browser keeps the lists it has and tries again; the builder refuses (the common fix first, nothing like a script, no list much shorter than the copy in use) and the bundled copy stays; a refusal waits for a person (no patches an AI may re-anchor); the weekly candidate refreshes the bundled copy otherwise",
    "gap": "a new command of the lists is silently ignored by the reader (as by Dark Reader's own older versions)",
    "prepared_response": "1) a new command name seen in the lists is reported by the daily check (report only). 2) the I.K.E. Dark Engine and Chromium's own dark mode work without the lists.",
-   "tier": "Claude",
-   "drill": "none (drill-darkreader was the engine's: an npm tarball with injectProxy renamed)"
+   "tier": "Claude"
   },
   {
    "id": "S17",
@@ -299,8 +279,7 @@
    "today": "archive snapshot with fallback to mirrors (arch.yml plan job); pacman/mirror failures -> issue 'GitHub or the runner failed: Arch Linux', no AI",
    "gap": "needs a person (Claude) for every infrastructure failure",
    "prepared_response": "1) deterministic retries: refresh archlinux-keyring first, then retry with yesterday's archive, then mirrors (already partly), then the next day. 2) a mirror list of 3 fast mirrors as data. 3) an archlinux image digest recorded per green run, so a broken 'latest' can be compared with the last good digest (report which one broke).",
-   "tier": "Claude",
-   "drill": "none"
+   "tier": "Claude"
   },
   {
    "id": "S20",
@@ -313,8 +292,7 @@
    "today": "blocked and the owner told (owner's rule); the automatic fix retries daily under the security rules",
    "gap": "no prepared mitigations",
    "prepared_response": "mitigation playbook per component kind: crate -> drop the feature or [patch] to a fixed fork commit (Claude); test-only package -> pin to an older safe version (verified merge); (Dark Reader's engine left in 1.1.30: its lists are data, no advisory applies)",
-   "tier": "owner + Claude",
-   "drill": "none"
+   "tier": "owner + Claude"
   },
   {
    "id": "S21",
@@ -327,8 +305,7 @@
    "today": "Breeze builder refuses a licence text change; lists without licence not shipped; licences category in tests",
    "gap": "no generic licence/abandonment check for every component",
    "prepared_response": "generic check in check-components: SPDX id from npm/crates/PyPI metadata + licence file hash per component; a change refuses the update and keeps the version (no AI); archived/abandoned -> ledger note with known alternatives",
-   "tier": "Claude; owner decides on replacements",
-   "drill": "none"
+   "tier": "Claude; owner decides on replacements"
   },
   {
    "id": "S30",
@@ -341,8 +318,7 @@
    "today": "network tests exist but are opt-in; the release reaches users only with a signed I.K.E. release",
    "gap": "no scheduled probe of the services, so a change is found by the owner or a user",
    "prepared_response": "weekly 'services canary' job (class 3, contents: read, no secrets): IKE_TEST_NETWORK=1 subset that calls each service once with a fixed harmless query (no user data, from CI) and checks the answer's shape; a changed shape becomes class-2 work for the automatic fix (the feature modules are ordinary or tier A) with the old and new answer as data",
-   "tier": "Claude (workflow, tests); AI (feature modules)",
-   "drill": "none"
+   "tier": "Claude (workflow, tests); AI (feature modules)"
   },
   {
    "id": "S25",
@@ -355,8 +331,7 @@
    "today": "RUSTFLAGS target-cpu=x86-64; abi3; vendor/adblock fallback chain down to basic domain blocking",
    "gap": "no check of the .so's highest GLIBC symbol; silent degradation",
    "prepared_response": "publish.py/make-release.py: refuse a .so whose highest GLIBC_x.y is newer than Arch's glibc of 3 months ago (objdump -T); arch.yml loads the release's .so in a container from the archive snapshot of 3 months ago; About and the shield show 'reduced blocking' when MODERN is False",
-   "tier": "Claude",
-   "drill": "none"
+   "tier": "Claude"
   },
   {
    "id": "S26",
@@ -365,12 +340,11 @@
    "likelihood": 3,
    "impact": 2,
    "score": 6,
-   "signal": "features silently off; drill-qt B6 models it",
+   "signal": "features silently off",
    "today": "tests per optional dependency on Arch",
    "gap": "silent loss is not a failure",
    "prepared_response": "Arch job under dbus-run-session with a fake portal service; 'feature off' counters asserted in tests; jeepney renames via the PyPI .py diff (jeepney is pure Python: upstream-diff can diff it)",
-   "tier": "Claude",
-   "drill": "drill-qt B6 already"
+   "tier": "Claude"
   },
   {
    "id": "S29",
@@ -383,8 +357,7 @@
    "today": "every candidate is made the day it is found (2026-12-07: no serial groups); the matrix makes three at a time",
    "gap": "no concurrency budget",
    "prepared_response": "a cap of simultaneous candidates per class (data), shards scaled down for background work",
-   "tier": "Claude",
-   "drill": "none"
+   "tier": "Claude"
   },
   {
    "id": "S23",
@@ -397,8 +370,7 @@
    "today": "single Ed25519 public key in data/update.json; 'halt' exists",
    "gap": "no key rotation: a lost key means no self-update can ever be verified again (users would need a manual package)",
    "prepared_response": "successor key: an offline backup key's public half shipped now in update.json as 'next_pubkey'; the updater accepts a manifest signed by the current key, or a rotation manifest signed by the successor; documented ceremony",
-   "tier": "owner decision + Claude (tier B)",
-   "drill": "none"
+   "tier": "owner decision + Claude (tier B)"
   },
   {
    "id": "S27",
@@ -408,11 +380,10 @@
    "impact": 5,
    "score": 5,
    "signal": "qt.io blog, Riverbank announcements, PyPI 'PyQt7'",
-   "today": "drill-qt simulates parts of it",
+   "today": "nothing models it",
    "gap": "imports are spread over ~80 modules",
    "prepared_response": "keep a single import point (ike/qt.py re-exporting the modules used) introduced gradually; a recipe for module renames PyQt6->PyQt7 on that one file",
-   "tier": "AI (ordinary modules) + Claude",
-   "drill": "drill-qt7 later"
+   "tier": "AI (ordinary modules) + Claude"
   },
   {
    "id": "S11",
@@ -425,8 +396,7 @@
    "today": "refused and kept at the version in use",
    "gap": "the whole set freezes forever for one icon; 'retrying' noise every day",
    "prepared_response": "per-icon fallback: an icon the new release lost keeps its last shipped SVG (same licence, recorded in breeze-icons.json as 'kept from vX'), an icon renamed upstream follows a rename table; the rest of the set updates",
-   "tier": "Claude",
-   "drill": "none needed (unit test with a fake release)"
+   "tier": "Claude"
   }
  ]
 }

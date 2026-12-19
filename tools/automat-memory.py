@@ -72,7 +72,7 @@ from pathlib import Path
 BRANCH = "automat/memory"
 FILE = "memory.json"
 SCHEMA = 1
-# a round of the simple chain is up to five answers at once (2026-12-05, the Qt drill: with six kept the AIs
+# a round of the simple chain is up to five answers at once (2026-12-05, a simulated Qt update: with six kept the AIs
 # were told only the round before, and an approach that had failed came back two rounds later). A hundred, the
 # owner's number: about twenty rounds whose identical answers are refused; the AIs are shown the newest of them
 # within BUDGET_WORDS
@@ -183,7 +183,7 @@ def clean(text, limit=SUMMARY_CHARS):
 
 def change(diff):
     """What a patch adds, as one short line: an attempt's approach in its own code. Its author's summary says
-    the error again first, and what was done about it is cut off (2026-12-05, the Qt drill)."""
+    the error again first, and what was done about it is cut off (2026-12-05, a simulated Qt update)."""
     added = [raw[1:].strip() for raw in (diff or "").split("\n") if raw.startswith("+") and not raw.startswith("+++")]
     return "; ".join(filter(None, (clean(ln) for ln in added if not ln.startswith(("#", "//")))))[:CHANGE_CHARS]
 
@@ -198,7 +198,7 @@ def _line(r):
     """A failed attempt as an AI reads it: who, which files, what it added (its author's words when the patch
     was not kept) and how it ended. A rule's reason is whole: the next attempt changes what it names. An answer
     that changed nothing has no approach: its ending, why it was not usable, gets those words too; when it had
-    one, that approach was never tested, and the line says so (NOT APPLIED: 2026-12-05, the Qt drill, where the
+    one, that approach was never tested, and the line says so (NOT APPLIED: 2026-12-05, a simulated Qt update, where the
     right idea, discarded for a file that was not shown, was read by the next rounds as one that had failed)."""
     refused = r.get("outcome") in REFUSED
     approach = "; added: " + _short(r["change"]) if r.get("change") else \
@@ -282,23 +282,22 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
     """One attempt's record. An earlier record of the component still "published" (its tests were to
     decide) is closed first: a new failure after it means its tests failed (with this signature), a
     refusal that it was refused; a round's own answers are noted with the chosen one last
-    (tools/automat-bench.py record_round), so none of them closes another. patch: the attempt's patch (its
+    (tools/automat-fix.py record_round), so none of them closes another. patch: the attempt's patch (its
     fingerprint is kept; the patch itself while the attempt is "published", and after a refusal by a rule for the
     next attempt to start from). proof: what AUTOMAT's judge proved of it (tools/automat-fix.py judge: solved,
     progress, untested...), the model's demonstrated ability whichever answer was chosen. jobs: the failure's
     failed jobs ("workflow.yml|job", job "" for the whole run: tools/automat-rules.py failed_jobs), kept as the
     published fix's "verify" (their next success on main after its merge proves it, settle). An attempt at the same
     error of a merged fix still to be verified, on its component or in one of its jobs, shows that fix did not hold
-    (verified "failed"; a signature alone may be shared by like errors of other builds; an exercise only replays)."""
+    (verified "failed"; a signature alone may be shared by like errors of other builds)."""
     assert outcome in OUTCOMES, outcome
     when = (now or dt.datetime.now(dt.timezone.utc)).strftime("%Y-%m-%d")
     at = _stamp(now)
-    if not str(component).startswith(EXERCISES):
-        for key, records in memory["attempts"].items():
-            for r in records:
-                if r.get("verified") == PENDING and r.get("sig") == sig and (
-                        key.split("@", 1)[0] == component or set(jobs) & set(r.get("verify") or ())):
-                    r.update(verified="failed", detail="the same failure came back after it was merged")
+    for key, records in memory["attempts"].items():
+        for r in records:
+            if r.get("verified") == PENDING and r.get("sig") == sig and (
+                    key.split("@", 1)[0] == component or set(jobs) & set(r.get("verify") or ())):
+                r.update(verified="failed", detail="the same failure came back after it was merged")
     for key, records in memory["attempts"].items():
         if key.split("@", 1)[0] != component:
             continue
@@ -349,30 +348,21 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
     return bound(memory)
 
 
-EXERCISES = ("automation/bench/", "automation/update/drill-")
-
-
 # what a merged fix is known to have done (verified): proven (its failure is gone where it was seen), pending (still to
 # be verified: the failed job's next run on main proves it, settle), failed (the same failure came back, note)
 PROVEN, PENDING = "proven", "pending"
 
 
-def verified_at_merge(record, component):
-    """What a merge proves of a real fix: nothing yet. Whatever the judge saw on its copy (solved, a part of the
+def verified_at_merge(record):
+    """What a merge proves of a fix: nothing yet. Whatever the judge saw on its copy (solved, a part of the
     failure gone) and whatever ran on its branch, the failure was main's: pending while its failed jobs are known,
-    proven only when they passed on main after the merge (settle); "unverified" when nothing names them. An
-    exercise is solved by the bench's whole check (tools/automat-bench.py check), the only proof it has."""
-    if str(component).startswith(EXERCISES):
-        return PROVEN
+    proven only when they passed on main after the merge (settle); "unverified" when nothing names them."""
     return PENDING if record.get("verify") else "unverified"
 
 
 def _solved(memory, component, record, when):
     """A proven fix of a real failure as a hint for the same error anywhere (prompt_section's "SOLVED BEFORE"): only
-    a proof makes a solution; an exercise's never is one (the exercises share their breaks: one's answer would be
-    the next's, 2026-12-02)."""
-    if str(component).startswith(EXERCISES):
-        return
+    a proof makes a solution."""
     memory["solved"].setdefault(record["sig"], []).append(
         {"component": component, "files": record.get("files", []), "summary": record.get("summary", ""),
          "provider": record.get("provider", ""), "date": when})
@@ -435,7 +425,6 @@ def settle_results(repo, jobs, read=None):
 def merged(memory, component, now=None):
     """The component's fix went into main: its last published attempt is "merged", verified as the merge proves it
     (verified_at_merge: a real fix pending until its failed jobs pass on main, settle, which then makes it a hint)."""
-    when = (now or dt.datetime.now(dt.timezone.utc)).strftime("%Y-%m-%d")
     last = None
     for key, records in memory["attempts"].items():
         if key.split("@", 1)[0] == component:
@@ -447,10 +436,8 @@ def merged(memory, component, now=None):
         memory.setdefault("streak", {}).pop(component, None)
         return memory
     last.update(outcome="merged", detail="merged into main", merged_at=_stamp(now),
-                verified=verified_at_merge(last, component))
+                verified=verified_at_merge(last))
     last.pop("patch", None)
-    if last["verified"] == PROVEN:
-        _solved(memory, component, last, when)
     memory.setdefault("streak", {}).pop(component, None)          # the row of failures ends
     return bound(memory)
 
@@ -483,7 +470,7 @@ def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
     tried = [r for r in memory["attempts"].get(_key(component, sig), []) if failed(r)]
     others = [r for key, records in memory["attempts"].items() if key.split("@", 1)[0] == component
               and key != _key(component, sig) for r in records if failed(r)]
-    solved = [h for h in memory["solved"].get(sig, []) if not str(h.get("component", "")).startswith(EXERCISES)]
+    solved = memory["solved"].get(sig, [])
     lines = [_line(r) for r in list(reversed(tried))
              + sorted(others, key=lambda r: r.get("date", ""), reverse=True)[:4]]
     kept_fix = next((r["patch"] for r in reversed(tried) if r.get("outcome") in REFUSED and r.get("patch")), "")

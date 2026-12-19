@@ -259,7 +259,7 @@ needs_engine = pytest.mark.skipif(not _engine_available(),
 
 # places that also come when tests pass are I.K.E.'s normal life (a missing file it expects, an optional module), not
 # the error: a failing test's report names the others first. They are learnt from this run's passing tests, and from
-# a file of an earlier run (AUTOMAT_RAISED_NORMAL: the same tests passing, tools/automat-bench.py), and written for a
+# a file of an earlier run (AUTOMAT_RAISED_NORMAL: the same tests passing, tools/automat-fix.py), and written for a
 # later one (AUTOMAT_RAISED_NORMAL_OUT)
 _NORMAL = set()
 _FAILED = []
@@ -288,7 +288,7 @@ def _rows(path):
 def _usual(row):
     """What tells a normal exception from the others: its file, function and kind. Not its line: the code that is
     compared (main's, a branch before its fault) is not the code that fails, and a few lines more above it made
-    every normal exception look new (the Qt drill, 2026-12-04: they filled what the AIs were shown)."""
+    every normal exception look new (a simulated Qt update, 2026-12-04: they filled what the AIs were shown)."""
     return row[0], row[2], row[3].split(":", 1)[0]
 
 

@@ -287,7 +287,7 @@ def test_a_refused_key_a_cost_and_no_answer_are_never_taken(reserve, cli, monkey
 
 
 def test_a_model_that_gives_no_answer_in_time_is_not_asked_twice(reserve, cli, monkeypatch):
-    """2026-12-05, the first round of the bench with OpenCode: two models gave no answer in 150 s, each was asked
+    """2026-12-05, the first round with OpenCode: two models gave no answer in 150 s, each was asked
     again as after a passing fault, and the round's time was gone before eight others were asked."""
     asked = []
     program(cli, monkeypatch, events(*step(reason="tool-calls", tool="read"), *step(reason="tool-calls", tool="grep")),
@@ -342,7 +342,7 @@ def test_the_reviewer_reads_opencodes_list_too(reserve):
 
 def test_the_workflows_install_the_pinned_program_and_hand_the_key_to_the_steps_that_ask_only():
     flows = {name: (ROOT / ".github" / "workflows" / name).read_text("utf-8")
-             for name in ("automat-fix.yml", "automat-bench.yml", "health.yml", "ai-review.yml")}
+             for name in ("automat-fix.yml", "health.yml", "ai-review.yml")}
     for name, text in flows.items():
         assert "OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}" in text, name
         assert "uses: ./.github/actions/opencode-cli" in text, name
@@ -350,10 +350,10 @@ def test_the_workflows_install_the_pinned_program_and_hand_the_key_to_the_steps_
         for line in text.splitlines():
             if "OPENCODE_API_KEY" in line and "secrets.OPENCODE_API_KEY" not in line:
                 assert re.search(r"^\s*#|\"OPENCODE_API_KEY\"", line), (name, line)
-    for name in ("automat-fix.yml", "automat-bench.yml"):
-        # one machine for OpenCode, and its program on that machine alone
-        assert 'names="$names,OpenCode"' in flows[name], name
-        assert re.search(r"if: matrix\.provider == 'OpenCode'\n\s+uses: \./\.github/actions/opencode-cli", flows[name])
+    # one machine for OpenCode, and its program on that machine alone
+    assert 'names="$names,OpenCode"' in flows["automat-fix.yml"]
+    assert re.search(r"if: matrix\.provider == 'OpenCode'\n\s+uses: \./\.github/actions/opencode-cli",
+                     flows["automat-fix.yml"])
     here = ROOT / ".github" / "actions" / "opencode-cli"
     action = (here / "action.yml").read_text("utf-8")
     assert "npm ci --ignore-scripts" in action and "npm install" not in action.split("runs:")[1]

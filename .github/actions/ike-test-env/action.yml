@@ -124,16 +124,5 @@ runs:
         start=$SECONDS
         python -m pip install --disable-pip-version-check -q -r tools/test-requirements.txt
         echo "Python packages: downloaded and installed in $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
-    # An AUTOMAT drill (tools/automat-drill.py): only a drill's branch carries tools/automat-drill.active,
-    # and only there this Python gets the drill's simulated major release of Qt (tools/automat-drill-shim.py,
-    # active only for processes started from the drill's checkout). Anywhere else nothing is installed.
-    - name: The AUTOMAT drill's simulated release (a drill's branch only)
-      shell: bash
-      run: |
-        if [ -f tools/automat-drill.active ]; then
-          python tools/automat-drill.py shim --install --root .
-        else
-          echo "not a drill's branch: the test environment is the real one"
-        fi
     - name: Rust and the AdBlock engine
       uses: ./.github/actions/adblock-engine

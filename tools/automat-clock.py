@@ -5,7 +5,7 @@ After the account was reinstated GitHub started no scheduled run at all, not eve
 off and on again, while everything started by an event (a push, a finished run, a dispatch) went on. Every
 time one of AUTOMAT's runs ends (automat-clock.yml), this prints the workflows whose last scheduled time passed
 GRACE ago with no run of that work since: the workflow then starts each of them by dispatch, on main. GitHub's
-own scheduled run goes first (it is often late), and a workflow turned off (the drill, the bench) stays off.
+own scheduled run goes first (it is often late), and a workflow turned off stays off.
 
 A workflow whose jobs tell a schedule from a dispatch declares the dispatch input "schedule": the clock passes the
 time it stands in for (its cron line), and the run is named "<name> (clock)", so only such a run counts as that

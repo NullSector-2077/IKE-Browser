@@ -35,9 +35,7 @@ def fake_api(path):
         return {"commit": {"message": "Merge pull request"}}
     if path.startswith("repos/o/r/pulls?state=open"):
         return [{"number": 9, "title": "Update: darkreader", "created_at": "2026-11-27T07:00:00Z",
-                 "head": {"ref": "automation/update/darkreader"}},
-                {"number": 130, "title": "DRILL", "created_at": "2026-11-23T07:00:00Z",
-                 "head": {"ref": "automation/update/drill-qt"}}]
+                 "head": {"ref": "automation/update/darkreader"}}]
     if path.startswith("repos/o/r/contents/quota.json"):
         state = {"days": {"2026-11-29": {"runs": 3, "answered": 2, "no_provider": 1,
                                          "providers": {"Groq": {"requests": 4}, "Z.AI": {"requests": 2}}},
@@ -78,7 +76,7 @@ def test_the_numbers_of_the_week():
     info = b.gather(REPO, fake_api, NOW)
     assert info["missing"] == []
     assert info["merged"] == [(5, "Update: crates", True), (6, "Update: test-qt", False)]     # not Claude's, not old
-    assert info["open"] == [(9, "Update: darkreader", 3)]                                    # the drill left out
+    assert info["open"] == [(9, "Update: darkreader", 3)]
     assert info["ai"] == {"runs": 3, "answered": 2, "no_provider": 1, "requests": {"Groq": 4, "Z.AI": 2}}
     assert info["rerun"] == [("Tests", "main", ["tests shard 4/4"])]
     assert info["main"] == {"Tests": "success", "Arch Linux": "failure"}
