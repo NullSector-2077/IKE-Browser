@@ -286,6 +286,12 @@ def file_type(path, how="name"):
     return QMimeDatabase().mimeTypeForFile(str(path), mode)
 
 
+def content_type(data):
+    """The same Qt MIME database, using bytes alone."""
+    from PyQt6.QtCore import QMimeDatabase
+    return QMimeDatabase().mimeTypeForData(data)
+
+
 def image_type(name):
     """The image type a file name says, else image/png (the viewer of any image)."""
     try:

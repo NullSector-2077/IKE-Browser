@@ -1185,15 +1185,19 @@ def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
     script = "\n".join(line[10:] for line in step[:step.index("      - name: The branch behind main")]
                        .split("        run: |\n", 1)[1].splitlines() if not line.lstrip().startswith("#"))
     (tmp_path / "gh").write_text('#!/bin/bash\ncase "$*" in *compare/*) echo "$IN_MAIN";; *state=open*) echo "$OPEN";; '
-                                 '*state=closed*) echo "$CLOSED";; *branches/*) echo "$CHECKOUT";; esac\n')
+                                 '*"merged_at != null"*) echo "$MERGED";; *state=closed*) echo "$CLOSED";; '
+                                 '*branches/*) echo "$CHECKOUT";; esac\n')
     (tmp_path / "gh").chmod(0o755)
+    # the plan read again (tools/autofix-plan.py --needed, still_needed: tests/test_maintenance.py): its one line
+    (tmp_path / "python3").write_text('#!/bin/bash\necho "::notice::a notice first"; printf "%s" "$NEEDED"\n')
+    (tmp_path / "python3").chmod(0o755)
 
-    def moved(open_pulls, closed_at, push_tip="", in_main="diverged"):
+    def moved(open_pulls, closed_at, push_tip="", in_main="diverged", needed="", merged_at=""):
         out = tmp_path / "out"
         out.write_text("")
         env = dict(os.environ, PATH="%s:%s" % (tmp_path, os.environ["PATH"]), OPEN=open_pulls, CLOSED=closed_at,
                    CHECKOUT="a" * 40, PUSH_TIP=push_tip, PUSH_BRANCH="automation/update/x", GITHUB_REPOSITORY="o/r",
-                   IN_MAIN=in_main,
+                   IN_MAIN=in_main, NEEDED=needed, FAILED="7", MERGED=merged_at,
                    GITHUB_REPOSITORY_OWNER="o", GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(tmp_path / "summary"))
         subprocess.run(["bash", "-e", "-c", script], env=env, check=True, timeout=60)
         return out.read_text().strip()
@@ -1205,6 +1209,16 @@ def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
     # goes on (the translation runtime's repair of main asked no AI); a branch's own commit is judged as before
     for status, ended in (("identical", ""), ("behind", ""), ("ahead", "moved=yes"), ("", "moved=yes")):
         assert moved("0", "b" * 40, "b" * 40, status) == ended, status
+    # 2026-12-19 (JAMS.md 35): serde_core's branch asked every AI for 7 rounds while #553 moved the crate; the plan
+    # read again says the work is done elsewhere: no AI. Any other line it prints (a notice) stops nothing
+    assert moved("1", "", needed="not needed: x, already done on main or on another waiting branch") == "moved=yes"
+    assert moved("1", "", needed="the round goes on") == ""
+    assert "already done on main or on another waiting branch" in (tmp_path / "summary").read_text()
+    # merged at the failure's commit, the branch deleted: that work is in main. Merged at another commit (main's fix
+    # branch at an old pull request), opened again or not read: the round goes on
+    assert moved("0", "", "b" * 40, "behind", merged_at="c" * 40 + " " + "a" * 40) == "moved=yes"
+    for open_pulls, merged_at in (("0", "b" * 40), ("1", "a" * 40), ("", "a" * 40)):
+        assert moved(open_pulls, "", "b" * 40, "behind", merged_at=merged_at) == "", (open_pulls, merged_at)
 
 
 def test_a_cancelled_run_starts_nothing_more():
