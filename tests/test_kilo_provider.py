@@ -331,7 +331,7 @@ def test_the_reviewer_reads_kilos_list_too():
     assert review.author_of("Author: Kilo / reflection/beam-contributor") == "Kilo"
 
 
-@pytest.mark.parametrize("secret", ["KILO_API_KEY", "ROUTEWAY_API_KEY"])
+@pytest.mark.parametrize("secret", ["KILO_API_KEY", "ROUTEWAY_API_KEY", "BEATAPI_API_KEY"])
 def test_the_workflows_hand_the_key_to_the_steps_that_ask_only(secret):
     for name in ("automat-fix.yml", "health.yml", "ai-review.yml"):
         text = (ROOT / ".github" / "workflows" / name).read_text("utf-8")

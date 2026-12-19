@@ -784,6 +784,15 @@ def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_comm
         assert bool(merge.failed_job_unproven(commits, evidence)) is blocked, main
     running = {"runs": {"daily-maintenance.yml": {"status": "in_progress", "jobs": {job: {"conclusion": None}}}}}
     assert merge.replaying(commits, running)                    # the verdict waits: never an AI fix for it
+    # 2026-12-19 (JAMS.md 42): the run's own merge-ready asks for this verdict while it is the run's last job, so
+    # the run still reads "in progress": its work is over, and the proof is judged at once, passed or gone
+    done, own = {"status": "completed", "conclusion": "success"}, {"status": "in_progress", "conclusion": None}
+    for jobs, proven in (({job: done, "merge-ready": own}, True), ({"plan-candidates": done, "merge-ready": own}, True),
+                         ({job: dict(own), "merge-ready": own}, False), ({"plan-candidates": done}, False)):
+        handing = {"runs": {"daily-maintenance.yml": {"status": "in_progress", "jobs": jobs}},
+                   "main": {"daily-maintenance.yml": {"jobs": {}}}}
+        assert merge.replaying(commits, handing) is not proven, jobs
+        assert (merge.failed_job_unproven(commits, handing) == []) is proven, jobs
     assert merge.failed_job_unproven([_commit("a person's commit\n" + lines[0], [])], None) == []
     step = WORKFLOW.read_text()
     assert "m.proof_lines(" in step and '"$proven" = untested' in step

@@ -333,6 +333,7 @@ jobs:
           HAS_OPENCODE: ${{ secrets.OPENCODE_API_KEY != '' }}
           HAS_CLOUDFLARE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
           HAS_ROUTEWAY: ${{ secrets.ROUTEWAY_API_KEY != '' }}
+          HAS_BEATAPI: ${{ secrets.BEATAPI_API_KEY != '' }}
           HAS_GEMINI: ${{ secrets.GEMINI_API_KEY != '' }}
         run: |
           # the daily check of the providers (tools/provider-check.py, health.yml): the ones found not free are
@@ -354,6 +355,7 @@ jobs:
           if [ "$HAS_OPENCODE" = "true" ]; then names="$names,OpenCode"; fi
           if [ "$HAS_CLOUDFLARE" = "true" ]; then names="$names,Cloudflare"; fi
           if [ "$HAS_ROUTEWAY" = "true" ]; then names="$names,Routeway"; fi
+          if [ "$HAS_BEATAPI" = "true" ]; then names="$names,BeatAPI"; fi
           list=$(printf '%s' "${names#,}" | python3 -c 'import json,sys
           gone = set(sys.argv[1].split(","))
           print(json.dumps([n for n in sys.stdin.read().split(",") if n and n not in gone]))' "$gone")
@@ -505,6 +507,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ROUTEWAY_API_KEY: ${{ secrets.ROUTEWAY_API_KEY }}
+          BEATAPI_API_KEY: ${{ secrets.BEATAPI_API_KEY }}
           AUTOFIX_GROQ_MODELS: ${{ vars.AUTOFIX_GROQ_MODELS }}
           AUTOFIX_ZAI_MODELS: ${{ vars.AUTOFIX_ZAI_MODELS }}
           AUTOFIX_OPENROUTER_MODELS: ${{ vars.AUTOFIX_OPENROUTER_MODELS }}
@@ -512,6 +515,7 @@ jobs:
           AUTOFIX_OPENCODE_MODELS: ${{ vars.AUTOFIX_OPENCODE_MODELS }}
           AUTOFIX_CLOUDFLARE_MODELS: ${{ vars.AUTOFIX_CLOUDFLARE_MODELS }}
           AUTOFIX_ROUTEWAY_MODELS: ${{ vars.AUTOFIX_ROUTEWAY_MODELS }}
+          AUTOFIX_BEATAPI_MODELS: ${{ vars.AUTOFIX_BEATAPI_MODELS }}
         run: |
           b="$RUNNER_TEMP/answer"
           c="$RUNNER_TEMP/context"

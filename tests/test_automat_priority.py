@@ -494,7 +494,7 @@ def test_openrouters_free_models_are_one_provider_of_the_account():
     assert "spent today" in b.allows("OpenRouter", 100)[1]
     # no model is a budget of its own
     assert set(quota.NAMES) == {"Antigravity", "Groq", "Z.AI", "OpenRouter", "Kilo", "OpenCode", "Cloudflare",
-                                "Routeway"}
+                                "Routeway", "BeatAPI"}
 
 
 @pytest.mark.parametrize("answer, tier", [

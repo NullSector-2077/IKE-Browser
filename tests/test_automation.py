@@ -2459,6 +2459,19 @@ MAINTENANCE_STEP = "Check and apply component updates (one candidate per compone
     ("Daily maintenance candidate", "trial/components-c", [_with_steps("plan-candidates", MAINTENANCE_STEP)], "retry",
      "infra"),
     ("Daily component check", "trial/components-d", [_with_steps("check", "Set up job")], "rerun", "infra"),
+    # a candidate that cannot be made on a person's branch is the person's to read; on a branch the automation
+    # fixes it is the proof of that branch's untested fix (2026-12-19, jam 42): the fix's own failure, back to
+    # the AIs at once and there, never left to the next daily run (which makes nothing on that branch)
+    ("Daily maintenance candidate", "trial/components-c", [_with_steps("candidate (x)", "Make the candidate")],
+     "skip", ""),
+    ("Daily maintenance candidate", "automation/autofix-main", [_with_steps("candidate (x)", "Make the candidate")],
+     "fix", "main"),
+    ("Daily maintenance candidate", "automation/update/security-RUSTSEC-2026-0001",
+     [_with_steps("candidate (x)", "Make the candidate")], "fix", "security"),
+    ("Daily maintenance candidate", "automation/autofix-main", [_with_steps("candidate (x)", "Set up job")],
+     "rerun", "infra"),
+    ("Daily maintenance candidate", "automation/autofix-main", [_with_steps("hand-over", "Hand the failure")],
+     "issue", "infra"),
 ])
 def test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main(name, branch, failed, action, kind):
     """The trials of 2026-11-22: the daily check and the daily maintenance run
@@ -2466,10 +2479,15 @@ def test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main(name,
     change of the tools, or a trial's deliberate fault). The plan sent such a
     failure to the automatic fix of main, which starts from main's code and
     would answer a failure main does not have."""
-    p = plan_tool.decide(failed_run(name=name, branch=branch), failed, "")
+    p = plan_tool.decide(failed_run(name=name, branch=branch, _attempts=2), failed, "")
     assert (p["action"], p["kind"]) == (action, kind), p
     if action == "skip":
         assert "not on main" in p["reason"] and branch in p["reason"]
+    if action == "fix" and branch != "main":
+        # on the branch that failed, from its tip, the next attempt: never a fix of main
+        assert (p["push_branch"], p["checkout"], p["attempt"]) == (branch, "abc", "3"), p
+        moved = plan_tool.decide(failed_run(name=name, branch=branch, _tip="newer"), failed, "")
+        assert moved["action"] == "skip" and moved["reason"] == plan_tool.MOVED
 
 
 def test_the_maintenance_rehearses_on_another_branch_and_publishes_nothing():

@@ -427,7 +427,7 @@ def test_the_values_read_on_the_providers_pages_are_in_the_data_with_their_sourc
     # read on the provider's page that day, but not a person's check: "verified" stays the person's
     for name, conf in data["providers"].items():
         read_on = {"Kilo": "2026-12-03", "OpenCode": "2026-12-05", "Cloudflare": "2026-12-06",
-                   "Routeway": "2026-12-19"}.get(name, "2026-11-25")
+                   "Routeway": "2026-12-19", "BeatAPI": "2026-12-19"}.get(name, "2026-11-25")
         assert conf["source_verified_on"] == read_on, name
         assert conf["verified"] is False, name
         assert conf["source_urls"] and all(u.startswith("https://") for u in conf["source_urls"]), name
