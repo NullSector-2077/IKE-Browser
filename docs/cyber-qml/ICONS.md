@@ -26,6 +26,7 @@ the source: edit them by hand, keeping the rules below (tests/test_cyber_qml.py 
 
 ## Coverage
 
-Every icon name the interface asks for comes from the set when it is chosen (77 icons; tested by
-opening every menu and Settings in a real run and reading `icons.seen`). A new icon name in the
+Every icon name the interface asks for comes from the set when it is chosen (79 icons; tested by
+opening every window, menu and Settings page in a real run and reading `icons.seen`:
+`tests/test_icons.py`). A new icon name in the
 interface needs its Cyber drawing in the same change.

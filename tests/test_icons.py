@@ -98,12 +98,12 @@ MENUS = r"""
 """
 
 
-def icons_seen(run_ike, env):
+def icons_seen(run_ike, env, settings=None):
     """Open everything in English; Qt's icon theme and [names, source, used] of every icon."""
     script = (STEPS.replace("TESTS", repr(str(TESTS))).replace("LANGS", repr(["en"]))
               .replace("SCRIPTS", repr(SCRIPTS))
               .replace('    out["problems"] = problems\n', '    out["problems"] = problems\n' + MENUS))
-    return run_ike(script, env=env, timeout=600)
+    return run_ike(script, env=env, timeout=600, settings=settings)
 
 
 def report(wrong, what):
@@ -145,3 +145,12 @@ def test_every_icon_is_the_desktops_own(run_ike, tmp_path, desktop):
     wrong = [[names, source, used] for names, source, used in out["icons"]
              if source != "theme" or used not in allowed]
     assert not wrong, report(wrong, "from %s (%s)" % (want, " > ".join(themes)))
+
+
+def test_every_icon_is_the_cyber_set_s_own(run_ike, tmp_path):
+    """I.K.E. Cyber Icons chosen (Cyber QML's set, usable in both interfaces): every icon of the windows,
+    menus and Settings comes from the set, none from a theme, another set or Qt."""
+    out = icons_seen(run_ike, dict(screen(tmp_path, *SCREEN)), settings={"icon_theme": "set:cyber"})
+    assert len(out["icons"]) > 100, len(out["icons"])
+    wrong = [x for x in out["icons"] if x[1] != "set"]
+    assert not wrong, report(wrong, "from I.K.E. Cyber Icons")

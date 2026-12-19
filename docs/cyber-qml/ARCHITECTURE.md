@@ -5,14 +5,18 @@
 The window keeps its classic tab list: `win.tabbar` (`QTabBar`) and `win.vtabs` (`QListWidget`)
 still hold every tab, its title, icon, tooltip, group fold and order, and every feature that
 reads or changes them works unchanged. With Cyber QML they are hidden and a `QQuickWidget`
-(`ike/qmltabs.py`, `TabStrip`) shows the same list:
+(`ike/quickstrip.py`, `TabStrip`) shows the same list. `ike/qmltabs.py` holds what needs no Qt Quick
+(the rows, the look, the bridge, `available()`, `install()`); `ike/quickstrip.py` what does (the
+engine, the pictures, the widget), imported only when Cyber QML runs:
 
 - `TabRows` (`QIdentityProxyModel` over `win.vtabs.model()`): the rows QML reads, with the roles
   title, tip, audio, picture, sleeping, current, folded, worked out of the list's own items.
 - `StripBridge`: what QML may ask, and nothing else. Each slot checks its row and calls the
-  window's existing method: choose, close, mute, new tab, cycle, the tab menu, move
+  window's existing method: choose, close, mute, new tab, step (wheel and arrow keys, stopping at
+the ends, folded tabs skipped), the tab menu (after QML's handler has returned), move
   (`win.tabbar.moveTab`, so `_tabbar_moved` keeps every list in step), tear off into a new window,
-  take a tab dropped from another window, the preview card, the tooltip.
+  take a tab dropped from another window, the preview card, the tooltip, and moving a window
+  without its desktop's frame from the strip's empty room.
 - `Look`: the colours and choices it is drawn with, from the strip's own palette (the window's
   theme or the desktop's), the chosen shape, `polish.moving` for motion and folds.
 - Two image providers: `image://ike-tab/...` (each tab's icon from the list) and
@@ -26,7 +30,7 @@ The strip's texts come from I.K.E.'s own language packs (`strip.words`, `T()`), 
 
 ## How it sits in the window
 
-`QQuickWidget` with one `QQmlEngine` shared by all windows (`qmltabs.engine()`), placed where the
+`QQuickWidget` with one `QQmlEngine` shared by all windows (`quickstrip.engine()`), placed where the
 classic bar was (`place(vertical)`: in the tab row, or in the side panel). Alternatives considered:
 
 | Way | Why not |
@@ -37,7 +41,13 @@ classic bar was (`place(vertical)`: in the tab row, or in the side panel). Alter
 
 `WA_AlwaysStackOnTop` with a transparent clear colour lets the theme's art show behind the tabs.
 Rendering is on demand: nothing animates while idle (no timers; hover, drag and fold animations
-run only while they happen, and not at all with reduced motion or effects off).
+run only while they happen, and not at all with reduced motion or effects off). The strip follows
+the interface's font size (its rows and its height across), right-to-left languages (mirrored, the
+arrow keys swapped), and the keyboard: Tab reaches it, the current tab shows the focus, the arrows
+step. A click on a tab leaves the keyboard on the page, as with the classic bar.
+
+The least Qt is 6.9 (`qmltabs.QT_LEAST`: `QQuickWidget.setInitialProperties`; Qt Quick Shapes'
+curve renderer needs 6.6). Below it, or with any error importing Qt Quick, `available()` says no.
 
 ## Choosing it, and the way back
 
@@ -45,24 +55,38 @@ run only while they happen, and not at all with reduced motion or effects off).
 (`app.interface_of_run`). Choosing Cyber QML leaves a trial mark (`cyber-qml-trial`, the same
 pattern as the graphics card switch); a normal exit removes it. Found at the next start, the run
 before did not close normally: the classic interface comes back, `interface_fell_back` makes
-I.K.E. say so once. If Qt Quick cannot be imported, the classic interface is used and the choice
-kept. The classic interface imports nothing of Qt Quick (tested): the two interfaces are never in
+I.K.E. say so once. If Qt Quick cannot be imported (any error), the classic interface is used and
+the choice kept; if the strip cannot be made in a window (`install()`), it is removed and that
+window keeps its classic tabs. Both are tested with Qt Quick's modules really refused at import.
+The classic interface imports nothing of Qt Quick (tested): the two interfaces are never in
 memory together.
+
+The mark is held for the whole run, not only its start: a crash later is as much a reason to come
+back. With "Use the graphics card for everything possible" on as well, one crash turns both off,
+since I.K.E. cannot tell which of the two caused it (`app._gpu_trial_done` takes both marks away
+at a normal exit). Each can then be chosen again.
 
 ## Effects and folds
 
 Cyber Effects keep their GPU sheet; with Cyber QML their anchor is the strip and the rectangle the
-QML tab's (`TabStrip.tab_rect`). A group's fold is drawn by QML itself (the tab narrows to nothing
+QML tab's (`TabStrip.tab_rect`, empty for a folded tab). A group's fold is drawn by QML itself (the tab narrows to nothing
 in `polish.FOLD_MS`, with the same switch as the classic bars' `FoldStrip`).
 
 ## Security
 
-The QML files are I.K.E.'s own, loaded from the package's folder; the engine imports nothing from
-the network, and the icons are local SVGs. Pages never reach QML or Python through it: the bridge
+The QML files are I.K.E.'s own, loaded from the package's folder, and the icons are local SVGs.
+The engine loads nothing but local files and its own pictures: a URL interceptor
+(`quickstrip._LocalOnly`) turns every other address into an empty one, which loads nothing. Every
+text a page or a user writes (a tab's title, a tooltip) is shown as plain text (`Text.PlainText`),
+never read as markup (tested with a title holding `<b>` and an `<img>` of a remote address). Pages never reach QML or Python through it: the bridge
 and the models are given to the QML engine only (no `QWebChannel`, no page object), and every
 slot checks its arguments (rows in range, keys of tabs short strings). WebEngine, protection levels,
 AdBlock, anti-fingerprinting, the Dark Engine, the sandbox, passwords and site isolation are not
 touched.
+
+Qt Quick keeps the compiled form of I.K.E.'s three QML files in `~/.cache/ike-browser/qmlcache/`
+(`.qmlc` files, made from the package's own code; no page, title or user data goes there, private
+windows included).
 
 ## Not converted (yet)
 

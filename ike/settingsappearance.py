@@ -4,7 +4,7 @@ SettingsDialog, settingsdialog.py)."""
 
 from PyQt6.QtWidgets import QComboBox, QDialog, QFormLayout, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
-from .config import TOOLBAR_ITEMS
+from .config import INTERFACE_CHOICES, TOOLBAR_ITEMS
 from .dialogs import ThemeEditor, _row, _who, _with_hint, _WrapLabel, _wrapping
 from .i18n import T
 from .uistyle import Switch
@@ -65,10 +65,15 @@ class SettingsAppearance:
             "Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic "
             "interface comes back by itself."))
         self.tab_shape = QComboBox()
-        for key, label in (("facet", T("Facet")), ("line", T("Line")), ("chip", T("Chip"))):
-            self.tab_shape.addItem(label, key)
+        words = {"facet": T("Facet"), "line": T("Line"), "chip": T("Chip")}
+        for key in INTERFACE_CHOICES["cyber_tab_shape"]:
+            self.tab_shape.addItem(words[key], key)
         self.tab_shape.setCurrentIndex(max(0, self.tab_shape.findData(self.cfg["cyber_tab_shape"])))
         _row(f, T("Tab shape"), self.tab_shape)
+        # the shape is Cyber QML's own: a classic user has nothing it would change
+        self.tab_shape.setEnabled(self.interface.currentData() == "cyber-qml")
+        self.interface.currentIndexChanged.connect(
+            lambda _i: self.tab_shape.setEnabled(self.interface.currentData() == "cyber-qml"))
 
     def _engine_said(self, lines, report):
         """The web engine's report (gpustatus.ask) in the lines left to it."""

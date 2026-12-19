@@ -5,15 +5,20 @@ AUTOMAT conversation (none of AUTOMAT's rules is changed by this work).
 
 ## New files and where AUTOMAT meets them
 
-- `ike/qmltabs.py` (Python, read by every code check like the rest of `ike/`).
+- `ike/qmltabs.py` and `ike/quickstrip.py` (Python, read by every code check like the rest of
+  `ike/`; the second is the only one that imports Qt Quick).
 - `ike/qml/*.qml`: I.K.E.'s own QML, shipped with `ike/` (the PKGBUILD copies `ike/` whole; the
-  self-update payload carries it like the other resources). They call the bridge's slots by name,
-  so `tests/test_code_order.py` reads them among the callers (a slot named only in QML is not
-  dead code) and knows Qt Quick's own names.
+  self-update payload carries it like the other resources). They reach the Python side by name
+  only through their three objects (`strip.`, `look.`, `rows.`), so `tests/test_code_order.py`
+  counts those names, and only those, as used there (a slot named only in QML is not dead code);
+  `requestPixmap` and `intercept`, which Qt Quick calls, are among its `CALLED_BY_OTHERS`.
 - `ike/resources/icons/sets/cyber/*.svg`: own icons, under `OWN_RESOURCE_DIRS` like the other sets.
-- `tests/test_cyber_qml.py`: icon rules and coverage, the strip in a real run (offscreen, Qt
-  Quick's software path), the classic default loading no Qt Quick module, the way back to the
-  classic interface, the theme's colour of lines.
+- `tests/test_cyber_qml.py`: the icons' drawing rules, the strip in a real run driven by real
+  events in each shape (offscreen, Qt Quick's software path), the classic default loading no Qt
+  Quick module, a start with Qt Quick refused at import, the way back to the classic interface.
+  Each other part is tested in its own module's file: the theme's colour of lines in
+  `tests/test_themes.py`, the set's coverage in `tests/test_icons.py`, the set offered in
+  `tests/test_breeze_icons.py`.
 
 ## The dependency
 

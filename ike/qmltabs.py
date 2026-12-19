@@ -3,132 +3,69 @@ Appearance, "Interface"; docs/cyber-qml/ARCHITECTURE.md).
 
 A view, never a second tab logic. windowtabs.py keeps the window's tab list in its two classic bars;
 in Cyber QML they stay hidden and keep that list (the tab bar its order, the vertical list its rows),
-and this strip shows the list's model (win.vtabs) across the window or down its side. Every action
+and the strip shows the list's model (win.vtabs) across the window or down its side. Every action
 goes back to the window's own methods: choosing, closing, muting, the tab menu, moving, tearing off,
 taking a tab from another window, the preview. The QML side gets only the narrow bridge below
 (StripBridge): no page, no profile and no network reach it, and nothing of it is reachable from web
 content (it lives in the browser's own process, in widgets of the window's bars).
 
-One QML engine for the whole application (engine()), made at the first window that asks: the types
-are read once. Nothing moves at rest: the strip draws only when its model or the mouse changes it.
+This module needs no Qt Quick: what does (the engine, the pictures, the widget) is quickstrip.py,
+imported only when Cyber QML runs, so a system without a working Qt Quick still starts, with the
+classic tabs (available(), install()).
 """
 
+import sys
 from pathlib import Path
 
-from PyQt6.QtCore import (
-    Q_ARG,
-    Q_RETURN_ARG,
-    QEvent,
-    QIdentityProxyModel,
-    QMetaObject,
-    QObject,
-    QPoint,
-    QRect,
-    QSize,
-    Qt,
-    QTimer,
-    QUrl,
-    pyqtProperty,
-    pyqtSignal,
-    pyqtSlot,
-)
-from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QPalette, QPixmap
+from PyQt6.QtCore import QIdentityProxyModel, QObject, QPoint, Qt, QTimer, pyqtProperty, pyqtSignal, pyqtSlot
+from PyQt6.QtGui import QColor, QFontInfo, QIcon, QPalette
 from PyQt6.QtWidgets import QToolTip
 
-QML_DIR = Path(__file__).resolve().parent / "qml"
-SHAPES = ("facet", "line", "chip")      # the tabs' geometries (config "cyber_tab_shape")
+from .config import INTERFACE_CHOICES
 
-_engine = None
-_windows = {}                            # the windows a strip shows, by the key in its pictures' addresses
+QML_DIR = Path(__file__).resolve().parent / "qml"
+SHAPES = INTERFACE_CHOICES["cyber_tab_shape"]      # the tabs' geometries
+# QQuickWidget.setInitialProperties (6.9); Qt Quick Shapes' curve renderer needs 6.6
+QT_LEAST = (6, 9)
 
 
 def available():
-    """Qt Quick can be loaded here: its Python modules and the QML files of the strip."""
+    """Qt Quick can draw the strip here: a Qt new enough, its modules (quickstrip.py imports them)
+    and the strip's QML files. Any failure to import them is an answer, never an error at start."""
+    from PyQt6.QtCore import QLibraryInfo
+    if tuple(QLibraryInfo.version().segments()[:2]) < QT_LEAST:
+        return False
     try:
-        from PyQt6 import QtQml, QtQuick, QtQuickWidgets  # noqa: F401
-    except ImportError:
+        from . import quickstrip  # noqa: F401
+    except Exception:  # noqa: BLE001  (a partial Qt or PyQt6 upgrade: any error means "not here")
         return False
     return (QML_DIR / "TabStrip.qml").is_file()
-
-
-def engine():
-    """The application's one QML engine, with the providers of the tabs' and the icons' pictures."""
-    global _engine
-    if _engine is None:
-        from PyQt6.QtQml import QQmlEngine
-        _engine = QQmlEngine(QGuiApplication.instance())
-        _engine.addImportPath(str(QML_DIR))
-        _engine.addImageProvider("ike-tab", _TabPictures())
-        _engine.addImageProvider("ike-icon", _IconPictures())
-    return _engine
-
-
-def _provider_base():
-    from PyQt6.QtQuick import QQuickImageProvider
-    return QQuickImageProvider
-
-
-class _TabPictures(_provider_base()):
-    """image://ike-tab/<window>/<row>/<icon key>: the icon a tab's row holds (its site's, the loading
-    mark, the group's and container's colours: windowtabs.py makes it, as for the classic bars)."""
-
-    def __init__(self):
-        from PyQt6.QtQml import QQmlImageProviderBase
-        super().__init__(QQmlImageProviderBase.ImageType.Pixmap)
-
-    def requestPixmap(self, ident, requested):
-        size = requested if requested.isValid() and requested.width() > 0 else QSize(32, 32)
-        try:
-            win_key, row = (int(x) for x in ident.split("/")[:2])
-            item = _windows[win_key].vtabs.item(row)
-            ic = item.icon() if item is not None else QIcon()
-        except (KeyError, ValueError, AttributeError):
-            ic = QIcon()
-        pm = ic.pixmap(size) if not ic.isNull() else QPixmap(size)
-        if ic.isNull():
-            pm.fill(Qt.GlobalColor.transparent)
-        return pm, pm.size()
-
-
-class _IconPictures(_provider_base()):
-    """image://ike-icon/<serial>/<name>[/disabled]: an icon of the chosen set or theme
-    (icons.themed), in the interface's colours; the serial changes with them."""
-
-    def __init__(self):
-        from PyQt6.QtQml import QQmlImageProviderBase
-        super().__init__(QQmlImageProviderBase.ImageType.Pixmap)
-
-    def requestPixmap(self, ident, requested):
-        from .windowparts import plain_icon
-        parts = ident.split("/")
-        name = parts[1] if len(parts) > 1 else ""
-        size = requested if requested.isValid() and requested.width() > 0 else QSize(32, 32)
-        mode = QIcon.Mode.Disabled if parts[-1] == "disabled" else QIcon.Mode.Normal
-        pm = plain_icon(name).pixmap(size, mode)
-        if pm.isNull():
-            pm = QPixmap(size)
-            pm.fill(Qt.GlobalColor.transparent)
-        return pm, pm.size()
 
 
 class TabRows(QIdentityProxyModel):
     """The window's tab list (win.vtabs's model) with what the strip shows of each row."""
 
     ROLES = ("title", "tip", "audio", "picture", "sleeping", "current", "folded")
+    changed = pyqtSignal()                 # the current row or the folded rows changed
 
-    def __init__(self, win):
-        super().__init__(win)
+    def __init__(self, win, parent):
+        super().__init__(parent)
         from .tabs import AUDIO_ROLE
         self.win = win
         self.audio_role = AUDIO_ROLE
         base = Qt.ItemDataRole.UserRole + 100
         self.role_of = {name: base + i for i, name in enumerate(self.ROLES)}
         self.setSourceModel(win.vtabs.model())
-        # a row's text or icon changed: every role of the strip follows (they are worked out of them)
-        self.sourceModel().dataChanged.connect(lambda a, b, _r: self.dataChanged.emit(
-            self.mapFromSource(a), self.mapFromSource(b), []))
+        # bound methods: Qt drops the connections with this model when it goes
+        self.sourceModel().dataChanged.connect(self._source_changed)
         # the current row is set with the list's own signals blocked; its selection model still says it
-        win.vtabs.selectionModel().currentChanged.connect(lambda *_a: self.refresh())
+        win.vtabs.selectionModel().currentChanged.connect(self.refresh)
+        for signal in (self.rowsInserted, self.rowsRemoved, self.rowsMoved, self.modelReset):
+            signal.connect(lambda *_a: self.changed.emit())
+
+    def _source_changed(self, first, last, _roles):
+        # a row's text or icon changed: every role of the strip follows (they are worked out of them)
+        self.dataChanged.emit(self.mapFromSource(first), self.mapFromSource(last), [])
 
     def roleNames(self):
         names = dict(super().roleNames())
@@ -150,19 +87,36 @@ class TabRows(QIdentityProxyModel):
         if name == "audio":
             return super().data(index, self.audio_role) or ""
         if name == "picture":
+            # the tab's own view names it, not its row: a row number changes when a tab before it goes
             ic = super().data(index, Qt.ItemDataRole.DecorationRole)
             key = ic.cacheKey() if isinstance(ic, QIcon) else 0
-            return "image://ike-tab/%d/%d/%d" % (id(self.win), row, key)
+            view = self.win.views[row] if row < len(self.win.views) else None
+            return "image://ike-tab/%d/%d/%d" % (id(self.win), id(view), key)
         if name == "current":
             return row == self.win.vtabs.currentRow()
-        return self.win.vtabs.isRowHidden(row)      # folded: a collapsed group's tab after its first
+        return self.folded(row)
 
-    def refresh(self):
+    @pyqtSlot(int, result=bool)
+    def folded(self, row):
+        """A collapsed group's tab after its first: hidden in the list, narrowed to nothing in the strip."""
+        return self.win.vtabs.isRowHidden(row)
+
+    @pyqtProperty(int, notify=changed)
+    def currentRow(self):
+        return self.win.vtabs.currentRow()
+
+    @pyqtProperty(int, notify=changed)
+    def shown(self):
+        """How many tabs are drawn (the folded ones are not)."""
+        return sum(not self.folded(r) for r in range(self.rowCount()))
+
+    def refresh(self, *_args):
         """The current tab or the folded groups changed (nothing in the rows' own data says it)."""
         n = self.rowCount()
         if n:
             self.dataChanged.emit(self.index(0, 0), self.index(n - 1, 0),
                                   [self.role_of["current"], self.role_of["folded"]])
+        self.changed.emit()
 
 
 def _value(name, kind, signal):
@@ -172,7 +126,7 @@ def _value(name, kind, signal):
 
 class Look(QObject):
     """The colours and choices the strip is drawn with: the window's own palette (its theme or the
-    desktop's), the chosen shape, and whether things may move (effects.on, reduced motion)."""
+    desktop's) and font, the chosen shape, and whether things may move (effects.on, reduced motion)."""
 
     changed = pyqtSignal()
     ground = _value("ground", QColor, changed)
@@ -187,6 +141,7 @@ class Look(QObject):
     iconsOnly = _value("iconsOnly", bool, changed)
     motion = _value("motion", bool, changed)
     foldMs = _value("foldMs", int, changed)
+    fontPx = _value("fontPx", int, changed)
     shape = _value("shape", str, changed)
     serial = _value("serial", int, changed)
 
@@ -202,22 +157,27 @@ class Look(QObject):
         cfg = self.strip.win.app.config
         pal = self.strip.palette()        # its row's or its side panel's (themes.style_window)
         bg, text = pal.color(QPalette.ColorRole.Window), pal.color(QPalette.ColorRole.WindowText)
-        accent = pal.color(QPalette.ColorRole.Highlight)
         dark = bg.lightnessF() < 0.5
-        shape = cfg["cyber_tab_shape"] if cfg["cyber_tab_shape"] in SHAPES else SHAPES[0]
+        lines = icons.lines_colour()
         self._values = {
-            "ground": bg, "text": text, "accent": accent,
-            # the dividers: the theme's colour of lines when it gives one (Cyber graphite's azure)
+            "ground": bg, "text": text, "accent": pal.color(QPalette.ColorRole.Highlight),
             "dim": _mix(text, bg, 0.42),
-            "line": _mix(icons.lines_colour() or text, bg, 0.55 if icons.lines_colour() else 0.82 if dark else 0.78),
+            # the dividers: the theme's colour of lines when it gives one (Cyber graphite's azure)
+            "line": _mix(lines, bg, 0.55) if lines else _mix(text, bg, 0.82 if dark else 0.78),
             "raised": _mix(bg, text, 0.10 if dark else 0.06), "hover": _mix(bg, text, 0.06 if dark else 0.04),
             "danger": QColor("#ff4d5e" if dark else "#d92d3f"), "dark": dark,
-            "shape": shape, "iconsOnly": bool(cfg["vtabs_icons_only"]),
+            "shape": cfg["cyber_tab_shape"], "iconsOnly": bool(cfg["vtabs_icons_only"]),
             "motion": polish.moving(cfg, "tab_hover"),
             # a group folds as the classic bars' does (polish.FoldStrip): same switch, same time
-            "foldMs": effects.duration(polish.FOLD_MS) if polish.moving(cfg, "group_fold") else 0, "serial": self._values.get("serial", 0) + 1,
+            "foldMs": effects.duration(polish.FOLD_MS) if polish.moving(cfg, "group_fold") else 0,
+            "fontPx": QFontInfo(self.strip.font()).pixelSize(),      # the user's font size (themes.font)
+            "serial": self._values.get("serial", 0) + 1,
         }
         self.changed.emit()
+
+    def strip_height(self):
+        """The strip's height across: its tabs' row at the interface's font size."""
+        return max(36, self._values["fontPx"] + 23)
 
 
 class StripBridge(QObject):
@@ -268,13 +228,21 @@ class StripBridge(QObject):
         self.win.add_tab()
 
     @pyqtSlot(int)
-    def cycle(self, step):
-        self.win._cycle(1 if step > 0 else -1)
+    def step(self, direction):
+        """The next tab shown that way (the wheel, the arrow keys), stopping at the ends as the
+        classic bar does."""
+        rows = self.win.vtabs
+        row = rows.currentRow() + (1 if direction > 0 else -1)
+        while 0 <= row < rows.count() and rows.isRowHidden(row):
+            row += 1 if direction > 0 else -1
+        self.choose(row)
 
     @pyqtSlot(int, float, float)
     def menu(self, row, x, y):
+        # after the QML handler has returned: the menu's own loop may close the very tab it was asked on
         if self._view(row) is not None:
-            self.win._tab_menu(row, self._global(x, y))
+            at = self._global(x, y)
+            QTimer.singleShot(0, lambda: self.win._tab_menu(row, at))
 
     @pyqtSlot(int, int)
     def move(self, row, to):
@@ -283,14 +251,23 @@ class StripBridge(QObject):
 
     @pyqtSlot(int)
     def tearOff(self, row):
+        from . import polish
         # after the mouse's press has been let go in QML: the drag runs its own loop
-        if self._view(row) is not None:
+        if self._view(row) is not None and polish.part("tab_tear_off"):
             QTimer.singleShot(0, lambda: self.win._tear_off(row))
 
     @pyqtSlot(str)
     def take(self, key):
         if len(key) < 64:
             self.win._take_tab(key)
+
+    @pyqtSlot()
+    def moveWindow(self):
+        """A press on the strip's empty room, in a window without its desktop's frame: the window
+        follows the mouse, as from the classic bars' empty room (features._drag_filter)."""
+        handle = self.win.windowHandle()
+        if getattr(self.win, "_frameless", False) and handle is not None:
+            handle.startSystemMove()
 
     @pyqtSlot(int, float, float)
     def hover(self, row, x, y):
@@ -313,86 +290,22 @@ class StripBridge(QObject):
             self.win._picture_soon()
 
 
-def _quick_widget_class():
-    from PyQt6.QtQuickWidgets import QQuickWidget
-    return QQuickWidget
-
-
-class TabStrip(_quick_widget_class()):
-    """The strip in the window: across it in the tabs' row, or down its side panel."""
-
-    def __init__(self, win):
-        super().__init__(engine(), win)
-        self.win = win
-        _windows[id(win)] = win
-        self.rows = TabRows(win)
-        self.look = Look(self)
-        self.bridge = StripBridge(win, self)
-        self.vertical = self.placed = False
-        self.setResizeMode(self.ResizeMode.SizeRootObjectToView)
-        # the row's ground and pictures (themeart.py) show through the strip
-        self.setAttribute(Qt.WidgetAttribute.WA_AlwaysStackOnTop, True)
-        self.setClearColor(Qt.GlobalColor.transparent)
-        self.setInitialProperties({"rows": self.rows, "look": self.look, "strip": self.bridge, "vertical": False})
-        self.setSource(QUrl.fromLocalFile(str(QML_DIR / "TabStrip.qml")))
-        self.destroyed.connect(lambda *_a, k=id(win): _windows.pop(k, None))
-
-    def failed(self):
-        """Why the strip could not be made ("" when it works)."""
-        if self.status() == self.Status.Error or self.rootObject() is None:
-            return "; ".join(e.toString() for e in self.errors()) or "no root object"
-        return ""
-
-    def place(self, vertical):
-        """Across the window (its tabs' row) or down its side panel, where the classic bar was."""
-        if vertical == self.vertical and self.placed:
-            return
-        self.vertical, self.placed = vertical, True
-        win = self.win
-        if vertical:
-            win.vtab_panel.layout().addWidget(self, 1)
-            self.setMinimumHeight(0)
-            self.setMaximumHeight(16777215)
-        else:
-            win.htab_row.layout().insertWidget(win.htab_row.layout().indexOf(win.tabbar), self, 1)
-            self.setFixedHeight(STRIP_HEIGHT)
-        self.rootObject().setProperty("vertical", vertical)
-        self.restyle()
-        self.show()
-
-    def changeEvent(self, event):
-        super().changeEvent(event)
-        if event.type() == QEvent.Type.PaletteChange:
-            self.restyle()
-
-    def refresh(self):
-        self.rows.refresh()
-
-    def restyle(self):
-        self.look.update()
-
-    def tab_rect(self, row):
-        """Where tab row is drawn, in the strip's pixels (an empty QRect when it is not shown)."""
-        area = QMetaObject.invokeMethod(self.rootObject(), "tabRect", Qt.ConnectionType.DirectConnection,
-                                        Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", row))
-        return area.toAlignedRect() if area is not None else QRect()
-
-
-STRIP_HEIGHT = 36
-
-
 def install(win):
     """The window's tabs drawn by the strip; the classic bars stay hidden, keeping the list. None (and
-    the classic bars as before) when Qt Quick cannot draw it here: said once on the standard error."""
-    import sys
+    the classic bars as before) when Qt Quick cannot draw it here: said once on the standard error,
+    and nothing of the strip left in the window."""
+    strip = None
     try:
+        from .quickstrip import TabStrip
         strip = TabStrip(win)
+        strip.load()
         why = strip.failed()
     except Exception as e:  # noqa: BLE001  (any failure of Qt Quick leaves the classic tabs)
-        strip, why = None, "%s: %s" % (type(e).__name__, e)
+        why = "%s: %s" % (type(e).__name__, e)
     if why:
         sys.stderr.write("I.K.E.: Cyber QML's tabs could not be made here, the classic ones are used: %s\n" % why)
         if strip is not None:
+            strip.hide()
             strip.deleteLater()
         return None
     for part in (win.tabbar, win.vtabs, win.vplus, win.htab_plus):
