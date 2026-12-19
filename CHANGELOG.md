@@ -7,6 +7,7 @@
   available. The existing Downloads warning can show mismatched content,
   misleading names, archive findings and an optional SHA-256 mismatch. A folder
   on FAT, exFAT or NTFS (a USB stick, a Windows disk) still receives files.
+- adblock-rust (AdBlock engine): 0.13.6 -> 0.13.9 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
 - Security: yanked-serde-1.0.229: serde 1.0.229 -> 1.0.230
 
 ## 1.2.1
