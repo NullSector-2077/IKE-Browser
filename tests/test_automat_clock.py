@@ -92,7 +92,7 @@ def test_a_workflow_that_tells_a_schedule_apart_counts_only_its_scheduled_work(t
 def test_what_is_off_early_or_unread_is_never_started(tmp_path):
     files = {"daily.yml": PLAIN, "hourly.yml": MARKED, "manual.yml": "on:\n  workflow_dispatch:\n",
              "nodispatch.yml": 'on:\n  schedule:\n    - cron: "17 6 * * *"\n'}
-    assert _due(tmp_path, files, {}, active=["hourly.yml"]) == [("hourly.yml", "23 * * * *")]      # the drill, off
+    assert _due(tmp_path, files, {}, active=["hourly.yml"]) == [("hourly.yml", "23 * * * *")]      # one turned off
     assert _due(tmp_path, files, {}, broken=["daily.yml"]) == [("hourly.yml", "23 * * * *")]
     late = dict(files, early='on:\n  schedule:\n    - cron: "45 6 * * *"\n  workflow_dispatch:\n')
     (tmp_path / "early.yml").write_text(late.pop("early"))
@@ -120,15 +120,12 @@ def test_a_start_by_hand_that_is_another_run_is_never_taken_for_the_scheduled_on
     """JAMS.md 38: with no input a dispatch takes each input's default, and the scheduled run has none; a workflow
     whose default says something is started only when it declares the clock's input too."""
     text = HAND % default + ("      schedule:\n        required: false\n" if clock_input else "")
-    assert bool(_due(tmp_path, {"drill.yml": text}, {})) is started
-    # the real ones: none is left out by this but for a reason, and the drill's clock run is the tick, never a start
+    assert bool(_due(tmp_path, {"hand.yml": text}, {})) is started
+    # the real ones: none is left out by this but for a reason
     for path in sorted(WORKFLOWS.glob("*.yml")):
         head = path.read_text().split("\njobs:\n", 1)[0]
         if clock.CRON.search(head) and "\n  workflow_dispatch:" in head:
             assert clock.startable(head), path.name
-    drill = (WORKFLOWS / "automat-drill.yml").read_text()
-    assert "ACTION: ${{ inputs.schedule && 'tick' || github.event.inputs.action || 'tick' }}" in drill
-    assert "RESTART: ${{ !inputs.schedule && github.event.inputs.restart }}" in drill
 
 
 def _jobs(text):
@@ -155,7 +152,7 @@ def test_every_workflow_that_tells_a_schedule_apart_takes_the_clock():
             for name, body in _jobs(text).items():
                 if "github.event_name == 'schedule'" in body:
                     assert "gh workflow run %s --ref main" % path.name in body, (path.name, name)
-    assert {"automerge.yml", "automat-fix.yml", "health.yml", "arch-testing.yml", "automat-drill.yml"} <= seen
+    assert {"automerge.yml", "automat-fix.yml", "health.yml", "arch-testing.yml"} <= seen
 
 
 def test_the_clock_ticks_after_automat_s_runs_and_starts_on_main():

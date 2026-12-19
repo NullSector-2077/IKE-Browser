@@ -88,7 +88,7 @@ owner, 2026-12-07, option A: workflow_fix). The same found in a reserved part (a
 WORKFLOW_NEVER: what judges, signs, holds a key or keeps the owner's rules) is an AI fix on that part's own branch,
 automation/reserved/<id>, whose pull request waits open for the owner's signature (rule 11, the owner, 2026-12-07:
 reserved_fix). Left out are only: a person's or a fork's pull request (it waits for the owner), a
-drill (it tells nobody), a security advisory with no safe fix (blocked, the owner told), GitHub's own
+security advisory with no safe fix (blocked, the owner told), GitHub's own
 failures on main (run once more, then an informational issue) and a new pin of the workflows that breaks
 the tests (no AI edits a workflow but as rule 10 says: "retry", and Claude fixes it).
 
@@ -286,7 +286,7 @@ def refusal_notes(comments):
     text = "\n".join("- %s" % ln.replace("```", "` ` `") for ln in lines[-12:])
     hint = ""
     if any("a line a person must read" in ln for ln in lines):
-        # the Qt drill of 2026-11-30: a correct fix changed a line that already held "https", the verified merge kept
+        # a simulated Qt update of 2026-11-30: a correct fix changed a line that already held "https", the verified merge kept
         # it for a person, and the next AI undid the fix itself instead of moving it to a line of its own
         hint = ("\nA line that holds words reaching the network, the environment or the system (an address, "
                 "\"https\", os.environ, subprocess...) is read by a person whenever it is added or changed, even "
@@ -505,7 +505,7 @@ def without_gate(name, failed_jobs):
 
 
 # the test environment builds the AdBlock engine (.github/actions/ike-test-env): a failure there is GitHub's unless its
-# log shows I.K.E.'s engine not compiling, which is the code's (2026-12-03, the Rust drill: a new engine whose API
+# log shows I.K.E.'s engine not compiling, which is the code's (2026-12-03, a simulated Rust update: a new engine whose API
 # changed failed every part in "Test environment", was taken for GitHub's and never reached a fix)
 ENV_STEP = "Test environment"
 ENGINE_BUILD_ERROR = re.compile(r"could not compile `ike-adblock`|error\[E\d{4}\][^\n]*\n\s*--> src/[\w/]+\.rs:\d+")
@@ -784,10 +784,6 @@ def decide_security(run, failed_jobs, plan, open_issues=()):
     under AUTOMAT's rules; blocked only when there is no fixed version anywhere."""
     branch = run.get("head_branch") or ""
     plan["security"] = "true"
-    if _tool("automat-drill").is_drill_branch(branch):
-        plan["reason"] = ("%s is an AUTOMAT drill: its Security run is part of the exercise, no security finding (no "
-                          "security branch, no issue); its Tests failures drive the fixes" % branch)
-        return plan
     if branch not in SECURITY_WATCHED and not branch.startswith(ISOLATED_PREFIXES):
         plan["reason"] = "branch %s is not one the automation fixes (a person's pull request: its checks say it)" \
             % (branch or "?")
@@ -917,7 +913,7 @@ def _handled_failure(run, name, branch, failed_jobs, plan):
     again = RERUN_STEPS if name == "Tests" else ARCH_RERUN_STEPS
     reporting = REPORTING_JOBS.get(name, ())
     steps = [st for j in failed_jobs if j["name"] not in reporting for st in failed_steps(j)]
-    # 2026-11-27 (the drill): a commit the automatic fix itself wrote ("autofix: attempt n ...") fails because
+    # 2026-11-27: a commit the automatic fix itself wrote ("autofix: attempt n ...") fails because
     # what is left of the breaks is still there, not by chance: the next attempt at once, not a run again
     # (each such re-run cost a round of 40 minutes of the tests)
     own_attempt = str(((run.get("head_commit") or {}).get("message") or "")).startswith("autofix:")
@@ -1266,14 +1262,6 @@ def reserved_commit_line(failure, branch):
     part, found = rules.reserved_part(branch), reserved_found(failure)
     why = found[1] if found and found[0] == part else "its repair goes on on its own branch"
     return rules.reserved_line(part, why) if part else ""
-
-
-def quiet_drill(plan, branch):
-    """An AUTOMAT drill tells nobody: what would open an issue (a failure of GitHub or the runner, a job
-    no fix handles) is retried with the drill's next run instead (tools/automat-drill.py)."""
-    if plan.get("action") == "issue" and _tool("automat-drill").is_drill_branch(branch):
-        plan.update(action="retry", reason="an AUTOMAT drill opens no issue: %s" % plan.get("reason", ""))
-    return plan
 
 
 
@@ -1694,7 +1682,6 @@ def _run_plan(repo, run_id, run, failed):
         run["_tests"] = tests_result(repo, run.get("head_sha", ""))
         plan = decide(run, failed, open_fix_pr, reports)
     branch = run.get("head_branch") or ""
-    plan = quiet_drill(plan, branch)
     # the commit that failed (the report names it when no automatic fix is tried)
     plan["head_sha"] = run.get("head_sha", "")
     plan["branch"] = branch                     # for the report's mark (audit of #65)

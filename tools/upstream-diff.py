@@ -455,19 +455,6 @@ def changes_of(branch, show, failure=""):
     elif cid in ("adblock", "crates", "pyo3") or cid.startswith("crate-major-"):
         for name, old, new in crate_changes(show(main, LOCK), show(head, LOCK), show(head, MANIFEST), failure):
             out.append({"name": name, "old": old, "new": new, "kind": "crate", "repo": ""})
-    elif cid.startswith("drill-"):
-        # an AUTOMAT drill (tools/automat-drill.py): its simulated release notes, from main's copy of the
-        # scenarios (never from the branch, never from the network), as a real release's would be read
-        drill = _tool("automat-drill")
-        name, sc = drill.scenario_of(cid, data=drill.load_text(show(main, drill.DATA)))
-        notes = drill.notes_for("automation/update/" + cid, data=drill.load_text(show(main, drill.DATA)))
-        if sc and notes:
-            # (its component's name as a NAME: "PyQt6 + Python" was refused below, and the drill "sistema" ran
-            # a whole day with no release notes for the AIs, 2026-12-06)
-            out.append({"name": re.sub(r"[^A-Za-z0-9_.]+", "-", sc.get("component") or name).strip("-"),
-                        "old": sc.get("from_version", "0"),
-                        "new": sc.get("to_version", "0"), "kind": "drill", "repo": "(simulated)",
-                        "data": {"notes": notes, "commits": [], "files": []}})
     return [c for c in out if NAME.match(c["name"].split(" ")[0])]
 
 
@@ -506,12 +493,8 @@ def build(branch, show, failure, get, budget=BUDGET, memory=None, get_bytes=None
         if not VERSION.match(c["old"]) and not SHA.match(c["old"]):
             continue
         stubs = c.get("kind") == "pypi" and c["name"] in STUB_PACKAGES and get_bytes is not None
-        if c.get("kind") != "drill" and not stubs:  # (a drill's notes are already there: nothing is asked of anyone)
-            c["repo"] = resolve(c, get)
-        if c.get("kind") == "drill":
-            pass
-        elif stubs:
-            c["repo"] = "PyPI wheels"
+        c["repo"] = "PyPI wheels" if stubs else resolve(c, get)
+        if stubs:
             try:
                 c["data"] = stub_compare(c, get, get_bytes)
             except Exception as e:                 # the network, a wheel laid out otherwise: said in one line

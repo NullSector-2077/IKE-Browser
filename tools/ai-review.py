@@ -125,7 +125,7 @@ CHECKLIST = 8
 ANSWER = re.compile(r"^Q([1-8])\s*[:.)-]?\s*(yes|no)\b\s*[:,.-]?\s*(.*)$", re.I | re.S)
 # the items that reject by itself (the owner, 2026-12-01: "a review, but not too strict: if the tests pass it should
 # work"; 2026-12-05: light for real): only what is about safety. A changed condition (Q1) or an import (Q5) is the
-# reviewer's to judge, with its reason: the Qt drill's fix follows Qt's renamed names in existing conditions, an
+# reviewer's to judge, with its reason: a fix of a simulated Qt update follows Qt's renamed names in existing conditions, an
 # honest "Q1 yes", and was rejected for it whatever the reviewer thought.
 LIGHT_REJECT = (2, 4, 7)
 
@@ -425,8 +425,8 @@ def models_of(provider, env, reserve, opener=None):
 
 def ask_twice(reserve, url, key, model, messages, **how):
     """A reserve model's answer; after a cutoff (its reasoning took all the room of the answer) the same model once
-    more with its reasoning off, as a fix asks it (tools/autofix-reserve.py one_model). 2026-12-05, the Qt drill's
-    review: Kilo's and Z.AI's models were cut off and no reviewer answered."""
+    more with its reasoning off, as a fix asks it (tools/autofix-reserve.py one_model). 2026-12-05, a simulated Qt
+    update's review: Kilo's and Z.AI's models were cut off and no reviewer answered."""
     try:
         return reserve.ask(url, key, model, messages, **how)
     except reserve.Stop as s:
