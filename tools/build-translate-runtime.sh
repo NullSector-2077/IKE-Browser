@@ -71,7 +71,7 @@ for python in "$@"; do
   (cd "$work/ct2/python" && CTRANSLATE2_ROOT="$work/prefix" "$env/bin/pip" wheel -q --no-deps \
     --no-build-isolation -w "$work/raw-$tag" .)
   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH
-  PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "$PLATFORM" \
+  PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "$PLATFORM" --only-plat \
     -w "$work/fixed-$tag" "$work"/raw-$tag/ctranslate2-*.whl
   "$env/bin/pip" download -q --no-deps --only-binary=:all: -d "$work/spm-$tag" "sentencepiece==$SPM_VERSION"
   spm=$(ls "$work"/spm-$tag/sentencepiece-*.whl)
