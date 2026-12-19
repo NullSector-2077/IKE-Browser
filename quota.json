@@ -1892,6 +1892,10 @@
    "providers": {
     "Antigravity": {
      "by": {
+      "automation/update/security-yanked-serde-1.0.229": {
+       "requests": 8,
+       "tokens": 335868
+      },
       "automation/update/security-yanked-serde-core-1.0.229": {
        "requests": 24,
        "tokens": 158834
@@ -1899,27 +1903,32 @@
      },
      "classes": {
       "1": {
-       "requests": 24,
-       "tokens": 158834
+       "requests": 32,
+       "tokens": 494702
       }
      },
      "observed": {},
-     "requests": 24,
+     "requests": 32,
      "spent": "",
-     "tokens": 158834
+     "tokens": 494702
     }
    },
    "runs": 0
   },
   "2026-12-19": {
-   "answered": 4,
+   "answered": 5,
    "answered_for": {
+    "automation/update/security-yanked-serde-1.0.229": 1,
     "automation/update/security-yanked-serde-core-1.0.229": 4
    },
    "no_provider": 2,
    "providers": {
     "Cloudflare": {
      "by": {
+      "automation/update/security-yanked-serde-1.0.229": {
+       "requests": 12,
+       "tokens": 218879
+      },
       "automation/update/security-yanked-serde-core-1.0.229": {
        "requests": 49,
        "tokens": 217340
@@ -1927,17 +1936,21 @@
      },
      "classes": {
       "1": {
-       "requests": 49,
-       "tokens": 217340
+       "requests": 61,
+       "tokens": 436219
       }
      },
      "observed": {},
-     "requests": 49,
+     "requests": 61,
      "spent": "",
-     "tokens": 217340
+     "tokens": 436219
     },
     "Groq": {
      "by": {
+      "automation/update/security-yanked-serde-1.0.229": {
+       "requests": 3,
+       "tokens": 14719
+      },
       "automation/update/security-yanked-serde-core-1.0.229": {
        "requests": 15,
        "tokens": 49620
@@ -1945,15 +1958,15 @@
      },
      "classes": {
       "1": {
-       "requests": 15,
-       "tokens": 49620
+       "requests": 18,
+       "tokens": 64339
       }
      },
      "observed": {
       "requests": {
        "at": 1797649620,
        "limit": 100,
-       "mark": 15,
+       "mark": 18,
        "model": "openai/gpt-oss-20b",
        "remaining": 99,
        "reset": 864,
@@ -1962,19 +1975,23 @@
       "tokens": {
        "at": 1797649620,
        "limit": 8000,
-       "mark": 49620,
+       "mark": 64339,
        "model": "openai/gpt-oss-20b",
        "remaining": 5231,
        "reset": 21,
        "window": "minute"
       }
      },
-     "requests": 15,
+     "requests": 18,
      "spent": "",
-     "tokens": 49620
+     "tokens": 64339
     },
     "Kilo": {
      "by": {
+      "automation/update/security-yanked-serde-1.0.229": {
+       "requests": 6,
+       "tokens": 165075
+      },
       "automation/update/security-yanked-serde-core-1.0.229": {
        "requests": 19,
        "tokens": 84757
@@ -1982,17 +1999,21 @@
      },
      "classes": {
       "1": {
-       "requests": 19,
-       "tokens": 84757
+       "requests": 25,
+       "tokens": 249832
       }
      },
      "observed": {},
-     "requests": 19,
+     "requests": 25,
      "spent": "",
-     "tokens": 84757
+     "tokens": 249832
     },
     "OpenCode": {
      "by": {
+      "automation/update/security-yanked-serde-1.0.229": {
+       "requests": 2,
+       "tokens": 109811
+      },
       "automation/update/security-yanked-serde-core-1.0.229": {
        "requests": 32,
        "tokens": 519531
@@ -2000,18 +2021,22 @@
      },
      "classes": {
       "1": {
-       "requests": 32,
-       "tokens": 519531
+       "requests": 34,
+       "tokens": 629342
       }
      },
      "observed": {},
-     "requests": 32,
+     "requests": 34,
      "spent": "",
-     "tokens": 519531
+     "tokens": 629342
     },
     "OpenRouter": {
      "account": "free",
      "by": {
+      "automation/update/security-yanked-serde-1.0.229": {
+       "requests": 7,
+       "tokens": 297318
+      },
       "automation/update/security-yanked-serde-core-1.0.229": {
        "requests": 31,
        "tokens": 237100
@@ -2019,17 +2044,21 @@
      },
      "classes": {
       "1": {
-       "requests": 31,
-       "tokens": 237100
+       "requests": 38,
+       "tokens": 534418
       }
      },
      "observed": {},
-     "requests": 31,
+     "requests": 38,
      "spent": "",
-     "tokens": 237100
+     "tokens": 534418
     },
     "Z.AI": {
      "by": {
+      "automation/update/security-yanked-serde-1.0.229": {
+       "requests": 8,
+       "tokens": 141540
+      },
       "automation/update/security-yanked-serde-core-1.0.229": {
        "requests": 21,
        "tokens": 132733
@@ -2037,17 +2066,17 @@
      },
      "classes": {
       "1": {
-       "requests": 21,
-       "tokens": 132733
+       "requests": 29,
+       "tokens": 274273
       }
      },
      "observed": {},
-     "requests": 21,
+     "requests": 29,
      "spent": "",
-     "tokens": 132733
+     "tokens": 274273
     }
    },
-   "runs": 6,
+   "runs": 7,
    "unasked": {
     "automation/update/security-yanked-serde-1.0.229": 1,
     "automation/update/security-yanked-serde-core-1.0.229": 1
