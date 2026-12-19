@@ -4,7 +4,7 @@ Fake providers, fake rate-limit headers, a fake GitHub; no network, no key.
 
 4. the budget of the free quotas (tools/ai-quota.py, tools/ai-quota.json);
 6. the upstream change in the context (tools/upstream-diff.py);
-7. the failing tests first and their verdict (tools/autofix-inner.py, the job try);
+7. the failing tests first (tools/autofix-inner.py);
 8. going in circles (tools/automat-route.py, tools/autofix-reserve.py --tried);
 and the wiring of the workflows and the documents. (The owner's two switches, AUTOMAT_CHATGPT_AUTOMERGE and
 AUTOMAT_TIER_B, were removed with the old chain on 2026-12-03: ChatGPT's pull request is a person's, and tier
@@ -484,7 +484,7 @@ def test_the_reserves_go_on_when_a_model_repeats_its_patch(tmp_path):
 
 
 # =====================================================================================================
-# 7. The failing tests first, and their verdict
+# 7. The failing tests first
 # =====================================================================================================
 
 def test_the_failing_tests_run_first_in_a_job_with_no_key():
@@ -503,27 +503,6 @@ def test_the_failing_tests_run_first_in_a_job_with_no_key():
     for tail in (" --deselect x", " -p plugin", " - AssertionError: x"):
         assert inner.failing_tests("FAILED tests/a.py::t%s\n" % tail) == ["tests/a.py::t"], tail
     assert len(inner.failing_tests("".join("FAILED tests/a.py::t%d\n" % i for i in range(80)))) == inner.MAX_TESTS
-    # the verdict is read from the output, as data (the old chain's job "try" that ran it is gone, 2026-12-03)
-    before = ("FAILED tests/test_tabs.py::test_title - TypeError: title() takes 1 positional argument but 2 were given\n"
-              "FAILED tests/test_tabs.py::test_close - AssertionError: assert 3 == 4\n")
-    ids = ["tests/test_tabs.py::test_title", "tests/test_tabs.py::test_close"]
-    assert inner.try_verdict(before, "..\n2 passed in 0.31s\n", ids, 0) == "passed"
-    same = "F.\nFAILED tests/test_tabs.py::test_title - TypeError: title() takes 1 positional argument but 3 were given\n1 failed, 1 passed\n"
-    assert inner.try_verdict(before, same, ids, 1) == "failed"                  # the same error (numbers apart)
-    other = "F.\nFAILED tests/test_tabs.py::test_title - ImportError: libEGL.so.1: cannot open shared object file\n1 failed\n"
-    assert inner.try_verdict(before, other, ids, 1) == "not-run"                # the machine's own: GitHub decides
-    # another error of the code now (2026-11-28, the drill: a fix broke a test that stubs the old name): the fix's
-    # own failure, back to the same AI with the output
-    broke = "F.\nFAILED tests/test_tabs.py::test_close - AttributeError: 'Stub' object has no attribute 'isX'\n1 failed\n"
-    assert inner.try_verdict(before, broke, ids, 1) == "failed"
-    elsewhere = "F\nFAILED tests/test_other.py::test_x - AssertionError: assert 3 == 4\n1 failed\n"
-    assert inner.try_verdict(before, elsewhere, ids, 1) == "not-run"
-    for output, code in (("", 0), ("no tests ran in 0.01s\n", 0), ("1 passed, 1 failed\n", 0), ("2 passed\n", 2),
-                         ("ERROR: file or directory not found\n", 4), (same, "none"), (same, ""), ("2 passed\n", "x")):
-        assert inner.try_verdict(before, output, ids, code) == "not-run", (output, code)
-    assert inner.try_verdict(before, "2 passed\n", [], 0) == "not-run"
-    # a failure description with no message for a test: still failing is the same failure
-    assert inner.try_verdict("FAILED tests/test_tabs.py::test_title\n", same, ids[:1], 1) == "failed"
 
 
 def test_these_tests_leave_the_clock_as_it_is():
@@ -671,9 +650,10 @@ def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix():
     m = memory.empty()
     sig = memory.signature(failure)
     memory.note(m, "automation/update/test-libs", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "added the argument",
-                attempt=1, patch=patch, now=NOW)
+                attempt=1, patch=patch, now=NOW, jobs=["tests.yml|"])
     assert m["attempts"]["automation/update/test-libs@" + sig][0]["patch"] == patch
     memory.merged(m, "automation/update/test-libs", now=NOW)
+    memory.settle(m, {"tests.yml|": ("success", "9999-01-01T00:00:00Z")}, now=NOW)
     assert "patch" not in m["solved"][sig][0] and "patch" not in m["attempts"]["automation/update/test-libs@" + sig][0]
     # an older file's hint that still holds one: read all the same, and the patch dropped at the next write
     m["solved"][sig][0]["patch"] = patch
