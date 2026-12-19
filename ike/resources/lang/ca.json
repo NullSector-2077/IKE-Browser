@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Hi ha massa baixades pendents de verificació.",
 "Verify SHA-256 from clipboard": "Verifica SHA-256 des del porta-retalls",
 "Verifying SHA-256": "S’està verificant SHA-256",
-"Verifying download": "S’està verificant la baixada"
+"Verifying download": "S’està verificant la baixada",
+"Interface": "Interfície",
+"Classic": "Clàssica",
+"Cyber QML (experimental, after a restart)": "Cyber QML (experimental, després de reiniciar)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: les pestanyes pròpies d'I.K.E. dibuixades per Qt Quick. Si després I.K.E. no es tanca amb normalitat, la interfície clàssica torna per si sola.",
+"Tab shape": "Forma de les pestanyes",
+"Facet": "Faceta",
+"Line": "Línia",
+"Chip": "Pastilla",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Ha tornat la interfície clàssica: I.K.E. no es va tancar amb normalitat mentre s'utilitzava Cyber QML."
 }
 }

@@ -215,10 +215,19 @@ class StripBridge(QObject):
     """What the QML strip may ask of the window, and nothing else: each slot checks its row and calls
     the window's existing method for it."""
 
+    WORDS = ("Tabs", "New tab", "Close tab", "Mute tab", "Unmute tab")
+
     def __init__(self, win, widget):
         super().__init__(widget)
+        from .i18n import T
         self.win = win
         self.widget = widget
+        self._words = {w: T(w) for w in self.WORDS}
+
+    @pyqtProperty("QVariantMap", constant=True)
+    def words(self):
+        """The strip's few texts in the interface's language (I.K.E.'s own packs, not Qt's)."""
+        return self._words
 
     def _view(self, row):
         views = self.win.views

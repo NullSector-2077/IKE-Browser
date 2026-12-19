@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Na ověření čeká příliš mnoho stahování.",
 "Verify SHA-256 from clipboard": "Ověřit SHA-256 ze schránky",
 "Verifying SHA-256": "Ověřování SHA-256",
-"Verifying download": "Ověřování stahování"
+"Verifying download": "Ověřování stahování",
+"Interface": "Rozhraní",
+"Classic": "Klasické",
+"Cyber QML (experimental, after a restart)": "Cyber QML (experimentální, po restartu)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: vlastní panely I.K.E. vykreslované pomocí Qt Quick. Pokud se I.K.E. poté neukončí normálně, klasické rozhraní se samo vrátí.",
+"Tab shape": "Tvar panelů",
+"Facet": "Faseta",
+"Line": "Čára",
+"Chip": "Destička",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Klasické rozhraní je zpět: I.K.E. se neukončil normálně, zatímco se používal Cyber QML."
 }
 }

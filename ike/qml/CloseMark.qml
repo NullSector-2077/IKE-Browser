@@ -7,11 +7,12 @@ Item {
     id: mark
     required property QtObject look
     property bool shown: true
+    property string name: ""
     signal pressed()
     width: 20; height: 20
     opacity: shown ? 1 : 0
     Accessible.role: Accessible.Button
-    Accessible.name: qsTr("Close tab")
+    Accessible.name: name
 
     Shape {
         anchors.fill: parent

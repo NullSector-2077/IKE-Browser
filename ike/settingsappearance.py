@@ -54,6 +54,22 @@ class SettingsAppearance:
             "with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and "
             "the processor decodes the videos; the rest of the switch above stays."))
 
+    def _interface(self, f):
+        """The experimental Cyber QML interface (qmltabs.py), chosen apart from colours, icons, effects, the
+        tabs' place and fonts; and the shape of its tabs, which changes at once."""
+        self.interface = QComboBox()
+        self.interface.addItem(T("Classic"), "classic")
+        self.interface.addItem(T("Cyber QML (experimental, after a restart)"), "cyber-qml")
+        self.interface.setCurrentIndex(max(0, self.interface.findData(self.cfg["interface"])))
+        _row(f, T("Interface"), self.interface, T(
+            "Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic "
+            "interface comes back by itself."))
+        self.tab_shape = QComboBox()
+        for key, label in (("facet", T("Facet")), ("line", T("Line")), ("chip", T("Chip"))):
+            self.tab_shape.addItem(label, key)
+        self.tab_shape.setCurrentIndex(max(0, self.tab_shape.findData(self.cfg["cyber_tab_shape"])))
+        _row(f, T("Tab shape"), self.tab_shape)
+
     def _engine_said(self, lines, report):
         """The web engine's report (gpustatus.ask) in the lines left to it."""
         from . import cardlight, gpustatus
@@ -136,6 +152,7 @@ class SettingsAppearance:
         scheme_row.addWidget(self.ui_scheme, 1)
         scheme_row.addWidget(custom)
         scheme_row.addWidget(picture)
+        self._interface(f)
         _row(f, T("Interface colours"), scheme_row,
              T("With “Follow the system” colours, icons and fonts are those of your desktop. "
                "A different icon choice is fully applied when I.K.E. is restarted."))
@@ -263,6 +280,12 @@ class SettingsAppearance:
             for win in self.app.windows:
                 cybereffects.cancel(win)
         cfg["site_tint"] = self.site_tint.isChecked()
+        cfg["interface"] = self.interface.currentData()
+        if cfg["cyber_tab_shape"] != self.tab_shape.currentData():
+            cfg["cyber_tab_shape"] = self.tab_shape.currentData()
+            for win in self.app.windows:
+                if win.qml_tabs is not None:
+                    win.qml_tabs.restyle()
         cfg["toolbar_hidden"] = [k for k, c in self.tb_btns.items() if not c.isChecked()]
         cfg["default_zoom"] = round(self.zoom.value(), 2)
         if cfg["dark_pdf"] != self.dark_pdf.isChecked():

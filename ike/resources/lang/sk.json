@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Na overenie čaká príliš veľa sťahovaní.",
 "Verify SHA-256 from clipboard": "Overiť SHA-256 zo schránky",
 "Verifying SHA-256": "Overovanie SHA-256",
-"Verifying download": "Overovanie sťahovania"
+"Verifying download": "Overovanie sťahovania",
+"Interface": "Rozhranie",
+"Classic": "Klasické",
+"Cyber QML (experimental, after a restart)": "Cyber QML (experimentálne, po reštarte)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: vlastné karty I.K.E. vykresľované pomocou Qt Quick. Ak sa I.K.E. potom neukončí normálne, klasické rozhranie sa samo vráti.",
+"Tab shape": "Tvar kariet",
+"Facet": "Fazeta",
+"Line": "Čiara",
+"Chip": "Doštička",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Klasické rozhranie je späť: I.K.E. sa neukončil normálne, kým sa používal Cyber QML."
 }
 }

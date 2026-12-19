@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Vipakuliwa vingi mno vinasubiri kuthibitishwa.",
 "Verify SHA-256 from clipboard": "Thibitisha SHA-256 kutoka ubao wa kunakili",
 "Verifying SHA-256": "Inathibitisha SHA-256",
-"Verifying download": "Inathibitisha upakuaji"
+"Verifying download": "Inathibitisha upakuaji",
+"Interface": "Kiolesura",
+"Classic": "Kawaida",
+"Cyber QML (experimental, after a restart)": "Cyber QML (ya majaribio, baada ya kuwasha upya)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: vichupo vya I.K.E. vyenyewe vinavyochorwa na Qt Quick. I.K.E. isipofungwa kawaida baadaye, kiolesura cha kawaida hurudi chenyewe.",
+"Tab shape": "Umbo la vichupo",
+"Facet": "Upande",
+"Line": "Mstari",
+"Chip": "Kibao",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Kiolesura cha kawaida kimerudi: I.K.E. haikufungwa kawaida wakati Cyber QML ilikuwa ikitumika."
 }
 }

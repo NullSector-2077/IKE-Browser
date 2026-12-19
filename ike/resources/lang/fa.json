@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "تعداد بارگیری‌های در انتظار بررسی بیش از حد است.",
 "Verify SHA-256 from clipboard": "تأیید SHA-256 از تختهٔ یادداشت",
 "Verifying SHA-256": "در حال تأیید SHA-256",
-"Verifying download": "در حال بررسی بارگیری"
+"Verifying download": "در حال بررسی بارگیری",
+"Interface": "رابط کاربری",
+"Classic": "کلاسیک",
+"Cyber QML (experimental, after a restart)": "Cyber QML (آزمایشی، پس از راه‌اندازی مجدد)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: زبانه‌های خود I.K.E. که با Qt Quick کشیده می‌شوند. اگر پس از آن I.K.E. به‌طور عادی بسته نشود، رابط کلاسیک خودبه‌خود بازمی‌گردد.",
+"Tab shape": "شکل زبانه‌ها",
+"Facet": "تراش",
+"Line": "خط",
+"Chip": "تراشه",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "رابط کلاسیک بازگشت: I.K.E. هنگام استفاده از Cyber QML به‌طور عادی بسته نشد."
 }
 }

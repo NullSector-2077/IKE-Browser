@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Te veel downloads wachten op verificatie.",
 "Verify SHA-256 from clipboard": "SHA-256 van het klembord verifiëren",
 "Verifying SHA-256": "SHA-256 verifiëren",
-"Verifying download": "Download verifiëren"
+"Verifying download": "Download verifiëren",
+"Interface": "Interface",
+"Classic": "Klassiek",
+"Cyber QML (experimental, after a restart)": "Cyber QML (experimenteel, na een herstart)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: de eigen tabbladen van I.K.E., getekend door Qt Quick. Als I.K.E. daarna niet normaal afsluit, komt de klassieke interface vanzelf terug.",
+"Tab shape": "Vorm van tabbladen",
+"Facet": "Facet",
+"Line": "Lijn",
+"Chip": "Chip",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "De klassieke interface is terug: I.K.E. werd niet normaal afgesloten terwijl Cyber QML in gebruik was."
 }
 }

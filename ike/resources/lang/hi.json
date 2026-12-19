@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "बहुत से डाउनलोड सत्यापन की प्रतीक्षा में हैं।",
 "Verify SHA-256 from clipboard": "क्लिपबोर्ड से SHA-256 सत्यापित करें",
 "Verifying SHA-256": "SHA-256 सत्यापित किया जा रहा है",
-"Verifying download": "डाउनलोड सत्यापित किया जा रहा है"
+"Verifying download": "डाउनलोड सत्यापित किया जा रहा है",
+"Interface": "इंटरफ़ेस",
+"Classic": "क्लासिक",
+"Cyber QML (experimental, after a restart)": "Cyber QML (प्रायोगिक, रीस्टार्ट के बाद)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: Qt Quick द्वारा बनाए गए I.K.E. के अपने टैब। अगर इसके बाद I.K.E. सामान्य रूप से बंद नहीं होता, तो क्लासिक इंटरफ़ेस अपने आप लौट आता है।",
+"Tab shape": "टैब का आकार",
+"Facet": "फ़ैसेट",
+"Line": "लाइन",
+"Chip": "चिप",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "क्लासिक इंटरफ़ेस वापस आ गया है: Cyber QML के उपयोग के दौरान I.K.E. सामान्य रूप से बंद नहीं हुआ।"
 }
 }

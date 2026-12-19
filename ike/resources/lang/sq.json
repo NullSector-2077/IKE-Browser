@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Shumë shkarkime po presin verifikimin.",
 "Verify SHA-256 from clipboard": "Verifiko SHA-256 nga kujtesa e përkohshme",
 "Verifying SHA-256": "Po verifikohet SHA-256",
-"Verifying download": "Po verifikohet shkarkimi"
+"Verifying download": "Po verifikohet shkarkimi",
+"Interface": "Ndërfaqja",
+"Classic": "Klasike",
+"Cyber QML (experimental, after a restart)": "Cyber QML (eksperimentale, pas rinisjes)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: skedat e vetë I.K.E. të vizatuara nga Qt Quick. Nëse më pas I.K.E. nuk mbyllet normalisht, ndërfaqja klasike rikthehet vetë.",
+"Tab shape": "Forma e skedave",
+"Facet": "Fasetë",
+"Line": "Vijë",
+"Chip": "Pllakëz",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Ndërfaqja klasike u rikthye: I.K.E. nuk u mbyll normalisht ndërsa përdorej Cyber QML."
 }
 }

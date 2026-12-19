@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "検証を待つダウンロードが多すぎます。",
 "Verify SHA-256 from clipboard": "クリップボードの SHA-256 で検証",
 "Verifying SHA-256": "SHA-256 を検証中",
-"Verifying download": "ダウンロードを検証中"
+"Verifying download": "ダウンロードを検証中",
+"Interface": "インターフェース",
+"Classic": "クラシック",
+"Cyber QML (experimental, after a restart)": "Cyber QML (試験的、再起動後)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML：Qt Quick で描画される I.K.E. 独自のタブ。その後 I.K.E. が正常に終了しなかった場合は、クラシックインターフェースに自動的に戻ります。",
+"Tab shape": "タブの形状",
+"Facet": "ファセット",
+"Line": "ライン",
+"Chip": "チップ",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "クラシックインターフェースに戻りました：Cyber QML の使用中に I.K.E. が正常に終了しませんでした。"
 }
 }

@@ -23,7 +23,8 @@ CODE = sorted((APP / "ike").glob("*.py")) + [APP / "ike_boot.py"] + TOOLS
 # back into it by name, and the workflows that run the tools (the tests, tools, launcher and
 # workflows are the repository's: an installed copy has none)
 READERS = sorted(set(CODE + sorted((ROOT / "tests").glob("*.py")) + sorted((ROOT / "launcher").rglob("*"))
-                     + sorted((APP / "ike" / "resources").glob("*.*")) + sorted((ROOT / ".github").rglob("*.yml"))))
+                     + sorted((APP / "ike" / "resources").glob("*.*")) + sorted((ROOT / ".github").rglob("*.yml"))
+                     + sorted((APP / "ike" / "qml").glob("*.qml"))))      # Cyber QML calls its bridge by name
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -68,11 +69,14 @@ def _qt_names():
     import PyQt6.QtGui
     import PyQt6.QtNetwork
     import PyQt6.QtOpenGLWidgets
+    import PyQt6.QtQml
+    import PyQt6.QtQuick
+    import PyQt6.QtQuickWidgets
     import PyQt6.QtWebEngineCore
     import PyQt6.QtWidgets
     names = set()
     for module in (PyQt6.QtCore, PyQt6.QtGui, PyQt6.QtNetwork, PyQt6.QtWidgets, PyQt6.QtWebEngineCore,
-                   PyQt6.QtOpenGLWidgets):
+                   PyQt6.QtOpenGLWidgets, PyQt6.QtQml, PyQt6.QtQuick, PyQt6.QtQuickWidgets):
         for cls in vars(module).values():
             if isinstance(cls, type):
                 names.update(dir(cls))

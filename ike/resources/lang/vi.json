@@ -1900,6 +1900,15 @@
 "Too many downloads are waiting for verification.": "Có quá nhiều bản tải xuống đang chờ xác minh.",
 "Verify SHA-256 from clipboard": "Xác minh SHA-256 từ bảng nhớ tạm",
 "Verifying SHA-256": "Đang xác minh SHA-256",
-"Verifying download": "Đang xác minh bản tải xuống"
+"Verifying download": "Đang xác minh bản tải xuống",
+"Interface": "Giao diện",
+"Classic": "Cổ điển",
+"Cyber QML (experimental, after a restart)": "Cyber QML (thử nghiệm, sau khi khởi động lại)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: các thẻ riêng của I.K.E. do Qt Quick vẽ. Nếu sau đó I.K.E. không đóng bình thường, giao diện cổ điển sẽ tự quay lại.",
+"Tab shape": "Hình dạng thẻ",
+"Facet": "Mặt cắt",
+"Line": "Đường kẻ",
+"Chip": "Chip",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Giao diện cổ điển đã quay lại: I.K.E. không đóng bình thường khi đang dùng Cyber QML."
 }
 }
