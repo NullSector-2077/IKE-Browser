@@ -99,7 +99,6 @@ BEATAPI = Provider(
         "no family": {"id": "orphan-free", "endpoints": ["openai"]},
     }, lambda models: {"data": {"object": "list", "data": models}}, False, "glm-5.3-flash")
 PROVIDERS = [ROUTEWAY, BEATAPI]
-both = pytest.mark.parametrize("p", PROVIDERS, ids=repr)
 
 
 class Answer:
@@ -144,7 +143,7 @@ def asked(p, seen):
     return [json.loads(d)["model"] for url, d in seen if url == p.chat]
 
 
-@both
+@pytest.mark.parametrize("p", PROVIDERS, ids=repr)
 def test_the_provider_reuses_the_common_registry(reg, p):
     assert reg.all_names()[p.place - 1] == p.name and len(reg.all_names()) == 9
     name, url, key_var, models_var, default, budget, tokens = [r for r in reg.RESERVES if r[0] == p.name][0]
@@ -171,7 +170,7 @@ def test_a_model_that_only_looks_free_is_not_free(reserve, p, trap):
     assert free(p.listed) and free(p.gained)
 
 
-@both
+@pytest.mark.parametrize("p", PROVIDERS, ids=repr)
 def test_the_list_of_the_run_decides_and_no_list_means_no_provider(reserve, p, capsys):
     listed, gained = p.listed["id"], p.gained["id"]
     found = reserve.free_catalog(KEY, fake(p, []), p.name)
@@ -194,7 +193,7 @@ def reg_suffix(p):
     return load("ai-providers").FREE_SUFFIX[p.name]
 
 
-@both
+@pytest.mark.parametrize("p", PROVIDERS, ids=repr)
 def test_the_daily_check_proves_the_provider_free_and_follows_its_list(p):
     check = load("provider-check")
     listed, gained, suffix = p.listed["id"], p.gained["id"], reg_suffix(p)
@@ -256,7 +255,7 @@ def test_a_busy_model_of_beatapi_is_not_its_account_spent():
     assert not quota.per_model(conf, json.dumps({"error": {"message": BEATAPI_MINUTE}}))
 
 
-@both
+@pytest.mark.parametrize("p", PROVIDERS, ids=repr)
 def test_the_reviewer_reads_the_providers_list_too(reserve, p):
     review = load("ai-review")
     listed, gained = p.listed["id"], p.gained["id"]
