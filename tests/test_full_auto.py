@@ -259,13 +259,13 @@ def test_a_repaired_tool_is_judged_by_the_reviewer_and_marked_at_the_signature()
 def test_the_reviewer_is_never_the_author():
     assert rv.authors([commit("Groq"), commit("Z.AI", 2)]) == ("Z.AI", ["Groq", "Z.AI"])
     assert rv.reviewers_for("Z.AI", ["Groq", "Z.AI"]) == ["Antigravity", "OpenRouter", "Kilo", "OpenCode",
-                                                             "Cloudflare", "Routeway", "Groq"]  # fresh first
+                                                             "Cloudflare", "Routeway", "BeatAPI", "Groq"]  # fresh first
     assert "Groq" not in rv.reviewers_for("Groq") and rv.reviewers_for("") == [] and rv.reviewers_for("Me") == []
     # no reviewer is always the first: each commit starts the groups at another provider (2026-12-07)
     assert rv.reviewers_for("Z.AI", ["Groq", "Z.AI"], seed="00000002" + "a" * 32) == [
-        "Kilo", "OpenCode", "Cloudflare", "Routeway", "Antigravity", "OpenRouter", "Groq"]
+        "Kilo", "OpenCode", "Cloudflare", "Routeway", "BeatAPI", "Antigravity", "OpenRouter", "Groq"]
     assert rv.reviewers_for("Groq", unavailable={"Z.AI"}) == ["Antigravity", "OpenRouter", "Kilo", "OpenCode",
-                                                              "Cloudflare", "Routeway"]
+                                                              "Cloudflare", "Routeway", "BeatAPI"]
     assert rv.author_of("autofix: attempt 1 after a failure of \"Tests\"\n\nPrepared.\n") == ""
     fake = FakeReserve({"Z.AI": OK, "OpenRouter": OK})
     result = rv.review("diff --git a/x b/x\n+x\n", "the failure", "Groq", ["Groq"], ENV, None, fake, nonce="N0NCE")
@@ -812,20 +812,26 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
     themselves (the account's suspension of 2026-12-07 cut #550's short: cancelled, never started, hanging) start
     again on the pull request's own branch first, the job an untested fix must make pass too; a real failure is the
     fix chain's, never started again here. What an earlier run of a check left queued does not keep a commit whose
-    checks ran again from its judge."""
+    checks ran again from its judge. 2026-12-19 (JAMS.md 42): the proof of an untested fix that failed, with no fix
+    round since, goes to the automatic fix with its run, also when a verdict left it to the daily check; never when
+    a round came since or its runs cannot be read."""
     def pr_at(n, sha, ref="automation/autofix-main"):
         return {"number": n, "head": {"ref": ref, "sha": sha, "repo": {"full_name": "o/r"}}}
     ended = {"1": "2026-12-07T19:28:35Z", "2": "2026-12-07T19:28:35Z", "3": "2026-12-07T20:10:00Z", "4": None,
-             "5": "2026-12-07T19:28:35Z", "6": "2026-12-07T19:28:35Z", "9": "2026-12-07T19:28:35Z"}
+             "5": "2026-12-07T19:28:35Z", "6": "2026-12-07T19:28:35Z", "9": "2026-12-07T19:28:35Z",
+             "c": "2026-12-07T19:28:35Z", "d": "2026-12-07T19:28:35Z"}
     prs = [pr_at(1, "1" * 40), pr_at(2, "2" * 40), pr_at(3, "3" * 40), pr_at(4, "4" * 40),
            pr_at(5, "5" * 40, "fix/a-persons-branch"), pr_at(6, "6" * 40), pr_at(7, "7" * 40),
            pr_at(8, "8" * 40, "automation/update/qt"), pr_at(9, "9" * 40), pr_at(10, "a" * 40, "automation/update/x"),
-           pr_at(11, "b" * 40)]
+           pr_at(11, "b" * 40), pr_at(12, "c" * 40), pr_at(13, "d" * 40, "automation/update/y")]
     verdict = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("2" * 40, "retrying")}
     older = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("0" * 40, "retrying")}
     someone = {"user": {"login": "someone"}, "body": merge.VERDICT % ("6" * 40, "merge")}
-    said = {1: [older], 2: [verdict], 3: [], 4: [], 6: [someone], 7: [], 8: [], 9: [], 10: [], 11: []}
-    # #11: an untested fix whose proof, the failed job done again on its commit, was cancelled
+    waits = {"user": {"login": merge.BOT}, "body": merge.VERDICT % ("c" * 40, "retrying")}
+    said = {1: [older], 2: [verdict], 3: [], 4: [], 6: [someone], 7: [], 8: [], 9: [], 10: [], 11: [], 12: [waits],
+            13: []}
+    # #11: an untested fix whose proof, the failed job done again on its commit, was cancelled; #12 and #13: the
+    # proof failed, and on #13's branch a round of the fix started since
     proof = {"commit": {"message": 'autofix: attempt 1 after a failure of "Daily maintenance candidate"\n\n'
                         "%s: .github/workflows/daily-maintenance.yml, job candidate (x)" % mm.RULES.PROOF_NEEDED}}
 
@@ -839,11 +845,17 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
             ("9", "tests.yml"): {"workflow_runs": [run(90, "failure")]},
             ("a", "security.yml"): {"workflow_runs": [run(100, "action_required"), run(101, None, "queued")]},
             ("a", "arch.yml"): {"workflow_runs": []},
-            ("b", "daily-maintenance.yml"): {"workflow_runs": [run(110, "cancelled")]}}
+            ("b", "daily-maintenance.yml"): {"workflow_runs": [run(110, "cancelled")]},
+            ("c", "daily-maintenance.yml"): {"workflow_runs": [dict(run(120, "failure"), head_sha="c" * 40)]},
+            ("d", "daily-maintenance.yml"): {"workflow_runs": [dict(run(130, "failure"), head_sha="d" * 40)]}}
+    failed = [{"name": "candidate (x)", "status": "completed", "conclusion": "failure"}]
     jobs = {"70": [{"conclusion": "success"}, {"conclusion": None}, {"conclusion": "cancelled"}],
-            "90": [{"conclusion": "success"}, {"conclusion": "failure"}]}
+            "90": [{"conclusion": "success"}, {"conclusion": "failure"}], "120": failed, "130": failed}
+    rounds = {"workflow_runs": [{"display_title": "AUTOMAT fix automation/update/y round 2"}]}
 
     def api(path):
+        if "/workflows/automat-fix.yml/runs?created=%3E%3D2026-12-07T17:00:00Z" in path:
+            return rounds                       # the rounds of the fix since the proof's run
         if "/actions/workflows/" in path:
             return runs.get((path.split("head_sha=")[1][0], path.split("/")[5]), good)
         if "/actions/runs/" in path:
@@ -856,7 +868,7 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
                 {"name": "tests", "status": "completed" if when else "in_progress", "completed_at": when,
                  "started_at": "2026-12-07T17:00:00Z"}]}
         if "/commits?" in path:
-            return [proof] if "/pulls/11/" in path else []
+            return [proof] if re.search(r"/pulls/1[123]/", path) else []
         return prs if "/pulls?" in path else said[int(path.split("/")[4])]
     calls = []
     monkeypatch.setattr(merge, "api", api)
@@ -866,13 +878,21 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
     # ended 10 minutes ago (its own judge comes), #4's still run, #5 is a person's branch
     assert merge.unjudged("o/r", now=now) == [(n, "automation/autofix-main") for n in (1, 6, 7)] + [
         (8, "automation/update/qt"), (9, "automation/autofix-main"), (10, "automation/update/x"),
-        (11, "automation/autofix-main")]
+        (11, "automation/autofix-main"), (12, "automation/autofix-main"), (13, "automation/update/y")]
     judge = "workflow run automerge.yml --repo o/r --ref main -f sha="
     assert calls == [judge + "1" * 40, judge + "6" * 40,
                      "workflow run tests.yml --repo o/r --ref automation/autofix-main",
                      "workflow run arch.yml --repo o/r --ref automation/update/qt", judge + "9" * 40,
                      "workflow run security.yml --repo o/r --ref automation/update/x",
-                     "workflow run daily-maintenance.yml --repo o/r --ref automation/autofix-main"]
+                     "workflow run daily-maintenance.yml --repo o/r --ref automation/autofix-main",
+                     "workflow run autofix.yml --repo o/r --ref main -f run_id=120", judge + "d" * 40]
+
+    def unread(path, read=api):                 # the fix's rounds not read: a doubt starts no round
+        if "automat-fix.yml" in path:
+            raise RuntimeError("HTTP 502")
+        return read(path)
+    monkeypatch.setattr(merge, "api", unread)
+    assert merge.failed_proof("o/r", "automation/autofix-main", "c" * 40, [proof]) == ""
     workflow = (WORKFLOWS / "automerge.yml").read_text()
     assert "schedule:" in workflow and 'tools/automerge.py --repo "${{ github.repository }}" --unjudged' in workflow
 
