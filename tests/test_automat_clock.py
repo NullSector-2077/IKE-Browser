@@ -92,7 +92,7 @@ def test_a_workflow_that_tells_a_schedule_apart_counts_only_its_scheduled_work(t
 def test_what_is_off_early_or_unread_is_never_started(tmp_path):
     files = {"daily.yml": PLAIN, "hourly.yml": MARKED, "manual.yml": "on:\n  workflow_dispatch:\n",
              "nodispatch.yml": 'on:\n  schedule:\n    - cron: "17 6 * * *"\n'}
-    assert _due(tmp_path, files, {}, active=["hourly.yml"]) == [("hourly.yml", "23 * * * *")]      # the drill, off
+    assert _due(tmp_path, files, {}, active=["hourly.yml"]) == [("hourly.yml", "23 * * * *")]      # one turned off
     assert _due(tmp_path, files, {}, broken=["daily.yml"]) == [("hourly.yml", "23 * * * *")]
     late = dict(files, early='on:\n  schedule:\n    - cron: "45 6 * * *"\n  workflow_dispatch:\n')
     (tmp_path / "early.yml").write_text(late.pop("early"))

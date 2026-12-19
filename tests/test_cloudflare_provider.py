@@ -309,12 +309,11 @@ def test_the_reviewer_reads_the_list_and_the_plan_too():
 
 
 def test_the_workflows_hand_the_token_and_the_account_to_the_steps_that_ask_only():
-    for name in ("automat-fix.yml", "automat-bench.yml", "health.yml", "ai-review.yml"):
+    for name in ("automat-fix.yml", "health.yml", "ai-review.yml"):
         text = (ROOT / ".github" / "workflows" / name).read_text("utf-8")
         for var in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
             assert "%s: ${{ secrets.%s }}" % (var, var) in text, (name, var)
             for line in text.splitlines():
                 if var in line and "secrets.%s" % var not in line:
                     assert re.search(r"^\s*#|\"%s\"" % var, line), (name, line)
-    for name in ("automat-fix.yml", "automat-bench.yml"):
-        assert 'names="$names,Cloudflare"' in (ROOT / ".github" / "workflows" / name).read_text("utf-8")
+    assert 'names="$names,Cloudflare"' in (ROOT / ".github" / "workflows" / "automat-fix.yml").read_text("utf-8")

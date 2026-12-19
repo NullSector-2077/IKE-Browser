@@ -3,7 +3,7 @@
 # event starts went on: the daily maintenance, the hourly judge and the rounds' resume waited for nothing. Each
 # time one of AUTOMAT's runs ends, the scheduled workflows whose time went by 30 minutes ago with no run of that
 # work since are started here by dispatch, on main; GitHub's own scheduled runs go first, and a workflow turned
-# off (the drill, the bench) stays off. Started by events only: no loop, no runner kept waiting.
+# off stays off. Started by events only: no loop, no runner kept waiting.
 name: AUTOMAT clock
 
 on:

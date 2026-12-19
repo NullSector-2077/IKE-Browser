@@ -16,7 +16,7 @@ No AI here. A patch from an AI is accepted when it keeps to these rules, and the
    error there (--youtube: a place of its watch is in one of those files).
 3. **A plain patch**: it applies; no file removed, renamed or made a link (a new one only as rules 4 and 5 say);
    nothing binary; no key or token. Of any size, like every correction (the owner, 2026-12-05: "non mettere limiti, se risolvono va bene"):
-   the Qt drill's fix, ten files and 66 lines over eleven rounds, green on every check, was refused as too large
+   a fix of Qt, ten files and 66 lines over eleven rounds, green on every check, was refused as too large
    for its eight files.
 4. **One new test, never a changed one** (the owner, 2026-12-01): a patch may add one new file
    tests/test_ai_<name>.py (ADDED_TEST), which must fail without the rest of the fix and pass with it
@@ -176,11 +176,10 @@ WORKFLOW_NEVER = frozenset((
     ".github/workflows/automerge.yml", ".github/workflows/ai-review.yml", ".github/workflows/security.yml",
     ".github/workflows/fingerprint-proof.yml", ".github/actions/automat-scope/action.yml",
     ".github/actions/automat-dispatch/action.yml",
-    # AUTOMAT's own fix chain and what holds the AI keys: the plan, the rounds, the bench, OpenCode's program
-    ".github/workflows/autofix.yml", ".github/workflows/automat-fix.yml", ".github/workflows/automat-bench.yml",
-    ".github/actions/opencode-cli/action.yml",
-    # a key or a token beyond the AI keys: the check of IKE_WORKFLOW_TOKEN, the drill's pushes with it
-    ".github/workflows/health.yml", ".github/workflows/automat-drill.yml",
+    # AUTOMAT's own fix chain and what holds the AI keys: the plan, the rounds, OpenCode's program
+    ".github/workflows/autofix.yml", ".github/workflows/automat-fix.yml", ".github/actions/opencode-cli/action.yml",
+    # a key or a token beyond the AI keys: the check of IKE_WORKFLOW_TOKEN
+    ".github/workflows/health.yml",
     # the archive: the weekly cleanup deletes branches
     ".github/workflows/branch-sweep.yml",
     # what tells the owner and starts the others: the daily check (the ledger issue, the fixes, the merge)

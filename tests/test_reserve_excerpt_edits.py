@@ -1,4 +1,4 @@
-"""A file too large to be shown whole can be fixed from its excerpt at the failure (the drill, 2026-11-28).
+"""A file too large to be shown whole can be fixed from its excerpt at the failure (a simulated update, 2026-11-28).
 
 ike/window.py (175 KB) never fits the reserves' budget of whole files; the reserves' fix of it was refused as
 "not one of the files shown" every time. Since 2026-12-07 no answer is refused for the file it names (49 answers in
@@ -51,7 +51,7 @@ def test_a_file_is_fixed_from_its_excerpt_and_no_answer_is_refused_for_the_file_
 
 
 def test_a_line_break_written_inside_a_string_is_read_as_meant():
-    # 2026-12-04, the bench: Antigravity's answer copied code across lines inside a JSON string (a real line break,
+    # 2026-12-04: an Antigravity answer copied code across lines inside a JSON string (a real line break,
     # not "\n") and was thrown away ("Invalid control character"); it is read as the model meant it
     reserve = load("autofix-reserve")
     answer = '{\n  "edits": [{"file": "a.js", "old": "var a = 1;\n  var b = 2;", "new": "var a = 1;\tvar b = 3;"}]\n}'

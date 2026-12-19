@@ -1031,7 +1031,7 @@ def test_a_conflict_beyond_changelog_and_version_goes_to_a_person(tmp_path, monk
 
 
 def test_a_candidate_in_conflict_with_main_is_refreshed_before_any_check(monkeypatch):
-    """GitHub starts no pull_request run on a pull request in conflict with main (the drill, 2026-11-28): the
+    """GitHub starts no pull_request run on a pull request in conflict with main (a simulated update, 2026-11-28): the
     candidate is refreshed at once (main merged in, CHANGELOG resolved), with no check of its own yet; when the
     refresh stops, one informational comment says why and what happens next."""
     p = dict(pr("automation/update/ubo-scriptlets"),
