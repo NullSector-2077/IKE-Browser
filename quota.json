@@ -1893,67 +1893,67 @@
     "Antigravity": {
      "by": {
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 3,
-       "tokens": 2804
+       "requests": 9,
+       "tokens": 57653
       }
      },
      "classes": {
       "1": {
-       "requests": 3,
-       "tokens": 2804
+       "requests": 9,
+       "tokens": 57653
       }
      },
      "observed": {},
-     "requests": 3,
+     "requests": 9,
      "spent": "",
-     "tokens": 2804
+     "tokens": 57653
     }
    },
    "runs": 0
   },
   "2026-12-19": {
-   "answered": 1,
+   "answered": 2,
    "answered_for": {
-    "automation/update/security-yanked-serde-core-1.0.229": 1
+    "automation/update/security-yanked-serde-core-1.0.229": 2
    },
    "no_provider": 0,
    "providers": {
     "Cloudflare": {
      "by": {
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 10,
-       "tokens": 37564
+       "requests": 24,
+       "tokens": 101167
       }
      },
      "classes": {
       "1": {
-       "requests": 10,
-       "tokens": 37564
+       "requests": 24,
+       "tokens": 101167
       }
      },
      "observed": {},
-     "requests": 10,
+     "requests": 24,
      "spent": "",
-     "tokens": 37564
+     "tokens": 101167
     },
     "Groq": {
      "by": {
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 3,
-       "tokens": 8892
+       "requests": 7,
+       "tokens": 22885
       }
      },
      "classes": {
       "1": {
-       "requests": 3,
-       "tokens": 8892
+       "requests": 7,
+       "tokens": 22885
       }
      },
      "observed": {
       "requests": {
        "at": 1797649620,
        "limit": 100,
-       "mark": 3,
+       "mark": 7,
        "model": "openai/gpt-oss-20b",
        "remaining": 99,
        "reset": 864,
@@ -1962,92 +1962,92 @@
       "tokens": {
        "at": 1797649620,
        "limit": 8000,
-       "mark": 8892,
+       "mark": 22885,
        "model": "openai/gpt-oss-20b",
        "remaining": 5231,
        "reset": 21,
        "window": "minute"
       }
      },
-     "requests": 3,
+     "requests": 7,
      "spent": "",
-     "tokens": 8892
+     "tokens": 22885
     },
     "Kilo": {
      "by": {
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 5,
-       "tokens": 19476
+       "requests": 10,
+       "tokens": 38985
       }
      },
      "classes": {
       "1": {
-       "requests": 5,
-       "tokens": 19476
+       "requests": 10,
+       "tokens": 38985
       }
      },
      "observed": {},
-     "requests": 5,
+     "requests": 10,
      "spent": "",
-     "tokens": 19476
+     "tokens": 38985
     },
     "OpenCode": {
      "by": {
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 7,
-       "tokens": 98531
+       "requests": 15,
+       "tokens": 220174
       }
      },
      "classes": {
       "1": {
-       "requests": 7,
-       "tokens": 98531
+       "requests": 15,
+       "tokens": 220174
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 15,
      "spent": "",
-     "tokens": 98531
+     "tokens": 220174
     },
     "OpenRouter": {
      "account": "free",
      "by": {
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 7,
-       "tokens": 44964
+       "requests": 16,
+       "tokens": 106630
       }
      },
      "classes": {
       "1": {
-       "requests": 7,
-       "tokens": 44964
+       "requests": 16,
+       "tokens": 106630
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 16,
      "spent": "",
-     "tokens": 44964
+     "tokens": 106630
     },
     "Z.AI": {
      "by": {
       "automation/update/security-yanked-serde-core-1.0.229": {
-       "requests": 7,
-       "tokens": 49347
+       "requests": 13,
+       "tokens": 82797
       }
      },
      "classes": {
       "1": {
-       "requests": 7,
-       "tokens": 49347
+       "requests": 13,
+       "tokens": 82797
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 13,
      "spent": "",
-     "tokens": 49347
+     "tokens": 82797
     }
    },
-   "runs": 1
+   "runs": 2
   }
  },
  "schema": 1
