@@ -344,18 +344,18 @@ selectors 0.32.0
   source:     https://crates.io/api/v1/crates/selectors/0.32.0/download (sha256 09975d3195f34dce9c7b381cb0f00c3c13381d4d3735c0f1a9c894b283b302ab)
   texts:      [1] (standard text of MPL-2.0: the crate's source has none)
 
-serde 1.0.229
+serde 1.0.230
   licence:    MIT OR Apache-2.0
   copyright:  not stated in its licence files; authors: Erick Tryzelaar, David Tolnay
   repository: https://github.com/serde-rs/serde
-  source:     https://crates.io/api/v1/crates/serde/1.0.229/download (sha256 4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba)
+  source:     https://crates.io/api/v1/crates/serde/1.0.230/download (sha256 8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9)
   texts:      [12] LICENSE-APACHE; [13] LICENSE-MIT
 
-serde_core 1.0.229
+serde_core 1.0.230
   licence:    MIT OR Apache-2.0
   copyright:  not stated in its licence files; authors: Erick Tryzelaar, David Tolnay
   repository: https://github.com/serde-rs/serde
-  source:     https://crates.io/api/v1/crates/serde_core/1.0.229/download (sha256 67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48)
+  source:     https://crates.io/api/v1/crates/serde_core/1.0.230/download (sha256 10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28)
   texts:      [12] LICENSE-APACHE; [13] LICENSE-MIT
 
 serde_json 1.0.157
@@ -1643,7 +1643,7 @@ SOFTWARE.
 
 ===============================================================================
 [12] Apache-2.0
-Used by: dtoa 1.0.11 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.191 (LICENSE-APACHE), rustc-hash 2.1.4 (LICENSE-APACHE), serde 1.0.229 (LICENSE-APACHE), serde_core 1.0.229 (LICENSE-APACHE), serde_json 1.0.157 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE)
+Used by: dtoa 1.0.11 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.191 (LICENSE-APACHE), rustc-hash 2.1.4 (LICENSE-APACHE), serde 1.0.230 (LICENSE-APACHE), serde_core 1.0.230 (LICENSE-APACHE), serde_json 1.0.157 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE)
 ===============================================================================
 
                               Apache License
@@ -1825,7 +1825,7 @@ END OF TERMS AND CONDITIONS
 
 ===============================================================================
 [13] MIT
-Used by: dtoa 1.0.11 (LICENSE-MIT), itoa 1.0.19 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), rustc-hash 2.1.4 (LICENSE-MIT), serde 1.0.229 (LICENSE-MIT), serde_core 1.0.229 (LICENSE-MIT), serde_json 1.0.157 (LICENSE-MIT), servo_arc 0.4.3 (LICENSE-MIT), thiserror 1.0.69 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT)
+Used by: dtoa 1.0.11 (LICENSE-MIT), itoa 1.0.19 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), rustc-hash 2.1.4 (LICENSE-MIT), serde 1.0.230 (LICENSE-MIT), serde_core 1.0.230 (LICENSE-MIT), serde_json 1.0.157 (LICENSE-MIT), servo_arc 0.4.3 (LICENSE-MIT), thiserror 1.0.69 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT)
 ===============================================================================
 
 Permission is hereby granted, free of charge, to any

@@ -302,8 +302,6 @@ def test_generated_files_are_up_to_date():
         subprocess.run(["cargo", "--version"], check=True, capture_output=True)
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("cargo is not installed here: GitHub Actions runs this check")
-    # Ensure the files are up-to-date before running the check
-    subprocess.run(["python3", str(ROOT / "tools" / "third-party.py")], capture_output=True, text=True, timeout=600)
     done = subprocess.run(["python3", str(ROOT / "tools" / "third-party.py"), "--check"],
                           capture_output=True, text=True, timeout=600)
     assert done.returncode == 0, done.stderr
