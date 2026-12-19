@@ -502,6 +502,23 @@ left free (21, the old recipes, 2026-12-07).
   `test_automats_own_repair_is_judged_by_its_files`.
 - **Rule**: what a tool generates is repaired by that tool, before any AI is asked; an AI never guesses it.
 
+### 38. AUTOMAT's clock started a drill (2026-12-19, #560)
+
+- **Sign**: the clock's first tick started every scheduled workflow that was late, the daily maintenance among
+  them, and also a new drill (#560): `automat-drill.yml`, turned on again with the other schedules, took the
+  clock's dispatch for a start by hand.
+- **Cause**: a dispatch with no input takes each input's default, and the drill's `action` defaults to `start`,
+  while its scheduled run is the tick. The clock only told apart the workflows that read
+  `github.event_name == 'schedule'`.
+- **Done**: `tools/automat-clock.py startable`: a workflow whose dispatch has an input with a default that says
+  something is started only when it declares the clock's input `schedule`; `automat-drill.yml` takes it and its
+  clock run is the tick, never a start nor a restart; `daily-maintenance.yml`'s `mode` defaults to nothing, as its
+  scheduled run has it. The drill was stopped by its own `stop`, and the drill and the bench are off again.
+- **Guard**: `tests/test_automat_clock.py`,
+  `test_a_start_by_hand_that_is_another_run_is_never_taken_for_the_scheduled_one` (every real scheduled workflow
+  is startable, the drill's clock run is the tick).
+- **Rule**: the clock starts only a run that is the scheduled one; a default made for a person is never its.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
