@@ -1921,7 +1921,7 @@
     "automation/update/security-yanked-serde-1.0.229": 1,
     "automation/update/security-yanked-serde-core-1.0.229": 7
    },
-   "no_provider": 5,
+   "no_provider": 6,
    "providers": {
     "Cloudflare": {
      "by": {
@@ -2077,10 +2077,10 @@
      "tokens": 388463
     }
    },
-   "runs": 13,
+   "runs": 14,
    "unasked": {
     "automation/update/drill-qt": 1,
-    "automation/update/security-yanked-serde-1.0.229": 3,
+    "automation/update/security-yanked-serde-1.0.229": 4,
     "automation/update/security-yanked-serde-core-1.0.229": 1
    }
   }
