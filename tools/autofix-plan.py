@@ -703,9 +703,10 @@ def _own_advisories(plan, run, branch, findings, open_issues):
         return _no_fix_anywhere(plan, run, findings, open_issues)
     moved = _elsewhere(run, branch, fixed)
     if len(moved) == len(fixed):
-        # serde_core's own branch, made before #555, asked every AI for 7 rounds while #553 moved it (2026-12-19)
-        plan["reason"] = "%s: %s (%s): no AI here; this branch is clean once that one merges" % (
-            branch, ELSEWHERE, "; ".join("%s on %s" % (i, ", ".join(refs)) for i, refs in sorted(moved.items())))
+        # serde_core's own branch, made before #555, asked every AI for 7 rounds while #553 moved it (2026-12-19);
+        # once #553 merged, main has it and a round on the branch's older commit would ask them again
+        plan["reason"] = "%s: %s (%s): no AI here; this branch is clean once that work is in main and main " \
+            "merges in" % (branch, ELSEWHERE, "; ".join("%s on %s" % (i, ", ".join(refs)) for i, refs in sorted(moved.items())))
         return plan
     fixed = [f for f in fixed if f["id"] not in moved]
     plan.update(action="fix", kind="security", checkout=run.get("_tip") or "", push_branch=branch,
@@ -715,21 +716,22 @@ def _own_advisories(plan, run, branch, findings, open_issues):
     return plan
 
 
-# a plan's reason that the work is done on another waiting branch: no AI for it, in this plan or in any later round
-# of the same failure (automat-fix.yml prep, --needed; 2026-12-19, JAMS.md 35)
-ELSEWHERE = "already being done on another waiting branch"
+# a plan's reason that the work is done on main or on another waiting branch: no AI for it, in this plan or in any
+# later round of the same failure (automat-fix.yml prep, --needed; 2026-12-19, JAMS.md 35)
+ELSEWHERE = "already done on main or on another waiting branch"
 NOT_NEEDED = "not needed: "
 
 
 def _elsewhere(run, branch, findings):
-    """{finding id: the waiting security branches that already moved its crate off the reported version (their
-    Cargo.lock)}, the branch's own lock set aside: serde's update takes serde_core and serde_derive along, which
-    cargo cannot move alone (2026-12-19, JAMS.md 32)."""
+    """{finding id: main or the waiting security branches whose Cargo.lock has its crate at another version than
+    the reported one}, the branch's own lock set aside: serde's update takes serde_core and serde_derive along,
+    which cargo cannot move alone (2026-12-19, JAMS.md 32). A crate a lock does not hold at all is no proof (a
+    crate only the branch brings): the AIs repair it."""
     out = {}
     for f in findings:
         crate, version = f.get("crate"), f.get("version")
         refs = sorted(ref for ref, lock in (run.get("_security_locks") or {}).items()
-                      if ref != branch and crate and version and version not in lock.get(crate, []))
+                      if ref != branch and crate in lock and version not in lock[crate])
         if refs:
             out[f["id"]] = refs
     return out
@@ -1429,8 +1431,8 @@ def security_prs(repo):
 
 
 def security_locks(repo, waiting):
-    """{isolated branch: {crate: versions}} of the AdBlock engine's Cargo.lock on each waiting security branch; a
-    lock that cannot be read is left out (its crates then count as not moved there)."""
+    """{ref: {crate: versions}} of the AdBlock engine's Cargo.lock on each ref (main and the waiting security
+    branches); a lock that cannot be read is left out (its crates then count as not moved there)."""
     out = {}
     for ref in waiting:
         try:
@@ -1666,7 +1668,7 @@ def _failed_run(repo, run_id, event):
                                      if (p.get("head") or {}).get("ref", "").startswith(ARCH_TESTING_PREFIX)}
     if run["name"] == SECURITY:
         run["_security_prs"] = security_prs(repo)
-        run["_security_locks"] = security_locks(repo, run["_security_prs"])
+        run["_security_locks"] = security_locks(repo, [*run["_security_prs"], "main"])
         advisories = [j for j in failed if j["name"] == "rust-advisories"]
         run["_advisories"] = advisories_in_log(repo, advisories[0]) if advisories else []
     # the test environment failed alone: its log says whether the engine did not compile (the code's)

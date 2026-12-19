@@ -450,10 +450,11 @@ left free (21, the old recipes, 2026-12-07).
 - **Cause**: jam 32 stopped new branches for a crate already moved, but a branch made before it kept going: the
   next round ("nobody solved it") and every resumed round asked the AIs again without reading the plan again.
 - **Done**: the plan of a security branch (`_own_advisories`) asks no AI when every finding it repairs is already
-  moved on another waiting branch's lock (`_elsewhere`, shared with `_main_advisories`); and every round's prep
+  moved on main's lock or on another waiting branch's (`_elsewhere`, shared with `_main_advisories`): main counts
+  too, for a round on the branch's older commit after the other branch merged; and every round's prep
   asks `tools/autofix-plan.py --needed` first, so a round already started, queued or resumed stops asking as
-  soon as the work is done elsewhere. A finding moved nowhere else is still repaired; a plan that cannot be read
-  keeps the round going.
+  soon as the work is done elsewhere. A finding moved nowhere else is still repaired, and so is a crate a lock does
+  not hold at all (one only the branch brings); a plan that cannot be read keeps the round going.
 - **Guard**: `tests/test_maintenance.py`, `test_a_round_for_work_another_waiting_branch_does_asks_no_ai`;
   `tests/test_automat_fix.py`, `test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai`.
 - **Rule**: an AI is asked only for work nobody else is already doing, read again before every round.

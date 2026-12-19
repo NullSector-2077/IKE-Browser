@@ -1191,13 +1191,13 @@ def test_the_waiting_security_branches_locks_are_read_and_one_not_read_is_left_o
     lock = '[[package]]\nname = "serde"\nversion = "1.0.230"\n'
 
     def api(path, **kw):
-        assert path.startswith("repos/o/r/contents/ike-adblock/Cargo.lock?ref=automation/update/security-")
+        assert path.startswith("repos/o/r/contents/ike-adblock/Cargo.lock?ref=")
         if path.endswith("-b"):
             raise RuntimeError("HTTP 502")
         return {"content": base64.b64encode(lock.encode()).decode()}
     monkeypatch.setattr(plan_tool, "gh_api", api)
-    waiting = {"automation/update/security-a": "1", "automation/update/security-b": "2"}
-    assert plan_tool.security_locks("o/r", waiting) == {"automation/update/security-a": {"serde": ["1.0.230"]}}
+    refs = ["automation/update/security-a", "automation/update/security-b", "main"]
+    assert plan_tool.security_locks("o/r", refs) == {ref: {"serde": ["1.0.230"]} for ref in refs if ref[-1] != "b"}
 
 
 def test_a_round_for_work_another_waiting_branch_does_asks_no_ai(monkeypatch):
@@ -1216,6 +1216,13 @@ def test_a_round_for_work_another_waiting_branch_does_asks_no_ai(monkeypatch):
     # its own lock alone (serde_core still 1.0.229 there) never counts as moved
     alone = plan_tool.decide(dict(run, _security_locks={own: {"serde_core": ["1.0.230"]}}), ADVISORY_JOB, "")
     assert alone["action"] == "fix" and alone["push_branch"] == own
+    # main already has it (#553 merged), the branch's commit older: no AI either; a crate a lock does not hold at
+    # all proves nothing (one only this branch brings)
+    merged = plan_tool.decide(dict(run, _security_prs={}, _security_locks={"main": {"serde_core": ["1.0.230"]}}),
+                              ADVISORY_JOB, "")
+    assert merged["action"] == "skip" and plan_tool.ELSEWHERE in merged["reason"] and "on main" in merged["reason"]
+    absent = plan_tool.decide(dict(run, _security_locks={serde: {"serde": ["1.0.230"]}, "main": {}}), ADVISORY_JOB, "")
+    assert absent["action"] == "fix" and absent["push_branch"] == own
     # one finding moved elsewhere, one not: the AIs for the other one only
     itoa = dict(core[0], id="RUSTSEC-2099-0002", crate="itoa", version="1.0.0", fix="1.0.1")
     both = plan_tool.decide(dict(run, _advisories=core + [itoa]), ADVISORY_JOB, "")
