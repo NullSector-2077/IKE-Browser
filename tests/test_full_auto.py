@@ -728,6 +728,15 @@ def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, again, 
     assert merge.VERDICT % (SHA, "retrying") in text and "chiedi a Claude" not in text
 
 
+@pytest.mark.parametrize("ref, rebuilt", [
+    ("automation/update/crates", True), ("automation/update/test-qt", True), ("automation/update/darkreader", True),
+    ("automation/update/lists-2026-11-22", False), ("automation/update/security-rustsec-2026-0001", False),
+    ("automation/autofix-main", False), ("automation/update/arch-testing-qt6-webengine", False),
+])
+def test_only_a_components_candidate_is_made_again_by_the_daily_maintenance(ref, rebuilt):
+    assert merge.rebuilt_daily(ref) is rebuilt
+
+
 def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkeypatch):
     calls = []
     monkeypatch.setattr(merge, "gh", lambda *a: calls.append(" ".join(map(str, a))) or "[]")
