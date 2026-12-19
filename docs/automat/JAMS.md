@@ -461,6 +461,23 @@ left free (21, the old recipes, 2026-12-07).
   `tests/test_automat_fix.py`, `test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai`.
 - **Rule**: an AI is asked only for work nobody else is already doing, read again before every round.
 
+### 36. GitHub started no scheduled run after the account was reinstated (2026-12-19)
+
+- **Sign**: no run with the event `schedule` since 2026-12-07 23:10, the day of the suspension; after the account
+  was reinstated every schedule was turned off and on again, and still none ran: the daily maintenance of 06:17
+  did not start, nor the hourly judge, nor the rounds' resume. Everything an event starts went on.
+- **Cause**: the scheduled work had one clock only, GitHub's, and nothing in AUTOMAT noticed when it stopped.
+- **Done**: `automat-clock.yml` runs each time one of AUTOMAT's runs ends; `tools/automat-clock.py` lists every
+  scheduled workflow whose last time went by 30 minutes ago with no run of that work since, and the workflow
+  starts it by dispatch on main. GitHub's own run goes first, a workflow turned off stays off, a workflow that
+  cannot be read is not started. `automerge.yml`, `automat-fix.yml` and `health.yml`, whose jobs tell a schedule
+  from a dispatch, take the input `schedule` and name the clock's run `<name> (clock)`, the only dispatch that
+  counts as their scheduled work. Events only: no loop, no runner kept waiting.
+- **Guard**: `tests/test_automat_clock.py` (cron times, the runs that count, what is never started, every
+  workflow that tells a schedule apart takes the clock); `tests/test_automerge_trigger.py`.
+- **Rule**: work that must happen at a time has a second clock in AUTOMAT itself; GitHub's schedule is never the
+  only one.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

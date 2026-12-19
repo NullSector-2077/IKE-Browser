@@ -29,7 +29,8 @@
 # resume:  every hour, no AI: a waiting round starts again when nothing newer happened on its branch (2026-12-02:
 #          the quotas came back at their reset and nobody started the drill's rounds again until a new failure).
 name: AUTOMAT fix
-run-name: ${{ github.event_name == 'schedule' && 'AUTOMAT resume' || format('AUTOMAT fix {0} round {1}', inputs.push_branch, inputs.round) }}
+# a run AUTOMAT's clock started stands in for a scheduled one (tools/automat-clock.py, JAMS.md 36)
+run-name: ${{ github.event_name == 'schedule' && 'AUTOMAT resume' || inputs.schedule && 'AUTOMAT resume (clock)' || format('AUTOMAT fix {0} round {1}', inputs.push_branch, inputs.round) }}
 
 on:
   schedule:
@@ -43,23 +44,28 @@ on:
     inputs:
       source_run:
         description: "the automatic fix's run whose plan wrote the failure (its artifact autofix-failure)"
-        required: true
+        required: false
+        default: \"\"
       failed_run:
         description: "the failed run of the tests"
-        required: true
+        required: false
+        default: \"\"
       checkout:
         description: "the commit the failure is on"
-        required: true
+        required: false
+        default: \"\"
       push_branch:
         description: "the branch the fix goes to"
-        required: true
+        required: false
+        default: \"\"
       push_tip:
         description: "where that branch was when the plan read it"
         required: false
         default: ""
       workflow:
         description: "the workflow that failed"
-        required: true
+        required: false
+        default: \"\"
       kind:
         description: "the plan's kind of work"
         required: false
@@ -72,6 +78,10 @@ on:
         description: "this round (the next starts at once when nobody solved it)"
         required: false
         default: "1"
+      schedule:
+        description: "set by AUTOMAT's clock (tools/automat-clock.py): the scheduled time this run stands in for"
+        required: false
+        default: ""
 
 permissions: {}
 
@@ -81,7 +91,7 @@ concurrency:
 
 jobs:
   resume:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || inputs.schedule
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -151,7 +161,7 @@ jobs:
           echo "$started waiting round(s) started again" | tee -a "$GITHUB_STEP_SUMMARY"
 
   prep:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && !inputs.schedule
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
