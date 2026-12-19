@@ -105,12 +105,17 @@ def risk(url, page_url, name, mime, blocker, visited):
 
 def message(found):
     """The question's text for a risk()."""
+    from .downloadverify import display_name, finding_text
     from .i18n import T
+    if found["kind"] == "content":
+        details = "\n".join(finding_text(finding) for finding in found["findings"])
+        return "%s\n\n%s" % (display_name(found["name"]), details)
+    name = display_name(found["name"])
     if found["kind"] == "mixed":
         return T("I.K.E. stopped the download of %s: the page is secure (https), but the file would come "
-                 "without protection (http). Someone on the network could read it or replace it.") % found["name"]
+                 "without protection (http). Someone on the network could read it or replace it.") % name
     if found["kind"] == "listed":
         return T("%s is a program or a script, and %s is on I.K.E.'s protection lists (sites that spread "
-                 "malware). It could harm this computer.") % (found["name"], found["site"])
+                 "malware). It could harm this computer.") % (name, found["site"])
     return T("%s is a program or a script, and you have never visited %s before. Download it only if you "
-             "trust the site.") % (found["name"], found["site"])
+             "trust the site.") % (name, found["site"])
