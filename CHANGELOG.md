@@ -9,6 +9,7 @@
   on FAT, exFAT or NTFS (a USB stick, a Windows disk) still receives files.
 - adblock-rust (AdBlock engine): 0.13.6 -> 0.13.9 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.274 -> 2.1.281; rustc-hash 2.1.4 -> 2.1.5; siphasher 1.0.4 -> 1.0.5; smallvec 1.16.6 -> 1.16.7)
+- Security: yanked-serde-1.0.229: serde 1.0.229 -> 1.0.230
 
 ## 1.2.1
 
