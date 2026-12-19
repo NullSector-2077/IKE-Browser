@@ -244,6 +244,92 @@
     "task": "rust"
    }
   ],
+  "automation/update/security-yanked-serde-core-1.0.229@f03537f4ade8bd0d": [
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-3.8-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-3.8-flash",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Antigravity",
+    "sig": "f03537f4ade8bd0d",
+    "summary": "Il controllo di sicurezza cargo-deny fallisce perch\u00e9 serde, serde_core e serde_derive 1.0.229 sono stati rimossi (yanked) da crates.io. Le regole vietano esplicitamente di modificare ike-adblock/Cargo.toml, Cargo.lock e ike-adblock/deny.toml, quindi il problema richiede l'aggiorn"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike-adblock/Cargo.toml may not be changed: not I.K.E.'s own code; fix I.K.E.'s own code instead",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "f03537f4ade8bd0d",
+    "summary": "Non \u00e8 possibile correggere il problema modificando solo il codice di I.K.E. perch\u00e9 il fallimento \u00e8 causato da una dipendenza yanked (serde 1.0.229) dichiarata nel Cargo.toml di ike-adblock, che non \u00e8 parte del codice di I.K.E. e non pu\u00f2 essere cambiata. Non esiste una soluzione c"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.7-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Z.AI",
+    "sig": "f03537f4ade8bd0d",
+    "summary": "Il controllo di sicurezza cargo-deny rileva versioni rimosse (yanked) di serde e serde_core nel file Cargo.lock generato. Non posso modificare il file Cargo.lock n\u00e9 le dipendenze nel Cargo.toml (regole di AUTOMAT), quindi non posso correggere il problema nel codice. _(La riserva "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike-adblock/src/lib.rs (must be exactly once, or say its \"line\"; copied without the line numbers); it began with 'pub struct SerdeVersion;'",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "f03537f4ade8bd0d",
+    "summary": "Il controllo cargo-deny rileva crate yanked (serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229) provenienti dalla dipendenza transitiva adblock v0.13.6 usata da ike-adblock. La correzione richiederebbe di aggiornare la versione di adblock in ike-adblock/Cargo.toml, ma le re"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / nvidia/nemotron-3.5-super-vl:free) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "f03537f4ade8bd0d",
+    "summary": "Il controllo di sicurezza cargo-deny fallisce perch\u00e9 ike-adblock/Cargo.lock contiene le versioni 1.0.229 di serde, serde_core e serde_derive, ritirate (yanked) da crates.io. Quel file di blocco delle dipendenze Rust, insieme a Cargo.toml e deny.toml del motore, non puo essere toc"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: ike-adblock/Cargo.toml may not be changed: not I.K.E.'s own code; fix I.K.E.'s own code instead",
+    "files": [],
+    "model": "subq-savant-1.4-free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenCode",
+    "sig": "f03537f4ade8bd0d",
+    "summary": "Il controllo cargo-deny ha trovato in ike-adblock/Cargo.lock le versioni serde, serde_core e serde_derive 1.0.229, ritirate (yanked) da crates.io. Non \u00e8 un errore del codice di I.K.E.: adblock 0.13.6 si porta dietro quella versione ritirata a monte. L'unico rimedio vero \u00e8 rigener"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the answer could not be applied: the text to replace appears 0 times in ike_boot.py (must be exactly once, or say its \"line\"; copied without the line numbers); it began with 'cargo deny'",
+    "files": [],
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Cloudflare",
+    "sig": "f03537f4ade8bd0d",
+    "summary": "Il controllo di sicurezza ha rilevato che le versioni 1.0.229 di serde , serde_core e serde_derive sono state rimosse (yanked) dal registro di Rust. Poich\u00e9 queste dipendenze sono gestite tramite Cargo e il problema risiede nel fatto che le versioni specifiche sono bloccate o punt"
+   }
+  ],
   "automation/update/security-yanked-serde-core-1.0.229@f7a40d31445cdd86": [
    {
     "attempt": 0,
@@ -466,10 +552,10 @@
    "since": "2026-12-01"
   },
   "automation/update/security-yanked-serde-core-1.0.229": {
-   "at": "2026-12-19T03:40:50Z",
+   "at": "2026-12-19T04:34:15Z",
    "date": "2026-12-19",
-   "n": 14,
-   "sig": "f7a40d31445cdd86",
+   "n": 21,
+   "sig": "f03537f4ade8bd0d",
    "since": "2026-12-19"
   }
  }
