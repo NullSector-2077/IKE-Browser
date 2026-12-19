@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- The automation's verified fixes, in a new version after the last signed one (no AI).
+
 ## 1.2.1
 
 ### The Cyber Effects exactly in the middle

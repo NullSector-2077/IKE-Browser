@@ -320,10 +320,10 @@ def proof_fix(ref):
 
 def runs_of(ref, commits=()):
     """The workflows the merge reads on this branch's commit: Tests, Security and Arch Linux, the fingerprinting
-    proof on its own fix's branch (rule 8), and each workflow an AI repaired where its own step failed (rule 10:
-    workflow_jobs)."""
-    repaired = sorted({Path(path).name for path, _job in workflow_jobs(commits)} - set(RUNS))
-    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(repaired)
+    proof on its own fix's branch (rule 8), each workflow an AI repaired where its own step failed (rule 10:
+    workflow_jobs) and each whose failed job an untested fix must make pass (proof_jobs)."""
+    replayed = sorted({Path(path).name for path, _job in workflow_jobs(commits) | proof_jobs(commits)} - set(RUNS))
+    return RUNS + ((PROOF_RUN,) if proof_fix(ref) else ()) + tuple(replayed)
 
 
 def workflow_jobs(commits):
@@ -332,16 +332,53 @@ def workflow_jobs(commits):
     return set().union(*(rules.workflow_jobs((c.get("commit") or {}).get("message")) for c in ai_commits(commits)))
 
 
+def proof_jobs(commits):
+    """{(workflow, job)} that failed where no test named the error, which the simple chain's commits say their fix
+    must make pass (tools/automat-rules.py PROOF_NEEDED): the failed operation done again on the fix's commit."""
+    rules = _tool("automat-rules")
+    return set().union(*(rules.proof_jobs((c.get("commit") or {}).get("message")) for c in ai_commits(commits)))
+
+
 def failed_job_unproven(commits, evidence):
-    """Why a workflow an AI repaired is not proven (rule 10: the job that failed must pass on this very commit), as a
-    list; none when the commits repair no workflow."""
+    """Why a fix is not proven on the job that failed, as a list (none when nothing is to prove): a workflow an AI
+    repaired (rule 10) and a failure no test named (PROOF_NEEDED, an untested fix: passing the other checks is no
+    proof that the failure is gone) both need that job passed on this very commit, its run started on the branch
+    when it had not run there (ensure_runs)."""
     out = []
-    for path, job in sorted(workflow_jobs(commits)):
-        result = step_result(evidence, (Path(path).name, job, None))
-        if result != "success":
-            out.append('the job "%s" of %s, whose step an AI repaired, %s on this commit' % (
-                job, path, result or "has no result"))
+    proof = {j for j in proof_jobs(commits) if not gone(evidence, *j)}
+    for jobs, said in ((workflow_jobs(commits), "whose step an AI repaired"),
+                       (proof, "which failed where no test could judge the fix")):
+        for path, job in sorted(jobs):
+            result = step_result(evidence, (Path(path).name, job, None)) if job else \
+                (((evidence or {}).get("runs") or {}).get(Path(path).name) or {}).get("conclusion") or ""
+            if result != "success":
+                out.append('%s of %s, %s, %s on this commit' % ('the job "%s"' % job if job else "the whole run", path,
+                                                                 said, result or "has no result"))
     return out
+
+
+def gone(evidence, path, job):
+    """Whether an untested fix's failed job can no longer be replayed and fails nowhere: the run on this commit
+    ended without it (the work it did is no longer planned there) and main's newest completed run has it passed or
+    not at all (gather_evidence "main"). The proof is then the job's next run on main (tools/automat-memory.py
+    settle), never a block for ever; while it still fails on main, a fix that only left it out proves nothing."""
+    name = Path(path).name
+    here = ((evidence or {}).get("runs") or {}).get(name) or {}
+    main = ((evidence or {}).get("main") or {}).get(name)
+    if not job or here.get("status") != "completed" or job in (here.get("jobs") or {}) or not isinstance(main, dict):
+        return False
+    return ((main.get("jobs") or {}).get(job) or {}).get("conclusion", "success") == "success"
+
+
+REPLAYING = "the failed job runs again on this commit: judged when it ends"
+
+
+def replaying(commits, evidence):
+    """Whether a job a fix must make pass (failed_job_unproven) is still running on this commit: the verdict waits
+    for it, never an AI fix for a job that has not ended (the daily check judges it again)."""
+    runs = (evidence or {}).get("runs") or {}
+    return any((runs.get(Path(path).name) or {}).get("status") not in (None, "completed")
+               for path, _job in workflow_jobs(commits) | proof_jobs(commits))
 
 
 def sees_less(ref, evidence):
@@ -826,6 +863,8 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     if evidence is None:
         return "wait", NO_EVIDENCE
     problems = verification_problems(evidence) + sees_less(ref, evidence) + failed_job_unproven(commits, evidence)
+    if problems and replaying(commits, evidence):
+        return "wait", REPLAYING
     if problems:
         return "person", "not fully verified: %s" % "; ".join(problems[:6])
     return "merge", ""
@@ -1505,10 +1544,13 @@ def gather_evidence(repo, sha, ref="", commits=()):
     led = _tool("maintenance-ledger")
     try:
         runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in runs_of(ref, commits)}
+        # main's newest completed run of each workflow an untested fix must make pass (gone)
+        main = {Path(path).name: led.run_info(repo, Path(path).name, led.gh_api, branch="main", completed=True)
+                for path, _job in proof_jobs(commits)}
     except (RuntimeError, ValueError, KeyError) as e:
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
-    return {"runs": runs, "skips": led.commit_skips(repo, runs, led.gh_api)}
+    return {"runs": runs, "main": main, "skips": led.commit_skips(repo, runs, led.gh_api)}
 
 
 def ensure_runs(repo, ref, sha, workflows=RUNS):
@@ -1833,16 +1875,7 @@ def daily(repo, dry_run=False):
     AUTOMAT fix ran in the last 24 hours is "fixing": its chain runs its checks itself (fixing_branches)."""
     rv = _tool("ai-review")
     done, fixing = [], fixing_branches(repo)
-    for p in api("repos/%s/pulls?state=open&per_page=100" % repo) or ():
-        head = p.get("head") or {}
-        ref, sha = head.get("ref", ""), head.get("sha") or ""
-        if (head.get("repo") or {}).get("full_name") != repo or not verified_branch(ref) \
-                or not re.fullmatch(r"[0-9a-f]{40}", sha):
-            continue
-        try:
-            said = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
-        except (RuntimeError, ValueError):
-            said = []
+    for p, ref, sha, said in _automation_prs(repo):
         mine = [c for c in said if (c.get("user") or {}).get("login") == BOT and MARK in (c.get("body") or "")]
         if any(VERDICT % (sha, "reserved") in (c.get("body") or "") for c in mine):
             done.append((p["number"], ref, "reserved"))    # ready: it waits for the owner, never retried (rule 11)
@@ -1871,15 +1904,68 @@ def daily(repo, dry_run=False):
     return done
 
 
+def _automation_prs(repo):
+    """(pull request, its branch, its last commit, its comments) for each open pull request of the automation."""
+    for p in api("repos/%s/pulls?state=open&per_page=100" % repo) or ():
+        head = p.get("head") or {}
+        ref, sha = head.get("ref", ""), head.get("sha") or ""
+        if (head.get("repo") or {}).get("full_name") != repo or not verified_branch(ref) \
+                or not re.fullmatch(r"[0-9a-f]{40}", sha):
+            continue
+        try:
+            said = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
+        except (RuntimeError, ValueError):
+            said = []
+        yield p, ref, sha, said
+
+
+LOST_AFTER_HOURS = 0.5
+
+
+def _checks_ended(repo, sha):
+    """When the last check of this commit ended (GitHub's time), or None: none read, or one still running."""
+    try:
+        runs = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
+    except (RuntimeError, ValueError, AttributeError):
+        return None
+    if not runs or any(r.get("status") != "completed" or not r.get("completed_at") for r in runs):
+        return None
+    return max(r["completed_at"] for r in runs)
+
+
+def unjudged(repo, dry_run=False, now=None):
+    """The hourly pass (2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had
+    started, and the fix waited for the next daily check): every open pull request of the automation whose last
+    commit's checks all ended more than LOST_AFTER_HOURS ago, with no verdict for that commit, is judged now. A judge that
+    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more."""
+    asked = []
+    for p, ref, sha, said in _automation_prs(repo):
+        if any("automerge-verdict: %s " % sha in (c.get("body") or "") for c in said
+               if (c.get("user") or {}).get("login") == BOT):
+            continue
+        ended = _checks_ended(repo, sha)
+        if ended is None or _hours_since(ended, now) < LOST_AFTER_HOURS:
+            continue
+        asked.append((p["number"], ref))
+        print("#%d (%s): checks ended %s, no verdict: judged now" % (p["number"], ref, ended))
+        if not dry_run:
+            start(repo, "automerge.yml", "main", "sha=" + sha)
+    return asked
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--repo", required=True)
     ap.add_argument("--sha", default="")
     ap.add_argument("--daily", action="store_true", help="the daily check: every open pull request again")
+    ap.add_argument("--unjudged", action="store_true", help="the hourly pass: a checked pull request with no verdict")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     if a.daily:
         daily(a.repo, a.dry_run)
+        return 0
+    if a.unjudged:
+        unjudged(a.repo, a.dry_run)
         return 0
     if not re.fullmatch(r"[0-9a-f]{40}", a.sha):
         print("not a commit: %s" % a.sha[:60])

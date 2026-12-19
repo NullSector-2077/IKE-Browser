@@ -155,9 +155,10 @@ def test_kilos_models_take_turns_as_the_first_asked(reg, reserve):
     assert sorted(firsts) == sorted(admitted)
     assert [p[3] for p in reserve.chain({"KILO_API_KEY": KEY, "GITHUB_RUN_NUMBER": "x"}) if p[0] == "Kilo"] == \
         admitted
-    # the others keep their order: their first model is the best one
-    groq = [p[3] for p in reserve.chain({"GROQ_API_KEY": "g", "GITHUB_RUN_NUMBER": "3"}) if p[0] == "Groq"]
-    assert groq == [p[3] for p in reserve.chain({"GROQ_API_KEY": "g"}) if p[0] == "Groq"]
+    # every provider's models take turns: no order judged by an older bench decides who is asked first (2026-12-07)
+    for env in ({"GROQ_API_KEY": "g"}, {"GEMINI_API_KEY": "g"}):
+        plan = [p[3] for p in reserve.chain(env)]
+        assert [p[3] for p in reserve.chain(dict(env, GITHUB_RUN_NUMBER="1"))] == plan[1:] + plan[:1]
 
 
 def test_the_list_of_the_run_decides_and_no_list_means_no_kilo(reserve):

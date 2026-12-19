@@ -8,7 +8,8 @@ goes to main. The tests are the judge; a light review; simple, effective, fast."
 A failed run of the tests on main or on an automation branch: the plan (tools/autofix-plan.py) says which branch and
 writes the failure (failure.md). Then automat-fix.yml, a round at a time, every free AI at once:
 
-    prepare  the failing tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
+    prepare  once a round, in the job base (no key; its result kept for the other jobs: prepared): the failing
+             tests run again on the branch (AUTOMAT's watch, tests/conftest.py, names where each error
              happened, caught or not): when they pass the failure was not the code's (flaky: the run is started
              again, no AI), but for a failure on Arch Linux's own packages, which this machine has not, and one
              that came back when its run was started again (both given as the log says it); otherwise .autofix/
@@ -18,15 +19,22 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
              update (rule 6 of tools/automat-rules.py) and those GitHub's machines broke (rule 9: the list the
              job prep read from GitHub's runs, beside the failure, ENV_LIST)
     ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
-    judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the
-             failing tests, I.K.E.'s start; the first one that passes is the fix (with no test named: those
-             checks and the engine's wrapper compiled, then the whole run on the branch judges it)
-    record   every answer in AUTOMAT's memory; the fix is pushed to the branch and its whole tests start; when
-             nobody solved it the next round starts at once
+    judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the failing
+             tests (a skipped test proves nothing: tools/automat-bench.py ran), I.K.E.'s start (with no test named:
+             nothing that runs changed, else no-effect, never taken; the engine's wrapper compiled; untested, the
+             failed job must then pass on the fix's commit before the merge, tools/automerge.py unproven_jobs); the
+             same answer twice is judged once (same)
+    choose   by what the judge proved, never by who answered first: solved, else the most progress, else untested;
+             among equals the answer more AIs agreed on, then the smaller (choose)
+    record   every answer in AUTOMAT's memory, the chosen one "published", the others that passed "candidate"; the
+             fix is pushed to the branch and its whole tests start; when nobody solved it the next round starts
 
     automat-fix.py prepare --workdir DIR --failure FILE --component BRANCH --memory FILE --out FILE
+                           [--round N] [--keep DIR | --reuse DIR [--shown]]   (once a round: prepared)
     automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
+    automat-fix.py same --answers DIR --names JSON --provider NAME   (prints who wrote the same answer before NAME)
+    automat-fix.py fill --answers DIR --verdicts DIR --names JSON    (their verdict for the same answers: same)
     automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
                           --out FILE
     automat-fix.py resume --runs FILE --waiting DIR --tips FILE [--now ISO]   (the rounds to start again, JSON)
@@ -106,11 +114,18 @@ MISSING_NAME = re.compile(r"has no attribute '(\w+)'|name '(\w+)' is not defined
 
 
 FAILED_LINE = re.compile(r"^(?:FAILED|ERROR) (tests/\S+?)(?: - .*)?$", re.M)
+PASSED_LINE = re.compile(r"^PASSED (tests/\S+)$", re.M)
 
 
 def tests_failed(output):
     """The tests pytest's summary names as failed (or in error) in the whole output."""
     return set(FAILED_LINE.findall(output or ""))
+
+
+def tests_passed(output):
+    """The tests pytest's summary names as passed in the whole output (tools/automat-bench.py run_tests asks for
+    them): a test that is no longer failing may have been skipped, which proves nothing."""
+    return set(PASSED_LINE.findall(output or ""))
 
 
 def unmasked(before, after, patch_text):
@@ -229,7 +244,11 @@ def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
     # environment installs it for the drill's own runs (.github/actions/ike-test-env); elsewhere nothing
     _tool("automat-drill", root).install_shim(workdir)
     passed, whole = bench.run_tests(workdir, tests, dict(os.environ, AUTOMAT_RAISED_NORMAL=str(normal)), full=True)
-    output = whole[-bench.OUTPUT_TAIL:]          # what the AIs read; the errors are counted on the whole
+    output = bench.tail(whole)                   # what the AIs read; the errors are counted on the whole
+    if not passed and bench.ran(whole) != "failed":
+        # the failing tests do not run here (skipped, none found): their failure cannot be shown, so no answer could
+        # be judged by them; the AIs get the run's log, and the whole run on the branch judges
+        return _as_logged(workdir, original, component, memory, root, wide)
     if passed and (ARCH_RUN.search(original) or RUN_AGAIN.search(original)):
         # 2026-12-07: Arch Linux's own packages failed these tests and this machine's pass them: no chance but an
         # incompatibility with Arch. So is a failure that came back when its run was started again: these tests fail
@@ -368,31 +387,40 @@ def _listed(workdir, name):
         return set()
 
 
+def _gone(what, gone, rest_label, rest):
+    """A progress's detail: what went, counted (gain reads the number back: choose ranks by it), and what is left."""
+    return "%s (%d): %s; %s: %s" % (what, len(gone), "; ".join(sorted(gone))[:200], rest_label,
+                                    "; ".join(sorted(rest))[:200])
+
+
+def gain(detail):
+    """How much a progress took away, as its detail counts it (_gone); 0 when it says no number."""
+    m = re.match(r"[a-z ]+ \((\d+)\): ", str(detail or ""))
+    return int(m.group(1)) if m else 0
+
+
 def progress(workdir, bench, tests, whole, text, files):
     """What an answer whose tests still fail took away ("" when nothing): the errors, the failing tests and the
     places of before any answer (prepare) against the whole output with it."""
     before, after = _listed(workdir, "errors.txt"), errors_in(whole)
     if after and after < before:                   # one error gone, nothing new: progress, if I.K.E. starts
         if bench.run_tests(workdir, [STARTUP])[0]:
-            return "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
-                                             "; ".join(sorted(after))[:200])
+            return _gone("fixed", before - after, "still", after)
     # failing tests that pass now, none failing that passed and no new error: the Qt drill (2026-12-04), where
     # Antigravity fixed the handoff's break and its two tests passed, but its error was named only in the
     # lines of AUTOMAT's watch, the errors counted were the same before and after, and it was "tests-new"
     # compared with the tests that failed again before any answer (2026-12-04: a test of the weather that
     # passed again by itself counted as "now passing" for every answer, one that changed nothing included)
     failed, was = tests_failed(whole), _listed(workdir, "failed.txt") or set(tests)
-    if failed and failed < was and not after - before:
+    passing = {t for t in was - failed if any(p == t or p.startswith((t + "[", t + "::")) for p in tests_passed(whole))}
+    if failed and passing and failed < was and not after - before:
         if bench.run_tests(workdir, [STARTUP])[0]:
-            return "now passing: %s; still failing: %s" % ("; ".join(sorted(was - failed))[:200],
-                                                           "; ".join(sorted(failed))[:200])
+            return _gone("now passing", passing, "still failing", failed)
     if unmasked(before, after, text):              # an error gone, the next one it hid now reached
-        return "fixed: %s; then reached: %s" % ("; ".join(sorted(before - after))[:200],
-                                                "; ".join(sorted(after - before))[:200])
+        return _gone("fixed", before - after, "then reached", after - before)
     places, now = _listed(workdir, RAISED_LIST), raised_at(whole, workdir)
     if not after - before and moved_on(places, now, text, files):     # no new error, a place of it gone
-        return "no longer raised at: %s; still raised at: %s" % ("; ".join(sorted(places - now))[:200],
-                                                                 "; ".join(sorted(now))[:200])
+        return _gone("no longer raised at", places - now, "still raised at", now)
     return ""
 
 
@@ -408,6 +436,85 @@ def left_failing(workdir, tests, whole):
         if new:
             said.append("%s: %s" % (what, "; ".join(sorted(new))[:200]))
     return "; ".join(said)
+
+
+# the lines a file's language never runs: whole-line comments (a shebang runs), by the file's kind
+# whole-line comments by the file's kind: what is surely a comment there. Not .txt (a filter list's "##" line is a
+# rule), not CSS ("*" and "//" lines are selectors or rules), not a "/*" or "*" line elsewhere (code may follow it)
+HASH_COMMENTS = (".py", ".sh", ".bash", ".yml", ".yaml", ".toml", ".cfg", ".ini", ".cmake", ".install")
+SLASH_COMMENTS = (".js", ".mjs", ".rs", ".c", ".cc", ".cpp", ".h", ".ts")
+DOCUMENTS = (".md", ".rst")
+# a comment that a tool reads (a linter's, a formatter's, an encoding, a shell's interpreter) is never only a comment
+DIRECTIVE = re.compile(r"^#!|\b(?:noqa|type:\s*ignore|pragma|pylint|mypy|ruff|fmt|coding|shellcheck|eslint|prettier"
+                       r"|jshint|ts-(?:ignore|expect-error|nocheck)|istanbul|c8|nosec|NOLINT\w*|rustfmt|clippy)\b")
+
+
+def _what_runs(path, text):
+    """What of a file's text can change what runs or what a tool reads: a Python module's syntax tree without its
+    docstrings, with its comments that a tool reads (DIRECTIVE); else every line as it is (indentation, blank and
+    trailing spaces included: YAML's indentation is its structure, a heredoc writes its blank lines) but whole-line
+    comments of a kind sure to be one; None for a document. When in doubt, a line counts."""
+    if path.endswith(DOCUMENTS) or path.startswith("docs/"):
+        return None
+    if path.endswith(".py"):
+        import ast
+        import io
+        import tokenize
+        try:
+            tree = ast.parse(text)
+            told = [tok.string for tok in tokenize.generate_tokens(io.StringIO(text).readline)
+                    if tok.type == tokenize.COMMENT and DIRECTIVE.search(tok.string)]
+        except (SyntaxError, ValueError, tokenize.TokenError):
+            return text
+        for node in ast.walk(tree):
+            body = getattr(node, "body", None)
+            if isinstance(body, list) and body and isinstance(body[0], ast.Expr) and \
+                    isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+                node.body = body[1:] or [ast.Pass()]
+        return ast.dump(tree), told
+    marks = ("#",) if path.endswith(HASH_COMMENTS) or "." not in Path(path).name else \
+        ("//",) if path.endswith(SLASH_COMMENTS) else ()
+    return [ln for ln in text.splitlines()
+            if not (marks and ln.lstrip().startswith(marks) and not DIRECTIVE.search(ln))]
+
+
+def no_effect(workdir, files):
+    """True when an applied answer changed nothing that runs in any of its files (only comments, docstrings or
+    documents): 2026-12-07, PR #540, where Groq's answer changed one comment of the failing build script and was
+    judged as able to fix it as the others. Each file against the branch's own (HEAD); a file that cannot be read
+    there, new or removed, changed. Asked only where no test judges the answer (judge): a test may read a comment
+    or a document, and then its result is the proof."""
+    import subprocess
+    for path in files:
+        old = subprocess.run(["git", "-C", str(workdir), "show", "HEAD:" + path], capture_output=True)
+        try:
+            new = (Path(workdir) / path).read_text("utf-8")
+        except (OSError, UnicodeDecodeError):
+            return False
+        if old.returncode or _what_runs(path, old.stdout.decode("utf-8", "replace")) != _what_runs(path, new):
+            return False
+    return bool(files)
+
+
+def effect(text):
+    """What an answer changes, without where its lines break or how they are indented: per file, the words its
+    lines add and remove, comments aside. Two answers with the same effect agree (choose)."""
+    from collections import Counter
+    out = Counter()
+    for part in re.split(r"(?m)^(?=diff --git )", text or ""):
+        m = re.match(r"diff --git a/(\S+) b/", part)
+        for line in part.splitlines()[1:] if m else ():
+            if line.startswith(("+++", "---")) or not line.startswith(("+", "-")):
+                continue
+            body = line[1:].strip()
+            if not body or body.startswith(("#", "//")) and not body.startswith("#!"):
+                continue
+            for word in body.split():
+                if word != "\\":
+                    out[(m.group(1), word)] += 1 if line[0] == "+" else -1
+    import hashlib
+    kept = sorted("%s %s %d" % (f, w, n) for (f, w), n in out.items() if n)
+    return hashlib.sha256("\n".join(kept).encode("utf-8")).hexdigest()[:16] if kept else ""
 
 
 def judge(workdir, patch, root=ROOT, status=None, branch=""):
@@ -449,6 +556,9 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
             print("%s: dropped, the rest of the answer is judged" % why)
         else:
             tests = tests + [added[0]]
+    if not tests and no_effect(workdir, files):
+        # no test judges it here, and what runs is the branch's own, so the failure is too: never chosen
+        return "no-effect", "it changes only comments or documents: nothing that runs", files
     if not tests and any(f.startswith("ike-adblock/") for f in files):
         # no test named the error: the engine's wrapper is compiled here (the whole run on the branch then judges)
         code, out = cargo_check(workdir, bench)
@@ -461,8 +571,8 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
                 before = Counter()
             after = Counter(rust_errors(out))
             if after and not after - before and sum(after.values()) < sum(before.values()):    # fewer, none new
-                return "progress", "fixed: %s; still: %s" % ("; ".join(sorted(before - after))[:200],
-                                                             "; ".join(sorted(after))[:200]), files
+                return "progress", _gone("fixed", list((before - after).elements()), "still",
+                                         list(after.elements())), files
             return "build", bench._last(out), files
     if tests:
         passed, whole = bench.run_tests(workdir, tests, full=True)
@@ -470,7 +580,9 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
             # once more before a verdict, as GitHub's tests run a failed test again (2026-12-02: an answer was
             # judged on a browser that ended with a crash, exit -11, which may be the machine's)
             passed, whole = bench.run_tests(workdir, tests, full=True)
-        out = whole[-bench.OUTPUT_TAIL:]
+        out = bench.tail(whole)
+        if not passed and bench.ran(whole) != "failed":
+            return "untested", bench.NOT_RUN % bench.ran(whole), files
         if not passed:
             detail = progress(workdir, bench, tests, whole, text, files)
             if detail:
@@ -480,7 +592,8 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
     if not passed:
         return "start", "I.K.E. does not start with it: " + bench._failed(out), files
     if not tests:
-        return "untested", "no test named the error: the whole run on the branch judges it", files
+        return "untested", "no test named the error: the failed job must pass on the fix's commit (the merge waits " \
+                           "for it) and the whole run on the branch judges it", files
     marker = workdir / _tool("automat-drill", root).MARKER
     if marker.is_file():
         # a drill's simulated release: the fix must also work with today's, which Arch Linux runs (2026-12-02:
@@ -557,18 +670,67 @@ def _drop_test(workdir, patch, test, bench, text):
     return text
 
 
+# what a verdict proves, best first: the failing tests pass (solved), part of the failure gone (progress), the quick
+# checks only, the failed operation to be done again before the merge (untested)
+PROVEN = ("solved", "progress", "untested")
+
+
 def choose(verdicts, names):
-    """The first provider (in the order asked) whose answer passed, else the first whose answer took one error away
-    and added none (progress: the next round takes the rest), else the first that passed the quick checks of a
-    failure that names no test (untested: the whole run on the branch judges it), or "" (an empty name)."""
-    found = {}
-    for name in names:
+    """The answer the round takes, by what AUTOMAT's judge proved of it, never by who answered first (2026-12-07,
+    PR #540: five answers, a comment and a half fix among them, were all "untested" and the first provider asked
+    won): a whole fix (solved), else the progress that took most away, else an answer that passed the quick checks
+    of a failure that names no test (untested: the failed job must pass on it before the merge, tools/automerge.py
+    unproven_jobs). Among equals, the answer whose effect more other passing answers wrote on their own (the free
+    models agreeing: one model served by two providers agrees once, tools/ai-providers.py model_identity), then the
+    smaller change, then the order asked. "" when none may be taken (no-effect never)."""
+    found = []
+    for n, name in enumerate(names):
         try:
             v = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
         except (OSError, ValueError):
             continue
-        found.setdefault(v.get("verdict"), name)
-    return found.get("solved") or found.get("progress") or found.get("untested") or ""
+        if v.get("verdict") in PROVEN:
+            found.append((name, n, v))
+    identity = _tool("ai-providers").model_identity
+    who = {name: identity(v.get("model")) or name for name, _n, v in found}
+
+    def rank(item):
+        name, n, v = item
+        agree = len({who[other] for other, _m, w in found if v.get("effect") and w.get("effect") == v.get("effect")}
+                    - {who[name]})
+        return (-PROVEN.index(v["verdict"]), gain(v.get("detail")), agree, -int(v.get("size") or 0), -n)
+    return max(found, key=rank)[0] if found else ""
+
+
+def same_answer(answers, names, name):
+    """The provider asked before name (the round's order) whose answer is name's own, byte for byte, else "": the
+    same patch on the same copy is judged once (2026-12-07, the drill "sistema": Groq and Cloudflare wrote the same
+    219 lines, and two machines judged them), and that verdict is name's too (fill)."""
+    def patch(who):
+        try:
+            return (Path(answers) / ("bench-" + who) / "fix.patch").read_bytes()
+        except OSError:
+            return b""
+    mine = patch(name)
+    if not mine.strip() or name not in names:
+        return ""
+    return next((other for other in names[:names.index(name)] if patch(other) == mine), "")
+
+
+def fill(answers, verdicts, names):
+    """Every answer judged as another's (same_answer) gets that one's verdict as its own, when there is one: a
+    check that did not finish there leaves it without, as its own would have. Its model stays its own: two models
+    that wrote the same answer agree (choose)."""
+    import shutil
+    for name in names:
+        first, mine = same_answer(answers, names, name), Path(verdicts) / ("verdict-" + name)
+        if first and not (mine / "verdict.json").is_file() \
+                and (Path(verdicts) / ("verdict-" + first) / "verdict.json").is_file():
+            shutil.copytree(Path(verdicts) / ("verdict-" + first), mine, dirs_exist_ok=True)
+            verdict = json.loads((mine / "verdict.json").read_text("utf-8"))
+            verdict["model"] = _bench().answer_model(Path(answers) / ("bench-" + name) / "reserve.json")
+            (mine / "verdict.json").write_text(json.dumps(verdict, indent=1) + "\n", "utf-8")
+            print("%s: the same answer as %s's, judged once" % (name, first))
 
 
 # a round waits this long before it is started again: the resume is scheduled four times an hour, as GitHub drops
@@ -617,9 +779,39 @@ def resume(runs, waiting, tips, now):
     return out
 
 
+def prepared(a, root=ROOT):
+    """prepare, once a round (2026-12-07): the job base prepares the copy and keeps the result (--keep); the AIs'
+    jobs take it as it is (--shown: they run no code of the branch, nothing is prepared there), and each check job
+    takes it when its own machine and code are the same (--reuse), else prepares its copy again itself."""
+    bench, mem = _bench(root), _tool("automat-memory", root)
+    wide = a.round > 1
+
+    def of(path):                     # a file's digest; "" when there is none
+        try:
+            return bench.digest(Path(path).read_bytes())
+        except (OSError, TypeError):
+            return ""
+    inputs = {"failure": of(a.failure), "listed": of(Path(a.failure).with_name(ENV_LIST)), "memory": of(a.memory),
+              "component": a.component, "wide": wide}
+    now = bench.basis(a.workdir, inputs, root)
+    info = bench.reuse(a.reuse, a.workdir, now, same_machine=not a.shown) if a.reuse else None
+    if info is not None:
+        print("the round's preparation taken: the same code, inputs%s" % ("" if a.shown else " and machine"))
+        if not a.shown:
+            _tool("automat-drill", root).install_shim(a.workdir)     # as prepare installs it for the tests
+        return info
+    if a.shown:
+        return {"ok": False, "flaky": False, "tests": [], "why": "the round's preparation is not of this copy"}
+    info = prepare(a.workdir, a.failure, a.component, mem.load(a.memory) if a.memory else mem.empty(), root, wide)
+    if a.keep:
+        bench.keep(a.workdir, a.keep, info, now)
+    return info
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record", "resume", "behind"))
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record", "resume", "behind", "same", "fill"))
+    ap.add_argument("--provider", default="")
     ap.add_argument("--checkout", default="")
     ap.add_argument("--runs")
     ap.add_argument("--waiting")
@@ -638,13 +830,14 @@ def main(argv=None):
     ap.add_argument("--names", default="[]")
     ap.add_argument("--out")
     ap.add_argument("--round", type=int, default=1, help="prepare: this round of the same failure")
+    ap.add_argument("--keep", help="prepare: where its result goes for the round's other jobs")
+    ap.add_argument("--reuse", help="prepare: the result kept by the round's job base, taken when made the same way")
+    ap.add_argument("--shown", action="store_true", help="prepare: only what the AI is shown, nothing run here")
     a = ap.parse_args(argv)
     root = Path(a.repo)
     names = json.loads(a.names) if a.names.startswith("[") else [n for n in a.names.split(",") if n]
     if a.cmd == "prepare":
-        mem = _tool("automat-memory", root)
-        memory = mem.load(a.memory) if a.memory else mem.empty()
-        info = prepare(a.workdir, a.failure, a.component, memory, root, wide=a.round > 1)
+        info = prepared(a, root)
         Path(a.out).write_text(json.dumps(info, indent=1) + "\n", "utf-8")
         print(info["why"] or "prepared: %s" % ", ".join(info["tests"]))
         return 0 if info["ok"] else 1
@@ -662,12 +855,21 @@ def main(argv=None):
         judged = Path(a.patch).read_text("utf-8", "replace") if given else ""
         if judged != given:             # a new test that proved nothing was dropped: the patch that is committed
             Path(a.out).with_name("fix.patch").write_text(judged, "utf-8")
+        size = sum(1 for ln in judged.splitlines() if ln.startswith(("+", "-")) and not ln.startswith(("+++", "---")))
         Path(a.out).write_text(json.dumps({"verdict": verdict, "outcome": outcome, "detail": detail, "files": files,
-                                           "adapted": sorted(set(files) & set(may))}, indent=1) + "\n", "utf-8")
+                                           "adapted": sorted(set(files) & set(may)), "effect": effect(judged),
+                                           "size": size, "model": _bench(root).answer_model(a.status) if a.status else ""},
+                                          indent=1) + "\n", "utf-8")
         print("%s%s" % (verdict, (" (%s)" % detail) if detail else ""))
         return 0
     if a.cmd == "choose":
         print(choose(a.verdicts, names))
+        return 0
+    if a.cmd == "same":
+        print(same_answer(a.answers, names, a.provider))
+        return 0
+    if a.cmd == "fill":
+        fill(a.answers, a.verdicts, names)
         return 0
     if a.cmd == "behind":
         print("yes" if behind_main(a.checkout, root) else "")
@@ -693,7 +895,7 @@ def main(argv=None):
                            "--memory", str(a.memory), "--component", a.component, "--outcome", "merge-refused",
                            "--detail", refused], Path(a.memory).parent)
     out = _bench(root).record_round(a.memory, a.quota, "", a.answers, a.verdicts, names, root,
-                                    component_=a.component)
+                                    component_=a.component, failure=a.failure or "")
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
     return 0
 
