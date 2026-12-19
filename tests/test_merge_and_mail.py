@@ -286,6 +286,15 @@ def test_every_notice_names_the_owner():
     assert '"--assignee", owner' in (ROOT / "tools" / "automation-health.py").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()
     assert "--label rust-advisories" in sec and "in:title" not in sec
+    # (2026-12-19, JAMS.md 30) main's advisories: told as information, AUTOMAT repairs one with a fixed version,
+    # and the issue closes itself on main's next clean run
+    job = sec.split("\n  advisories-issue:\n", 1)[1].split("\n  sandbox-issue:", 1)[0]
+    assert "serve il tuo intervento" not in job and "AUTOMAT lo ripara da solo" in job
+    assert "!cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'" in job
+    told, closed = job.split("- name: Closed when main is clean again\n", 1)
+    assert told.count("if: needs.rust-advisories.result == 'failure'") == 2
+    assert closed.lstrip().startswith("if: needs.rust-advisories.result == 'success'")
+    assert "--label rust-advisories --author app/github-actions" in closed and "gh issue close" in closed
 
 
 def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, capsys):

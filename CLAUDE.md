@@ -54,7 +54,12 @@ decisions, status) and CHANGELOG.md.
   workflows, tests and drills, never the browser's code) are merged by Claude
   as soon as every check is green, without asking (the owner, 2026-12-04:
   "I tuoi errori li devi correggere senza chiedermi il permesso. Le unisci e
-  vai avanti"); the other rules here still hold. ChatGPT merges only on the owner's explicit
+  vai avanti"); the other rules here still hold. The same for AUTOMAT's work of the other Claude
+  sessions (the owner, 2026-12-07: "perchè mi chiedete sempre l'autorizzazione se hanno i test verdi,
+  unitela e basta, soprattutto te che sei la convo principale"): the main AUTOMAT session merges their
+  pull requests on AUTOMAT (tools, workflows, tests, docs, never the browser's code), pinned to the head
+  whose checks are all green, without asking the owner; the sessions agree among themselves on the order.
+  ChatGPT merges only on the owner's explicit
   order, after green tests; people's PRs (ChatGPT's included) wait for the
   owner's order. The one exception, the verified merge (the owner's second decision of 2026-11-22):
   the automation's own PRs (a component's candidate

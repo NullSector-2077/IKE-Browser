@@ -195,14 +195,45 @@ def pr(ref, repo=REPO):
     return {"number": 41, "title": "update", "draft": False, "head": {"ref": ref, "repo": {"full_name": repo}}}
 
 
-def test_merge_it_deletes_the_branch_as_its_last_step_and_never_fails_for_it(monkeypatch):
+FLOWS = {"workflows": [{"name": "Daily maintenance candidate", "path": ".github/workflows/daily-maintenance.yml"},
+                       {"name": "Tests", "path": ".github/workflows/tests.yml"},
+                       {"name": "Daily component check", "path": ".github/workflows/daily-check.yml"}]}
+
+
+def failed(name):
+    return {"commit": {"message": 'autofix: attempt 1 after a failure of "%s"\n\nbody' % name}}
+
+
+@pytest.mark.parametrize("ref, commits, again", [
+    # a candidate's own failure was on its branch: nothing of main to start again
+    ("automation/update/adblock", [failed("Daily maintenance candidate")], []),
+    # a fix of main: the failed workflow starts again at once, each once, Tests already among main's runs
+    ("automation/autofix-main", [failed("Daily maintenance candidate"), failed("Tests"),
+                                 failed("Daily maintenance candidate")], ["daily-maintenance.yml"]),
+    ("automation/autofix-main", [failed("Daily component check"), failed("Daily maintenance candidate")],
+     ["daily-check.yml", "daily-maintenance.yml"]),
+    # no workflow named, or a name no workflow has: nothing more
+    ("automation/autofix-main", [{"commit": {"message": "refresh: main into the branch"}}], []),
+    ("automation/autofix-main", [failed("Gone")], []),
+    # the commits or the workflows cannot be read: the schedule still runs them, the merge goes on
+    ("automation/autofix-main", RuntimeError("HTTP 502"), []),
+])
+def test_merge_it_starts_main_again_and_deletes_the_branch_as_its_last_step(monkeypatch, ref, commits, again):
     calls = []
+
+    def api(path):
+        if "/commits" in path and isinstance(commits, Exception):
+            raise commits
+        return commits if "/commits" in path else FLOWS if "actions/workflows" in path else []
     monkeypatch.setattr(merge, "gh", lambda *a, data=None: calls.append(a) or "")
-    monkeypatch.setattr(merge, "api", lambda path: [])
+    monkeypatch.setattr(merge, "api", api)
     monkeypatch.setattr(merge, "delete_head", lambda repo, p, s: calls.append(("delete_head", p["head"]["ref"], s)))
-    merge.merge_it(REPO, pr("automation/update/adblock"), "a" * 40)
-    assert calls[-1] == ("delete_head", "automation/update/adblock", "a" * 40)
+    merge.merge_it(REPO, pr(ref), "a" * 40)
+    assert calls[-1] == ("delete_head", ref, "a" * 40)
     assert any("repos/o/r/pulls/41/merge" in " ".join(c) for c in calls[:-1])
+    started = [c[2] for c in calls if c[:2] == ("workflow", "run")]
+    assert started == list(merge.RUNS) + again
+    assert all(c[c.index("--ref") + 1] == "main" for c in calls if c[:2] == ("workflow", "run"))
 
 
 def test_delete_head_deletes_only_this_repositorys_candidates_and_swallows_every_error():
