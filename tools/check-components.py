@@ -1645,8 +1645,15 @@ def _two_labels(host):
 
 
 def _debounce(ike, folder):
-    bundled = ike.debounce.bundled()
-    today = ike.debounce.fetch(bundled, site_of=_two_labels)
+    # the browser reads a host's registrable domain with shields.site_of, which needs Qt: here, while the list is
+    # read, with its last two labels
+    own_site = ike.debounce._site
+    ike.debounce._site = lambda host, site_of: _two_labels(host)
+    try:
+        bundled = ike.debounce.bundled()
+        today = ike.debounce.fetch(bundled)
+    finally:
+        ike.debounce._site = own_site
     return "%d rules bundled" % len(bundled or ()), "%d rules today" % len(today)
 
 
