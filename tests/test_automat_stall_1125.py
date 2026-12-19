@@ -162,9 +162,9 @@ def test_nothing_is_learned_from_words_without_a_value(quota):
 
 
 def test_a_failure_of_main_ends_when_mains_tests_are_green_again(quota):
-    """2026-11-27 (the drill): main's tests failed in the evening (a flaky test), the automatic fix opened a row for
+    """2026-11-27: main's tests failed in the evening (a flaky test), the automatic fix opened a row for
     automation/autofix-main, and a person's pull request fixed main. The row must end when main is green again,
-    or the drill stays paused as if a real update were pending."""
+    or the CI's work stays paused as if a real update were pending."""
     memory = {"streak": {"automation/autofix-main": {"date": "2026-11-27", "at": "2026-11-27T20:30:00Z", "n": 2}}}
     now = dt.datetime(2026, 11, 27, 23, 30, tzinfo=dt.timezone.utc)
 

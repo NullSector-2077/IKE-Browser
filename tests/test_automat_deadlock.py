@@ -22,7 +22,7 @@ What is proved here (the owner's rule: nothing stays behind, no human step but t
    reaches main without its independent reviews;
 4. (the rotation of the Antigravity agent, proved here until 2026-12-02, left with the old fix);
 5. the watchdog: a branch that asked nobody for two days in a row is said in the notices;
-6. the drill: today's four reasons exactly, and someone is asked.
+6. the deadlock replayed: that day's four reasons exactly, and someone is asked.
 """
 
 import datetime as dt
@@ -250,7 +250,7 @@ def test_a_fix_still_needs_an_independent_review_to_merge():
 
 
 # =====================================================================================================
-# 6. The drill: today's four reasons, exactly, and now someone is asked
+# 6. The deadlock replayed: that day's four reasons, exactly, and now someone is asked
 # =====================================================================================================
 
 def todays_state(tmp_path):
@@ -264,7 +264,7 @@ ENV = dict(p2.ENV, AUTOFIX_GROQ_MODELS="qwen/qwen3.8-27b", AUTOFIX_ZAI_MODELS="g
            AUTOFIX_OPENROUTER_MODELS="cohere/north-mini-code:free")
 
 
-def test_the_drill_of_the_deadlock_of_2026_11_25_asks_someone(tmp_path, capsys):
+def test_the_deadlock_of_2026_11_25_replayed_asks_someone(tmp_path, capsys):
     reserve = load("autofix-reserve")
     reserve.time = p2.QuietTime()
     state, usage = todays_state(tmp_path), tmp_path / "usage.json"

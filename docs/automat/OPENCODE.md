@@ -1,7 +1,7 @@
 # OpenCode, AUTOMAT's sixth free provider
 
 Added on 2026-12-05 by the owner's decision: more free quota and other families of models, every free model
-fit for programming, the strongest first; AUTOMAT's own work and the drills show which ones are worth keeping.
+fit for programming, the strongest first; AUTOMAT's real work shows which ones are worth keeping.
 This is the dated record of what was read and measured. What AUTOMAT runs on is `tools/opencode-cli.py`,
 `tools/ai-providers.py` (`RESERVES`, `OPENCODE_CLI`, `CATALOGS`, `ALL_FREE`), `tools/ai-quota.json`
 ("OpenCode") and `.github/actions/opencode-cli`.
@@ -98,7 +98,7 @@ tried, and AUTOMAT's memory keeps what each one solves.
 
 ## Questions of a real size (2026-12-05)
 
-The first round of the bench with OpenCode: one model answered ("cannot be fixed"), two gave no answer in
+The first round with OpenCode: one model answered ("cannot be fixed"), two gave no answer in
 150 s, each was asked twice, and the round's time was gone before the other eight were asked. A question as
 the chain asks it (its instructions and 100,000 characters of code) was then put to three models on GitHub's
 machines, with 240 s each:

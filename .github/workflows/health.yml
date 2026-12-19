@@ -7,12 +7,19 @@
 # whether GitHub refuses the owner's IKE_WORKFLOW_TOKEN (the daily maintenance
 # ledger says which key stops AUTOMAT).
 name: Automation health
+# a run AUTOMAT's clock started stands in for a scheduled one (tools/automat-clock.py, JAMS.md 36)
+run-name: ${{ inputs.schedule && format('{0} (clock)', github.workflow) || '' }}
 
 on:
   schedule:
     - cron: "41 7 * * 1"         # Mondays, 07:41 UTC: everything
     - cron: "41 7 * * 0,2-6"     # the other days: the AI providers only
   workflow_dispatch:
+    inputs:
+      schedule:
+        description: "set by AUTOMAT's clock (tools/automat-clock.py): the scheduled time this run stands in for"
+        required: false
+        default: ""
 
 permissions: {}
 
@@ -29,7 +36,7 @@ jobs:
       pull-requests: read   # maintenance pull requests waiting too long
     env:
       # Mondays and a run by hand: everything; the other days the providers' check only
-      WEEKLY: ${{ github.event.schedule != '41 7 * * 0,2-6' }}
+      WEEKLY: ${{ (github.event.schedule || inputs.schedule) != '41 7 * * 0,2-6' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -179,7 +186,7 @@ jobs:
   # (tools/mutation-check.py): every weakened copy must make the tests that guard it fail. A weakening the
   # tests let pass fails this job, and the issue "Automation health" of the next run says so. Reads only.
   protections:
-    if: github.event.schedule != '41 7 * * 0,2-6'
+    if: (github.event.schedule || inputs.schedule) != '41 7 * * 0,2-6'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:

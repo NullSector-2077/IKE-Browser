@@ -37,15 +37,35 @@ def pypi(version, tags):
     return {"info": {"version": version}, "releases": {version: files}}
 
 
-def sources(m, ct2_tags, spm, arch="3.14.2-1"):
+# the release of each of CTranslate2's submodules whose commit its new tag names
+SUBMODULES = {"spdlog": "1.12.0", "cpu_features": "0.9.0"}
+
+
+def sources(m, ct2_tags, spm, arch="3.14.2-1", released=None):
+    """The upstream answers: CTranslate2's tags (its build script names oneDNN 3.4.0, its requirements pybind11
+    2.13.6, its submodules the commits of SUBMODULES), each library's releases (released: its key in LIBRARIES ->
+    versions; none by default), SentencePiece's and Arch's."""
+    released = released or {}
+
     def get(url):
         if url == m.PYPI:
             return spm
         if url == m.ARCH_PYTHON:
             return {"results": [{"pkgname": "python", "repo": "core", "pkgver": arch}]}
+        key = next((k for k in SUBMODULES if url == m.CT2_SUBMODULE % (k, url.rsplit("=v", 1)[-1])), None)
+        if key:
+            return {"type": "submodule", "sha": "%s-%s" % (key, SUBMODULES[key])}
         raise AssertionError(url)
-    script = 'bash "$ROOT/python/tools/build_onednn.sh" 3.4.0\n'
-    return {"get": get, "text": lambda url: script, "tags": lambda url: ct2_tags}
+
+    def tags(url):
+        if url == m.CT2_GIT:
+            return ct2_tags
+        key = next(k for k, library in m.LIBRARIES.items() if library[1] == url)
+        return {"v" + v: "%s-%s" % (key, v) for v in released.get(key, ())}
+    texts = {m.CT2_BUILD_SCRIPT: 'bash "$ROOT/python/tools/build_onednn.sh" 3.4.0\n',
+             m.CT2_REQUIREMENTS: "pybind11==2.13.6\nsetuptools\n"}
+    return {"get": get, "text": lambda url: next(v for k, v in texts.items() if url == k % url.split("/v")[1].split("/")[0]),
+            "tags": tags}
 
 
 def test_nothing_newer_is_no_candidate(root):
@@ -56,25 +76,47 @@ def test_nothing_newer_is_no_candidate(root):
     assert not found["update"] and found["current"] == found["latest"] and not found["note"]
 
 
-def test_a_new_runtime_takes_the_onednn_of_its_own_build_script_and_only_the_pins_change(root):
+def test_a_new_runtime_takes_the_newest_libraries_of_the_majors_its_build_names_and_only_the_pins_change(root):
+    """oneDNN, pybind11 and CTranslate2's submodules (spdlog, cpu_features) follow their own releases within the
+    major version CTranslate2 names (never left at the old release CTranslate2's own wheels use); a newer major
+    waits for CTranslate2 and is said."""
     m = tu()
     before = (root / m.SCRIPT).read_text("utf-8")
-    found = m.check_runtime(root, **sources(m, {"v4.9.1": "a" * 40, "v5.0.0": SHA},
-                                            pypi("0.2.4", ["cp314", "cp315"])))
-    assert found["update"] and found["latest"] == "CTranslate2 5.0.0, oneDNN 3.4.0, SentencePiece 0.2.4"
+    released = {"onednn": ("3.4.0", "3.9", "3.14.2", "3.15-rc", "4.0"), "pybind11": ("2.13.6", "3.1.0"),
+                "spdlog": ("1.10.0", "1.12.0", "1.17.0", "2.0.0"), "cpu_features": ("0.7.0", "0.9.0", "0.11.0")}
+    found = m.check_runtime(root, **sources(m, {"v4.9.1": "a" * 40, "v5.0.0": SHA}, pypi("0.2.4", ["cp314", "cp315"]),
+                                            released=released))
+    assert found["update"] and found["latest"] == ("CTranslate2 5.0.0, oneDNN 3.14.2, pybind11 2.13.6, spdlog 1.17.0, "
+                                                   "cpu_features 0.11.0, SentencePiece 0.2.4")
+    assert all("%s waits until CTranslate2" % said in found["note"]
+               for said in ("oneDNN 4.0", "pybind11 3.1.0", "spdlog 2.0.0"))
     m.apply_runtime(root, found)
     pins = m.runtime_pins(root)
-    assert (pins["ct2"], pins["ct2_commit"], pins["onednn"], pins["spm"]) == ("5.0.0", SHA, "3.4.0", "0.2.4")
+    assert (pins["ct2"], pins["ct2_commit"], pins["onednn"], pins["spdlog"], pins["cpu_features"], pins["spm"]) == (
+        "5.0.0", SHA, "3.14.2", "1.17.0", "0.11.0", "0.2.4")
     assert pins["spm_sha256"] == {"cp314": "%064x" % 1, "cp315": "%064x" % 2}
     after = (root / m.SCRIPT).read_text("utf-8")
     changed = [a for a, b in zip(after.splitlines(), before.splitlines()) if a != b]
-    assert len(after.splitlines()) == len(before.splitlines()) and len(changed) == 6
-    assert "CTranslate2 5.0.0 (MIT), oneDNN 3.4.0 (Apache-2.0), SentencePiece 0.2.4" in \
-        (root / m.MODELS_TOOL).read_text("utf-8")
-    # a release whose oneDNN this tool cannot read is AUTOMAT's tool to repair, never a silent wait (2026-12-07)
-    blind = dict(sources(m, {"v6.0.0": SHA}, pypi("0.2.4", ["cp314", "cp315"])), text=lambda url: "cmake ..\n")
-    with pytest.raises(ValueError, match="no oneDNN version"):
-        m.check_runtime(root, **blind)
+    assert len(after.splitlines()) == len(before.splitlines()) and len(changed) == 8
+    licence = m.models_tool(root).RUNTIME_LICENCE
+    assert licence.startswith("CTranslate2 5.0.0 (MIT), oneDNN 3.14.2 (Apache-2.0), pybind11 2.13.6 (BSD-3-Clause), "
+                              "spdlog 1.17.0 (MIT), cpu_features 0.11.0 (Apache-2.0), SentencePiece 0.2.4 (Apache-2.0)")
+    # the same CTranslate2: a newer oneDNN of its major alone is the candidate, never an older one
+    same = {"v5.0.0": SHA}
+    newer = m.check_runtime(root, **sources(m, same, pypi("0.2.4", ["cp314", "cp315"]),
+                                            released={"onednn": ("3.1.1", "3.16")}))
+    assert newer["update"] and ", oneDNN 3.16," in newer["latest"]
+    assert not m.check_runtime(root, **sources(m, same, pypi("0.2.4", ["cp314", "cp315"]),
+                                               released={"onednn": ("3.1.1",)}))["update"]
+    # a release whose libraries this tool cannot read is AUTOMAT's tool to repair, never a silent wait
+    named = {k: (v,) for k, v in SUBMODULES.items()}
+    for said, tags_of, match in (("cmake ..\n", named, "no version of oneDNN, pybind11 this"),
+                                 ("bash build_onednn.sh 3.4.0\n", named, "no version of pybind11 this"),
+                                 ("bash build_onednn.sh 3.4.0\npybind11==2.13.6\n", {}, "spdlog, cpu_features")):
+        blind = dict(sources(m, {"v6.0.0": SHA}, pypi("0.2.4", ["cp314", "cp315"]), released=tags_of),
+                     text=lambda url, said=said: said)
+        with pytest.raises(ValueError, match=match):
+            m.check_runtime(root, **blind)
 
 
 def test_a_sentencepiece_without_a_wheel_for_every_python_waits(root):
@@ -263,12 +305,14 @@ def test_the_runtime_is_asked_about_known_vulnerabilities_and_the_rest_is_said_n
     vu = tool("vulnerabilities")
     records = {"translation-runtime:%s" % n: {"id": "translation-runtime:%s" % n, "kind": "translation-runtime",
                                                "name": n, "installed": v}
-               for n, v in (("ctranslate2", "4.9.1"), ("sentencepiece", "0.2.3"), ("onednn", "3.1.1"))}
+               for n, v in (("ctranslate2", "4.9.1"), ("sentencepiece", "0.2.3"), ("onednn", "3.1.1"),
+                            ("pybind11", "2.13.6"), ("spdlog", "1.10.0"))}
     records["translation-model:opus-mt"] = {"id": "translation-model:opus-mt", "kind": "translation-model",
                                             "name": "opus-mt", "installed": "96 models"}
     asked, skipped = vu.osv_targets(records)
-    assert sorted((e, n, v) for _, e, n, v in asked) == [("PyPI", "ctranslate2", "4.9.1"), ("PyPI", "sentencepiece", "0.2.3")]
-    assert set(skipped) == {"translation-runtime:onednn", "translation-model:opus-mt"}
+    assert sorted((e, n, v) for _, e, n, v in asked) == [("PyPI", "ctranslate2", "4.9.1"), ("PyPI", "pybind11", "2.13.6"),
+                                                         ("PyPI", "sentencepiece", "0.2.3")]
+    assert set(skipped) == {"translation-runtime:onednn", "translation-runtime:spdlog", "translation-model:opus-mt"}
 
 
 def test_nothing_deletes_the_files_of_a_published_release():
