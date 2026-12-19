@@ -42,9 +42,12 @@ owner). This is the dated record of what was read. What AUTOMAT runs on is `tool
 
 Three, of 58 models in the catalogue: `glm-5.3-flash-free`, `deepseek-v4.1-flash-free` and
 `hy4-flash-free`. No context window is published for them ("The paid sibling's context window and output
-limit are not promised for the free ID"), so a request is 60,000 characters at most and the answer 6,000
-tokens (`hy4-flash-free` "reasons before it answers and the reasoning counts toward `max_tokens`": 2,000 or
-more are asked for by its docs). For the same reason a free model the catalogue gains is not asked by itself
+limit are not promised for the free ID"), so a request is 60,000 characters at most and the answer 12,000
+tokens. All three reason before they answer and "the reasoning counts toward `max_tokens`"; its docs name no
+switch that turns it off on a free id ("Paid-only options such as `thinking` and `reasoning_effort` may not
+behave as they do on the paid model") and say to "raise the value when you see `length`", under the 32,000 a
+balance check may refuse. With 6,000 the three answers of the first real round (2026-12-19) were all cut off
+before their text (JAMS.md 44). For the same reason a free model the catalogue gains is not asked by itself
 (BeatAPI is not in `ALL_FREE`): it is admitted here, as Kilo's are. AUTOMAT's real work shows whether they
 are worth keeping (fixes merged and refused), as for every provider.
 

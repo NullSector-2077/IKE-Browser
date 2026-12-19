@@ -610,6 +610,21 @@ left free (21, the old recipes, 2026-12-07).
   file) and `test_the_clock_ticks_after_automat_s_runs_and_at_its_own_times_and_starts_on_main`.
 - **Rule**: a net that only events move must also move when nothing happens.
 
+### 44. BeatAPI's three models spent the whole answer on their reasoning (2026-12-19, #550)
+
+- **Sign**: BeatAPI's first real round (run 50543647872): `hy4-flash-free`, `glm-5.3-flash-free` and
+  `deepseek-v4.1-flash-free` each "stopped: cutoff (the answer was cut off before its text (its reasoning took
+  all the room))", none asked again with its reasoning off, and the provider counted as "did not answer". Its
+  check of the same evening had answered: 16 tokens asked, a cutoff read as an answer.
+- **Cause**: the registry gave BeatAPI 6,000 tokens of answer, as the providers whose reasoning AUTOMAT can turn
+  down. BeatAPI's docs name no such switch for a free id (`reasoning_params` has none for its host), so the
+  second try other providers get does not exist there: the room is the only lever.
+- **Done**: 12,000 tokens for BeatAPI in `tools/ai-providers.py`, as Kilo's models, whose reasoning has no
+  common switch either; under the 32,000 its docs say a balance check may refuse.
+- **Guard**: `tests/test_free_list_providers.py`, the registry's test (the room, and that no switch exists).
+- **Rule**: a provider whose reasoning cannot be turned down gets the room for it from the first day; a check
+  that asks 16 tokens says the provider answers, not that its answers are usable.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
