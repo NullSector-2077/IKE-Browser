@@ -7,6 +7,7 @@
   available. The existing Downloads warning can show mismatched content,
   misleading names, archive findings and an optional SHA-256 mismatch. A folder
   on FAT, exFAT or NTFS (a USB stick, a Windows disk) still receives files.
+- Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.274 -> 2.1.281; rustc-hash 2.1.4 -> 2.1.5; siphasher 1.0.4 -> 1.0.5; smallvec 1.16.6 -> 1.16.7)
 
 ## 1.2.1
 
