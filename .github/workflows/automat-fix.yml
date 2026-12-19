@@ -45,19 +45,19 @@ on:
       source_run:
         description: "the automatic fix's run whose plan wrote the failure (its artifact autofix-failure)"
         required: false
-        default: \"\"
+        default: ""
       failed_run:
         description: "the failed run of the tests"
         required: false
-        default: \"\"
+        default: ""
       checkout:
         description: "the commit the failure is on"
         required: false
-        default: \"\"
+        default: ""
       push_branch:
         description: "the branch the fix goes to"
         required: false
-        default: \"\"
+        default: ""
       push_tip:
         description: "where that branch was when the plan read it"
         required: false
@@ -65,7 +65,7 @@ on:
       workflow:
         description: "the workflow that failed"
         required: false
-        default: \"\"
+        default: ""
       kind:
         description: "the plan's kind of work"
         required: false
@@ -173,6 +173,7 @@ jobs:
       providers: ${{ steps.who.outputs.providers }}
       behind: ${{ steps.behind.outputs.behind }}
       moved: ${{ steps.moved.outputs.moved }}
+      repair: ${{ steps.repair.outputs.repair }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -286,10 +287,42 @@ jobs:
             echo "main has commits the branch has not: the branch is brought up to date first" \
                 | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      # what AUTOMAT repairs by itself comes before any AI (the owner, 2026-12-19; JAMS.md 37): licence files out of
+      # step with the engine's crates are written again by main's tools/third-party.py, and an AI's test the rules
+      # refuse goes back to main's (tools/automat-repair.py check). Read on the tree the branch is about to have:
+      # with main merged in when it is behind, so the refresh and its repair are one push and one run of the tests.
+      # No token in this step: cargo reads the branch's files here, the job decide only commits what this wrote
+      - name: What needs no AI
+        id: repair
+        if: steps.moved.outputs.moved != 'yes'
+        env:
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          BEHIND: ${{ steps.behind.outputs.behind }}
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update > /dev/null 2>&1 || true
+          rustup default stable > /dev/null 2>&1 || true
+          target="$CHECKOUT"
+          if [ "$BEHIND" = "yes" ]; then
+            target=$(python3 -I -c 'import importlib.util,sys
+          s = importlib.util.spec_from_file_location("m", "tools/automerge.py"); m = importlib.util.module_from_spec(s)
+          s.loader.exec_module(m)
+          print(m.make_refresh(sys.argv[1], sys.argv[2], m._out(m.ROOT, "rev-parse", "origin/main^{commit}"))[0])' \
+                "$PUSH_BRANCH" "$CHECKOUT" || true)
+          fi
+          found=""
+          if printf '%s' "$target" | grep -Eq '^[0-9a-f]{40}$'; then
+            # never longer than this: a cargo that does not answer finds nothing, and the round goes on to the AIs
+            found=$(timeout 300 python3 -I tools/automat-repair.py check --checkout "$target" \
+                --found "$RUNNER_TEMP/context/repair" || true)
+          fi
+          if [ -n "$found" ]; then
+            echo "repair=yes" >> "$GITHUB_OUTPUT"
+            { echo "repaired with no AI, nobody is asked:"; printf '%s\n' "$found"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Who is asked
         id: who
-        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes'
-
+        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
           HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}
@@ -329,7 +362,7 @@ jobs:
       # own runs by main's tools/automerge.py (no AI): they fail now on main's last green commit, where they passed
       # before. Not read: an empty list, so no test is adaptable by it and the AIs fix the code
       - name: The tests GitHub's machines broke
-        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes'
+        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -350,7 +383,7 @@ jobs:
   # code runs here, as in check, with a token that only reads
   base:
     needs: prep
-    if: needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes'
+    if: needs.prep.outputs.providers != '[]' && needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes' && needs.prep.outputs.repair != 'yes'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
@@ -630,7 +663,7 @@ jobs:
       # nothing an AI wrote is read: the plan's failure and the job prep's list). This round goes on as before (the
       # AI fixes the code); a later round reads the result
       - name: The proof of GitHub's machines asked for
-        if: needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes'
+        if: needs.prep.outputs.behind != 'yes' && needs.prep.outputs.moved != 'yes' && needs.prep.outputs.repair != 'yes'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -676,7 +709,8 @@ jobs:
           fi
           python3 -I "$GITHUB_WORKSPACE/tools/automat-fix.py" record --memory memory.json --quota quota.json \
               --component "$PUSH_BRANCH" --answers "$RUNNER_TEMP/answers" --verdicts "$RUNNER_TEMP/verdicts" \
-              --names "$NAMES" --failure "$RUNNER_TEMP/context/failure.md" --out "$RUNNER_TEMP/round.json" || return 1
+              --names "$NAMES" --failure "$RUNNER_TEMP/context/failure.md" --repair "$RUNNER_TEMP/context/repair" \
+              --out "$RUNNER_TEMP/round.json" || return 1
           git add memory.json quota.json 2> /dev/null || git add memory.json || return 1
           git -c core.hooksPath=/dev/null commit -q -m "AUTOMAT's simple chain: $PUSH_BRANCH, a round" || return 0
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q "$remote" HEAD:refs/heads/automat/memory
@@ -694,6 +728,7 @@ jobs:
           NAMES: ${{ needs.prep.outputs.providers }}
           BEHIND: ${{ needs.prep.outputs.behind }}
           MOVED: ${{ needs.prep.outputs.moved }}
+          REPAIR: ${{ needs.prep.outputs.repair }}
           SOURCE: ${{ github.event.inputs.source_run }}
           FAILED: ${{ github.event.inputs.failed_run }}
           CHECKOUT: ${{ github.event.inputs.checkout }}
@@ -726,18 +761,39 @@ jobs:
           if [ "$BEHIND" = "yes" ]; then
             # main merged into the branch as the verified merge's refresh makes it (tools/automerge.py, no AI): its
             # tests run again on the same tree GitHub tests, and a failure left comes back to this chain; when it
-            # cannot be (a push refused, GitHub not answering), the next round tries again
+            # cannot be (a push refused, GitHub not answering), the next round tries again. What the refreshed tree
+            # needs with no AI (the job prep's finding) is its next commit, pushed with it (tools/automat-repair.py)
             git fetch -q origin main "$CHECKOUT"
             if refreshed=$(python3 -I -c 'import importlib.util,sys
-          s = importlib.util.spec_from_file_location("m", "tools/automerge.py"); m = importlib.util.module_from_spec(s)
-          s.loader.exec_module(m)
-          commit, why = m.refresh_branch(sys.argv[1], sys.argv[2], sys.argv[3])
+          def load(name):
+              s = importlib.util.spec_from_file_location(name.replace("-", "_"), "tools/%s.py" % name)
+              m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+          m, repair = load("automerge"), load("automat-repair")
+          commit, why = m.refresh_branch(sys.argv[1], sys.argv[2], sys.argv[3], after=lambda c: repair.apply(c, sys.argv[4]))
           print("brought up to date with main: %s" % commit if commit else "not brought up to date: %s" % why)
-          sys.exit(0 if commit else 1)' "$GITHUB_REPOSITORY" "$PUSH_BRANCH" "$CHECKOUT"); then
+          sys.exit(0 if commit else 1)' "$GITHUB_REPOSITORY" "$PUSH_BRANCH" "$CHECKOUT" "$RUNNER_TEMP/context/repair"); then
               echo "$refreshed" | tee -a "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             wait_round "${refreshed:-not brought up to date}"
+            exit 0
+          fi
+          if [ "$REPAIR" = "yes" ]; then
+            # no AI was asked: the commit of what the job prep found (git alone here, nothing of the branch runs);
+            # the next steps push it and start its tests, whose failure left comes back to this chain
+            git fetch -q origin main "$CHECKOUT" || true
+            git fetch -q origin "+refs/heads/$PUSH_BRANCH:refs/remotes/origin/$PUSH_BRANCH" 2> /dev/null || true
+            new=$(python3 -I tools/automat-repair.py apply --checkout "$CHECKOUT" --found "$RUNNER_TEMP/context/repair" || true)
+            old=$(git rev-parse -q --verify "refs/remotes/origin/$PUSH_BRANCH" || true)
+            if ! printf '%s' "$new" | grep -Eq '^[0-9a-f]{40}$'; then
+              wait_round "the repair with no AI could not be written"
+              exit 0
+            fi
+            if [ -n "$old" ] && [ "$old" != "$CHECKOUT" ] && [ "$old" != "$PUSH_TIP" ]; then
+              echo "::notice::$PUSH_BRANCH moved since the failure: this repair is not pushed" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            { echo "new=$new"; echo "old=$old"; echo "repair=yes"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           winner=$(python3 -I tools/automat-fix.py choose --verdicts "$RUNNER_TEMP/verdicts" --names "$NAMES")
@@ -958,6 +1014,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           WORKFLOW_PUSH: ${{ steps.fix.outputs.workflow }}
+          REPAIR: ${{ steps.fix.outputs.repair }}
           NEW: ${{ steps.fix.outputs.new }}
           USED: ${{ steps.fix.outputs.used }}
           PROVEN: ${{ steps.fix.outputs.proven }}
@@ -977,7 +1034,17 @@ jobs:
             echo "The whole tests run on this branch now; when they are green and one other AI approved this commit, the verified merge takes it."
           } > "$body"
           title="Automatic fix: \"$WORKFLOW\" failed"
-          if [ "$KIND" = "security" ]; then
+          if [ "$REPAIR" = "yes" ]; then
+            # tools/automat-repair.py's own commit: no AI wrote it and none reviews it
+            USED="tools/automat-repair.py, no AI"
+            {
+              echo "**Repaired with no AI** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), round $ROUND:"
+              echo
+              git log -1 --format=%b "$new"
+              echo
+              echo "The whole tests run on this branch now; when they are green the verified merge takes it."
+            } > "$body"
+          elif [ "$KIND" = "security" ]; then
             # WP6: a fix of a security finding on its isolated branch: the report in the candidate's format
             git log --format='%h %s' "origin/main..$new" > "$RUNNER_TEMP/commits.txt" || true
             # main's copy (the step before kept it): this job runs no code of the branch, as it holds the owner's token
@@ -1019,8 +1086,9 @@ jobs:
             retry gh workflow run security.yml --ref "$PUSH_BRANCH"
             # an earlier attempt of this branch fixed Arch Linux: Arch again for this one too
             arch_fix=$(git log --format=%s "origin/main..$new" | grep -c '^autofix: attempt [0-9]* after a failure of "Arch Linux"' || true)
+            # the licence files are in the package: a repair is tested installed too
             if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \
-               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ]; then
+               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ] || [ "$REPAIR" = "yes" ]; then
               retry gh workflow run arch.yml --ref "$PUSH_BRANCH"
             fi
           fi

@@ -21,6 +21,8 @@ the tool with an error: it never passes silently. See docs/THIRD-PARTY.md,
 
     python3 tools/third-party.py            rewrite the files
     python3 tools/third-party.py --check    only compare; exit 1 if anything differs
+    python3 tools/third-party.py --root DIR the same on another copy of the repository (AUTOMAT: main's own
+                                            tool and standard texts on a branch's crates, tools/automat-repair.py)
 
 The daily maintenance runs it whenever it moves adblock-rust to a new version
 (tools/check-components.py); GitHub Actions runs --check on every pull request.
@@ -35,16 +37,22 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-DOC = ROOT / "docs" / "THIRD-PARTY.md"
-MANIFEST = ROOT / "ike-adblock" / "Cargo.toml"
-LOCK = ROOT / "ike-adblock" / "Cargo.lock"
-DENY = ROOT / "ike-adblock" / "deny.toml"
-CRATES_FILE = ROOT / "licenses" / "RUST-CRATES.txt"
-UBO_JSON = ROOT / "ike" / "resources" / "ubo-scriptlets.json"
-UBO_NOTICE = ROOT / "licenses" / "NOTICE.ubo-scriptlets"
-STANDARD_TEXTS = ROOT / "tools" / "licence-texts"
+STANDARD_TEXTS = Path(__file__).resolve().parent / "licence-texts"
 TARGET = "x86_64-unknown-linux-gnu"
+
+
+def use(root):
+    """The copy of the repository that is read and written: this tool's own, or (--root) another one, say a
+    branch of the automation checked out beside main; the standard licence texts are always this tool's own."""
+    global ROOT, DOC, MANIFEST, LOCK, DENY, CRATES_FILE, UBO_JSON, UBO_NOTICE
+    ROOT = Path(root).resolve()
+    DOC, CRATES_FILE = ROOT / "docs" / "THIRD-PARTY.md", ROOT / "licenses" / "RUST-CRATES.txt"
+    MANIFEST, LOCK, DENY = (ROOT / "ike-adblock" / n for n in ("Cargo.toml", "Cargo.lock", "deny.toml"))
+    UBO_JSON = ROOT / "ike" / "resources" / "ubo-scriptlets.json"
+    UBO_NOTICE = ROOT / "licenses" / "NOTICE.ubo-scriptlets"
+
+
+use(Path(__file__).resolve().parent.parent)
 
 DOC_SHIPPED = "## Rust libraries compiled into `ike_adblock`"
 DOC_BUILD = "## Rust libraries used only to build `ike_adblock`"
@@ -545,7 +553,10 @@ def generate(meta=None, every=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--check", action="store_true", help="compare only; exit 1 if a file differs")
+    ap.add_argument("--root", help="another copy of the repository to read and write")
     a = ap.parse_args(argv)
+    if a.root:
+        use(a.root)
     try:
         new = generate()
     except LicenceError as exc:

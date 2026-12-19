@@ -687,6 +687,16 @@ def refusal(answers):
     return ""
 
 
+def taken_back(found, root=ROOT):
+    """Why AUTOMAT took an AI's adapted tests back in this round (what tools/automat-repair.py check found), or "":
+    the record of the fix that changed them then ends as refused by that rule, never as a solution."""
+    try:
+        tests = json.loads((Path(found) / _tool("automat-repair", root).FOUND).read_text("utf-8")).get("tests") or {}
+    except (OSError, ValueError, TypeError):
+        return ""
+    return " ".join(why[0] for _name, why in sorted(tests.items()) if why)[:400]
+
+
 def _rules(root=ROOT):
     return _tool("automat-rules", root)
 
@@ -1019,6 +1029,7 @@ def main(argv=None):
     ap.add_argument("--answers")
     ap.add_argument("--verdicts")
     ap.add_argument("--names", default="[]")
+    ap.add_argument("--repair", help="record: the directory of what tools/automat-repair.py found in this round")
     ap.add_argument("--out")
     ap.add_argument("--round", type=int, default=1, help="prepare: this round of the same failure")
     ap.add_argument("--keep", help="prepare: where its result goes for the round's other jobs")
@@ -1086,16 +1097,22 @@ def main(argv=None):
         now = a.now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
         print(json.dumps(resume(runs, waiting, tips, now)))
         return 0
-    refused = refusal(a.answers)
+    record(a, names, root)
+    return 0
+
+
+def record(a, names, root):
+    """The command "record": the round's answers and verdicts into AUTOMAT's memory and quota, written to --out."""
+    refused = refusal(a.answers) or taken_back(a.repair, root)
     if refused:
-        # the branch's last fix was refused at the merge (the plan's "Why earlier fixes were refused"): its record
-        # ends with that reason, and keeps its patch for this round to start from (tools/automat-memory.py)
+        # the branch's last fix was refused at the merge (the plan's "Why earlier fixes were refused") or its tests
+        # taken back by AUTOMAT's own repair: its record ends with that reason, and keeps its patch for the next
+        # attempt to start from (tools/automat-memory.py)
         _inner(root).run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note",
-                           "--memory", str(a.memory), "--component", a.component, "--outcome", "merge-refused",
-                           "--detail", refused], Path(a.memory).parent)
+                          "--memory", str(a.memory), "--component", a.component, "--outcome", "merge-refused",
+                          "--detail", refused], Path(a.memory).parent)
     out = record_round(a.memory, a.quota, a.component, a.answers, a.verdicts, names, root, a.failure or "")
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
-    return 0
 
 
 if __name__ == "__main__":

@@ -106,6 +106,28 @@ def test_what_is_off_early_or_unread_is_never_started(tmp_path):
     assert clock.due("o/r", NOW, root=tmp_path, api=down) == []
 
 
+HAND = PLAIN + '    inputs:\n      action:\n        required: false\n        default: %s\n'
+
+
+@pytest.mark.parametrize("default, clock_input, started", [
+    ('"start"', False, False),            # the drill, 2026-12-19: its dispatch with no input started a drill
+    ("start   # by hand", False, False),
+    ('"start"', True, True),              # it takes the clock's input: its own jobs tell the tick from a start
+    ('""', False, True), ("''  # none", False, True), ("false", False, True),      # a default that says nothing
+])
+def test_a_start_by_hand_that_is_another_run_is_never_taken_for_the_scheduled_one(tmp_path, default, clock_input,
+                                                                                    started):
+    """JAMS.md 38: with no input a dispatch takes each input's default, and the scheduled run has none; a workflow
+    whose default says something is started only when it declares the clock's input too."""
+    text = HAND % default + ("      schedule:\n        required: false\n" if clock_input else "")
+    assert bool(_due(tmp_path, {"hand.yml": text}, {})) is started
+    # the real ones: none is left out by this but for a reason
+    for path in sorted(WORKFLOWS.glob("*.yml")):
+        head = path.read_text().split("\njobs:\n", 1)[0]
+        if clock.CRON.search(head) and "\n  workflow_dispatch:" in head:
+            assert clock.startable(head), path.name
+
+
 def _jobs(text):
     return dict(re.findall(r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:\n|\Z)", text.split("\njobs:\n", 1)[1], re.M | re.S))
 
@@ -120,11 +142,11 @@ def test_every_workflow_that_tells_a_schedule_apart_takes_the_clock():
         if not clock.CRON.search(text) or "\n  workflow_dispatch:" not in text:
             continue
         reads = re.findall(r"github\.event_name == 'schedule'|github\.event\.schedule", text)
-        if not reads:
+        if not reads and not clock.CLOCK_INPUT.search(text):
             continue
         seen.add(path.name)
         if clock.CLOCK_INPUT.search(text):
-            assert text.count("inputs.schedule") >= len(reads), path.name
+            assert text.count("inputs.schedule") > len(reads), path.name
             assert "(clock)" in re.search(r"^run-name: (.+)$", text, re.M).group(1), path.name
         else:
             for name, body in _jobs(text).items():
