@@ -81,10 +81,11 @@ def osv_targets(records):
         elif kind == "translation-runtime":
             # 1.1.41: the Translation Engine's runtime, by the versions tools/build-translate-runtime.sh pins
             ver = _version(rec.get("installed"))
-            if rec["name"] in ("ctranslate2", "sentencepiece") and ver and re.match(r"^\d", ver):
+            if rec["name"] in ("ctranslate2", "sentencepiece", "pybind11") and ver and re.match(r"^\d", ver):
                 asked.append((rec, "PyPI", rec["name"], ver))
             else:
-                skipped[rec["id"]] = "no advisory database covers it (oneDNN: its version follows CTranslate2's)"
+                skipped[rec["id"]] = ("no advisory database covers it (oneDNN, spdlog, cpu_features: the newest "
+                                      "release of their major, tools/translate-update.py; the headers: CTranslate2's)")
         elif kind == "translation-model":
             skipped[rec["id"]] = "a model's weights: no advisory database; each file checked by the signed catalog's sha256"
         elif kind == "github-action":

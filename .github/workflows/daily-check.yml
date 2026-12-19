@@ -14,7 +14,9 @@
 # simple chain) has repaired its builder. An error of the check itself (a
 # traceback in tools/, never the network) fails the job "check" after the
 # report is kept, so that the simple chain repairs AUTOMAT's own tool
-# (2026-12-07). And the filter
+# (2026-12-07). The lists the browser keeps current by itself are tried there too on today's upstream data
+# (--browser-fetches): a refusal of the browser's own reader fails the job the same way, so that the simple
+# chain repairs the reader on main. And the filter
 # lists I.K.E. turns on by default are loaded into main's AdBlock engine and
 # read for their scriptlets (job lists): their findings go into the issue too,
 # in five classes (tools/filter-lists.py, WP8), and into the maintenance ledger
@@ -67,10 +69,16 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
+      # the lists the browser keeps current by itself (ike/ownfetch.py: Dark Reader's, Brave's debounce list,
+      # Mozilla's CRLite) are tried on today's upstream data with the browser's own readers (--browser-fetches); the
+      # signature of Mozilla's lists is checked with cryptography, at the version the tests pin
+      - name: The browser's own readers' library
+        run: python3 -m pip install --disable-pip-version-check -q "$(grep -E '^cryptography==' tools/test-requirements.txt)"
       - name: Check components
         id: check
         run: |
-          python3 tools/check-components.py --json report.json --markdown report.md --arch arch-tested.json
+          python3 tools/check-components.py --json report.json --markdown report.md --arch arch-tested.json \
+              --browser-fetches
           cat report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
