@@ -3,7 +3,8 @@
 
 Run daily by .github/workflows/health.yml, with the providers' keys in that
 one step only. For each provider that has a key (tools/ai-providers.py: the
-Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenCode, Cloudflare and Routeway):
+Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenCode, Cloudflare, Routeway and
+BeatAPI):
 
 - the endpoint and the first configured model answer one tiny request
   ("Answer with the word OK.", at most 16 tokens);
@@ -23,6 +24,8 @@ Gemini API of Antigravity, then the reserves Groq, Z.AI, OpenRouter, Kilo, OpenC
 - Routeway: the same with its own list (/v1/models): a ":free" model offered
   now at price zero in and out; the free models its list has gained are asked
   when the configured ones are gone, as a real run asks them (ALL_FREE);
+- BeatAPI: the same with its public catalogue (/v1/text/models): a "-free"
+  model of the family "free" with no price; only the admitted ones are asked;
 - any answer that reports a cost, a paid tier or a billing error (HTTP 402,
   "payment required", "insufficient balance", Z.AI's code 1113, Gemini's
   BILLING_DISABLED...) marks the provider **unavailable**: the automatic fix
@@ -218,7 +221,8 @@ PING = {"ok": ("available", "answered"),
 
 # what proves a listed provider's model free, when it is not a price of zero
 LISTED_FREE = {"Cloudflare": "the Workers Free plan proven today (a model of the paid plan refused), and the model "
-                             "in Cloudflare's own list of today"}
+                             "in Cloudflare's own list of today",
+               "BeatAPI": "in the family \"free\" of BeatAPI's own catalogue of today, with no price"}
 # how many free models of one listed provider are asked while each gives no answer now (a provider's first
 # candidate answered HTTP 500, and its state stayed unknown for the week)
 LISTED_TRIES = 3
@@ -231,10 +235,11 @@ def tiny_cli(url, key, model, opener):
 
 
 def check_listed(name, url, key, models, opener):
-    """Kilo, OpenCode, Cloudflare and Routeway (REGISTRY.CLOSED): the provider's own list of models read now (the
-    same reading as the automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price zero, no
-    router; OpenCode a chat model at price zero; Cloudflare a model of its free plan, the plan proven; Routeway a
-    ":free" model at price zero); each configured model must be free there, and the first free one answers a tiny
+    """Kilo, OpenCode, Cloudflare, Routeway and BeatAPI (REGISTRY.CLOSED): the provider's own list of models read
+    now (the same reading as the automatic fix's, tools/autofix-reserve.py free_catalog: Kilo isFree, every price
+    zero, no router; OpenCode a chat model at price zero; Cloudflare a model of its free plan, the plan proven;
+    Routeway a ":free" model at price zero; BeatAPI a "-free" model of its free family, with no price); each
+    configured model must be free there, and the first free one answers a tiny
     question; one that gives no answer now says nothing of the provider, so the next free one is asked
     (LISTED_TRIES at most). A provider whose every free model is asked (REGISTRY.ALL_FREE) is checked with the
     free models its list has now too, as a real run asks them: its configured ones may all be gone.

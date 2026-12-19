@@ -931,7 +931,8 @@ def test_the_workflows_are_wired_for_the_whole_chain():
     # component (and the closing of those main already holds), and a candidate whose update changes nothing fails
     # its job instead of passing in silence
     assert set(re.findall(r"\n  ([a-z-]+):\n", dm.split("\njobs:\n", 1)[1])) == {
-        "plan-candidates", "close-superseded", "candidate", "publish"}
+        "plan-candidates", "close-superseded", "candidate", "publish",
+        "hand-over", "merge-ready"}        # its result handed on at once (test_merge_and_mail.py)
     assert "automation/daily-maintenance" not in dm and "combined" not in dm
     assert '::error::the update of $ID ($FROM -> $TO) changed nothing' in dm and "changed=false" not in dm
     # nor are the workflows' pins dropped when their tool fails: the other candidates go on, the job fails at its end

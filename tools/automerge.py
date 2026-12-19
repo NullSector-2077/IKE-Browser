@@ -366,9 +366,20 @@ def gone(evidence, path, job):
     name = Path(path).name
     here = ((evidence or {}).get("runs") or {}).get(name) or {}
     main = ((evidence or {}).get("main") or {}).get(name)
-    if not job or here.get("status") != "completed" or job in (here.get("jobs") or {}) or not isinstance(main, dict):
+    if not job or not ended(here) or job in (here.get("jobs") or {}) or not isinstance(main, dict):
         return False
     return ((main.get("jobs") or {}).get(job) or {}).get("conclusion", "success") == "success"
+
+
+def ended(run):
+    """Whether a run's work is over: the run completed, or only the jobs that hand its result on are left (OWN_JOBS:
+    its merge-ready asks for this very verdict, and until that job ends GitHub still shows the run in progress;
+    GitHub lists such a job only once the jobs it needs are done)."""
+    if run.get("status") == "completed":
+        return True
+    jobs = run.get("jobs") or {}
+    return any(name in OWN_JOBS for name in jobs) and all(
+        j.get("status") == "completed" for name, j in jobs.items() if name not in OWN_JOBS)
 
 
 REPLAYING = "the failed job runs again on this commit: judged when it ends"
@@ -378,8 +389,8 @@ def replaying(commits, evidence):
     """Whether a job a fix must make pass (failed_job_unproven) is still running on this commit: the verdict waits
     for it, never an AI fix for a job that has not ended (the daily check judges it again)."""
     runs = (evidence or {}).get("runs") or {}
-    return any((runs.get(Path(path).name) or {}).get("status") not in (None, "completed")
-               for path, _job in workflow_jobs(commits) | proof_jobs(commits))
+    mine = (runs.get(Path(path).name) or {} for path, _job in workflow_jobs(commits) | proof_jobs(commits))
+    return any(run.get("status") is not None and not ended(run) for run in mine)
 
 
 def sees_less(ref, evidence):
@@ -1895,17 +1906,17 @@ def follow(repo, pr, sha, why, step, dry_run=False):
 FIX_RUN = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+) round \d+$")     # automat-fix.yml's run-name
 
 
-def fixing_branches(repo, hours=24):
-    """The branches an AUTOMAT fix ran on in the last hours (automat-fix.yml's runs, GET only; none when they
-    cannot be read)."""
+def fixing_branches(repo, hours=24, since="", unread=frozenset()):
+    """The branches an AUTOMAT fix ran on in the last hours, or since a moment GitHub wrote (automat-fix.yml's
+    runs, GET only; unread, none, when they cannot be read)."""
     import datetime
-    since = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours)).strftime(
+    since = since or (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours)).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
     try:
         runs = api("repos/%s/actions/workflows/automat-fix.yml/runs?created=%%3E%%3D%s&per_page=100" % (repo, since))
     except (RuntimeError, ValueError) as e:
         print("::warning::the AUTOMAT fix's runs could not be read: %s" % str(e)[:200])
-        return set()
+        return unread
     titles = (FIX_RUN.match(str(r.get("display_title") or "")) for r in (runs or {}).get("workflow_runs") or ())
     return {m.group(1) for m in titles if m}
 
@@ -2015,24 +2026,54 @@ def lost_checks(repo, sha, workflows=RUNS, now=None):
     return lost
 
 
+def failed_proof(repo, ref, sha, commits):
+    """The id of the run on this commit in which a job an untested fix must make pass failed (proof_jobs), when no
+    round of AUTOMAT's fix started on the branch since: the failure is the fix's own and nobody acted on it (its
+    hand-over was lost, or the branch's copy of the workflow has none yet), so the plan reads that run
+    (tools/autofix-plan.py _daily_candidates). "" otherwise, and when GitHub cannot be read: never a round on a
+    doubt."""
+    led = _tool("maintenance-ledger")
+    for path, job in sorted(proof_jobs(commits), key=str):
+        try:
+            run = led.run_info(repo, Path(path).name, api, sha=sha) or {}
+        except (RuntimeError, ValueError, KeyError):
+            continue
+        result = ((run.get("jobs") or {}).get(job) or {}) if job else run
+        if run.get("status") != "completed" or result.get("conclusion") != "failure":
+            continue
+        fixing = fixing_branches(repo, since=run.get("created_at") or "", unread=None)
+        if fixing is not None and ref not in fixing:
+            return str(run["id"])
+    return ""
+
+
 def unjudged(repo, dry_run=False, now=None):
     """The hourly pass (2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had
     started, and the fix waited for the next daily check): every open pull request of the automation whose last
     commit's checks all ended more than LOST_AFTER_HOURS ago, with no verdict for that commit, is judged now. A judge that
     only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more. Checks that
-    were themselves lost (lost_checks) start again first, on the pull request's own branch."""
+    were themselves lost (lost_checks) start again first, on the pull request's own branch; a fix's failed proof
+    nobody acted on goes to the automatic fix (failed_proof), with or without a verdict."""
     asked = []
     for p, ref, sha, said in _automation_prs(repo):
         try:
-            needed = runs_of(ref, pages("repos/%s/pulls/%d/commits" % (repo, p["number"])))
+            commits = pages("repos/%s/pulls/%d/commits" % (repo, p["number"]))
         except (RuntimeError, ValueError):
-            needed = RUNS                      # its commits not read: the checks every branch has
-        lost = lost_checks(repo, sha, needed, now)
+            commits = None                     # its commits not read: the checks every branch has
+        lost = lost_checks(repo, sha, RUNS if commits is None else runs_of(ref, commits), now)
         if lost:
             asked.append((p["number"], ref))
             print("#%d (%s): its checks were lost (%s): started again" % (p["number"], ref, ", ".join(lost)))
             for workflow in lost if not dry_run else ():
                 start(repo, workflow, ref)
+            continue
+        proof = failed_proof(repo, ref, sha, commits or ())
+        if proof:
+            asked.append((p["number"], ref))
+            print("#%d (%s): the proof of its fix failed (run %s) and no fix round came since: handed to the "
+                  "automatic fix" % (p["number"], ref, proof))
+            if not dry_run:
+                start(repo, "autofix.yml", "main", "run_id=" + proof)
             continue
         if any("automerge-verdict: %s " % sha in (c.get("body") or "") for c in said
                if (c.get("user") or {}).get("login") == BOT):
