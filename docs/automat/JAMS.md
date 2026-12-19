@@ -547,6 +547,26 @@ left free (21, the old recipes, 2026-12-07).
   very files the workflow copies, and from those alone.
 - **Rule**: a step that writes a protection never drops its own error.
 
+### 41. A commit whose checks ran again was still read by what the cut-off runs left behind (2026-12-19, #550)
+
+- **Sign**: #550's Tests and Arch Linux passed when they ran again (entry 28), and for hours the judge said
+  "waiting: a check is still running: tests". No note was written on the pull request, and the hourly pass skipped
+  it as "still running". The job its untested fix must make pass (the daily maintenance done again on the branch)
+  had been cancelled by the suspension too and never ran again.
+- **Cause**: GitHub lists a commit's check runs run by run. The cut-off runs of 2026-12-07 left "tests", "tests
+  plan" and others queued for ever and "Arch Linux" cancelled, beside the same checks of the later runs, and the
+  judge read every one of them. The hourly pass started again only Tests, Security and Arch Linux, and a cancelled
+  run counted as "has run" for the rest.
+- **Done**: `tools/automerge.py newest_checks`: each check is read by its newest run on the commit, the bad one
+  too (a check that fails or runs when it is started again holds the merge as before). `lost_checks` reads every
+  workflow the merge needs on that commit (`runs_of`, the one list `ensure_runs` uses), so a lost proof starts
+  again within the hour.
+- **Guard**: `tests/test_merge_and_mail.py`, `test_a_fully_verified_candidate_merges` (the leftovers) and
+  `test_each_missing_piece_keeps_it_from_main_with_a_reason` (failing or running again);
+  `tests/test_full_auto.py`, `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`.
+- **Rule**: a check is judged by its newest run, and what is started again after an outage is everything the
+  merge reads, not a fixed list.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

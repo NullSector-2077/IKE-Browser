@@ -367,10 +367,25 @@ def test_a_fully_verified_candidate_merges():
     assert decide(checks=FULL_CHECKS + [PROOF_FAILED]) == ("merge", "")
     assert proof_fix() == ("merge", "")
     assert merge.runs_of(PROOF_FIX)[-1] == merge.PROOF_RUN and merge.PROOF_RUN not in merge.runs_of("automation/x")
+    # what an earlier run of a check left behind says nothing once the check ran again (#550, JAMS.md 41)
+    assert cand(checks=_again(status="queued", conclusion=None) + _again("Arch Linux", conclusion="cancelled")
+                + _at(FULL_CHECKS, NOW)) == ("merge", "")
 
 
 def _with(name, **change):
     return [dict(c, **change) if c["name"] == name else c for c in FULL_CHECKS]
+
+
+BEFORE, NOW, LATER = ("2026-12-07T23:25:00Z", "2026-12-19T08:00:00Z", "2026-12-19T09:00:00Z")
+
+
+def _at(checks, when):
+    return [dict(c, started_at=when) for c in checks]
+
+
+def _again(name="tests", when=BEFORE, **result):
+    """Another run of one check of FULL_CHECKS, started at when, with this result."""
+    return [dict(c, started_at=when, **result) for c in FULL_CHECKS if c["name"] == name]
 
 
 RULES = load("automat-rules")
@@ -470,6 +485,13 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("tests failing", lambda: cand(checks=_with("tests", conclusion="failure")), "person", "the check tests"),
     ("a check skipped", lambda: cand(checks=_with("sandbox", conclusion="skipped")),
      "person", "the check sandbox did not pass (skipped)"),
+    # the newest run of a check is the commit's, when it is the bad one too
+    ("a check failing when it ran again", lambda: cand(checks=_at(FULL_CHECKS, NOW)
+                                                        + _again(when=LATER, conclusion="failure")),
+     "person", "the check tests did not pass"),
+    ("a check running again", lambda: cand(checks=_again(when=LATER, status="in_progress", conclusion=None)
+                                           + _at(FULL_CHECKS, NOW)),
+     "wait", "a check is still running: tests"),
     ("Arch not run", lambda: cand(checks=[c for c in FULL_CHECKS if c["name"] != "Arch Linux"]),
      "wait", "the check Arch Linux has not run on this commit yet"),
     ("Arch's run not there", lambda: cand(evidence={"runs": runs(**{"arch-packaging": None}), "skips": EXPECTED}),
