@@ -3,6 +3,10 @@
 ## 1.2.2
 
 - The automation's verified fixes, in a new version after the last signed one (no AI).
+- Download protection checks received bytes locally before making files
+  available. The existing Downloads warning can show mismatched content,
+  misleading names, archive findings and an optional SHA-256 mismatch. A folder
+  on FAT, exFAT or NTFS (a USB stick, a Windows disk) still receives files.
 
 ## 1.2.1
 
