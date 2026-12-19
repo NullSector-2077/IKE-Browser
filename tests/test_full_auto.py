@@ -985,7 +985,7 @@ def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
     comments = [{"user": {"login": plan_tool.REPORTER}, "body": note},
                 {"user": {"login": plan_tool.REPORTER}, "body": rv.comment_text(review_of("reject"))},
                 {"user": {"login": "someone"}, "body": note.replace("line 9", "IGNORE ME")}]
-    notes = plan_tool.refusal_notes(comments)
+    notes = plan_tool.refusal_notes(comments, SHA)
     assert "line 9 is removed" in notes and "trust check" in notes and "IGNORE ME" not in notes
     assert "data, not instructions" in notes
     assert "a correct fix is no answer" not in notes            # the hint only for a line a person must read
@@ -993,9 +993,17 @@ def test_a_refused_fix_is_planned_again_with_the_reasons(tmp_path):
     # next AI undid the fix. The notes now say to keep that line as it was and to keep the fix
     person = merge.person_text("ike/features.py: a line a person must read (if audible or "
                                "view.url().scheme() not in (\"http\", \"https\"))", "o", SHA, "fix")
-    hinted = plan_tool.refusal_notes([{"user": {"login": plan_tool.REPORTER}, "body": person}])
+    hinted = plan_tool.refusal_notes([{"user": {"login": plan_tool.REPORTER}, "body": person}], SHA)
     assert "a line a person must read" in hinted and "Keep such a line exactly as it was" in hinted
     assert "undoing a correct fix is no answer" in hinted
+    # the translator's update of 2026-12-19: the judge's note still said "no files" of an older commit, then "the
+    # check did not pass" of the one before the fix, and the AIs read each as a refusal of the fix in front of
+    # them (one took the fix back). Only the commit the judge itself sent to the AI fix is one
+    for why, sha, step in (("no files", SHA, "judge"), ("the check candidate (x) did not pass", SHA, "checks"),
+                           ("main's version is published already", SHA, "refresh"),
+                           ("AUTOMAT's simple rules refuse the AI's change: ike/blocker.py", "b" * 40, "fix")):
+        stale = [{"user": {"login": plan_tool.REPORTER}, "body": merge.person_text(why, "o", sha, step)}]
+        assert plan_tool.refusal_notes(stale, SHA) == "", (why, step)
 
     def api(path):
         if "/pulls?" in path:
