@@ -372,6 +372,43 @@
     "https://docs.routeway.ai/getting-started/faq",
     "https://api.routeway.ai/v1/models"
    ]
+  },
+  "BeatAPI": {
+   "what": "BeatAPI's \"-free\" models only (the family \"free\" of its public catalogue of the run, no price; OpenAI-compatible)",
+   "requests_per_minute": 1,
+   "tokens_per_minute": null,
+   "verified": false,
+   "source": "docs.beatapi.io/free-models, read on 2026-12-19: 'Each account is limited to 1 successful request per minute before the first top-up and up to 10 per minute after' (the account never tops up: 1, the conservative number); 'The limit counts successful requests. A failed request ... gives its slot back'; 'A daily cap on successful free requests may also apply. It is not published and can change'. No limit of tokens and no context window are published for a free id. Only models its own catalogue shows free are asked (tools/ai-providers.py CATALOGS); read on the provider's pages, not a person's check",
+   "headers": {},
+   "day_words": [
+    "requests per day",
+    "per day",
+    "daily"
+   ],
+   "minute_words": [
+    "requests per minute",
+    "per minute"
+   ],
+   "model_words": [
+    "receiving too many requests",
+    "at capacity"
+   ],
+   "words_source": "docs.beatapi.io/free-models and /errors, read on 2026-12-19: a limit answers 429 {\"error\": {\"code\": \"rate_limit_exceeded\", \"message\": \"Rate limit exceeded: this model allows at most 1 successful requests per minute per account. Retry after 60 seconds. ...\", \"retryable\": true, \"retry_after_seconds\": 60}} with Retry-After; 'When a daily cap is reached, the message says successful requests per day and Retry-After is 3600'; the same code can mean the model itself is at capacity ('This model is receiving too many requests'), which is one model's and not the account's (model_words). No header gives what is left. A model sold answers 402 insufficient_credits, and an answer that asks for money stops the provider (tools/autofix-reserve.py BILLING)",
+   "day_wait_seconds": 3599,
+   "reset": {
+    "time": "00:00",
+    "zone": "UTC",
+    "verified": false,
+    "source": "no reset of the daily cap is published, not checked by a person: the repository's own day (UTC), the mark checked again after SPENT_RECHECK"
+   },
+   "shared_free_models": true,
+   "source_verified_on": "2026-12-19",
+   "source_urls": [
+    "https://docs.beatapi.io/free-models",
+    "https://docs.beatapi.io/text-api",
+    "https://docs.beatapi.io/errors",
+    "https://api.beatapi.io/v1/text/models"
+   ]
   }
  }
 }

@@ -792,13 +792,20 @@ def test_the_token_rights_are_the_least_needed():
     # hand-over and merge-ready of the three: one action decides which runs and branches ask (2026-12-07: three
     # copies had drifted; test_automation.py runs it), with the right to start workflows and to read that action;
     # a cancelled run is no failure (its gate runs and fails, and is not handed over)
-    for name, hand, ready in (("tests.yml", "tests", "tests"), ("arch.yml", "arch", "arch"),
-                              ("security.yml", "[sandbox, rust-advisories]", "sandbox")):
+    # the daily maintenance too (2026-12-19, jam 42): rehearsed on a fix's branch it is that fix's proof, and nobody
+    # was told when it ended; its passed run asks for the merge there only, never on main (the release notice)
+    proved = "${{ !failure() && !cancelled() && github.ref != 'refs/heads/main' }}"
+    for name, hand, ready, passed in (
+            ("tests.yml", "tests", "tests", "success()"), ("arch.yml", "arch", "arch", "success()"),
+            ("security.yml", "[sandbox, rust-advisories]", "sandbox", "success()"),
+            ("daily-maintenance.yml", "[plan-candidates, close-superseded, candidate, publish]",
+             "[plan-candidates, candidate]", proved)):
         text = (WORKFLOWS / name).read_text()
         for job, needs, cond, ask in (("hand-over", hand, "failure() && !cancelled()", "fix"),
-                                      ("merge-ready", ready, "success()", "merge")):
-            body = re.split(r"\n  [a-z-]+:\n", text.split("\n  %s:\n" % job, 1)[1], maxsplit=1)[0]
-            assert body.startswith("    needs: %s\n    if: %s\n" % (needs, cond)) and "${{" not in body, (name, job)
+                                      ("merge-ready", ready, passed, "merge")):
+            body = re.split(r"\n  [a-z-]+:\n", text.split("\n  %s:\n" % job, 1)[1] + "\n", maxsplit=1)[0]
+            assert body.startswith("    needs: %s\n    if: %s\n" % (needs, cond)), (name, job)
+            assert "${{" not in body.replace(proved, ""), (name, job)
             assert "permissions:\n      actions: write\n      contents: read " in body, (name, job)
             assert "sparse-checkout: .github/actions/automat-dispatch\n" in body and "persist-credentials: false" in body
             assert "uses: ./.github/actions/automat-dispatch\n        with:\n          ask: %s\n" % ask in body

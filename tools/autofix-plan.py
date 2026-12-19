@@ -157,7 +157,9 @@ ARCH_JOB = "Arch Linux"              # the name of arch.yml's gate (its parts: "
 ARCH_TESTING = "Arch Linux (testing)"
 ARCH_TESTING_PREFIX = "automation/update/arch-testing-"
 BUILDER_PREFIX = "automation/builder/"
-HANDLED = ("Tests", "Daily maintenance candidate", "Daily component check", ARCH, ARCH_TESTING)
+MAINTENANCE = "Daily maintenance candidate"
+HANDLED = ("Tests", MAINTENANCE, "Daily component check", ARCH, ARCH_TESTING)
+MOVED = "the branch has moved since this run: an older failure"
 # WP6 (2026-11-22): security.yml's findings, on isolated branches only
 SECURITY = "Security"
 SECURITY_PREFIX = "automation/update/security-"
@@ -170,6 +172,7 @@ ISOLATED_PREFIXES = ("automation/update/", "automation/builder/")
 # (tools/shard-tests.py verify): tests.yml's "tests" (main's required check), arch.yml's "Arch Linux"
 GATES = {"Tests": "tests", ARCH: ARCH_JOB, ARCH_TESTING: ARCH_JOB}
 REPORTING_JOBS = {"Tests": ("hand-over", "merge-ready"),
+                  MAINTENANCE: ("hand-over", "merge-ready"),
                   "Daily component check": ("update-issue", "start-arch", "ledger"),
                   ARCH: ("hand-over", "merge-ready"),
                   ARCH_TESTING: ("hand-over", "merge-ready"),
@@ -789,7 +792,7 @@ def decide_security(run, failed_jobs, plan, open_issues=()):
             % (branch or "?")
         return plan
     if run.get("_tip") != run.get("head_sha"):
-        plan["reason"] = "the branch has moved since this run: an older failure"
+        plan["reason"] = MOVED
         return plan
     infra = infra_failure(SECURITY, failed_jobs)
     if infra:
@@ -869,7 +872,7 @@ def _proof_plan(run, branch, failed_jobs, plan):
         return plan
     again = branch == PROOF_FIX
     if again and run.get("_tip") != run.get("head_sha"):
-        plan["reason"] = "the branch has moved since this run: an older failure"
+        plan["reason"] = MOVED
         return plan
     steps = [st for j in failed_jobs if j["name"] == PROOF_JOB for st in failed_steps(j)]
     if not steps or any(INFRA_STEP.match(st) for st in steps):
@@ -891,7 +894,7 @@ def _handled_failure(run, name, branch, failed_jobs, plan):
         plan["reason"] = "branch %s is not one the automation fixes" % (branch or "?")
         return plan
     if tested and run.get("_tip") != run.get("head_sha"):
-        plan["reason"] = "the branch has moved since this run: an older failure"
+        plan["reason"] = MOVED
         return plan
     attempt = int(run.get("run_attempt") or 1)
     if tested and attempt > 1 and run.get("_event") == "workflow_run" and \
@@ -953,8 +956,8 @@ def _fix_target(run, name, branch, failed_jobs, job_names, plan):
                 plan.update(action="retry", reason="Arch Linux (testing) failed on main, but the date of the run "
                             "could not be read: looked at again with the next run")
                 return None
-    elif name == "Daily maintenance candidate":
-        return _daily_candidates(run, failed_jobs, job_names, plan)
+    elif name == MAINTENANCE:
+        return _daily_candidates(run, branch, failed_jobs, job_names, plan)
     elif name == "Daily component check":
         if job_names == ["lists"]:
             # 1.1.20: findings and unreachable lists never fail it; main's engine
@@ -990,17 +993,30 @@ def _daily_retry(plan, run, why, kind=""):
     return None
 
 
-def _daily_candidates(run, failed_jobs, job_names, plan):
+def _daily_candidates(run, branch, failed_jobs, job_names, plan):
     """Daily maintenance candidate, one candidate per component (plan-candidates, candidate (<id>), publish (<id>);
-    the combined candidate is gone since 2026-12-07): never main's code failing a test, so its next daily run makes
-    it again (_daily_retry). None: the plan is made."""
+    the combined candidate is gone since 2026-12-07). On main: never main's code failing a test, so its next daily
+    run makes it again (_daily_retry). On another branch it is a rehearsal (the candidates built from that branch,
+    nothing pushed): on a branch the automation fixes, the proof of that branch's untested fix (tools/automerge.py
+    ensure_runs starts it, tools/automat-rules.py PROOF_NEEDED), whose failure is the fix's own and goes back to
+    the AIs at once, there, like a failed test of it (2026-12-19: until then it only waited for the merge's hourly
+    pass and then for the daily check); on a person's branch the person reads it (rehearsal_reason). The branch
+    to fix, or None: the plan is made."""
     steps = [st for j in failed_jobs for st in failed_steps(j)]
     if any(st.startswith(SOURCES_STEP) for st in steps):
         return _daily_retry(plan, run, "the components could not be checked (step: %s; "
                             "an unreachable source only waits for the next day, a builder that refuses a new "
                             "version takes the builders' path): nothing on main to fix" % SOURCES_STEP, kind="infra")
-    return _daily_retry(plan, run, "a candidate per component could not be made or published (jobs: %s): not "
-                        "main's code failing a test" % ", ".join(job_names))
+    if branch == "main":
+        return _daily_retry(plan, run, "a candidate per component could not be made or published (jobs: %s): not "
+                            "main's code failing a test" % ", ".join(job_names))
+    if not fixable(branch):
+        plan["reason"] = rehearsal_reason(run["name"], branch)
+    elif run.get("_tip") != run.get("head_sha"):
+        plan["reason"] = MOVED
+    else:
+        return branch
+    return None
 
 
 def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
@@ -1602,7 +1618,7 @@ def _builder_main(argv):
     return 0
 
 
-DAILY = ("Daily maintenance candidate", "Daily component check")
+DAILY = (MAINTENANCE, "Daily component check")
 
 
 def run_history(repo, run):

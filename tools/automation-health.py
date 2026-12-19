@@ -13,8 +13,8 @@ what would otherwise break in silence:
   automatic fix cannot start;
 - (1.1.18) runs of the automatic fix that failed in the last WAITING days; the
   reserves' secrets GROQ_API_KEY, ZAI_API_KEY (1.1.19), OPENROUTER_API_KEY, KILO_API_KEY,
-  OPENCODE_API_KEY, CLOUDFLARE_API_TOKEN with CLOUDFLARE_ACCOUNT_ID and ROUTEWAY_API_KEY missing (HAS_GROQ_KEY,
-  HAS_ZAI_KEY...: the workflow passes only whether they are
+  OPENCODE_API_KEY, CLOUDFLARE_API_TOKEN with CLOUDFLARE_ACCOUNT_ID, ROUTEWAY_API_KEY and BEATAPI_API_KEY missing
+  (HAS_GROQ_KEY, HAS_ZAI_KEY...: the workflow passes only whether they are
   set, never their values); issues of the automatic fix and maintenance pull
   requests waiting for more than WAITING days; main without branch protection;
 - (WP9) an AI provider marked unavailable (not free: a billing error, a paid
@@ -259,7 +259,8 @@ def main(argv=None):
             "KILO_API_KEY": os.environ.get("HAS_KILO_KEY", "true") == "true",
             "OPENCODE_API_KEY": os.environ.get("HAS_OPENCODE_KEY", "true") == "true",
             "CLOUDFLARE_API_TOKEN": os.environ.get("HAS_CLOUDFLARE_KEY", "true") == "true",
-            "ROUTEWAY_API_KEY": os.environ.get("HAS_ROUTEWAY_KEY", "true") == "true"}
+            "ROUTEWAY_API_KEY": os.environ.get("HAS_ROUTEWAY_KEY", "true") == "true",
+            "BEATAPI_API_KEY": os.environ.get("HAS_BEATAPI_KEY", "true") == "true"}
     pings = []
     if os.environ.get("RESERVE_PING"):          # written by the workflow's step before (1.1.19)
         try:

@@ -1100,6 +1100,10 @@ that a person verifies a number.
   eighth provider): its `:free` models cost nothing, 5 requests a minute and 200 a day for all of them together
   (its FAQ says 20 a minute: the lower number is taken), reset at 00:00 UTC; a 429 carries `Retry-After` and
   `X-RateLimit-*-Minute` or `-Day`. Free models "can be removed at any time". See `docs/automat/ROUTEWAY.md`.
+- **BeatAPI** (`docs.beatapi.io/free-models`, `/text-api`, `/errors`, read on 2026-12-19, the ninth provider):
+  its `-free` models have no price; one successful request a minute for the account (ten after a top-up, which
+  is never made), and a daily cap that is not published. A 429 carries `Retry-After`; a wait of an hour is the
+  day's. No context window is published for a free id. See `docs/automat/BEATAPI.md`.
 - **Cline** (tried and taken out, 2026-12-06): its free models were added on the owner's order and tried the
   same day. The weekly check's tiny question was answered by one free model of three; with a real
   question, of three models its own list showed free (price zero, ":free") one gave no answer (HTTP 500, then no
@@ -1114,7 +1118,7 @@ that a person verifies a number.
   Kilo the five free models admitted on 2026-12-03 (`RESERVES`); OpenCode every free chat model
   of its public list, the listed ones first; Cloudflare `CLOUDFLARE_MODELS` while the account's own list shows
   them on its free allocation; Routeway every `:free` model its own list shows at price zero, the listed ones
-  first.
+  first; BeatAPI the three `-free` models admitted on 2026-12-19, while its catalogue shows them free.
 
 ### PyQt's API compared from its wheels (2026-11-27)
 
@@ -1858,12 +1862,12 @@ provider's change of its free plan that keeps the model listed (the answers' bil
 **One place** for the providers: `tools/ai-providers.py` (protected, read by
 the agent, the reserves, the weekly check and the queue). It holds the order
 (Antigravity first, then `RESERVES` in order: Groq, Z.AI, OpenRouter, Kilo,
-OpenCode, Cloudflare, Routeway),
+OpenCode, Cloudflare, Routeway, BeatAPI),
 the default models, the time limits, the free-model rule and the retry cap.
 The models can still be chosen in the repository variables (`AUTOFIX_MODEL`,
 `AUTOFIX_GROQ_MODELS`, `AUTOFIX_ZAI_MODELS`, `AUTOFIX_OPENROUTER_MODELS`,
 `AUTOFIX_KILO_MODELS`, `AUTOFIX_OPENCODE_MODELS`, `AUTOFIX_CLOUDFLARE_MODELS`,
-`AUTOFIX_ROUTEWAY_MODELS`).
+`AUTOFIX_ROUTEWAY_MODELS`, `AUTOFIX_BEATAPI_MODELS`).
 There is no cap of attempts a day and no limit of size (the owner, 2026-12-03 and 2026-12-05).
 
 **Free only, also when it runs.** OpenRouter's models must end in `:free`:
@@ -1927,6 +1931,16 @@ Routeway, `CLOSED`), and every free model the list gains is asked too
 before any list is read (`FREE_SUFFIX`). `docs/automat/ROUTEWAY.md` tells what
 was read and what is not proven.
 
+**BeatAPI: free by its own catalogue of the run, or not asked.** BeatAPI sells
+most of its models; a free one is a separate id that ends in `-free`. A model
+is asked only while BeatAPI's public catalogue of the run shows that id in the
+family `free`, served in the OpenAI format, with no price of any kind
+(`beatapi_free`; no catalogue, no BeatAPI, `CLOSED`). Only the admitted models
+are asked: the catalogue gives no context window for a free id, so one it
+gains is admitted in `RESERVES` first. A name without `-free` is refused
+before any list is read (`FREE_SUFFIX`). `docs/automat/BEATAPI.md` tells what
+was read and what is not proven.
+
 **The providers' check** (`health.yml`, step "The AI providers answer and are
 free", `tools/provider-check.py`, with the keys in that step only; every day
 since 2026-12-07, so that a provider marked unavailable is asked again the next
@@ -1954,6 +1968,8 @@ day, never a week later):
 - Routeway: the same with its own list (`:free`, price zero); when its
   configured models are gone, the free ones its list has now are asked, as a
   real run asks them (OpenCode the same);
+- BeatAPI: the same with its public catalogue (`-free`, the family `free`, no
+  price), the admitted models only;
 - a refused key or an unknown model is reported as before; a busy provider
   (429, 5xx) is not a fault.
 
@@ -2232,6 +2248,17 @@ given to the automatic fix of `main` (`rehearsal_reason` in
 `tools/autofix-plan.py`; until these trials it was: a fix made from `main`'s
 code for a failure `main` does not have). An unreachable source and GitHub's
 own failures still open their issue, as on `main`.
+
+**The proof of an untested fix** is such a rehearsal, started by the merge on
+the fix's own branch (`tools/automerge.py ensure_runs`, the commit's line
+`PROOF_NEEDED`). Its result is handed on at once (2026-12-19, the workflow's
+jobs `hand-over` and `merge-ready`, `.github/actions/automat-dispatch`): a
+passed proof asks for the verified merge, a failed one is the fix's own
+failure and goes back to the AIs on that branch with the failed step's log
+(`tools/autofix-plan.py _daily_candidates`), like a failed test of it. The
+merge's hourly pass stays behind it (`tools/automerge.py failed_proof`): a
+failed proof nobody acted on, with no round of the fix since, is handed to the
+plan with its run.
 
 ## The automatic fix
 

@@ -567,6 +567,32 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: a check is judged by its newest run, and what is started again after an outage is everything the
   merge reads, not a fixed list.
 
+### 42. A failed proof of a fix was seen an hour later, and by the AIs a day later (2026-12-19, #550)
+
+- **Sign**: the proof of #550's untested fix (the daily maintenance done again on its branch) failed at 19:15 UTC
+  in "candidate (translate-runtime)". Nothing reacted: no plan, no verdict, no note on the pull request. The
+  merge's hourly pass was the first that would look, and its next step for a failed check is "the checks again",
+  which the daily check starts the day after.
+- **Cause**: the proof is started with the workflow's token, and a run started that way sends no "workflow_run".
+  Tests, Arch Linux and Security hand their own result on for that reason; the daily maintenance did not. And the
+  plan read a failed "Daily maintenance candidate" as main's on every branch ("its next daily run makes it
+  again"), though no daily run makes anything on a fix's branch.
+- **Done**: `daily-maintenance.yml` hands its result on with the one rule of `.github/actions/automat-dispatch`
+  (`hand-over`: a failure to the plan, on main too when AUTOMAT's clock started the run; `merge-ready`: a passed
+  rehearsal to the merge, never on main). `tools/autofix-plan.py _daily_candidates`: on a branch the automation
+  fixes the failed rehearsal is the fix's own failure, the next AI round there with the failed step's log; on a
+  person's branch the person reads it. `tools/automerge.py ended`: a run whose only job left is the one that
+  asks for the verdict is read as ended. The hourly pass is the net (`failed_proof`): a failed proof with no fix
+  round since goes to the plan with its run, also when a verdict had left it to the daily check (#550's had,
+  at 19:54 UTC), never when the fix's rounds cannot be read.
+- **Guard**: `tests/test_automation.py`,
+  `test_a_daily_workflow_failing_on_another_branch_is_never_fixed_on_main` (the proof's cases);
+  `tests/test_merge_and_mail.py`, the hand-over's wiring of the four workflows; `tests/test_automat_fix.py`,
+  `test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit`; `tests/test_full_auto.py`,
+  `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`.
+- **Rule**: every run AUTOMAT starts itself must say when it ends, to the part that acts on the result. A pass
+  that looks every hour is the net under it, never the way.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

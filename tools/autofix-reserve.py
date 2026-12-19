@@ -405,12 +405,28 @@ def routeway_free(m):
             and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x == 0 for x in prices))
 
 
+BEATAPI_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{1,90}-free$")
+PRICE_FIELD = re.compile(r"usd|price|cost", re.I)
+
+
+def beatapi_free(m):
+    """A model of BeatAPI's public catalogue that is free and can be asked: the "-free" id in the family "free",
+    served in the OpenAI format, with no price of any kind and not kept for accounts that paid (its free entries
+    "omit the context window, the output limit and the prices"; the paid sibling is the same id without the suffix,
+    with "input_usd_per_million" and "output_usd_per_million")."""
+    endpoints = m.get("endpoints") if isinstance(m.get("endpoints"), list) else []
+    priced = [k for k, v in m.items() if PRICE_FIELD.search(str(k)) and v not in (None, 0)]
+    return (bool(BEATAPI_ID.match(str(m.get("id") or ""))) and m.get("family") == "free" and "openai" in endpoints
+            and not priced and m.get("requires_topup") is not True)
+
+
 def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter", url=""):
     """The provider's free models at this moment, from its own list (GET /api/v1/models, REGISTRY.CATALOGS):
     [(id, context)], the largest context first. OpenRouter: ids of the usual shape (":free") at zero price in its
-    own price list (the Free Models Router too, FREE_ROUTER). Kilo: kilo_free. Routeway: routeway_free. OpenCode:
-    its public list, read without the key (tools/opencode-cli.py). Cloudflare: cloudflare_catalog, with url its
-    chat address. None when the list cannot be read."""
+    own price list (the Free Models Router too, FREE_ROUTER). Kilo: kilo_free. Routeway: routeway_free. BeatAPI:
+    beatapi_free, its list one level deeper and with no context for a free id (0 here). OpenCode: its public list,
+    read without the key (tools/opencode-cli.py). Cloudflare: cloudflare_catalog, with url its chat address. None
+    when the list cannot be read."""
     if provider == "OpenCode":
         return _tool("opencode-cli").free_models(REGISTRY.CATALOGS[provider], opener, MIN_OUT)
     if provider == "Cloudflare":
@@ -421,18 +437,22 @@ def free_catalog(key, opener=urllib.request.urlopen, provider="OpenRouter", url=
         with opener(req, timeout=30) as r:
             data = json.loads(r.read(8_000_000).decode("utf-8", "replace"))
         models = data.get("data") if isinstance(data, dict) else None
+        if provider == "BeatAPI" and isinstance(models, dict):
+            models = models.get("data")
         if not isinstance(models, list):
             return None
         found = []
         for m in models:
             mid = m.get("id") if isinstance(m, dict) else None
-            ctx = m.get("context_length") if isinstance(m, dict) else None
+            ctx = m.get("context_length", 0 if provider == "BeatAPI" else None) if isinstance(m, dict) else None
             if not (isinstance(mid, str) and isinstance(ctx, int)):
                 continue
             if provider == "Kilo":
                 ok = bool(ANY_ID.match(mid)) and kilo_free(m)
             elif provider == "Routeway":
                 ok = routeway_free(m)
+            elif provider == "BeatAPI":
+                ok = beatapi_free(m)
             else:
                 ok = priced_free(m) and (MODEL_ID.match(mid) or (
                     mid == REGISTRY.FREE_ROUTER and isinstance(m.get("pricing"), dict)))
