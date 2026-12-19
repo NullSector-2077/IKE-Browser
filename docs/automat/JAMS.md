@@ -534,6 +534,19 @@ left free (21, the old recipes, 2026-12-07).
   the version, main's fix branch: refused).
 - **Rule**: what one part of AUTOMAT writes on a branch, the judge knows as the automation's own on that branch.
 
+### 40. An untested fix got no proof lines (2026-12-19, found reading #564)
+
+- **Sign**: none: the step that writes "Proof: the failed job must pass on this commit" ended well and wrote
+  nothing, so a fix no test could judge would have merged on the other checks alone.
+- **Cause**: since 2026-12-07 the rules load `tools/autofix-inner.py` to read a failure, the decide job's copy of
+  main's tools did not hold it, and the step dropped the error (`|| : > proof`).
+- **Done**: `automat-fix.yml` copies `autofix-inner.py` with the other trusted tools; when the lines cannot be
+  written the fix is not pushed and the round waits.
+- **Guard**: `tests/test_automat_fix.py`,
+  `test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit`: the lines are written from the
+  very files the workflow copies, and from those alone.
+- **Rule**: a step that writes a protection never drops its own error.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
