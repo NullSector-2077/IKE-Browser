@@ -1,7 +1,7 @@
 """The password manager's generator (ike/passwords.py generate_password): the length asked, a character
 of every kind chosen, and every character from the system's random source (secrets), never from a
-predictable generator. Since 2026-12-01 it also tells the AUTOMAT drill "python" (a release of Python
-without secrets.choice) whether the generator still works."""
+predictable generator. It also tells AUTOMAT, on a release of Python without secrets.choice, whether the
+generator still works."""
 
 import string
 

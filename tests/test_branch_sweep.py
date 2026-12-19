@@ -6,7 +6,7 @@ offline with a fake GitHub (and a real git with a local repository for the compa
 - after its own verified merge tools/automerge.py deletes the head branch it merged, only an isolated
   candidate (automation/update/<id>, automation/builder/<id>) of this repository and only while its tip
   is the merged commit (a compare-and-swap push); automation/autofix-main,
-  automat/memory, a drill's branch and anything else stay; nothing there can stop the steps after the merge;
+  automat/memory and anything else stay; nothing there can stop the steps after the merge;
 - the weekly sweep deletes only a branch with a pull request merged into the default branch at exactly its
   tip, fully contained in main, with no open pull request of it or based on it, older than seven days and
   not protected (one list); release/* the same way, once merged; a branch with commits not in main is
@@ -125,7 +125,6 @@ def test_the_archive_of_claude_md_is_all_in_the_list():
 @pytest.mark.parametrize("ref, after_merge", [
     ("automation/update/adblock", True), ("automation/update/security-RUSTSEC-2026-0001", True),
     ("automation/update/lists-2026-11-24", True), ("automation/builder/darkreader", True),
-    ("automation/update/drill-qt", False),                      # a drill's branch is its record
     ("automation/autofix-main", False), ("automation/daily-maintenance", False), ("automat/memory", False),
     ("automation/update/", False), ("automation/builder/", False), ("automation/audit", False),
     ("chatgpt/fix-1", False), ("claude/x", False), ("release/1.1.24", False), ("main", False),
@@ -147,7 +146,7 @@ def test_the_verified_merge_deletes_the_head_branch_it_merged_and_only_that():
     gh = FakeGitHub({"automation/update/adblock": sha(2)})
     assert "stale info" in sweep_tool.delete_after_merge(REPO, "automation/update/adblock", sha(1), gh.push)
     assert gh.deleted == []
-    for ref in ("automation/autofix-main", "automat/memory", "automation/update/drill-qt"):
+    for ref in ("automation/autofix-main", "automat/memory"):
         gh = FakeGitHub({ref: sha(1)})
         assert sweep_tool.delete_after_merge(REPO, ref, sha(1), gh.push).startswith("kept") and gh.deleted == [], ref
 
@@ -275,7 +274,6 @@ def world():
         "claude/open-pr": sha(14),                    # an open pull request: stays
         "release/1.1.23": sha(15),                    # its pull request merged: goes
         "release/1.1.24": sha(16),                    # its pull request not merged yet: stays
-        "automation/update/drill-qt": sha(17),        # a drill's record: not in main, stays
         "ruled": sha(19),                             # protected by GitHub's own rules
         "weird name": sha(20),
         "claude/in-main-no-pr": sha(21),              # fully in main, but no pull request was merged: stays
@@ -303,7 +301,6 @@ def test_the_sweep_deletes_only_what_was_merged_at_its_tip_is_in_main_old_and_un
     assert sorted(r for r, _s, _w in result["deleted"]) == sorted(gh.deleted)
     kept = result["kept"]
     assert kept["claude/unmerged"] == "3 commit(s) not in main"
-    assert kept["automation/update/drill-qt"] == "no pull request merged into main at its tip"
     assert kept["claude/fresh-merged"] == "newer than 7 days"
     assert kept["claude/open-pr"] == "an open pull request"
     assert kept["claude/fork-head"] == "an open pull request"            # whatever repository it comes from

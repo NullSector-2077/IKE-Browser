@@ -99,7 +99,7 @@ def places(text, repo):
 
 
 # a file the failure names by its path without a line ("ike-adblock/src/lib.rs" read by a test that compares a
-# version): the Rust drill, 2026-12-04, where every AI answered that the file to change was not shown. Only a
+# version): a simulated Rust update, 2026-12-04, where every AI answered that the file to change was not shown. Only a
 # path in quotes, as code names a file it reads: the test lists of the job's commands are not the error's
 _NAMED = re.compile(r"""(["'])((?:ike|ike-adblock/src|tools|docs|vendor/adblock)/[\w./-]*[\w-]"""
                     r"""\.(?:py|js|rs|json|md|txt))\1""")
@@ -122,7 +122,7 @@ def files_named(text, repo):
 def ran_tool(failure, repo):
     """[the program of AUTOMAT's a failed command ran] (tools/autofix-plan.py tool_ran: the command of a
     CalledProcessError, a shell running tools/x.sh), when a fix may change it: first among the files involved, so
-    that it is shown whole and rule 7 holds for it (tools/automat-bench.py found_in reads the first ones). 2026-12-07:
+    that it is shown whole and rule 7 holds for it (tools/automat-fix.py found_in reads the first ones). 2026-12-07:
     tools/build-translate-runtime.sh failed under tools/translate-update.py, and only that one was shown."""
     return _changeable([_tool("autofix-plan").tool_ran(failure)], repo)
 
@@ -186,7 +186,7 @@ def examples(repo, failure, found):
     2026-11-19: after a (simulated) PyQt change a reserve did not know the right
     form of an enum, while ike/dialogs.py used it correctly a few lines away
     from where it is defined. Only I.K.E.'s own code, a few lines each. The files are
-    editable (never_changed is false): 2026-12-06, the drill "sistema", a function Python
+    editable (never_changed is false): 2026-12-06, a simulated update of the system's modules: a function Python
     no longer had was called in four files; the others were shown here as "code that works"
     and an answer that repaired one of them was refused as "not one of the files shown"."""
     names = []
@@ -295,7 +295,7 @@ def _git_log(repo, *args):
 def kept_fixes(repo, shown):
     """What the fixes of earlier rounds, committed on this branch and not in main, changed in the files shown or
     involved, the newest first; "" when there is none. An AI is shown a file as it is now: it cannot tell I.K.E.'s code from
-    an earlier round's answer, which the fix may have to correct or take away (2026-12-05, the Qt drill: a line a
+    an earlier round's answer, which the fix may have to correct or take away (2026-12-05, a simulated Qt update: a line a
     kept answer had put at the top of ike/window.py made the later answers fail, and no AI took it away)."""
     files = [p for p in shown if not p.startswith("tests/")]
     log = _git_log(repo, "--no-merges", "--grep=^autofix: attempt [0-9]* after a failure of ", "-p",
@@ -381,7 +381,7 @@ def step_lines(failure):
 
 def step_places(failure, repo):
     """[(test file, line)] of the steps' lines a traceback names: the line's own text, found once in a test file
-    the failure names. 2026-12-04, the Qt drill: a test failed in its steps, the AIs were shown the harness that
+    the failure names. 2026-12-04, a simulated Qt update: a test failed in its steps, the AIs were shown the harness that
     runs them and not the steps around the line that failed."""
     out = []
     files = []
@@ -407,7 +407,7 @@ DIFF_PLACES = 3             # places of one file the diff gives, at least an exc
 def diff_places(failure, repo):
     """[(file, line)] of I.K.E.'s code the diff in a failure changed: each added line of the diff that is once in
     the file as it is now (the diff's own numbers are of its commit, not of the branch today), a few of a file
-    and apart. 2026-12-05, the Qt drill: eleven rounds on a refused fix, the AIs shown no file at all, and 82
+    and apart. 2026-12-05, a simulated Qt update: eleven rounds on a refused fix, the AIs shown no file at all, and 82
     answers discarded as "ike/window.py is not one of the files shown"."""
     out, path, lines = [], None, {}
     for row in failure.splitlines():
@@ -471,7 +471,7 @@ def _section(failure, title):
 def _collected(failure):
     """(place, error) of the errors in pytest's own short traceback, each with the nearest line of I.K.E.'s code
     above it: a module that cannot be imported fails before any test runs, where AUTOMAT's watch sees nothing
-    (2026-12-07, the bench on the 1.2.0 code: `from urllib.parse import parse_qsl`, renamed upstream; three
+    (2026-12-07, a run on the 1.2.0 code: `from urllib.parse import parse_qsl`, renamed upstream; three
     tests could not even be collected, no line was named and the AIs got the logs and whole files)."""
     frame = ""
     for line in failure.splitlines():
@@ -513,7 +513,7 @@ def _used(name):
 def job_lines(repo, failure):
     """([(file, line, why)], names): the lines of the job. First where an error says a name is missing and the
     update speaks of that name: two things AUTOMAT knows, and they agree. Then every line of I.K.E. that uses one
-    of those names, or a name a program saw renamed upstream, raised or not (2026-12-07, the drill "sistema": an
+    of those names, or a name a program saw renamed upstream, raised or not (2026-12-07, a simulated update of the system's modules: an
     earlier fix had put `hasattr(item, "setDownloadFileName")` around a renamed call, nothing was raised any
     more, and round after round the AIs were never shown that line). The most particular names first."""
     notes = _section(failure, "What changed upstream")
@@ -534,7 +534,7 @@ def job_lines(repo, failure):
 
 def job(repo, failure):
     """(text, files) of the precise job, or None when AUTOMAT cannot name it (the owner, 2026-12-07: "le ia devono
-    lavorare come robot, avere un lavoro preciso da fare e automat deve isolare l'errore"; the drill "sistema" sent
+    lavorare come robot, avere un lavoro preciso da fare e automat deve isolare l'errore"; a simulated update of the system's modules sent
     90,000 tokens of logs and whole files for one renamed name). The lines to repair, what the update's authors
     wrote about their names, the code at each line, the newest answers that failed: nothing else."""
     lines, names = job_lines(repo, failure)
@@ -562,7 +562,7 @@ def build(repo, failure, recent=True):
     # the names their errors say are missing
     failure = _NORMAL_LINE.sub("", failure)
     found = first + [p for p in places(failure, repo) if p not in first]
-    # the places where a name is missing (what an update renames or removes) first: the Qt drill, 2026-12-04, where
+    # the places where a name is missing (what an update renames or removes) first: a simulated Qt update, 2026-12-04, where
     # a missing file of the test's home filled the 8 excerpts and the budget, and ike/plasma.py, the place of the
     # renamed method, was neither shown nor editable
     missing = set(places("\n".join(x for x in failure.splitlines() if _MISSING.search(x)), repo))
@@ -570,7 +570,7 @@ def build(repo, failure, recent=True):
     # the steps of a test around the line that failed in them, right after the places of I.K.E.'s own code
     steps = [p for p in step_places(failure, repo) if p not in found]
     own = [p for p in found if not p[0].startswith("tests/")]
-    # and before them the code of I.K.E. the failed line of a step names (2026-12-04, the Qt drill: a step read
+    # and before them the code of I.K.E. the failed line of a step names (2026-12-04, a simulated Qt update: a step read
     # an attribute of the window that was None, and ike/window.py, where it is set, was neither shown nor editable)
     named = [p for p in words_places(repo, set(_NAME.findall("\n".join(step_lines(failure))))) if p not in own]
     found = own + named + steps + [p for p in found if p[0].startswith("tests/")]

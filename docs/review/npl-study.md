@@ -359,8 +359,8 @@ CSP; the no-regression baselines; old and many-core computers.
   features live in `runtime_enabled_features.json5`, so it needs that second
   source (the Blink names already used, `PRIVACY_OFF_BLINK`, are not checked
   today either).
-- A "flag-gone" drill (already proposed in docs/automat/SCENARIOS.md) removes
-  the lever and checks that the fallback acts. Cost: about 30 s per level
+- A "flag-gone" check removes the lever and checks that the fallback
+  acts. Cost: about 30 s per level
   inside the existing jobs; no new workflow.
 
 ## 12. Reopening the study

@@ -7,7 +7,7 @@ branches stayed. Two parts, one rule of what is protected, kept here in one plac
 
 - **after the verified merge** (tools/automerge.py, deletable_after_merge): the head branch it just
   merged goes, only an isolated candidate of the full chain (automation/update/<id>,
-  automation/builder/<id>; never an AUTOMAT drill's), and only while its tip is still the commit that
+  automation/builder/<id>), and only while its tip is still the commit that
   was merged. automation/autofix-main is the automatic fix's long-lived branch and stays, as
   automat/memory and everything else;
 - **the weekly sweep** (branch-sweep.yml, sweep): a branch goes only when a pull request of it was
@@ -23,7 +23,7 @@ the commit that was judged; a branch that moved in between stays. Each deletion 
 summary.
 
 Never a branch with commits that are not in main: such a branch is somebody's work (the archive of
-the multiplatform branches, a drill's record, an open candidate), and it stays whatever its age.
+the multiplatform branches, an open candidate), and it stays whatever its age.
 
     branch-sweep.py sweep --repo OWNER/NAME [--dry-run] [--summary FILE] [--now ISO]
     branch-sweep.py protected REF          (exit 0 when it is protected by name: never deleted)
@@ -50,7 +50,6 @@ PROTECTED = frozenset((
 RELEASE_PREFIX = "release/"          # kept until its pull request into the default branch is merged
 # after the verified merge: only the isolated candidates of the full chain
 AFTER_MERGE_PREFIXES = ("automation/update/", "automation/builder/")
-DRILL_PREFIX = "automation/update/drill-"          # tools/automat-drill.py: a drill's branch is its record
 MIN_AGE_DAYS = 7
 MAX_DELETIONS = 100                  # one run deletes at most this many (the next week goes on)
 NAME = re.compile(r"^[A-Za-z0-9._/-]{1,200}$")
@@ -69,10 +68,10 @@ def protected(ref):
 
 def deletable_after_merge(ref):
     """True for the head branch of a verified merge that goes right after it: an isolated candidate of
-    the full chain (automation/update/<id>, automation/builder/<id>), never a drill's, never protected."""
+    the full chain (automation/update/<id>, automation/builder/<id>), never protected."""
     ref = str(ref or "")
     return not protected(ref) and ref.startswith(AFTER_MERGE_PREFIXES) and len(ref.split("/", 2)[-1]) > 0 \
-        and not ref.startswith(DRILL_PREFIX) and not ref.startswith(RELEASE_PREFIX)
+        and not ref.startswith(RELEASE_PREFIX)
 
 
 # --- GitHub -----------------------------------------------------------------------------------------
