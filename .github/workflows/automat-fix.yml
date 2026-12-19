@@ -45,19 +45,19 @@ on:
       source_run:
         description: "the automatic fix's run whose plan wrote the failure (its artifact autofix-failure)"
         required: false
-        default: \"\"
+        default: ""
       failed_run:
         description: "the failed run of the tests"
         required: false
-        default: \"\"
+        default: ""
       checkout:
         description: "the commit the failure is on"
         required: false
-        default: \"\"
+        default: ""
       push_branch:
         description: "the branch the fix goes to"
         required: false
-        default: \"\"
+        default: ""
       push_tip:
         description: "where that branch was when the plan read it"
         required: false
@@ -65,7 +65,7 @@ on:
       workflow:
         description: "the workflow that failed"
         required: false
-        default: \"\"
+        default: ""
       kind:
         description: "the plan's kind of work"
         required: false
