@@ -1,325 +1,5 @@
 {
  "days": {
-  "2026-11-30": {
-   "answered": 24,
-   "answered_for": {
-    "automation/update/drill-qt": 23,
-    "automation/update/lists-2026-11-30": 1
-   },
-   "no_provider": 14,
-   "providers": {
-    "Groq": {
-     "by": {
-      "automation/update/drill-qt": {
-       "requests": 11,
-       "tokens": 52995
-      }
-     },
-     "classes": {
-      "4": {
-       "requests": 11,
-       "tokens": 52995
-      }
-     },
-     "observed": {
-      "requests": {
-       "at": 1796073391,
-       "limit": 1000,
-       "mark": 11,
-       "model": "openai/gpt-oss-120b",
-       "remaining": 992,
-       "reset": 692,
-       "window": "day"
-      },
-      "tokens": {
-       "at": 1796073391,
-       "limit": 8000,
-       "mark": 52995,
-       "model": "openai/gpt-oss-120b",
-       "remaining": 2118,
-       "reset": 45,
-       "window": "minute"
-      }
-     },
-     "requests": 11,
-     "spent": "",
-     "tokens": 52995
-    },
-    "OpenRouter": {
-     "account": "free",
-     "by": {
-      "automation/update/drill-qt": {
-       "requests": 14,
-       "tokens": 416054
-      },
-      "automation/update/lists-2026-11-30": {
-       "requests": 1,
-       "tokens": 33085
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 1,
-       "tokens": 33085
-      },
-      "4": {
-       "requests": 14,
-       "tokens": 416054
-      }
-     },
-     "observed": {
-      "requests": {
-       "limit": 50,
-       "mark": 15,
-       "window": "day"
-      }
-     },
-     "requests": 15,
-     "spent": "",
-     "tokens": 449139
-    },
-    "Z.AI": {
-     "by": {
-      "automation/update/drill-qt": {
-       "requests": 22,
-       "tokens": 328731
-      },
-      "automation/update/lists-2026-11-30": {
-       "requests": 2,
-       "tokens": 40233
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 2,
-       "tokens": 40233
-      },
-      "4": {
-       "requests": 22,
-       "tokens": 328731
-      }
-     },
-     "observed": {},
-     "requests": 24,
-     "spent": "",
-     "tokens": 368964
-    }
-   },
-   "runs": 38,
-   "unasked": {
-    "automation/update/drill-qt": 14
-   }
-  },
-  "2026-12-01": {
-   "answered": 3,
-   "answered_for": {
-    "automation/autofix-main": 1,
-    "automation/update/drill-qt": 1,
-    "automation/update/lists-2026-12-01": 1
-   },
-   "no_provider": 0,
-   "providers": {
-    "Antigravity": {
-     "by": {
-      "automation/bench/python-p1": {
-       "requests": 15,
-       "tokens": 1226058
-      },
-      "automation/bench/python-p2": {
-       "requests": 3,
-       "tokens": 253732
-      },
-      "automation/bench/python-p3": {
-       "requests": 10,
-       "tokens": 253172
-      },
-      "automation/bench/real-inline-workers": {
-       "requests": 6,
-       "tokens": 61383
-      },
-      "automation/bench/real-worker-addresses": {
-       "requests": 7,
-       "tokens": 87103
-      },
-      "automation/update/drill-python": {
-       "requests": 36,
-       "tokens": 2439994
-      },
-      "automation/update/lists-2026-12-01": {
-       "requests": 10,
-       "tokens": 761840
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 10,
-       "tokens": 761840
-      },
-      "4": {
-       "requests": 77,
-       "tokens": 4321442
-      }
-     },
-     "observed": {
-      "requests": {
-       "at": 1796167008,
-       "learned": true,
-       "limit": 80,
-       "mark": 87,
-       "window": "day"
-      }
-     },
-     "requests": 87,
-     "spent": "",
-     "tokens": 5083282
-    },
-    "Groq": {
-     "by": {
-      "automation/autofix-main": {
-       "requests": 6,
-       "tokens": 30341
-      },
-      "automation/bench/python-p1": {
-       "requests": 5,
-       "tokens": 26813
-      },
-      "automation/bench/python-p2": {
-       "requests": 3,
-       "tokens": 14491
-      },
-      "automation/bench/python-p3": {
-       "requests": 2,
-       "tokens": 9067
-      },
-      "automation/update/drill-python": {
-       "requests": 5,
-       "tokens": 22742
-      },
-      "automation/update/lists-2026-12-01": {
-       "requests": 1,
-       "tokens": 4726
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 7,
-       "tokens": 35067
-      },
-      "4": {
-       "requests": 15,
-       "tokens": 73113
-      }
-     },
-     "observed": {
-      "requests": {
-       "at": 1796160585,
-       "limit": 1000,
-       "mark": 22,
-       "model": "openai/gpt-oss-20b",
-       "remaining": 999,
-       "reset": 87,
-       "window": "day"
-      },
-      "tokens": {
-       "at": 1796160585,
-       "limit": 8000,
-       "mark": 108180,
-       "model": "openai/gpt-oss-20b",
-       "remaining": 3600,
-       "reset": 33,
-       "window": "minute"
-      }
-     },
-     "requests": 22,
-     "spent": "",
-     "tokens": 108180
-    },
-    "OpenRouter": {
-     "account": "free",
-     "by": {
-      "automation/autofix-main": {
-       "requests": 3,
-       "tokens": 107254
-      },
-      "automation/bench/python-p1": {
-       "requests": 8,
-       "tokens": 140588
-      },
-      "automation/bench/python-p3": {
-       "requests": 3,
-       "tokens": 60784
-      },
-      "automation/update/drill-python": {
-       "requests": 7,
-       "tokens": 63908
-      },
-      "automation/update/lists-2026-12-01": {
-       "requests": 2,
-       "tokens": 54424
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 5,
-       "tokens": 161678
-      },
-      "4": {
-       "requests": 18,
-       "tokens": 265280
-      }
-     },
-     "observed": {
-      "requests": {
-       "limit": 50,
-       "mark": 23,
-       "window": "day"
-      }
-     },
-     "requests": 23,
-     "spent": "",
-     "tokens": 426958
-    },
-    "Z.AI": {
-     "by": {
-      "automation/autofix-main": {
-       "requests": 7,
-       "tokens": 138402
-      },
-      "automation/bench/python-p1": {
-       "requests": 6,
-       "tokens": 96558
-      },
-      "automation/bench/python-p3": {
-       "requests": 2,
-       "tokens": 35055
-      },
-      "automation/update/drill-python": {
-       "requests": 3,
-       "tokens": 31685
-      },
-      "automation/update/lists-2026-12-01": {
-       "requests": 1,
-       "tokens": 23570
-      }
-     },
-     "classes": {
-      "2": {
-       "requests": 8,
-       "tokens": 161972
-      },
-      "4": {
-       "requests": 11,
-       "tokens": 163298
-      }
-     },
-     "observed": {},
-     "requests": 19,
-     "spent": "",
-     "tokens": 325270
-    }
-   },
-   "runs": 3
-  },
   "2026-12-02": {
    "answered": 20,
    "answered_for": {
@@ -2205,6 +1885,169 @@
     "automation/bench/sistema-s4": 1,
     "automation/update/drill-sistema": 2
    }
+  },
+  "2026-12-18": {
+   "answered": 0,
+   "no_provider": 0,
+   "providers": {
+    "Antigravity": {
+     "by": {
+      "automation/update/security-yanked-serde-core-1.0.229": {
+       "requests": 3,
+       "tokens": 2804
+      }
+     },
+     "classes": {
+      "1": {
+       "requests": 3,
+       "tokens": 2804
+      }
+     },
+     "observed": {},
+     "requests": 3,
+     "spent": "",
+     "tokens": 2804
+    }
+   },
+   "runs": 0
+  },
+  "2026-12-19": {
+   "answered": 1,
+   "answered_for": {
+    "automation/update/security-yanked-serde-core-1.0.229": 1
+   },
+   "no_provider": 0,
+   "providers": {
+    "Cloudflare": {
+     "by": {
+      "automation/update/security-yanked-serde-core-1.0.229": {
+       "requests": 10,
+       "tokens": 37564
+      }
+     },
+     "classes": {
+      "1": {
+       "requests": 10,
+       "tokens": 37564
+      }
+     },
+     "observed": {},
+     "requests": 10,
+     "spent": "",
+     "tokens": 37564
+    },
+    "Groq": {
+     "by": {
+      "automation/update/security-yanked-serde-core-1.0.229": {
+       "requests": 3,
+       "tokens": 8892
+      }
+     },
+     "classes": {
+      "1": {
+       "requests": 3,
+       "tokens": 8892
+      }
+     },
+     "observed": {
+      "requests": {
+       "at": 1797649620,
+       "limit": 100,
+       "mark": 3,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 99,
+       "reset": 864,
+       "window": "day"
+      },
+      "tokens": {
+       "at": 1797649620,
+       "limit": 8000,
+       "mark": 8892,
+       "model": "openai/gpt-oss-20b",
+       "remaining": 5231,
+       "reset": 21,
+       "window": "minute"
+      }
+     },
+     "requests": 3,
+     "spent": "",
+     "tokens": 8892
+    },
+    "Kilo": {
+     "by": {
+      "automation/update/security-yanked-serde-core-1.0.229": {
+       "requests": 5,
+       "tokens": 19476
+      }
+     },
+     "classes": {
+      "1": {
+       "requests": 5,
+       "tokens": 19476
+      }
+     },
+     "observed": {},
+     "requests": 5,
+     "spent": "",
+     "tokens": 19476
+    },
+    "OpenCode": {
+     "by": {
+      "automation/update/security-yanked-serde-core-1.0.229": {
+       "requests": 7,
+       "tokens": 98531
+      }
+     },
+     "classes": {
+      "1": {
+       "requests": 7,
+       "tokens": 98531
+      }
+     },
+     "observed": {},
+     "requests": 7,
+     "spent": "",
+     "tokens": 98531
+    },
+    "OpenRouter": {
+     "account": "free",
+     "by": {
+      "automation/update/security-yanked-serde-core-1.0.229": {
+       "requests": 7,
+       "tokens": 44964
+      }
+     },
+     "classes": {
+      "1": {
+       "requests": 7,
+       "tokens": 44964
+      }
+     },
+     "observed": {},
+     "requests": 7,
+     "spent": "",
+     "tokens": 44964
+    },
+    "Z.AI": {
+     "by": {
+      "automation/update/security-yanked-serde-core-1.0.229": {
+       "requests": 7,
+       "tokens": 49347
+      }
+     },
+     "classes": {
+      "1": {
+       "requests": 7,
+       "tokens": 49347
+      }
+     },
+     "observed": {},
+     "requests": 7,
+     "spent": "",
+     "tokens": 49347
+    }
+   },
+   "runs": 1
   }
  },
  "schema": 1
