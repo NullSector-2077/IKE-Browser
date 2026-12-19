@@ -23,9 +23,12 @@ CODE = sorted((APP / "ike").glob("*.py")) + [APP / "ike_boot.py"] + TOOLS
 # back into it by name, and the workflows that run the tools (the tests, tools, launcher and
 # workflows are the repository's: an installed copy has none)
 READERS = sorted(set(CODE + sorted((ROOT / "tests").glob("*.py")) + sorted((ROOT / "launcher").rglob("*"))
-                     + sorted((APP / "ike" / "resources").glob("*.*")) + sorted((ROOT / ".github").rglob("*.yml"))
-                     + sorted((APP / "ike" / "qml").glob("*.qml"))))      # Cyber QML calls its bridge by name
+                     + sorted((APP / "ike" / "resources").glob("*.*")) + sorted((ROOT / ".github").rglob("*.yml"))))
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# Cyber QML's strip (ike/qml/) reads the Python side by name only through its three objects (qmltabs.py:
+# the bridge, the look, the rows): only those names count as used there
+QML_READERS = sorted((APP / "ike" / "qml").glob("*.qml"))
+QML_WORD = re.compile(r"\b(?:strip|look|rows)\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
 def _trees():
@@ -69,14 +72,11 @@ def _qt_names():
     import PyQt6.QtGui
     import PyQt6.QtNetwork
     import PyQt6.QtOpenGLWidgets
-    import PyQt6.QtQml
-    import PyQt6.QtQuick
-    import PyQt6.QtQuickWidgets
     import PyQt6.QtWebEngineCore
     import PyQt6.QtWidgets
     names = set()
     for module in (PyQt6.QtCore, PyQt6.QtGui, PyQt6.QtNetwork, PyQt6.QtWidgets, PyQt6.QtWebEngineCore,
-                   PyQt6.QtOpenGLWidgets, PyQt6.QtQml, PyQt6.QtQuick, PyQt6.QtQuickWidgets):
+                   PyQt6.QtOpenGLWidgets):
         for cls in vars(module).values():
             if isinstance(cls, type):
                 names.update(dir(cls))
@@ -89,6 +89,7 @@ CALLED_BY_OTHERS = {
     "handle_starttag", "handle_endtag", "handle_data",      # html.parser's
     "http_open", "https_open",                              # urllib's
     "do_CONNECT",                                           # http.server's (tools/no-regression.py's proxy)
+    "requestPixmap", "intercept",                           # Qt Quick's (quickstrip.py's providers, interceptor)
 }
 
 
@@ -118,6 +119,9 @@ def test_nothing_is_defined_and_never_used():
                 continue
             for word in WORD.findall(text):
                 seen[word] = seen.get(word, 0) + 1
+    for path in QML_READERS:
+        for word in QML_WORD.findall(path.read_text(encoding="utf-8")):
+            seen[word] = seen.get(word, 0) + 1
     qt = _qt_names()
     dead = []
     for path, tree in _trees().items():

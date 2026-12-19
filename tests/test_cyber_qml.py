@@ -47,34 +47,10 @@ def test_cyber_icons_keep_their_drawing_rules():
             assert re.fullmatch(r"rotate\([-\d. ]+\)", el.get("transform", "rotate(0)")), path.name
 
 
-def test_cyber_icons_cover_every_icon_the_browser_asks_for(run_ike):
-    """Chosen, every icon of the window, its menus and Settings comes from the set: no other set's, no
-    theme's, none of Qt's (icons.seen says where each came from)."""
-    out = run_ike("""
-        def steps(ike, qapp, out):
-            yield 600
-            from PyQt6.QtWidgets import QMenu
-            from ike import icons
-            w = ike.windows[0]
-            for m in w.findChildren(QMenu):
-                m.aboutToShow.emit()
-            yield 200
-            dlg = ike.show_settings(w)
-            yield 500
-            dlg.close()
-            out["seen"] = {"|".join(k): v for k, v in icons.seen.items()}
-            out["offered"] = [dlg.icon_theme.itemData(i) for i in range(dlg.icon_theme.count())]
-    """, settings={"icon_theme": "set:cyber"})
-    assert "set:cyber" in out["offered"]
-    assert len(out["seen"]) > 100
-    elsewhere = {k: v for k, v in out["seen"].items() if v[0] != "set"}
-    assert not elsewhere, elsewhere
-
-
 # ----------------------------------------------------------------------
 # the interface of a run
 # ----------------------------------------------------------------------
-def test_the_interface_of_a_run_and_its_safety_net(tmp_path, monkeypatch):
+def test_the_interface_of_a_run_and_its_safety_net(tmp_path):
     trial = tmp_path / app.QML_TRIAL
     cfg = Cfg(interface="classic", interface_fell_back=False)
     assert app.interface_of_run(cfg, tmp_path) == "classic" and not trial.exists()
@@ -87,26 +63,47 @@ def test_the_interface_of_a_run_and_its_safety_net(tmp_path, monkeypatch):
     assert app.interface_of_run(cfg, tmp_path) == "classic"
     assert cfg["interface"] == "classic" and cfg["interface_fell_back"] is True and cfg.saved == 1
     assert not trial.exists()
-    # without Qt Quick (a system without it): the classic interface, the choice kept for later
-    cfg["interface"] = "cyber-qml"
-    monkeypatch.setattr(qmltabs, "available", lambda: False)
-    assert app.interface_of_run(cfg, tmp_path) == "classic" and cfg["interface"] == "cyber-qml"
-    assert not trial.exists()
 
 
-def test_the_classic_interface_loads_nothing_of_qt_quick(run_ike):
-    """The default: the classic tabs, and not one module of Qt Quick in memory."""
+# a system without a working Qt Quick: its modules cannot be imported (sitecustomize runs before I.K.E.)
+NO_QUICK = """
+import sys
+
+
+class NoQuick:
+    def find_spec(self, name, path=None, target=None):
+        if name.startswith(("PyQt6.QtQuick", "PyQt6.QtQml")):
+            raise ImportError("no Qt Quick here: " + name)
+
+
+sys.meta_path.insert(0, NoQuick())
+"""
+
+
+@pytest.mark.parametrize("chosen, refused", [("classic", False), ("cyber-qml", True)])
+def test_the_classic_interface_loads_nothing_of_qt_quick(run_ike, tmp_path, chosen, refused):
+    """The default: the classic tabs, and not one module of Qt Quick in memory. Cyber QML chosen on a
+    system whose Qt Quick cannot be imported: I.K.E. starts all the same, with the classic tabs, and the
+    choice is kept for a later start."""
+    env = {}
+    if refused:
+        (tmp_path / "noquick").mkdir()
+        (tmp_path / "noquick" / "sitecustomize.py").write_text(NO_QUICK, "utf-8")
+        env["PYTHONPATH"] = str(tmp_path / "noquick")
     out = run_ike("""
         def steps(ike, qapp, out):
             yield 600
             import sys
             w = ike.windows[0]
             out["interface"] = ike.interface
+            out["chosen"] = ike.config["interface"]
             out["strip"] = w.qml_tabs is not None
             out["quick"] = sorted(m for m in sys.modules if m.startswith(("PyQt6.QtQuick", "PyQt6.QtQml")))
             out["tabbar"] = w.tabbar.isVisible()
-    """)
-    assert out == {**out, "interface": "classic", "strip": False, "quick": [], "tabbar": True}
+            out["refused"] = any(type(f).__name__ == "NoQuick" for f in sys.meta_path)
+    """, settings={"interface": chosen}, env=env)
+    assert out == {**out, "interface": "classic", "chosen": chosen, "strip": False, "quick": [], "tabbar": True}
+    assert out["refused"] is refused
 
 
 # ----------------------------------------------------------------------
@@ -114,9 +111,14 @@ def test_the_classic_interface_loads_nothing_of_qt_quick(run_ike):
 # ----------------------------------------------------------------------
 STRIP = """
     def steps(ike, qapp, out):
+        from PyQt6.QtCore import QPoint, QPointF, Qt, QUrl
+        from PyQt6.QtGui import QWheelEvent
+        from PyQt6.QtTest import QTest
+        from ike import cybereffects, quickstrip
         yield 800
         w = ike.windows[0]
         s = w.qml_tabs
+        L, R, M = Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton, Qt.MouseButton.MiddleButton
         out["interface"] = ike.interface
         out["failed"] = s.failed()
         out["classic_hidden"] = not w.tabbar.isVisible() and not w.vtabs.isVisible()
@@ -126,30 +128,100 @@ STRIP = """
         rows, role = s.rows, s.rows.role_of
         def column(name):
             return [rows.data(rows.index(i, 0), role[name]) for i in range(rows.rowCount())]
+        def titles():
+            return [v.title() for v in w.views]
+        def at(row):
+            return s.tab_rect(row).center()
+        def drawn():
+            img = s.grabFramebuffer()
+            return len({img.pixel(x, y) for x in range(0, img.width(), 3) for y in range(0, img.height(), 3)}) > 3
+        asked = []                                      # what the strip asked of the window's own methods
+        w._tab_menu = lambda row, where: asked.append(("menu", row))
+        w._tear_off = lambda row: asked.append(("tear", row))
+        w._take_tab = lambda key: asked.append(("take", key))
+        shown = w._preview_at
+        w._preview_at = lambda row, where, again=True: asked.append(("preview", row)) if row >= 0 else shown(row, where)
         out["titles"] = column("title")
         out["current"] = column("current")
         out["pictures"] = all(p.startswith("image://ike-tab/") for p in column("picture"))
-        b = s.bridge
-        b.choose(0)                                     # what a click on a tab asks
-        yield 100
+        out["drawn"] = drawn()
+        QTest.mouseClick(s, L, pos=at(0))               # a click chooses
+        yield 200
         out["chosen"] = w.views.index(w.current_view())
         out["current_after"] = column("current")
-        b.move(0, 2)                                    # a tab dragged to the end
-        yield 300
-        out["moved"] = [v.title() for v in w.views]
-        out["moved_rows"] = column("title")
-        b.mute(1)
+        QTest.mouseClick(s, R, pos=at(1))               # the tab's menu, the window's own
+        yield 200
+        QTest.mouseMove(s, at(2))                       # the mouse rests: the preview
+        yield 900
+        def wheel(dy):
+            qapp.sendEvent(s, QWheelEvent(QPointF(at(0)), QPointF(s.mapToGlobal(at(0))), QPoint(), QPoint(0, dy),
+                                          Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                                          Qt.ScrollPhase.NoScrollPhase, False))
+        wheel(-60)                                      # half a notch: not yet
+        yield 100
+        out["half_notch"] = w.views.index(w.current_view())
+        wheel(-60)
+        yield 100
+        out["notch"] = w.views.index(w.current_view())
+        s.setFocus(Qt.FocusReason.TabFocusReason)
+        QTest.keyClick(s, Qt.Key.Key_Right)
+        QTest.keyClick(s, Qt.Key.Key_Right)             # the last: the keys stop at the ends
+        yield 100
+        out["keys"] = w.views.index(w.current_view())
+        before, rows_before = titles(), column("title")
+        start, span = at(0), s.tab_rect(0).width()      # a tab dragged to the end
+        QTest.mousePress(s, L, pos=start)
+        for step in range(1, 11):
+            QTest.mouseMove(s, start + QPoint(round(2 * span * step / 10), 0))
+            yield 20
+        QTest.mouseRelease(s, L, pos=start + QPoint(2 * span, 0))
+        yield 400
+        out["dragged"] = titles() == before[1:] + before[:1]
+        out["moved_rows"] = column("title") == rows_before[1:] + rows_before[:1]
+        start = at(1)                                   # a tab pulled out of the strip
+        QTest.mousePress(s, L, pos=start)
+        for step in range(1, 6):
+            QTest.mouseMove(s, start + QPoint(0, 30 * step))
+            yield 20
+        QTest.mouseRelease(s, L, pos=start + QPoint(0, 150))
+        yield 200
+        s.bridge.take("k" * 64)                         # a key no window gives: refused here
+        s.bridge.take("key")
+        out["asked"] = [list(a) for a in asked]
+        w.views[1].page().setAudioMuted(False)
+        s.bridge.mute(1)
         yield 100
         out["muted"] = w.views[1].page().isAudioMuted()
-        b.close(1)
-        b.close(99)                                     # a row that is not there: nothing
-        yield 300
+        QTest.mouseClick(s, M, pos=at(1))               # the middle button closes
+        s.bridge.close(99)                              # a row that is not there: nothing
+        yield 400
         out["after_close"] = len(w.views), rows.rowCount()
-        b.newTab()
-        yield 300
-        out["after_new"] = len(w.views), rows.rowCount()
+        # two clicks on the empty room: one new tab (to the scene's window: QTest's clicks on a widget are
+        # spaced too far apart for Qt Quick to count two)
+        QTest.mouseDClick(s.quickWindow(), L, pos=QPoint(s.width() - 4, s.height() // 2))
+        yield 400
+        out["after_room"] = len(w.views), rows.rowCount()
+        QTest.mouseClick(s, L, pos=s.tab_rect(rows.rowCount() - 1).topRight() + QPoint(20, s.height() // 2))
+        yield 400
+        out["after_plus"] = len(w.views), rows.rowCount()
         out["words"] = s.bridge.words["New tab"]
-        from ike import cybereffects
+        # a page's title is shown as written, never read as markup, and the engine loads nothing remote
+        w.add_tab('data:text/html,<title><b>bold</b><img%20src="http://127.0.0.1:9/x"></title>')
+        yield 1200
+        from PyQt6.QtQml import QQmlEngine, QQmlExpression
+        def texts(item):
+            found = []
+            if item.metaObject().className() == "QQuickText":
+                plain = QQmlExpression(QQmlEngine.contextForObject(s.rootObject()), item,
+                                       "textFormat === Text.PlainText").evaluate()[0]
+                found.append((item.property("text"), plain))
+            for child in item.childItems():
+                found += texts(child)
+            return found
+        out["markup"] = [list(t) for t in texts(s.rootObject()) if "bold" in str(t[0])]
+        local = quickstrip.engine().local_only
+        out["remote"] = [local.intercept(QUrl(u), 0).isEmpty() for u in ("http://127.0.0.1:9/x", "https://x/y.qml")]
+        out["local"] = not local.intercept(QUrl.fromLocalFile("/x.qml"), 0).isEmpty()
         anchor, area = cybereffects._tab(w, 0)          # Cyber effects play on the strip's own tab
         out["effect_on_strip"] = anchor is s and area.width() > 20 and s.tab_rect(99).isEmpty()
         w.vtabs.setRowHidden(1, True)                   # a folded group's tab narrows to nothing
@@ -165,73 +237,32 @@ STRIP = """
         w.apply_layout()
         yield 300
         out["vertical"] = s.vertical and s.parent() is w.vtab_panel and s.rootObject().property("vertical")
+        out["drawn_down"] = drawn()
         out["icons_only"] = s.look.iconsOnly
-        ike.config["cyber_tab_shape"] = "chip"
-        s.restyle()
         out["shape"] = s.rootObject().property("look").shape
         out["quick"] = any(m.startswith("PyQt6.QtQuick") for m in __import__("sys").modules)
 """
 
 
-def test_the_strip_shows_the_window_s_tabs_and_asks_the_window_for_everything(run_ike):
-    out = run_ike(STRIP, settings={"interface": "cyber-qml", "language": "it"})
+@pytest.mark.parametrize("shape", qmltabs.SHAPES)
+def test_the_strip_shows_the_window_s_tabs_and_asks_the_window_for_everything(run_ike, shape):
+    """Real clicks, wheel, keys and drags on the strip, in each shape: every action goes to the window's
+    own methods (the menu, the preview, tearing off and taking a tab patched to say they were asked)."""
+    out = run_ike(STRIP, settings={"interface": "cyber-qml", "language": "it", "cyber_tab_shape": shape})
     assert out["interface"] == "cyber-qml" and out["failed"] == "" and out["classic_hidden"]
-    assert len(out["titles"]) == 3 and out["titles"][1:] == ["A", "B"] and out["pictures"]
+    assert len(out["titles"]) == 3 and out["titles"][1:] == ["A", "B"] and out["pictures"] and out["drawn"]
     assert out["current"] == [False, False, True]               # the last one opened is in front
     assert out["chosen"] == 0 and out["current_after"] == [True, False, False]
-    assert out["moved"][:2] == ["A", "B"] and out["moved_rows"] == out["titles"][1:] + out["titles"][:1]
+    assert out["half_notch"] == 0 and out["notch"] == 1 and out["keys"] == 2
+    assert out["dragged"] and out["moved_rows"]
+    assert ["menu", 1] in out["asked"] and ["preview", 2] in out["asked"]
+    assert [a for a in out["asked"] if a[0] == "tear"] == [["tear", 1]]
+    assert [a for a in out["asked"] if a[0] == "take"] == [["take", "key"]]
     assert out["muted"] is True
-    assert out["after_close"] == [2, 2] and out["after_new"] == [3, 3]
+    assert out["after_close"] == [2, 2] and out["after_room"] == [3, 3] and out["after_plus"] == [4, 4]
     assert out["words"] == "Nuova scheda"                       # I.K.E.'s own language packs
+    assert out["markup"] == [['<b>bold</b><img src="http://127.0.0.1:9/x">', True]]   # shown as plain text
+    assert out["remote"] == [True, True] and out["local"]
     assert out["effect_on_strip"] and out["folded"] and out["unfolded"]
-    assert out["vertical"] and out["icons_only"] is True and out["shape"] == "chip" and out["quick"]
-
-
-@pytest.mark.parametrize("shape", qmltabs.SHAPES)
-def test_each_shape_draws_across_and_down_the_side(run_ike, shape):
-    """The three geometries load and draw tabs in both places (a picture of the strip that is not empty)."""
-    out = run_ike("""
-        def steps(ike, qapp, out):
-            yield 900
-            w = ike.windows[0]
-            s = w.qml_tabs
-            def drawn():
-                img = s.grabFramebuffer()
-                return img.width() > 0 and len({img.pixel(x, img.height() // 2) for x in range(0, img.width(), 3)}) > 3
-            out["across"] = drawn()
-            ike.config["tabs_position"] = "vertical"
-            w.apply_layout()
-            yield 300
-            out["down"] = s.vertical and s.failed() == ""
-    """, settings={"interface": "cyber-qml", "cyber_tab_shape": shape})
-    assert out["across"] and out["down"]
-
-
-def test_a_theme_s_colour_of_lines_paints_the_icons():
-    """Cyber graphite (the owner, 2026-12-19: dark grey, the lines in cyber azure): a theme may give the
-    one-colour icons their own colour of lines, a user's theme too (ThemeEditor); without one, or with the
-    text's, the icons keep the palette's text colour, and a disabled icon stays dimmed."""
-    from PyQt6.QtCore import QSize
-    from PyQt6.QtGui import QGuiApplication, QIcon, QPalette
-    from PyQt6.QtWidgets import QApplication
-
-    from ike import dialogs, icons, themes
-    qapp = QApplication.instance() or QApplication([])                 # noqa: F841 (kept alive)
-    graphite = themes.BUILTIN["graphite"]
-    assert themes.lines(graphite) == graphite["lines"] and dialogs.ThemeEditor.LABELS[-1][0] == themes.LINES
-    plain = {k: graphite[k] for k in themes.COLOURS}
-    assert themes.lines(plain) is None and themes.lines({**plain, "lines": plain["text"].upper()}) is None
-    assert themes.lines({**plain, "lines": "not a colour"}) is None
-
-    def drawn(mode):
-        img = icons.bundled("go-home", "cyber").pixmap(QSize(24, 24), mode).toImage()
-        return {img.pixelColor(x, y).name() for x in range(24) for y in range(24) if img.pixelColor(x, y).alpha() == 255}
-
-    text = QGuiApplication.palette().color(QPalette.ColorGroup.Active, QPalette.ColorRole.ButtonText).name()
-    try:
-        icons.set_lines(graphite["lines"])
-        assert drawn(QIcon.Mode.Normal) == {graphite["lines"]} and icons.lines_colour().name() == graphite["lines"]
-        assert graphite["lines"] not in drawn(QIcon.Mode.Disabled)
-    finally:
-        icons.set_lines(None)
-    assert drawn(QIcon.Mode.Normal) == {text} and icons.lines_colour() is None
+    assert out["vertical"] and out["drawn_down"] and out["icons_only"] is True and out["shape"] == shape
+    assert out["quick"]

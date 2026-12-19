@@ -69,8 +69,8 @@ def current(config):
 
 def lines(theme):
     """The colour of the icons' lines in theme (None: the text's, as the palette gives it)."""
-    colour = (theme or {}).get(LINES) or ""
-    return colour if QColor.isValidColorName(colour) and colour.lower() != theme["text"].lower() else None
+    colour = str((theme or {}).get(LINES) or "")
+    return colour if QColor.isValidColorName(colour) and colour.lower() != str(theme["text"]).lower() else None
 
 
 def valid(theme):
@@ -149,6 +149,7 @@ def apply(config, preview=None):
     """Apply the interface theme of config (or the preview theme) to the whole
     application. With "Follow the system" nothing is touched unless a theme
     was in use before, in which case the desktop's palette and font return."""
+    from . import icons
     app = QApplication.instance()
     theme = preview if preview is not None else current(config)
     if preview is None:
@@ -168,9 +169,7 @@ def apply(config, preview=None):
         if _original:
             app.setPalette(_original.pop("palette"))
             app.setFont(_original.pop("font"))
-        from . import icons
         icons.apply_scheme(config)
-    from . import icons
     icons.set_lines(lines(theme))
     for w in app.topLevelWidgets():
         if hasattr(w, "apply_theme"):

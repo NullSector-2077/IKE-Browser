@@ -7,13 +7,13 @@ the exact commit and the pull request are named in the pull request itself.
 
 | Part | Files | Why |
 |---|---|---|
-| QML tab strip | `ike/qmltabs.py`, `ike/qml/*.qml` | the tabs drawn by Qt Quick over the window's own list (ARCHITECTURE.md) |
+| QML tab strip | `ike/qmltabs.py`, `ike/quickstrip.py`, `ike/qml/*.qml` | the tabs drawn by Qt Quick over the window's own list (ARCHITECTURE.md) |
 | Window hooks | `ike/windowbuild.py`, `ike/features.py`, `ike/windowtabs.py`, `ike/cybereffects.py` | install the strip when chosen; place it, restyle it, refresh it; the preview card and Cyber Effects for a QML tab |
 | Choice and way back | `ike/app.py`, `ike/config.py`, `ike/settingsappearance.py` | Settings → Appearance → Interface and Tab shape; the trial mark |
 | Icons | `ike/icons.py`, `ike/resources/icons/sets/cyber/` | I.K.E. Cyber Icons (ICONS.md); a theme's colour of lines |
 | Theme | `ike/themes.py`, `ike/dialogs.py` | Cyber graphite; "Icon lines" in the theme editor |
 | Texts | `ike/resources/lang/*.json` | the new texts in every language |
-| Tests | `tests/test_cyber_qml.py`, `tests/test_code_order.py`, `tests/settings-keys.json` | see AUTOMAT-NOTES.md |
+| Tests | `tests/test_cyber_qml.py`, `tests/test_themes.py`, `tests/test_icons.py`, `tests/test_breeze_icons.py`, `tests/test_code_order.py`, `tests/settings-keys.json` | see AUTOMAT-NOTES.md |
 
 New dependency: Arch's `qt6-declarative`, already brought by `qt6-webengine`, declared explicitly
 (AUTOMAT-NOTES.md). No new host, no network use, no pip package.
@@ -25,7 +25,14 @@ Off by default: `interface` is "classic"; the classic interface imports no Qt Qu
 Where: a cloud container, X-less (`QT_QPA_PLATFORM=offscreen`). There Qt Quick has no OpenGL and
 uses its software renderer: the GPU path was **not** tested here.
 
-- `tests/test_cyber_qml.py`: all pass.
+- `tests/test_cyber_qml.py`: all pass. The strip is driven by real events in each of its three
+  shapes (clicks, right and middle button, the wheel by half notches, the arrow keys, a drag to
+  reorder, a tab pulled out, a double click on the empty room, the "+" button, the preview); the
+  window's tab menu, tear-off and take are patched only to record that the strip asked for them.
+- Qt Quick refused at import (a module finder in `sitecustomize`): I.K.E. starts with the classic
+  tabs and keeps the choice (`test_the_classic_interface_loads_nothing_of_qt_quick`).
+- A theme's lines through `themes.apply` and the theme editor, saved and read back
+  (`tests/test_themes.py`); every icon of the interface from the Cyber set (`tests/test_icons.py`).
 - Also run on the branch: `test_code_order`, `test_languages`, `test_settings`, `test_gpu_all`,
   `test_icons`, `test_themes`, `test_themes_art`, `test_text_fit`, `test_switches`,
   `test_breeze_icons`, `test_interface`: pass, except
@@ -64,6 +71,13 @@ before the owner's approval; nothing above is claimed for them.
 
 ## Known limits
 
+- Qt 6.9 at least (ARCHITECTURE.md); below it the classic tabs.
+- Qt Quick's compiled QML (three `.qmlc` files of I.K.E.'s own code) is kept in
+  `~/.cache/ike-browser/qmlcache/`; nothing of the pages goes there.
+- With the graphics card switch on as well, one crash turns both off (ARCHITECTURE.md).
+- `WA_AlwaysStackOnTop` draws the strip over widgets that overlap its row (the side panel's edge,
+  Cyber Effects' sheet, notices): checked offscreen only.
+
 - Converted so far: the tabs only. Menus, Settings, the protection panel, downloads, bookmarks and
   history stay classic (ARCHITECTURE.md, "Not converted (yet)").
 - The drag picture of a tab torn off to a new window is the classic one.
@@ -73,5 +87,6 @@ before the owner's approval; nothing above is claimed for them.
 
 - Stability: a Qt Quick failure at start falls back to the classic tabs at once; a crash later
   brings the classic interface back at the next start (trial mark).
-- Security: QML is local and trusted; pages cannot reach it (no WebChannel, no page object).
+- Security: QML is local and trusted; pages cannot reach it (no WebChannel, no page object); the
+  engine loads no remote address (interceptor) and shows titles as plain text.
 - Performance: one more scene graph per window; idle costs nothing measurable here.

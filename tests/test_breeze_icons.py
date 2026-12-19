@@ -240,7 +240,7 @@ def steps(ike, qapp, out):
 
 def test_choosing_breeze_in_settings_switches_the_icons(run_ike):
     out = run_ike(SWITCH, timeout=120)
-    assert "set:breeze" in out["offered"] and "set:lucide" in out["offered"]
+    assert {"set:breeze", "set:lucide", "set:cyber"} <= set(out["offered"])
     assert out["label"].startswith("Breeze (KDE)")
     assert out["setting"] == "set:breeze" and out["set"] == "breeze"
     assert out["icons"] == [[["configure"], ["set", "configure"], True], [["go-home"], ["set", "go-home"], True],

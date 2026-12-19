@@ -88,3 +88,61 @@ def test_user_theme_saved_restored_and_deleted(run_ike):
     assert second["font_size"] == 13
     assert second["after_delete"] is None
     assert second["original_kept"] is False
+
+
+def test_a_theme_s_colour_of_lines_paints_the_icons(run_ike):
+    """Cyber graphite (dark grey, the lines in cyber azure): a theme may give the one-colour icons their
+    own colour of lines, a user's theme too (the editor's "Icon lines"). Until one is chosen the editor keeps
+    none and shows the text's; choosing the text's own colour again keeps none; a disabled icon stays dimmed."""
+    out = run_ike("""
+        def steps(ike, qapp, out):
+            yield 600
+            from PyQt6.QtCore import QSize
+            from PyQt6.QtGui import QColor, QIcon
+            from PyQt6.QtWidgets import QColorDialog, QInputDialog
+            from ike import dialogs, icons, themes
+            def drawn(mode=QIcon.Mode.Normal):
+                img = icons.bundled("go-home", "cyber").pixmap(QSize(24, 24), mode).toImage()
+                return sorted({img.pixelColor(x, y).name() for x in range(24) for y in range(24)
+                               if img.pixelColor(x, y).alpha() == 255})
+            graphite = themes.BUILTIN["graphite"]
+            out["graphite"] = graphite["lines"], graphite["text"]
+            ike.config["ui_scheme"] = "theme:graphite"
+            themes.apply(ike.config)
+            yield 50
+            out["graphite_drawn"] = drawn(), drawn(QIcon.Mode.Disabled)
+            plain = {k: graphite[k] for k in themes.COLOURS}
+            ike.config["ui_themes"] = {"Mine": plain}
+            ike.config["ui_scheme"] = "user:Mine"
+            themes.apply(ike.config)
+            yield 50
+            out["mine_drawn"] = drawn()
+            ed = dialogs.ThemeEditor(ike, "user:Mine", ike.windows[0])
+            out["opened"] = "lines" in ed.theme, ed.swatches["lines"].text()
+            picked = []
+            QColorDialog.getColor = staticmethod(lambda start, *_a: (picked.append(start.name()), QColor(colour))[1])
+            colour = "#58dcff"
+            ed._pick("lines")
+            out["picked"] = ed.theme.get("lines"), drawn()
+            colour = graphite["text"]
+            ed._pick("lines")
+            out["back_to_text"] = "lines" in ed.theme, drawn()
+            colour = "#58dcff"
+            ed._pick("lines")
+            QInputDialog.getText = staticmethod(lambda *_a, **_k: ("Mine", True))
+            ed._save()
+            out["saved"] = ike.config["ui_themes"]["Mine"].get("lines")
+            out["start_colours"] = picked
+            out["round_trip"] = dialogs.ThemeEditor(ike, "user:Mine").theme.get("lines")
+            out["checks"] = [themes.lines(t) for t in ({**plain, "lines": plain["text"].upper()},
+                                                       {**plain, "lines": "not a colour"}, {**plain, "lines": 5})]
+    """)
+    lines, text = out["graphite"]
+    assert out["graphite_drawn"][0] == [lines] and lines not in out["graphite_drawn"][1]
+    assert out["mine_drawn"] == [text]
+    assert out["opened"] == [False, text]
+    assert out["picked"] == [lines, [lines]]
+    assert out["back_to_text"] == [False, [text]]
+    assert out["saved"] == lines and out["round_trip"] == lines
+    assert out["start_colours"] == [text, lines, text]
+    assert out["checks"] == [None, None, None]

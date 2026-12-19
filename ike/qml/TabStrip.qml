@@ -1,7 +1,8 @@
-// Cyber QML's tab strip (ike/qmltabs.py): the window's tabs across its top or down its side.
-// It shows `rows` (the window's own tab list) and asks `strip` (the bridge) for every action; it keeps
-// nothing of its own but the mouse's state. Nothing runs at rest: no timer, no animation, no repaint
-// unless the model, the look or the mouse changes something.
+// Cyber QML's tab strip (ike/qmltabs.py, ike/quickstrip.py): the window's tabs across its top or down
+// its side. It shows `rows` (the window's own tab list) and asks `strip` (the bridge) for every action;
+// it keeps nothing of its own but the mouse's state. Nothing runs at rest: no timer, no animation, no
+// repaint unless the model, the look or the mouse changes something. Every text a page or a user
+// writes is shown as plain text (Text.PlainText): never read as markup, never a way to load anything.
 import QtQuick
 import QtQuick.Shapes
 
@@ -14,32 +15,55 @@ FocusScope {
     readonly property bool iconsOnly: vertical && look.iconsOnly
     readonly property bool chip: look.shape === "chip"
     readonly property int motionMs: look.motion ? 120 : 0
-    // the drag of a tab: its row, how far it has come along the strip, and where it would land
+    readonly property bool mirrored: Qt.application.layoutDirection === Qt.RightToLeft
+    readonly property int fontPx: look.fontPx
+    // the drag of a tab: its row, how far the mouse has come along the strip, and where it would land
     property int dragRow: -1
     property real dragShift: 0
     property real dragSize: 0
     readonly property int dropRow: dragRow < 0 ? -1 : landing()
+    property real wheelRest: 0          // a high-resolution wheel's part of a step
 
+    LayoutMirroring.enabled: mirrored
+    LayoutMirroring.childrenInherit: true
     activeFocusOnTab: true
+    focus: true                         // the widget's keyboard focus is the strip's
     Accessible.role: Accessible.PageTabList
     Accessible.name: root.strip.words["Tabs"]
-    Keys.onLeftPressed: strip.cycle(-1)
-    Keys.onRightPressed: strip.cycle(1)
-    Keys.onUpPressed: strip.cycle(-1)
-    Keys.onDownPressed: strip.cycle(1)
+    Keys.onLeftPressed: strip.step(mirrored ? 1 : -1)
+    Keys.onRightPressed: strip.step(mirrored ? -1 : 1)
+    Keys.onUpPressed: strip.step(-1)
+    Keys.onDownPressed: strip.step(1)
 
-    // across: every tab the same width, between a floor (icon and a few letters) and a ceiling
+    // across: every tab drawn the same width, between a floor (icon and a few letters) and a ceiling
     readonly property real tabSpan: {
         const most = chip ? 188 : 232, least = chip ? 52 : 76
         const room = list.width - (vertical ? 0 : 2)
-        return Math.max(least, Math.min(most, room / Math.max(1, list.count)))
+        return Math.max(least, Math.min(most, room / Math.max(1, rows.shown)))
     }
-    readonly property real rowHeight: iconsOnly ? 38 : (chip ? 30 : 34)
+    readonly property real rowHeight: iconsOnly ? 38 : Math.max(chip ? 30 : 34, fontPx + 21)
 
+    // the row the dragged tab would land on: as many drawn tabs on as the mouse has come, folded ones
+    // skipped (they take no room)
     function landing() {
-        // the row whose middle the dragged tab's middle has passed
         const step = vertical ? rowHeight : tabSpan
-        return Math.max(0, Math.min(list.count - 1, dragRow + Math.round(dragShift / step)))
+        let todo = Math.round(dragShift / step)
+        const dir = todo > 0 ? 1 : -1
+        let row = dragRow
+        while (todo !== 0) {
+            const next = row + dir
+            if (next < 0 || next >= list.count)
+                break
+            row = next
+            if (!rows.folded(row))
+                todo -= dir
+        }
+        return row
+    }
+    // a point of the mouse along the strip, in the strip's own pixels (they do not move with a tab)
+    function along(item, x, y) {
+        const p = item.mapToItem(root, x, y)
+        return vertical ? p.y : (mirrored ? -p.x : p.x)
     }
 
     ListView {
@@ -50,19 +74,24 @@ FocusScope {
         anchors.rightMargin: vertical ? 0 : plus.width + 6
         orientation: vertical ? ListView.Vertical : ListView.Horizontal
         model: root.rows
-        spacing: chip ? 4 : 0
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: vertical
-        reuseItems: true
         cacheBuffer: 0
         currentIndex: -1
         header: vertical ? sideHead : null
         delegate: tabDelegate
-        // the strip's own wheel across: one tab to the next, as the classic bar does
+        // the strip's own wheel across: a step for each notch, as the classic bar does
         WheelHandler {
             enabled: !root.vertical
-            onWheel: (e) => { const d = e.angleDelta.y || e.angleDelta.x; if (d) root.strip.cycle(d > 0 ? -1 : 1) }
+            onWheel: (e) => {
+                root.wheelRest += e.angleDelta.y || e.angleDelta.x
+                while (Math.abs(root.wheelRest) >= 120) {
+                    const notch = root.wheelRest > 0 ? 1 : -1
+                    root.wheelRest -= 120 * notch
+                    root.strip.step(-notch)
+                }
+            }
         }
     }
 
@@ -71,7 +100,8 @@ FocusScope {
         id: plus
         visible: !root.vertical
         width: 30; height: 28
-        x: Math.min(list.x + list.contentWidth - list.contentX + 4, root.width - width - 2)
+        readonly property real end: Math.min(list.contentWidth - Math.abs(list.contentX) + 6, root.width - width - 2)
+        x: root.mirrored ? root.width - width - end : end
         anchors.verticalCenter: parent.verticalCenter
         Shape {
             anchors.fill: parent
@@ -97,15 +127,23 @@ FocusScope {
             anchors.fill: parent
             hoverEnabled: true
             onClicked: root.strip.newTab()
+            // the second click of two: a second tab, as on the classic button (and not the empty room's)
+            onDoubleClicked: root.strip.newTab()
         }
         Accessible.role: Accessible.Button
         Accessible.name: root.strip.words["New tab"]
     }
 
-    // empty room across: a double click opens a new tab; tabs of other windows land here
+    // empty room across: a double click opens a new tab, a press moves a window without a frame;
+    // tabs of other windows land anywhere on the strip
+    function emptyAt(pt) {
+        const inPlus = plus.visible && plus.contains(plus.mapFromItem(root, pt.x, pt.y))
+        return !inPlus && list.indexAt(pt.x + list.contentX - list.x, pt.y + list.contentY - list.y) < 0
+    }
     TapHandler {
         acceptedButtons: Qt.LeftButton
-        onDoubleTapped: (pt) => { if (list.indexAt(pt.position.x + list.contentX - list.x, 4) < 0) root.strip.newTab() }
+        onPressedChanged: if (pressed && root.emptyAt(point.position)) root.strip.moveWindow()
+        onDoubleTapped: (pt) => { if (root.emptyAt(pt.position)) root.strip.newTab() }
     }
     DropArea {
         anchors.fill: parent
@@ -118,29 +156,34 @@ FocusScope {
         id: sideHead
         Item {
             width: list.width
-            height: root.iconsOnly ? 36 : 34
+            height: root.rowHeight
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 3
                 color: headArea.containsMouse ? Qt.alpha(root.look.text, 0.08) : "transparent"
-                radius: 0
             }
-            Row {
+            Image {
+                id: headIcon
+                width: 16; height: 16
+                sourceSize: Qt.size(16, 16)
                 anchors.verticalCenter: parent.verticalCenter
-                x: root.iconsOnly ? (parent.width - 16) / 2 : 12
-                spacing: 8
-                Image {
-                    width: 16; height: 16
-                    sourceSize: Qt.size(16, 16)
-                    source: "image://ike-icon/" + root.look.serial + "/tab-new"
-                }
-                Text {
-                    visible: !root.iconsOnly
-                    text: root.strip.words["New tab"]
-                    color: root.look.text
-                    font.pixelSize: 13
-                    renderType: Text.NativeRendering
-                }
+                anchors.left: parent.left
+                anchors.leftMargin: root.iconsOnly ? (parent.width - 16) / 2 : 12
+                source: "image://ike-icon/" + root.look.serial + "/tab-new"
+            }
+            Text {
+                visible: !root.iconsOnly
+                anchors.left: headIcon.right
+                anchors.leftMargin: 8
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.strip.words["New tab"]
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: root.look.text
+                font.pixelSize: root.fontPx
+                renderType: Text.NativeRendering
             }
             MouseArea { id: headArea; anchors.fill: parent; hoverEnabled: true; onClicked: root.strip.newTab() }
         }
@@ -159,7 +202,8 @@ FocusScope {
             required property bool current
             required property bool folded
             readonly property bool dragged: root.dragRow === index
-            property real hover: area.containsMouse && root.dragRow < 0 ? 1 : 0
+            // the whole tab's hover, its close and mute buttons included (they have mouse areas of their own)
+            property real hover: pointer.hovered && root.dragRow < 0 ? 1 : 0
 
             // a folded group's tab narrows to nothing (look.foldMs: the classic bars' fold, or at once)
             visible: width > 0.5 && height > 0.5
@@ -180,9 +224,10 @@ FocusScope {
                 if (from > to && index < from && index >= to) return root.dragSize
                 return 0
             }
+            readonly property real shift: dragged ? root.dragShift : aside
             transform: Translate {
-                x: root.vertical ? 0 : (tab.dragged ? root.dragShift : tab.aside)
-                y: root.vertical ? (tab.dragged ? root.dragShift : tab.aside) : 0
+                x: root.vertical ? 0 : (root.mirrored ? -tab.shift : tab.shift)
+                y: root.vertical ? tab.shift : 0
                 Behavior on x { enabled: !tab.dragged && root.motionMs > 0; NumberAnimation { duration: root.motionMs; easing.type: Easing.OutCubic } }
                 Behavior on y { enabled: !tab.dragged && root.motionMs > 0; NumberAnimation { duration: root.motionMs; easing.type: Easing.OutCubic } }
             }
@@ -193,22 +238,35 @@ FocusScope {
             Accessible.description: tip
             Accessible.selected: current
 
+            HoverHandler { id: pointer }
+
             TabShape {
                 anchors.fill: parent
                 anchors.topMargin: root.vertical || root.chip ? (root.chip ? 3 : 1) : 4
                 anchors.bottomMargin: root.vertical ? 1 : (root.chip ? 3 : 0)
-                anchors.leftMargin: root.vertical ? (root.chip ? 4 : 0) : 0
-                anchors.rightMargin: root.vertical ? (root.chip ? 4 : 2) : 0
+                anchors.leftMargin: root.chip ? (root.vertical ? 4 : 2) : 0
+                anchors.rightMargin: root.chip ? (root.vertical ? 4 : 2) : (root.vertical ? 2 : 0)
                 look: root.look
                 vertical: root.vertical
                 current: tab.current
                 hover: tab.hover
+                transform: Scale { xScale: root.mirrored ? -1 : 1; origin.x: tab.width / 2 }
+            }
+            // the keyboard is on the strip: the current tab says so (its outline, as a focused button)
+            Rectangle {
+                visible: root.activeFocus && tab.current
+                anchors.fill: parent
+                anchors.margins: 2
+                color: "transparent"
+                border.width: 1
+                border.color: root.look.accent
             }
             // a slanted divider between two quiet tabs (facet), I.K.E.'s 45 degrees
             Shape {
                 visible: !root.vertical && root.look.shape === "facet" && !tab.current && tab.hover === 0
                          && index < list.count - 1
-                x: tab.width - 3; y: 11; width: 6; height: tab.height - 18
+                x: root.mirrored ? -3 : tab.width - 3
+                y: 11; width: 6; height: tab.height - 18
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeWidth: 1; strokeColor: root.look.line; fillColor: "transparent"
@@ -222,7 +280,7 @@ FocusScope {
                 anchors.fill: parent
                 anchors.topMargin: root.vertical || root.chip ? 0 : 3
                 anchors.leftMargin: root.iconsOnly ? 0 : (root.vertical ? 12 : (root.chip ? 10 : 14))
-                anchors.rightMargin: root.iconsOnly ? 0 : (root.chip ? 8 : 8)
+                anchors.rightMargin: root.iconsOnly ? 0 : 8
                 opacity: tab.sleeping ? 0.55 : 1
 
                 Image {
@@ -230,23 +288,25 @@ FocusScope {
                     width: 16; height: 16
                     sourceSize: Qt.size(16, 16)
                     anchors.verticalCenter: parent.verticalCenter
-                    x: root.iconsOnly ? (parent.width - width) / 2 : 0
+                    anchors.left: parent.left
+                    anchors.leftMargin: root.iconsOnly ? (parent.width - width) / 2 : 0
                     source: tab.picture
                     cache: false
-                    smooth: true
                 }
                 Text {
                     id: label
-                    visible: !root.iconsOnly && tab.width > 70
                     anchors.left: favicon.right
                     anchors.leftMargin: 8
                     anchors.right: buttons.left
                     anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
+                    // a few letters at least, or none: a narrow tab shows its icon alone
+                    visible: !root.iconsOnly && width >= 3 * root.fontPx
                     text: tab.title
+                    textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: tab.current ? root.look.text : Qt.tint(root.look.dim, Qt.alpha(root.look.text, tab.hover * 0.8))
-                    font.pixelSize: 13
+                    font.pixelSize: root.fontPx
                     font.weight: tab.current ? Font.DemiBold : Font.Normal
                     renderType: Text.NativeRendering
                 }
@@ -283,7 +343,7 @@ FocusScope {
             // the icons-only side: the sound's dot over the icon
             Rectangle {
                 visible: root.iconsOnly && tab.audio !== ""
-                width: 6; height: 6; radius: 0; rotation: 45
+                width: 6; height: 6; rotation: 45
                 color: tab.audio === "muted" ? root.look.dim : root.look.accent
                 x: parent.width / 2 + 6; y: parent.height / 2 - 11
             }
@@ -294,11 +354,14 @@ FocusScope {
                 z: -1
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-                property point start
+                property real start
+                property point pressedAt
                 property bool moving: false
+                property bool torn: false           // pulled out: the rest of this press is the drag's own
                 onPressed: (m) => {
-                    start = Qt.point(m.x, m.y)
-                    moving = false
+                    start = root.along(area, m.x, m.y)
+                    pressedAt = area.mapToItem(root, m.x, m.y)
+                    moving = torn = false
                     preview.stop()
                     root.strip.leave()
                     if (m.button === Qt.LeftButton && !tab.current)
@@ -309,31 +372,31 @@ FocusScope {
                         if (root.dragRow < 0) preview.restart()
                         return
                     }
-                    if (!(m.buttons & Qt.LeftButton))
+                    if (torn || !(m.buttons & Qt.LeftButton))
                         return
-                    const along = root.vertical ? m.y - start.y : m.x - start.x
-                    const off = root.vertical ? m.x - start.x : m.y - start.y
-                    if (!moving && Math.abs(along) + Math.abs(off) > 6) {
+                    const now = area.mapToItem(root, m.x, m.y)
+                    const shift = root.along(area, m.x, m.y) - start
+                    const off = root.vertical ? now.x - pressedAt.x : now.y - pressedAt.y
+                    if (!moving && Math.abs(shift) + Math.abs(off) > 6) {
                         moving = true
-                        root.dragSize = root.vertical ? tab.height + list.spacing : tab.width + list.spacing
+                        root.dragSize = root.vertical ? tab.height : tab.width
                         root.dragRow = tab.index
                     }
                     if (!moving)
                         return
                     // pulled away from the strip: it follows the mouse as a picture (windowtabs._tear_off)
-                    const away = root.vertical ? (m.x < -40 || m.x > tab.width + 40)
-                                               : (m.y < -40 || m.y > tab.height + 40)
+                    const away = root.vertical ? (now.x < -40 || now.x > root.width + 40)
+                                               : (now.y < -40 || now.y > root.height + 40)
                     if (away) {
                         const row = tab.index
                         root.dragRow = -1
                         root.dragShift = 0
                         moving = false
-                        area.enabled = false        // lets the press go: the drag has its own loop
-                        area.enabled = true
+                        torn = true
                         root.strip.tearOff(row)
                         return
                     }
-                    root.dragShift = along
+                    root.dragShift = shift
                 }
                 onReleased: (m) => {
                     if (moving && root.dragRow >= 0) {
@@ -347,8 +410,9 @@ FocusScope {
                 }
                 onCanceled: { root.dragRow = -1; root.dragShift = 0; moving = false }
                 onClicked: (m) => {
+                    const at = area.mapToItem(null, m.x, m.y)
                     if (m.button === Qt.RightButton)
-                        root.strip.menu(tab.index, mapToItem(null, m.x, m.y).x, mapToItem(null, m.x, m.y).y)
+                        root.strip.menu(tab.index, at.x, at.y)
                     else if (m.button === Qt.MiddleButton)
                         root.strip.close(tab.index)
                 }
@@ -365,9 +429,13 @@ FocusScope {
         }
     }
 
+    // the current tab is always in sight (a new tab, a click, a key, a tab of another window)
     Connections {
         target: root.rows
-        function onDataChanged() { root.keepCurrentShown() }
+        function onChanged() {
+            if (root.rows.currentRow >= 0)
+                list.positionViewAtIndex(root.rows.currentRow, ListView.Contain)
+        }
     }
     // where tab row is drawn, in the strip's pixels (Cyber effects play there); empty when not shown
     function tabRect(row) {
@@ -376,14 +444,5 @@ FocusScope {
             return Qt.rect(0, 0, 0, 0)
         const at = it.mapToItem(root, 0, 0)
         return Qt.rect(at.x, at.y, it.width, it.height)
-    }
-    function keepCurrentShown() {
-        for (let i = 0; i < list.count; i++) {
-            const it = list.itemAtIndex(i)
-            if (it && it.current) {
-                list.positionViewAtIndex(i, ListView.Contain)
-                return
-            }
-        }
     }
 }

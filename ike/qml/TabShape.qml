@@ -17,13 +17,12 @@ Shape {
     readonly property real w: width
     readonly property real h: height
     preferredRendererType: Shape.CurveRenderer
-    asynchronous: false
 
     // the plate: facet across = shoulders up, square foot on the strip's base line;
     // facet down the side = cut corners on the page's side; chip = all four corners cut
     ShapePath {
         id: plate
-        strokeWidth: shape.current && !shape.facet ? 1 : (shape.current ? 1 : 0)
+        strokeWidth: shape.current ? 1 : 0
         strokeColor: shape.current ? Qt.alpha(look.accent, shape.facet ? 0.55 : 0.7) : "transparent"
         fillColor: shape.current ? (shape.chip ? Qt.alpha(look.accent, look.dark ? 0.16 : 0.12) : look.raised)
                                  : Qt.alpha(look.text, 0.07 * shape.hover)
