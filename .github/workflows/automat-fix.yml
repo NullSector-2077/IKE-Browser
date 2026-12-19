@@ -241,6 +241,17 @@ jobs:
             printf 'the pull request of %s was closed at this commit: that work ended, no AI is asked\n' \
                 "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+          # merged at the failure's very commit (an unrelated advisory never holds a merge): that work is in main,
+          # whose own runs say what is left; a round queued or started again would ask every AI about a branch
+          # GitHub deleted (2026-12-19, JAMS.md 35). Only the failure's commit counts: main's fix branch may sit at a
+          # pull request merged long ago
+          merged=$(gh api "$pulls&state=closed" --jq '[.[] | select(.merged_at != null) | .head.sha] | join(" ")' \
+              2> /dev/null || true)
+          if [ "$open" = "0" ] && printf ' %s ' "$merged" | grep -q " $CHECKOUT "; then
+            echo "moved=yes" >> "$GITHUB_OUTPUT"
+            printf 'the pull request of %s was merged at this commit: that work is in main, no AI is asked\n' \
+                "$PUSH_BRANCH" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
           # the plan read again, every round (first, next and resumed alike): work another waiting branch already does
           # asks no AI (2026-12-19, JAMS.md 35: serde_core's own branch asked every AI for 7 rounds while #553 moved
           # it). Only that reason stops the round; a plan not read keeps it going

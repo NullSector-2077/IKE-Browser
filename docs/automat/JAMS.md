@@ -454,7 +454,9 @@ left free (21, the old recipes, 2026-12-07).
   too, for a round on the branch's older commit after the other branch merged; and every round's prep
   asks `tools/autofix-plan.py --needed` first, so a round already started, queued or resumed stops asking as
   soon as the work is done elsewhere. A finding moved nowhere else is still repaired, and so is a crate a lock does
-  not hold at all (one only the branch brings); a plan that cannot be read keeps the round going.
+  not hold at all (one only the branch brings); a plan that cannot be read keeps the round going. The same prep
+  also stops a round whose branch's pull request was merged at the failure's commit (the branch deleted, the work
+  in main, whose own runs say what is left).
 - **Guard**: `tests/test_maintenance.py`, `test_a_round_for_work_another_waiting_branch_does_asks_no_ai`;
   `tests/test_automat_fix.py`, `test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai`.
 - **Rule**: an AI is asked only for work nobody else is already doing, read again before every round.
