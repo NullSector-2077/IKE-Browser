@@ -472,7 +472,7 @@ left free (21, the old recipes, 2026-12-07).
   starts it by dispatch on main. GitHub's own run goes first, a workflow turned off stays off, a workflow that
   cannot be read is not started. `automerge.yml`, `automat-fix.yml` and `health.yml`, whose jobs tell a schedule
   from a dispatch, take the input `schedule` and name the clock's run `<name> (clock)`, the only dispatch that
-  counts as their scheduled work. Events only: no loop, no runner kept waiting.
+  counts as their scheduled work. No loop, no runner kept waiting (its own times too since jam 43).
 - **Guard**: `tests/test_automat_clock.py` (cron times, the runs that count, what is never started, every
   workflow that tells a schedule apart takes the clock); `tests/test_automerge_trigger.py`.
 - **Rule**: work that must happen at a time has a second clock in AUTOMAT itself; GitHub's schedule is never the
@@ -592,6 +592,57 @@ left free (21, the old recipes, 2026-12-07).
   `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`.
 - **Rule**: every run AUTOMAT starts itself must say when it ends, to the part that acts on the result. A pass
   that looks every hour is the net under it, never the way.
+
+### 43. With nothing running, AUTOMAT's clock did not tick (2026-12-19)
+
+- **Sign**: the hourly judge's time of 20:23 UTC went by and GitHub did not start it; main's checks had ended at
+  20:41, nothing of AUTOMAT was running, and #550's failed proof (jam 42, a failure older than its fix) waited
+  for that pass alone. From 10:00 to 20:30 UTC of that day GitHub started 3 runs of the hourly judge and 10 of
+  the resume, which has four times an hour: about one scheduled time in four.
+- **Cause**: the clock of jam 36 ticked only when one of AUTOMAT's runs ended. With everything still no run
+  ends, so a missed time waited for GitHub's schedule again: the resume's four times an hour were the only
+  ticks left, about one an hour.
+- **Done**: `automat-clock.yml` has times of its own (minutes 6, 21, 36 and 51, between the resume's): eight
+  chances an hour of a tick instead of four. They are only ticks: `tools/automat-clock.py` never lists the
+  clock itself (`OWN`), so a missed tick starts nothing. Still GitHub's schedule, which nothing inside GitHub
+  replaces when no run ends: more chances, not a certainty.
+- **Guard**: `tests/test_automat_clock.py`, `test_what_is_off_early_or_unread_is_never_started` (the clock's own
+  file) and `test_the_clock_ticks_after_automat_s_runs_and_at_its_own_times_and_starts_on_main`.
+- **Rule**: a net that only events move must also move when nothing happens.
+
+### 44. BeatAPI's three models spent the whole answer on their reasoning (2026-12-19, #550)
+
+- **Sign**: BeatAPI's first real round (run 50543647872): `hy4-flash-free`, `glm-5.3-flash-free` and
+  `deepseek-v4.1-flash-free` each "stopped: cutoff (the answer was cut off before its text (its reasoning took
+  all the room))", none asked again with its reasoning off, and the provider counted as "did not answer". Its
+  check of the same evening had answered: 16 tokens asked, a cutoff read as an answer.
+- **Cause**: the registry gave BeatAPI 6,000 tokens of answer, as the providers whose reasoning AUTOMAT can turn
+  down. BeatAPI's docs name no such switch for a free id (`reasoning_params` has none for its host), so the
+  second try other providers get does not exist there: the room is the only lever.
+- **Done**: 12,000 tokens for BeatAPI in `tools/ai-providers.py`, as Kilo's models, whose reasoning has no
+  common switch either; under the 32,000 its docs say a balance check may refuse.
+- **Guard**: `tests/test_free_list_providers.py`, the registry's test (the room, and that no switch exists).
+- **Rule**: a provider whose reasoning cannot be turned down gets the room for it from the first day; a check
+  that asks 16 tokens says the provider answers, not that its answers are usable.
+
+### 45. The chosen answer took the earlier fix back: an empty pull request, proven again (2026-12-19, #550)
+
+- **Sign**: the first fix of #550 took `-DCMAKE_CXX_FLAGS="-msse4.1"` out of the translator's build script and
+  its proof failed. In the next round (run 50543647872) Antigravity's and OpenCode's answers put the flag back,
+  Kilo's, Routeway's and Z.AI's changed the CPU dispatch instead; all were "untested" and the one that put the
+  flag back was chosen. The pull request then held no change at all, and its checks and proof ran on main's
+  own code, where the work had failed in the first place.
+- **Cause**: nothing compared an answer's result with main. The AIs are rightly told that an earlier fix may be
+  corrected or taken away; an answer that takes every one of them away and adds nothing was judged as any
+  other, and among "untested" equals the agreement of two providers and its size chose it.
+- **Done**: `tools/automat-fix.py back_to_main`: when every file the branch or the answer changes runs as
+  main's again, the verdict is "no-effect" (never taken, recorded as ineffective in the memory), whatever a
+  test says: on an update's branch it would take the update itself away. A branch that cannot be compared
+  with main, or does not differ from it, is never refused by this.
+- **Guard**: `tests/test_automat_fix.py`,
+  `test_an_answer_that_only_takes_the_branch_back_to_main_is_never_taken` and the judge's own test.
+- **Rule**: a fix is judged against main too, not only against the branch: main's code is the one state known
+  not to be the answer.
 
 ## Prepared responses (what Claude does, in order)
 
