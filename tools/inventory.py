@@ -94,6 +94,7 @@ QT_MODULE_PACKAGES = {
     "QtMultimedia": ("python-pyqt6", "qt6-multimedia"), "QtMultimediaWidgets": ("python-pyqt6", "qt6-multimedia"),
     "QtPdf": ("python-pyqt6-pdf", "qt6-webengine"), "QtPdfWidgets": ("python-pyqt6-pdf", "qt6-webengine"),
     "QtQml": ("python-pyqt6", "qt6-declarative"), "QtQuick": ("python-pyqt6", "qt6-declarative"),
+    "QtQuickWidgets": ("python-pyqt6", "qt6-declarative"),
     "QtSerialPort": ("python-pyqt6", "qt6-serialport"), "QtPositioning": ("python-pyqt6", "qt6-positioning"),
     "QtSpeech": ("python-pyqt6", "qt6-speech"), "QtCharts": ("python-pyqt6-charts", "qt6-charts"),
 }
