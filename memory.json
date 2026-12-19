@@ -949,13 +949,6 @@
    "sig": "f0164630e9210a07",
    "since": "2026-12-01"
   },
-  "automation/update/security-yanked-serde-1.0.229": {
-   "at": "2026-12-19T12:50:25Z",
-   "date": "2026-12-19",
-   "n": 7,
-   "sig": "5b61328384c6d868",
-   "since": "2026-12-19"
-  },
   "automation/update/security-yanked-serde-core-1.0.229": {
    "at": "2026-12-19T05:41:00Z",
    "date": "2026-12-19",
