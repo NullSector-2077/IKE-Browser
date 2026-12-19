@@ -354,6 +354,12 @@ def test_a_fully_verified_candidate_merges():
              "files": ["tools/test-requirements.txt"]}
     assert cand(commits=[tools], files=[f("tools/test-requirements.txt", "@@ -1 +1 @@\n-ruff==0.9\n+ruff==1.0")],
                 ref="automation/update/test-tools", published=True) == ("merge", "")
+    # a candidate whose own Security found main's advisory took the fixed crate on its own branch (autofix.yml
+    # security-update): the engine's candidate and one that ships no crate alike (#562, #563; JAMS.md 39)
+    assert cand(commits=[MAINT, SECURITY_COMMIT, FIX]) == ("merge", "")
+    assert cand(commits=[tools, SECURITY_COMMIT], ref="automation/update/test-tools", files=[
+        f("tools/test-requirements.txt", "@@ -1 +1 @@\n-ruff==0.9\n+ruff==1.0"),
+        f("ike-adblock/Cargo.lock", LOCK)]) == ("merge", "")
     # a new engine, its filter lists checked on its own commit, merges by the same one rule
     assert cand(files=[f("ike-adblock/Cargo.lock", ENGINE_LOCK)] + CAND_FILES[1:]) == ("merge", "")
     # the weekly fingerprinting proof holds only its own fix (tools/automat-rules.py rule 8): failing elsewhere, it
@@ -501,6 +507,13 @@ SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop i
     ("a person's commit on the candidate", lambda: cand(commits=[MAINT, FIX, {"sha": "2" * 40, "files": [],
                                                                            "commit": {"message": "Fix by hand"}}]),
      "person", "a commit the automation did not write"),
+    # the security update on a candidate's own branch: the engine's Cargo and licence files only, never the version
+    ("the security update beyond the crates", lambda: cand(commits=[MAINT, dict(SECURITY_COMMIT, files=[
+        "ike-adblock/Cargo.lock", "ike/updater.py"]), FIX]), "person", "ike/updater.py: the update's commit may not"),
+    ("the security update moving a candidate's version", lambda: cand(commits=[MAINT, dict(SECURITY_COMMIT, files=[
+        "ike-adblock/Cargo.lock", "ike/__init__.py"]), FIX]), "person", "ike/__init__.py: the update's commit may not"),
+    ("the security update on main's fix branch", lambda: decide(commits=COMMITS + [SECURITY_COMMIT]),
+     "person", "a commit the automatic fix did not write"),
     ("a commit's files not read", lambda: cand(commits=[dict(MAINT, files=None), FIX]),
      "person", "could not be read"),
     ("a file no commit accounts for", lambda: cand(files=CAND_FILES + [f("ike/tabs.py")]),

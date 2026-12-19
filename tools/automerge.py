@@ -263,13 +263,18 @@ ARCH_TESTING_CHECK = "Arch Linux (testing)"
 VERIFIED_CHECKS = ("tests", "sandbox", "rust-advisories", "Arch Linux")
 RUNS = ("tests.yml", "security.yml", "arch.yml")       # the workflows that run them on a commit
 VERSION_FILES = ("ike/__init__.py", "PKGBUILD", "README.md", "CHANGELOG.md")
-# the commits the automation itself writes on its own branches: (first line, branches (a name, or a
-# prefix ending in "-"), what it may change, whether the version files may move)
+# the commits the automation itself writes on its own branches: (first line, the branches it is written on, what
+# it may change, whether the version files may move)
+SECURITY_UPDATE = re.compile(r"^security: .+ \(cargo update, no AI\)$")
+CARGO_FILES = ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "docs/THIRD-PARTY.md", "licenses/")
 UPDATE_COMMITS = (
     # since the full chain (item 5) a security update raises the version too when main's is published; since
     # 2026-12-07 it may raise a crate's requirement in Cargo.toml when cargo cannot take the fix otherwise
-    (re.compile(r"^security: .+ \(cargo update, no AI\)$"), (UPDATE_PREFIX + "security-",),
-     ("ike-adblock/Cargo.toml", "ike-adblock/Cargo.lock", "docs/THIRD-PARTY.md", "licenses/"), True),
+    (SECURITY_UPDATE, lambda ref: ref.startswith(UPDATE_PREFIX + "security-"), CARGO_FILES, True),
+    # a candidate whose own Security found the advisory takes the same update on its own branch (the owner,
+    # 2026-12-07; autofix.yml security-update), its version as it is: refused here, every candidate that took
+    # main's yanked serde waited for good (2026-12-19, JAMS.md 39)
+    (SECURITY_UPDATE, lambda ref: bool(candidate_id(ref)), CARGO_FILES, False),
 )
 # I.K.E.'s wrapper of the engine, which the automatic fix may adapt where an update changed it too (an update's
 # commit changes no Python file of the wrapper: tools/update-candidates.py SPECS)
@@ -407,10 +412,6 @@ def verification_problems(evidence):
     return out
 
 
-def _on(ref, branches):
-    return any(ref == b or (b.endswith("-") and ref.startswith(b)) for b in branches)
-
-
 def chain_commit_problem(ref, first, files):
     """None when the commit is not one of the full chain's own tools; else why it keeps the pull
     request for a person, or "" (an update, a CI pin, the PKGBUILD's dependencies)."""
@@ -450,7 +451,7 @@ def commit_problem(ref, commits):
             if why:
                 return why
             continue
-        rule = [u for u in UPDATE_COMMITS if u[0].match(first) and _on(ref, u[1])]
+        rule = [u for u in UPDATE_COMMITS if u[0].match(first) and u[1](ref)]
         if not rule:
             return "a commit the automation did not write (%s)" % first[:60]
         if c.get("files") is None:
@@ -479,7 +480,7 @@ def update_files(ref):
     component's."""
     uc = _candidates()
     s = uc.spec(candidate_id(ref))
-    rules = tuple(name for u in UPDATE_COMMITS if _on(ref, u[1]) for name in u[2])
+    rules = tuple(name for u in UPDATE_COMMITS if u[1](ref) for name in u[2])
     return (s["files"] if s else ()) + rules + uc.LICENCE_FILES
 
 

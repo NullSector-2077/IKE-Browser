@@ -519,6 +519,21 @@ left free (21, the old recipes, 2026-12-07).
   is startable, the drill's clock run is the tick).
 - **Rule**: the clock starts only a run that is the scheduled one; a default made for a person is never its.
 
+### 39. The judge refused the security update AUTOMAT itself put on a candidate (2026-12-19, #562, #563)
+
+- **Sign**: every candidate of the day was red on `rust-advisories` for main's yanked serde; AUTOMAT took the
+  fixed crate on each candidate's own branch, with no AI, and the judge then said "not merged: a commit the
+  automation did not write (security: ...)", next step "judge", for good.
+- **Cause**: the planner and `autofix.yml`'s security update write that commit on a candidate's own branch since
+  2026-12-07, but the judge's list of the automation's own commits knew it only on `automation/update/security-*`.
+- **Done**: `tools/automerge.py` `UPDATE_COMMITS`: the security update is the automation's own commit on a
+  candidate's branch too, with the same files (the engine's Cargo files and the licence files) and never the
+  version, which a candidate has already.
+- **Guard**: `tests/test_merge_and_mail.py`, `test_a_fully_verified_candidate_merges` (the engine's candidate and
+  one that ships no crate) and `test_each_missing_piece_keeps_it_from_main_with_a_reason` (more than the crates,
+  the version, main's fix branch: refused).
+- **Rule**: what one part of AUTOMAT writes on a branch, the judge knows as the automation's own on that branch.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
