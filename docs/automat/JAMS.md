@@ -369,6 +369,18 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_full_auto.py`, `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`.
 - **Rule**: a check that never judged the code is run again, not read as a verdict.
 
+### 29. The weekly run with Arch's testing packages never started (2026-12-02 to 2026-12-19)
+
+- **Sign**: every run of "Arch Linux (testing)" (arch-testing.yml) ended in startup_failure, with no job and no
+  log, since #448 gave arch.yml's first job `pull-requests: read`. Nothing reported it: a run that never starts
+  fails no job, so the fix chain had nothing to plan.
+- **Cause**: a called workflow never gets more than its caller's job grants; arch-testing.yml's job granted
+  `contents: read` and `actions: write` only.
+- **Done**: arch-testing.yml's job grants `pull-requests: read` too (read only).
+- **Guard**: `tests/test_shards.py`, `test_a_called_workflow_gets_every_permission_its_jobs_ask`: for every
+  workflow that calls another, each permission any job of the called one asks is granted by the caller's job.
+- **Rule**: a change to a called workflow's permissions is a change to all its callers.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
