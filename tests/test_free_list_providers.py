@@ -144,7 +144,7 @@ def asked(p, seen):
 
 
 @pytest.mark.parametrize("p", PROVIDERS, ids=repr)
-def test_the_provider_reuses_the_common_registry(reg, p):
+def test_the_provider_reuses_the_common_registry(reg, reserve, p):
     assert reg.all_names()[p.place - 1] == p.name and len(reg.all_names()) == 9
     name, url, key_var, models_var, default, budget, tokens = [r for r in reg.RESERVES if r[0] == p.name][0]
     assert (url, key_var, models_var) == (p.chat, list(p.env)[0], p.models_var)
@@ -159,8 +159,10 @@ def test_the_provider_reuses_the_common_registry(reg, p):
         assert budget / limits["chars_per_token"] + tokens < 62_000 and conf["requests_per_minute"] == 5
     else:
         # no context is published: a request no larger than Routeway's; one request a minute, and an answer long
-        # enough for the model that reasons first (2,000 tokens at least, its docs)
-        assert budget < 90_000 and tokens >= 2_000 and conf["requests_per_minute"] == 1
+        # room for models that reason first and cannot be told not to (JAMS.md 44: 6,000 tokens all went to the
+        # reasoning), under the 32,000 its docs say a balance check may refuse
+        assert budget < 90_000 and 12_000 <= tokens < 32_000 and conf["requests_per_minute"] == 1
+        assert all(reserve.reasoning_params(url, m, "off") == {} for m in default)   # no switch: only room
 
 
 @pytest.mark.parametrize("p, trap", [(p, t) for p in PROVIDERS for t in sorted(p.traps)], ids=str)
