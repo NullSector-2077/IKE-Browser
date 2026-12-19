@@ -7,6 +7,7 @@ review." Every free AI at once; the first answer that passed is the fix; nobody 
 import importlib.util
 import json
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -755,7 +756,7 @@ def test_the_merge_takes_a_repaired_workflow_only_with_its_line_two_reviewers_an
     assert merge.failed_job_unproven([_commit("a person's commit\n" + rules.workflow_line(path, job), [])], None) == []
 
 
-def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit():
+def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit(tmp_path):
     """2026-12-07, PR #540: a fix of the translation runtime's build (no test named the error) would have merged on
     Tests alone, the build never made again. The decide step writes the failed jobs in the commit (a workflow whose
     run on a branch is a rehearsal), the merge starts that workflow on the branch and waits for that job's success;
@@ -791,6 +792,19 @@ def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_comm
     assert merge.failed_job_unproven([_commit("a person's commit\n" + lines[0], [])], None) == []
     step = WORKFLOW.read_text()
     assert "m.proof_lines(" in step and '"$proven" = untested' in step
+    # the lines are written from main's tools copied aside, and from that copy alone (2026-12-19, JAMS.md 40: a tool
+    # the rules load was not copied, the error was dropped and an untested fix got no line at all)
+    copied = re.search(r"for f in ([a-z. \\\n-]+); do\n +cp \"tools/\$f\" \"\$t/\"", step).group(1).replace("\\", "").split()
+    for name in copied:
+        shutil.copy(ROOT / "tools" / name, tmp_path / name)
+    spec = importlib.util.spec_from_file_location("trusted_rules", tmp_path / "automat-rules.py")
+    trusted = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(trusted)
+    assert trusted.proof_lines(failure, ROOT / ".github" / "workflows") == lines
+    assert trusted.proof_lines(failure.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job", 1),
+                               ROOT / ".github" / "workflows")              # a failing test: the whole run
+    assert 'wait_round "the proof an untested fix needs could not be written"' in step
+    assert '|| : > "$RUNNER_TEMP/proof"' not in step
 
 
 RESERVED_FLOW = ".github/workflows/daily-check.yml"
