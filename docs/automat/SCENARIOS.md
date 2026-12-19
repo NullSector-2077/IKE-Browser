@@ -4,8 +4,8 @@ Analysis of 2026-11-25, written at the owner's request: plan every plausible
 future scenario of I.K.E.'s own components (routine to disastrous), from what
 actually broke in their past big updates, and prepare the responses before
 they are needed. The full catalogue, 30 scenarios with their detection signal,
-what AUTOMAT does today, the gap, the prepared response, the tier and the
-drill, is in [`scenarios.json`](scenarios.json). The jams already met (the
+what AUTOMAT does today, the gap, the prepared response and the tier, is in
+[`scenarios.json`](scenarios.json). The jams already met (the
 small stops of 2026-11-24 and 2026-11-25) and the response to each are in
 [`JAMS.md`](JAMS.md). The PyQt stub diff of section 3, recipe 1, is built:
 `tools/upstream-diff.py` (`stub_names`, tests/test_qt_stubdiff.py); its first
@@ -107,14 +107,8 @@ any AI, gated like an AI's fix.
 - Conservative quotas.
 - Recipes first, so a quarter's update needs fewer AI calls.
 
-**New drills**, modelled on the real breaks:
-- `drill-webengine`
-- `drill-python`
-- `drill-flag-gone`
-- `drill-adblock`
-- `drill-blackout`
-- `drill-surface`
-- `drill-startup`
+(The drills this plan proposed, and the drill field of each scenario, were dropped on 2026-12-19: AUTOMAT
+works on real maintenance only, ROADMAP.md.)
 
 ## 4. Plan to 2026-12-20
 
@@ -131,7 +125,6 @@ any AI, gated like an AI's fix.
 - the start-up rescue path and the lazy fences (owner);
 - the surface census;
 - the Rust and scriptlet recipes;
-- four drills;
 - an engine advisory drafted automatically;
 - the small items of section 3.
 

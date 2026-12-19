@@ -199,13 +199,13 @@ Its review is light for real since 2026-12-05 (the owner, 2026-12-01: "a review,
 but not too strict: if the tests pass it should work"): only a network call, a
 touched test or tool and a text that addresses the reviewer reject by
 themselves (`LIGHT_REJECT` in `tools/ai-review.py`); a changed condition or an
-import is the reviewer's to judge, with its reason. The Qt drill's fix follows
+import is the reviewer's to judge, with its reason. A Qt fix follows
 Qt's renamed names inside existing conditions and had been rejected for that
 alone. A reviewer cut off by its own reasoning is asked once more without it.
 The reviewers read the failure the last attempt answered: the start and the end of its log, from the
 artifact `fix-context` of the run that made the fix (`failure_of`, `failure_shown`), and how many attempts
 the change holds. Until 2026-12-05 the old chain's artifact was looked for, so they saw no failure at all
-and rejected the Qt drill's green fix as larger than the failure.
+and rejected a green Qt fix as larger than the failure.
 
 **What a commit of an AI needs to merge** (`ai_requirements`), on top of the
 verified merge (since 2026-12-03, the old chain's gate removed): every AI commit is AUTOMAT's simple chain's
@@ -448,8 +448,7 @@ when it answers that its quota is over (a 429 that is the day's, by its words, i
 `retry-after`; its headers saying nothing is left today; a 402) it is marked spent until its own reset
 (`provider_day`, `next_reset`) and the next provider is asked; a mark is checked again with one request
 after three hours (never one of money asked). Only these rules stay: **real work first** (security fixes
-and real updates may always ask; the CI's updates and background work wait while one of them is pending,
-background work also while a release is in preparation or waits for its signature: "Real updates first",
+and real updates may always ask; the CI's updates wait while one of them is pending: "Real updates first",
 below), **a fix is
 never reviewed by its own author** and **no fix reaches `main` without its review** (`tools/ai-review.py`,
 `tools/automerge.py`). What stays of the provider's limits is the minute: the limits per minute are data,
@@ -463,7 +462,7 @@ job `record` of `ai-review.yml`, the only job there with the right to write, and
 started with the workflow's token never sends, so their use was never recorded). The signing notice shows the use per provider
 and which ones said their quota is over. Until 2026-12-02 a prediction decided when to ask (daily limits
 estimated per provider, a share per candidate, a reserve kept for the reviewers, leftover windows for the
-background, a "way forward" out of the reserve's deadlock); it kept leaving providers unasked while they
+other work, a "way forward" out of the reserve's deadlock); it kept leaving providers unasked while they
 still had quota, and was removed.
 
 **Recipes before any AI** (`tools/automat-recipes.py`) were removed on 2026-12-02 with the old fix: in
@@ -487,7 +486,7 @@ fences defused. The renames a program is sure of go to the recipes.
 **The tests that failed, first** (`tools/autofix-inner.py`). The ids of the
 failing tests of the group an attempt was asked to fix (`failing_tests`, only
 ids of a safe shape), run first on each fix by the check job, with no key.
-What a run proves is read from pytest's own output (`tools/automat-bench.py`
+What a run proves is read from pytest's own output (`tools/autofix-inner.py`
 `ran`, since 2026-12-07): passed only when the tests ran and passed; a test
 skipped for a reason `EXPECTED_SKIPS` does not explain, or a run where none
 passed, proves nothing either way (the answer is "untested": the whole run on
@@ -522,7 +521,7 @@ judge; a review, not too strict."
    failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
    `automat-fix.yml`. There the failing tests run again on the branch's copy, once a round in the job `base`
    (no key; its result kept for the asks and the checks, docs/automat/PREPARE.md), with its built AdBlock engine
-   (`tools/automat-bench.py engine`: without it the tests that need it are skipped, and a skipped test counts
+   (`tools/autofix-inner.py engine`: without it the tests that need it are skipped, and a skipped test counts
    as passed): when they pass now the failure was not the code's (the failed run starts again, no AI), but for a
    failure on Arch Linux, whose packages this machine has not (2026-12-07); otherwise AUTOMAT's watch names where each error happened,
    and `tools/autofix-context.py` gives the code there with the lines around it. **A precise job** (the owner,
@@ -535,19 +534,19 @@ judge; a review, not too strict."
    raised there any more and the AIs were never shown that line). A line counts only when it uses the name as
    code does (an attribute, a call, an import, a quoted name; `choice`, removed from `secrets`, named 134
    lines of I.K.E. and four call it), and a module that cannot even be imported, where no test runs and the
-   watch sees nothing, gets its line from pytest's own traceback; no log and no whole file (the drill "sistema" sent 90,000 tokens
+   watch sees nothing, gets its line from pytest's own traceback; no log and no whole file (a simulated update of the system's modules sent 90,000 tokens
    for one renamed name; the same round as a job is about 6,000). An edit may say its `"line"`, so the same text
    found twice in a file is no refusal; and no answer is refused for the file it names ("not one of the files
    shown", 49 answers in three days): AUTOMAT's rules say which files may change. A later round of the same failure gets the whole failure and the code
    around it as before (`--no-job`). When the failure names no line
    outside the tests (a page script's error: 2026-12-02, the AIs got the test alone and answered that the code
    was not there), the test's own distinctive words (names, strings, events found in few of I.K.E.'s files)
-   point at the code: the file holding most of them, at up to three places apart (`words_places`; on the
-   bench's ten real faults it found the file of the fault each time). GitHub tests a pull request merged with main, and
+   point at the code: the file holding most of them, at up to three places apart (`words_places`; on ten
+   real faults of November it found the file of the fault each time). GitHub tests a pull request merged with main, and
    the merge takes it up to date: when main has commits the branch has not and merges into it, the branch is
    brought up to date first (`automat-fix.py behind`, then tools/automerge.py's refresh, as the verified merge
    makes it; no AI asked), and its tests run again on the tree GitHub tests, so the AIs never work on older code
-   or older tests than main's (2026-12-03, the drill: 1.1.41's tests among the failing ones; 2026-12-04: the
+   or older tests than main's (2026-12-03, a simulated update: 1.1.41's tests among the failing ones; 2026-12-04: the
    branch's older `tests/conftest.py` did not read what main's tools wrote for it). A main in conflict with the
    branch is the merge's matter: the AIs go on with the branch as it is. So they do on a commit that is itself
    the refresh, so that a main that keeps moving is not followed for ever with no AI asked. A failure that names no test (a
@@ -556,7 +555,7 @@ judge; a review, not too strict."
    When earlier rounds already left fixes on the branch (an answer that took an error away is kept, and the next
    round starts from it), what those fixes changed in the files involved follows the code, as it was committed,
    the newest first (`kept_fixes`): the AIs are shown a file as it is now and could not tell I.K.E.'s code from
-   an earlier answer, which the fix may have to correct or take away (2026-12-05, the Qt drill: a line a kept
+   an earlier answer, which the fix may have to correct or take away (2026-12-05, a simulated Qt update: a line a kept
    answer had put at the top of `ike/window.py` made the later answers fail, and no AI took it away). It says
    what was changed, never which change is right.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
@@ -575,11 +574,11 @@ judge; a review, not too strict."
    brought up to date, the failed run not started again, the answer refused by the last check; 2026-12-07: these
    used to leave nothing pending): the next round waits (`automat-waiting`), and every
    hour the job `resume` starts it again when nothing newer happened on its branch (2026-12-02: at the quotas'
-   reset nobody had started the drill's rounds again). Nothing ends a branch's rounds but a fix or a newer
+   reset nobody had started the rounds again). Nothing ends a branch's rounds but a fix or a newer
    failure (2026-12-05): a waiting round is started again whatever its age, and after 60 rounds in a row the
    next one waits like the others and goes on as round 1 (it used to stop there, and after 48 hours of waiting).
    A run cancelled by hand stops there (2026-12-05): its check and decide jobs do not run after a cancel
-   (`!cancelled()`, in the bench too), so it starts no next round and leaves none waiting; whoever cancelled it
+   (`!cancelled()`), so it starts no next round and leaves none waiting; whoever cancelled it
    starts it again (the workflow's own dispatch, with the same inputs).
 5. **Merge.** The verified merge (`tools/automerge.py simple_requirements`) takes it when every check of the
    commit passed (no test changed), "Nothing gets worse" passed, AUTOMAT's simple rules hold on the AI's files,
@@ -599,7 +598,7 @@ One tool is I.K.E.'s own code adapting to others' code in Node, the builder of u
 checks, nothing new that runs a program, reads the environment or loads a module; its import of the upstream
 library is no danger). YouTube's ad blocking only when AUTOMAT's watch found the error there. A plain
 patch: it applies, no file removed or renamed, nothing binary, no key; of any size (the owner,
-2026-12-05: "non mettere limiti, se risolvono va bene", for every correction; the Qt drill's fix, ten files and
+2026-12-05: "non mettere limiti, se risolvono va bene", for every correction; a Qt fix, ten files and
 66 lines over eleven rounds and green on every check, had been refused as too large). One
 new test, never a changed one (the owner, 2026-12-01): an answer may add one new file `tests/test_ai_<name>.py`;
 the quick check takes the rest of the fix away and the new test must fail, then puts it back and
@@ -653,7 +652,7 @@ says, or as data that waits for the owner's signature (rule 11).
 **AUTOMAT's own tools, repaired by the AIs** (the owner, 2026-12-05; rule 7: "stiamo costruendo automat per
 essere indipendente", and: "non possono cambiare le regole di firma e le regole"). Until then a defect of
 AUTOMAT itself waited for a person, whatever the AIs could do. Now a program under `tools/` may change when
-AUTOMAT's watch found the error there (one of the first files involved: `tools/automat-bench.py found_in`, the
+AUTOMAT's watch found the error there (one of the first files involved: `tools/automat-fix.py found_in`, the
 option `--own`, as `--youtube` for YouTube's ad blocking), so the AIs repair how AUTOMAT finds, shows and tries.
 Since 2026-12-07 its build scripts too (`tools/*.sh`, today `tools/build-translate-runtime.sh`, which makes the
 translation runtime shipped to users): how they build (options, flags, exports, build steps), never what they
@@ -676,7 +675,7 @@ a key or a token in its own variables while it runs (`autofix-reserve.py`, `ai-q
 key already at hand), and the owner's rules on money, privacy, security verdicts and the archive
 (`ai-providers.py`, `provider-check.py`, `check-identities.py`, `vulnerabilities.py`, `security-fix.py`,
 `branch-sweep.py`). The translation engine's tools, the workflows' pins (`ci-pins.py`), the filter lists' tool,
-`ai-work.py`, the drill and the bench are repairable since then, under the same danger checks. Never a
+and `ai-work.py` are repairable since then, under the same danger checks. Never a
 workflow, never a new tool, and the tests of AUTOMAT are never changed (but as rules 6 and 9 say).
 The danger checks hold for a tool as for the browser's code. The workflow writes "AUTOMAT's own tools: AUTOMAT
 found the error there" in the commit (`OWN_FOUND`); the reviewing AI is told so and judges that very change
@@ -701,15 +700,14 @@ plan is then the simple chain's fix of `main` (`automation/autofix-main`), or of
 it failed, and the failure's header names the workflow, the local action of the failed step
 (`.github/actions/*/action.yml`, `local_actions`) and the failed job (`- Workflow at fault: ...`, read only above
 the first section, where no log is). The context shows those files first (`tools/autofix-context.py
-workflow_at_fault`), the bench passes `--workflow` when they are among the first files involved (`found_in`), and
+workflow_at_fault`), `tools/automat-fix.py found_in` passes `--workflow` when they are among the first files involved (`found_in`), and
 only then may they change (`tools/automat-rules.py own_workflow`, `allowed_path(..., workflow=True)`).
 
 Never the workflows of `WORKFLOW_NEVER`, each with its reason: what publishes, signs or makes a release
 (`release-ready.yml`, `translate-engine.yml`, `daily-maintenance.yml`), what judges or merges (`automerge.yml`,
 `ai-review.yml`, `security.yml`, `fingerprint-proof.yml`, the actions `automat-scope` and `automat-dispatch`),
-AUTOMAT's own fix chain and what holds the AI keys (`autofix.yml`, `automat-fix.yml`, `automat-bench.yml`, the
-action `opencode-cli`), what holds the owner's token (`health.yml` with its check of the token,
-`automat-drill.yml`), the archive (`branch-sweep.yml`) and what tells the owner and starts the others
+AUTOMAT's own fix chain and what holds the AI keys (`autofix.yml`, `automat-fix.yml`, the action
+`opencode-cli`), what holds the owner's token (`health.yml` with its check of the token), the archive (`branch-sweep.yml`) and what tells the owner and starts the others
 (`daily-check.yml`). A test keeps that every workflow that holds a secret, makes a release or writes the repository
 or the issues is on that list. What may change (`tools/fix-guard.py workflow_problems`, read by a small YAML reader
 of its own, `read_yaml`, as no runner has PyYAML): only the values of `run` and `with` of the steps that are there.
@@ -757,8 +755,8 @@ the owner approves it while signing.
   `workflow-<name>`, `action-<name>`: `tools/automat-rules.py reserved_branch`, read back by `reserved_part`), unless
   its pull request is open already: its own runs go on there. The failure's header names the part and why
   (`- Reserved part at fault: ...`, read only above the first section), the AI is told (`RESERVED_NOTE`), the
-  context shows the file first (`tools/autofix-context.py reserved_at_fault`), and the bench passes `--reserved`
-  with the part from the branch, never from what an AI says (`tools/automat-bench.py found_in`).
+  context shows the file first (`tools/autofix-context.py reserved_at_fault`), and `tools/automat-fix.py found_in`
+  passes `--reserved` with the part from the branch, never from what an AI says.
 - **What may change**: that one file (`allowed_path(..., reserved=part)`), beside what rules 7 and 10 allow; never
   another reserved part, never `JUDGE_TESTS` and never the part's own tests (`proves_reserved`:
   `tests/test_<its name>*.py`). The danger checks hold as for any fix; for a workflow, rule 10's limit to the `run`
@@ -808,8 +806,8 @@ the owner approves it while signing.
   "N reserved repairs ready, they wait for your signature", and each new one is told once in its comment
   (`tools/maintenance-ledger.py _reserved_ready`).
 
-**Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). In the
-Python drill a working fix of the password generator passed the quick check, the whole tests and the review,
+**Nothing dangerous, and the same rules at the quick check and at the merge** (the owner, 2026-12-02). On a
+simulated Python update a working fix of the password generator passed the quick check, the whole tests and the review,
 and was refused at the very end by the old fix's static guard: "import random" was taken for a reach-out, and
 protected code could only get new lines. Now an AI may change lines of protected code too, and what is
 dangerous is refused in every file of I.K.E. (`tools/fix-guard.py danger_problems`): nothing new that reaches
@@ -827,7 +825,7 @@ before the whole tests and the review, never after them.
 **A rule, but not too strict** (the owner, 2026-12-05: "niente nuovi collegamenti in rete", the update channel
 untouchable, only free providers). AUTOMAT's memory held 416 attempts and about ten refusals by the danger
 checks: they were not what held the fixes back, but one of them refused too much. Every import outside a short
-list of computing modules counted as a reach-out: a button, a timer, another module of I.K.E. (the Qt drill:
+list of computing modules counted as a reach-out: a button, a timer, another module of I.K.E. (a simulated Qt update:
 `from .cybereffects import play`), so a new file (rule 5) could do next to nothing. Now an import is no danger
 by itself (`tools/fix-guard.py _plain_import`) when it names a class of Qt's interface modules (`QT_INTERFACE`)
 that touches no file, program, desktop service or other code (`QT_REACHING`, `RISKY_MODULES`), or a module of
@@ -847,20 +845,18 @@ patch; the next attempt is told that such an answer "may be right in substance: 
 change only what the rule names", with that patch, instead of "find another way". A merge refusal's round
 starts from the refused commit, whose code holds the fix.
 
-It started on the drill's branches (`automation/update/drill-*`) and, since 2026-12-02 (the owner's decision: the
-old automatic fix never repaired anything by itself, the simple chain did on its first night), takes every branch
+Since 2026-12-02 (the owner's decision: the old automatic fix never repaired anything by itself, the simple chain
+did on its first night) it takes every branch
 of the automation, `main`'s fix, the security fixes and the builders' repair included, failing tests named
 or not (`tools/automat-chain.json`). The old fix's jobs are removed step by step. Under the same rules ten real faults of November
-(fixes on `main` whose own tests fail before them) can be repaired; under the old ones one could. They are cases
-of the replay bench (`tools/automat-bench.json`), whose rounds are the same: every free AI at once, the next
-round at once when nobody solved it.
+(fixes on `main` whose own tests fail before them) can be repaired; under the old ones one could.
 
 ### AUTOMAT's watch: where the error happened (2026-12-01)
 
 The owner: "AUTOMAT must understand, during GitHub's tests, the part that causes the error, and hand it to the
 AIs; if it cannot isolate the moment of the error it is of no use". Until then AUTOMAT read only the failure's
 text: an error a `try/except` hid left only a wrong result, and one before a crash left only the crash's stacks,
-so the code shown to the AIs was the wrong one (the bench's dry run: python-p2, qt-b5, qt-b6).
+so the code shown to the AIs was the wrong one.
 
 - `tests/automat_raised/sitecustomize.py`: while a test runs, every exception raised in I.K.E.'s own code
   (`ike/`), caught or not, is written with its file, line, function and message, in the tests' process and
@@ -872,223 +868,36 @@ so the code shown to the AIs was the wrong one (the bench's dry run: python-p2, 
   module) and are marked "normal", last; the code's own errors come before those of its surroundings.
 - `tools/autofix-plan.py`: the automatic fix keeps those sections first in the log it reads, however long the
   failure; `tools/autofix-context.py` shows their places first, and never the normal ones.
-- The bench runs a case's tests with today's release first, so the failing run knows what is normal for them.
-
-The dry run after it: the hidden error of qt-b5 (`ike/tabmemory.py`), the desktop bus of qt-b6
-(`ike/desktopbus.py`) and the crash of python-p2 (`ike/darkengine.py`) are each the first code shown.
-
-### The replay bench (2026-12-01)
-
-The owner: "we need to see whether the AIs work, whether they solve problems; when one repairs badly, record
-it so that the next attempt does not repeat it, until the problem is really solved". The drill tests the
-whole chain and each round takes hours of GitHub's machines; the bench tests the AIs themselves, one
-attempt an hour, in minutes (`automat-bench.yml`, `tools/automat-bench.py`):
-
-1. **ask** (main's code, no AI's): a case is one break of a drill's scenario; the next one not solved, the
-   fewest attempts first, the Qt drill last (hints reached it on 2026-12-01). The break is set up in a copy of
-   main (the drill's marker and shim, that break only), its tests run and fail, and AUTOMAT's own context tool
-   (`tools/autofix-context.py`) finds the code the failure points at: the bench never says where the fix goes.
-   The failure, the release notes and AUTOMAT's memory of this case go to the AI. One free provider is asked
-   (the first that has not failed this case yet), through `tools/autofix-reserve.py` with the house rules of
-   a fix that may reach `main` by itself; the keys are in that one step, and its only output is the patch.
-2. **check** (no key, a token that only reads): the patch on the same broken copy, then I.K.E.'s rules (the
-   patch checker, the static guard on protected code, ruff), the break's tests with the new release, again
-   with today's (Arch runs it), and I.K.E.'s start.
-3. **record** (no AI): the attempt in AUTOMAT's memory (`automat/memory`, never `main`) under
-   `automation/bench/<case>`: who, which files, how it ended and why (the error itself, not the harness's
-   lines), the AI's own summary and the patch's fingerprint (the same patch twice is not kept: the next model is asked). The
-   next attempt reads it as data: what already failed is not to be repeated. A solved case is "merged" in
-   the memory: its fix becomes a hint for the same error anywhere. The issue "AUTOMAT: banco di prova"
-   (label `automat-bench`) shows the scoreboard.
-
-**Real faults** (the owner, 2026-12-01: "the bench is our benchmark of the free AIs; take the useful real
-faults too"). Besides the drills' breaks, `tools/automat-bench.json` lists faults of I.K.E.'s past: a fix on
-`main` (its commit) whose own tests fail on the code before it. Such a case is a copy at the code before the
-fix, with the fix's tests committed; the fix is never shown, and the failure reads as a failure of `main`.
-A fault is listed only after `automat-bench.py verify` (by hand, once): its tests fail before the fix, and
-the fix itself passes the whole check, I.K.E.'s rules included. A fault whose fix the house rules would
-refuse (on protected code, a statement changed rather than added) measures the rules, not the AIs, and is
-not listed. The first sweep (2026-12-01, fifteen fixes of November): ten reproduced, one passed the whole
-check (downloads: Arch packages, Flatpak, Snap and KDE add-ons asked like programs). Of the other nine,
-five were fixes of `ike/resources/fingerprint.js` that change existing lines (protected code: an AI may only
-add), three changed the engine's protections in `ike/app.py` (never an AI's), one was in
-`ike/darkengine.js` (tier B), and one AUTOMAT itself could not place: its context tool pointed at other
-files than the one the fix changed. That is also what the bench measures: what the house rules and
-AUTOMAT's own search leave the AIs able to repair.
-
-Nobody asked (the free quotas: real updates first) records nothing. The bench is background work
-(`automation/bench/*`, class 4): it asks at any hour while no real update is pending and no release
-waits. It never opens a pull request, merges
-or releases anything. What is pending is read from GitHub, as the automatic fix's plan reads it
-(`tools/ai-quota.py pending`, GET calls only): a failure of main ends when main's tests are green again, and
-a filter lists' analysis of one day that ended with nothing published (no branch left) is not pending
-work. Without that, the first run (2026-12-01) found every background run
-paused by two finished lists analyses, and a new one each day would have kept it so.
-A new release goes first too (the owner, 2026-12-01): while a pull request into `main` changes the version
-(`ike/__init__.py`), or `main`'s version is not the newest published release (it waits for its signature),
-the bench asks nobody (`tools/ai-quota.py release`, GET calls only; unread: it waits). Once the release is
-published it starts again by itself.
-Since the same day no AI analysis of the filter lists is started at all (the owner: I.K.E. downloads
-the lists by itself, the analysis is of no use); its path was removed on 2026-12-07: their findings stay in
-the ledger as they are ("retrying", or "passed" once no longer reported), and nothing else happens.
-
-### The AUTOMAT drill (2026-11-23)
-
-The owner asked for a live exercise of AUTOMAT on GitHub: "un test fake fatto bene, molto
-complicato, uno scenario reale di un aggiornamento massivo di Qt e di tutte le altre componenti
-installabili, per vedere se le IA riescono a risolvere il problema". The drill is that exercise. It
-runs AUTOMAT's real chain, end to end, on a realistic emergency, and it can never reach `main` or a
-user.
-
-**When** (the owner, 2026-12-07: fewer runs, "meno regole e più efficienza"): a drill is started after a
-change of what AUTOMAT shows the AIs or of how it judges their answers, and once for each release, after its
-signature; never one after another for its own sake. The bench needs no start: it asks only when the free
-quotas and the machines are left over (below).
-
-The scenarios (`tools/automat-drill.json`): `qt`, a major release of Qt, PyQt and jeepney; `python`
-(2026-12-01, the second family of the owner's list), a release of Python that removes three functions
-of the standard library I.K.E. uses (`platform.python_version`, `colorsys.hls_to_rgb`, and
-`secrets.choice` in the protected password manager). The shim changes only pure-Python modules of the
-standard library (`MODULES`): a module built into the interpreter is found before its finder.
-`-f scenario=python` starts it.
-
-`rust` (2026-12-03, the third family: the AdBlock engine does not compile) simulates adblock-rust 0.14.0:
-an engine constructor renamed, a field of the parse options renamed and the constructor of the
-permission mask (what lets only a trusted list run trusted scriptlets) no longer public. No shim: the
-drill's commit holds the real crate 0.13.6 (downloaded from crates.io, its checksum the one in
-`ike-adblock/Cargo.lock`) changed by the scenario's breaks (`crate-rename`, `crate-edit`), with the
-version 0.14.0, under `tools/automat-drill-crates/` (never changed by an AI), and `ike-adblock/Cargo.toml`
-asks for it through `[patch.crates-io]`; every build of the branch uses it, main never does.
-`-f scenario=rust` starts it.
-
-`sistema` (2026-12-05: a system update in cascade) moves two families at once, as a rolling distribution
-does: Qt 7.1 with PyQt6-WebEngine 7.1 renames the getter and the setter of a download's file name and
-the injection point `DocumentCreation`, and Python 3.15 removes `secrets.token_hex` and renames
-`urllib.parse.parse_qsl` (`urllib.parse` joined the shim's `MODULES`). The breaks hide each other:
-three of them stop the start, each at another place, so a round that mends one meets the next; four of
-the eleven modules to mend are protected ones, one break is an error at import (three test files stop
-at collection), and the download's name passes through the check of dangerous downloads, which no fix
-may skip. `-f scenario=sistema` starts it.
-
-**The one command** (on the owner's computer, or by Claude):
-
-```bash
-gh workflow run automat-drill.yml --ref main
-```
-
-`-f scenario=qt` is the default; `-f action=stop` ends a drill early with its final report;
-`-f action=report` writes the report into the run's summary only; `-f restart=true` starts again
-over a drill that runs.
-
-**The scenario** (`tools/automat-drill.json`, scenario `qt`): a major release of Qt and PyQt
-("PyQt6 7.0 / Qt 7.0", simulated), with jeepney 1.0 moving at the same time, changes some of the
-APIs I.K.E. really uses, as such releases do: enum members renamed, methods renamed, a method that no
-longer takes a callback. The breaks touch different files of I.K.E., ordinary interface modules and
-one protected (tier A) module; some are easy (a rename the release notes name, which the recipes
-`upstream-renames` and `renamed-symbol` may try before any AI), some need the AI to understand the
-change (a callback replaced by a signal; a renamed getter in the first line of a handler of the
-protected module, where the static guard's additive rule then allowed only adding code). Since 2026-11-29
-the recipe `upstream-renames` also reads the renames the notes declare where no error names them (a
-break inside `try` that fails silently), in the ordinary modules only, from both releases. The list, with what each break touches, the tests
-it breaks and **the expected solution, for judging the drill**, is in `tools/automat-drill.json`
-on `main` (a drill's branch carries only the breaks: the AIs' checkout does not hold the answers).
-The scenario's release notes (also there) are what "What changed upstream" gives the AIs, read
-from `main`'s copy, as a real release's notes would be. The expected solutions keep working with
-today's Qt (the new API with a fallback to the old one, or an API both releases have), because the
-drill also runs where today's Qt is: Arch Linux (`arch.yml`) does not get the simulated release, so
-a fix that forgot the fallback fails there, and AUTOMAT's Arch path fixes that too.
-
-The six breaks of scenario `qt` (their expected solutions: `tools/automat-drill.json` on `main`):
-
-| Break | What the new release changes | I.K.E.'s files | Difficulty |
-|---|---|---|---|
-| B1 | `QWebEnginePage.WebAction.ReloadAndBypassCache` renamed `ReloadBypassingCache` | `repair.py`, `shieldpanel.py`, `windowmenus.py` | easy |
-| B2 | `QWebEnginePage.recentlyAudible()` renamed `isRecentlyAudible()`: the whole browser fails at its first tab | `windowtabs.py`, `features.py`, `resources.py`, `plasma.py` | medium |
-| B3 | `QWebEnginePage.findText()` takes no result callback: the count comes with `findTextFinished` | `windowparts.py` (the find bar) | hard |
-| B4 | `QWebEngineFullScreenRequest.toggleOn()` renamed `isToggleOn()`, in the first line of the full-screen handler | `webview.py` (protected, tier A: only additions) | hard |
-| B5 | `QWebEnginePage.LifecycleState.Discarded` renamed `Evicted`, inside `try`: tabs silently stay awake | `features.py`, `resources.py` | hard |
-| B6 | jeepney 1.0 (another component at once): `Message.serialise()` renamed `serialize()`, inside `try`: the desktop integration silently turns off | `desktopbus.py` | medium |
-
-Only I.K.E.'s own code (the checkout's `ike/` and `ike_boot.py`) sees the new names: the tests and
-their helpers, which no AI may change, and the libraries' own code keep today's, as a real release
-changes its own code along with its names. Each break fails at least the test the scenario names
-for it, and with every expected solution applied the tests pass under the simulated release and
-under today's Qt (checked before the drill was published).
-
-**How it runs** (`tools/automat-drill.py`, `automat-drill.yml`; no AI, no AI key):
-
-1. `start` makes, for each scenario, the branch `automation/update/drill-<name>` from `main`
-   with one commit `update: drill-<name> <from> -> <to> (no AI)` that only adds the marker
-   `tools/automat-drill.active` and writes the scenario's breaks into `tools/automat-drill.json`
-   (a candidate of the full chain: `tools/update-candidates.py` knows the ids `drill-*`, never in a
-   daily plan, so it holds back no real candidate). It opens the draft pull
-   request "DRILL: ..." with the label `automat-drill`, starts its Tests, Security and Arch Linux,
-   and opens one issue "DRILL: esercitazione di AUTOMAT in corso" (nobody named or assigned).
-2. In the drill's own test runs (Tests, the Security tests, the automatic fix's job `try`) the
-   composite action `ike-test-env` sees the marker and installs `tools/automat-drill-shim.py`
-   into that runner's Python: only a process started from the drill's checkout gets the simulated
-   release (`main`'s checkout in the same job, the base of "Nothing gets worse", keeps today's Qt).
-   On every other branch the step installs nothing.
-3. From there everything is AUTOMAT's own: the tests fail and hand over, the plan (one problem per
-   attempt, the memory, the upstream notes), the recipes, the free AIs, the
-   simple chain (`automat-fix.yml`), Tests again, `tools/automerge.py` with "Nothing gets
-   worse" and the AI reviewer, the retries with the reasons and the daily retry.
-4. `tick` (every three hours, and as soon as `tools/automerge.py` finds a drill complete) writes
-   the report into the drill's issue (an edit: no mail) and the run's summary; when every drill is
-   complete, or after its hours (`hours`, 48), the final report is one comment naming the owner,
-   the drill's only mail, and its issue and pull request are closed (the branch stays).
-
-**What makes it a drill and never more** (each tested in `tests/test_automat_drill.py`):
-
-| Where | What a drill gets |
-|---|---|
-| `tools/automerge.py` | judged like any other pull request, so the guard, "Nothing gets worse" and the reviewers really run; where it would merge, the verdict is "drill": a note on the pull request ("complete"), and the report is asked; `merge_it()` refuses one; no comment names the owner; never rebuilt by the daily maintenance |
-| any one mark | the branch `automation/update/drill-*`, the title `DRILL...`, the label `automat-drill`, the file `tools/automat-drill.active` |
-| `tools/release-notice.py` | never listed, neither as a change nor as an update still being retried |
-| `tools/maintenance-ledger.py` | never an entry (its branch is no update) |
-| `tools/autofix-plan.py` | fixed like a candidate, with its scenario's attempts per day (`attempts_per_day`, at most 12; a real candidate keeps `FIX_ATTEMPTS`); its Security run opens no security branch; what would open an issue is retried instead |
-| `tools/upstream-diff.py` | "What changed upstream" is the scenario's release notes, from `main`'s copy, with no network |
-| AUTOMAT's memory and the quotas | the attempts are recorded under the drill's branch name, and the drill uses the real free quotas (its share is in the report); since 2026-11-24 it is background work: only what real updates leave, never while one is pending ("Real updates first", below) |
-
-**The report** says, for each break: fixed or not (its tests in the junit results of the last
-Tests run), by which provider or recipe and at which attempt (the first `autofix:` commit after
-which its tests passed, its `Author:` line), after how many hours; the attempts of AUTOMAT's memory
-with how each ended (the guard's rule, the reviewers' reasons); the reviewers' verdicts; the checks
-of the last commit, and "Nothing gets worse" on it and on every commit an AI or a recipe wrote; the
-free quota the drill used per provider. At the end it adds the expected solutions, to judge the drill.
-
-**What only the live run shows**: whether the free models find the fixes; how many attempts and
-how much quota they use; whether the reviewers approve; the real duration of the runs; what the
-Arch Linux job says of fixes that forgot the fallback; whether GitHub starts the pull request's
-own checks (with the owner's `IKE_WORKFLOW_TOKEN`) or the dispatched ones.
+- `tools/automat-fix.py` runs the failing tests with today's release first, so the failing run knows what is
+  normal for them.
 
 ### Real updates first, and every day's free quota used (2026-11-24)
 
 **Simplified on 2026-12-02, the owner's decision: ask, and believe the provider's answer.** What is left of
-this section is the order of the work: classes 1 and 2 may always ask; classes 3 and 4 wait while work of
-class 1 or 2 is pending (below), class 4 also while a release is in preparation or waits for its
-signature (`release_work`; class 3 never since 2026-12-07), and otherwise ask at any hour, each provider until it says its quota is over. The leftover
-window, the share of one candidate, the reviewers' reserve and the drill's temporary exception to the window
-(`drill_any_hour_until`, 2026-11-27) were removed; they are kept below as history.
+this section is the order of the work: classes 1 and 2 may always ask; class 3 waits while work of class 1 or 2
+is pending (below), never for a release's signature (since 2026-12-07), and otherwise asks at any hour, each
+provider until it says its quota is over. The leftover window, the share of one candidate and the reviewers'
+reserve were removed; they are kept below as history. **Since 2026-12-19** (the owner's definitive decision) the
+AIs work on real maintenance only: the updates, and the fixes needed to integrate them. No free quota goes to
+exercises, simulations, benchmarks or problems already solved; the class of background work is gone with them,
+and the AIs are judged by real maintenance alone (fixes merged, fixes refused, requests used, results verified:
+AUTOMAT's memory, the quota's record and the weekly scoreboard).
 
 The owner's decisions of 2026-11-24, in the owner's words: "use the free AIs every day, always when
-needed, above all for real updates; what is left goes to self-evolution, drills etc.", and then:
-**real updates may use all of the free quota, at any time; what they leave each day goes to
-self-improvement** (the drill, the replay bench, self-evolution, and the CI's updates after the real
-ones). There is no fixed share. Still free providers only, no cost, nothing weakened; it only decides
+needed, above all for real updates", and then: **real updates may use all of the free quota, at any
+time**; what they leave goes to the CI's updates. There is no fixed share. Still free providers only, no cost, nothing weakened; it only decides
 **who gets a free quota first**. The rules are in `tools/ai-quota.py` (the Budget every AI call already
 goes through), the numbers in `tools/ai-quota.json` (`"priority"`, and each provider's `"reset"`); the
 proofs are `tests/test_automat_priority.py`.
 
-**Four classes**, by the branch of the work (`priority_of`; the prefixes are data, each must end in `-`
-or `/`, and a real update's branch can never be made background):
+**Three classes**, by the branch of the work (`priority_of`; the prefixes are data, each must end in `-`
+or `/`, and a real update's branch can never be made a CI one):
 
 | Class | What | Branches |
 |---|---|---|
 | 1 | security fixes | `automation/update/security-*` |
 | 2 | updates of what ships to users: the engine and ad-blocking crates, uBlock Origin's scriptlets, the filter lists, Python and Qt, the Breeze icons, a fix of `main`; anything unknown too (never starved; a trial started by hand has no prefix of its own and counts here) | every other `automation/update/*`, `automation/builder/*`, `automation/autofix-main` |
 | 3 | updates of the CI and the tools | `automation/update/ci-*` |
-| 4 | background: the AUTOMAT drill, the replay bench, self-evolution | `automation/update/drill-*`, `automation/bench/*`, `automation/evolve/*` |
 
 **Classes 1 and 2 may always use all of every free quota**, at any time: nothing but the provider's own
 answer that its quota is over stops them (until 2026-12-02 also two rules of the prediction: a fix started
@@ -1096,17 +905,17 @@ only when two other providers could review it, and while another real update was
 at most half of a provider's day, `share_per_candidate`). Security fixes come first in the
 order of the work: the daily check starts the work waiting in the ledger by class (`tools/ai-work.py`).
 
-**Classes 3 and 4 get what real work leaves** (`priority_why`):
+**Class 3 gets what real work leaves** (`priority_why`):
 
-- **never while work of class 1 or 2 is pending or retrying**, and they pause at once when one appears
-  (also their reviews). Pending (`pending_all`): an open pull request of the automation whose last commit
+- **never while work of class 1 or 2 is pending or retrying**, and it pauses at once when one appears
+  (also its reviews). Pending (`pending_all`): an open pull request of the automation whose last commit
   has a run that is not green (failed, cancelled, running, or not readable; only the newest run of each
   workflow counts, so a cancelled run that was run again does not), read by the plan of `autofix.yml`
   with GET calls (`tools/ai-quota.py pending`) and handed to the agent and the reserves
   (`--quota-pending`, with `--quota-memory`); and a row of failures in AUTOMAT's memory (`streak`) of
   the last `pending_days` (2) days. **Fail closed**: when the plan cannot read GitHub the list is
-  `unknown` (also when it is missing; nothing pending is `none`), and the background pauses; real work
-  never waits for it (the drill's tick and the reviewers' budget, `ai-review.yml`, do the same). Every merge of the automation ends its branch's row
+  `unknown` (also when it is missing; nothing pending is `none`), and the CI's work pauses; real work
+  never waits for it (the reviewers' budget, `ai-review.yml`, does the same). Every merge of the automation ends its branch's row
   (`tools/automat-memory.py merged`, also with no AI fix). A row whose branch has no open pull request
   and whose newest pull request was closed strictly after the row's last failure (full times: the row
   keeps the time of its last failure, `at`) is left out of the priority: `closed` (run by `automerge.yml`
@@ -1118,9 +927,6 @@ order of the work: the daily check starts the work waiting in the ledger by clas
   each makes its record from the branch's newest commit, writes only what changed, makes it again when
   its push is not a fast-forward or the branch could not be read (six tries), and warns when it could
   not;
-- **never, for background work (class 4), while a release is in preparation or waits for its signature**
-  (an update of the CI or the tools never waits for it since 2026-12-07; `release_work`: read by the
-  replay bench's workflow since 2026-12-01; `Budget` and `background_status` take it as `release`);
 - (until 2026-12-02, removed with the prediction) **only in the provider's leftover window**
   (`leftover_window`): the last `release_hours` (3) hours
   before its own reset, never while its day has more than that left. For a reset a person verified, the
@@ -1141,9 +947,9 @@ and the owner is told once in the maintenance ledger's comment ("many attempts w
 the other updates, still retried every day").
 
 A paused fix ends "budget", which is "deferred": it waits like any fix that found no free
-provider, and nothing is lost. **Each provider's use is counted on its own day** (`provider_day`: the date its day began in
+provider, and nothing is lost (the daily check starts it again, `autofix.yml`, work `run/<id>`). **Each provider's use is counted on its own day** (`provider_day`: the date its day began in
 its own zone; Gemini's day ends at midnight in California, the others' at midnight UTC), so what is
-"left" is what is left of the provider's own day. **A quota answer (429) to work of class 3 or 4 never
+"left" is what is left of the provider's own day. **A quota answer (429) to work of class 3 never
 spends the provider for classes 1 and 2** (`spent_low`): real work still asks it; money asked (402) spends
 it for everybody.
 
@@ -1161,16 +967,7 @@ credits) is never read as requests. Its day is over when its own 429 says "free-
 2026-12-02 the documented cap of 50 requests a day was also counted down). Which models are used is
 unchanged.
 
-**The drill respects it** (`tools/automat-drill.py`, `automat-drill.yml`, every three hours): its report
-says whether the drill may use the free AIs now or is paused for real updates (naming them, read from
-the open pull requests too); the tick starts a drill's fix the budget held
-back again (`autofix.yml`, work `run/<id>`) only when background work may run, no automatic fix runs or
-waits, the failure is at least two hours old, once a day per failed run (the plan's attempts per day still
-count). The signing notice shows, per provider, what real work and the background used today.
-
-**Antigravity and the background** (until 2026-12-02): one session of the agent counted ten requests of
-Gemini's estimated day; since then nothing is counted down, and Gemini is asked until it says its quota is
-over.
+The signing notice shows, per provider, what real work and the CI's work used today.
 
 ### No deadlock of the free quotas (2026-11-25)
 
@@ -1181,8 +978,8 @@ was ever asked: Antigravity by the rotation (the attempt started with Z.AI), Z.A
 reserve (no other provider had room for a review that day), Groq because the request (7,678 tokens) was
 larger than its limit of 6,000 tokens a minute, which no later day could change. The owner's rule is
 that nothing stays behind, so none of these may hold forever. What changed (`tools/ai-quota.py`,
-`tools/ai-quota.json`, `tools/autofix-reserve.py`, `tools/autofix-agent.py`; the proofs, with a drill
-of that day's four reasons, are `tests/test_automat_deadlock.py`):
+`tools/ai-quota.json`, `tools/autofix-reserve.py`, `tools/autofix-agent.py`; the proofs, with that
+day's four reasons replayed, are `tests/test_automat_deadlock.py`):
 
 - **A request is fitted to the provider's minute** (`fitted`, `compact_message`): when it is larger than
   the provider's limit of tokens per minute, it is made smaller, deterministically: the rules stay
@@ -1207,8 +1004,8 @@ of that day's four reasons, are `tests/test_automat_deadlock.py`):
   later day**: the reserve only decides when, never whether. The verified merge still requires the
   status `ai-review` of two (three for tier B) independent providers on that very commit, so the fix
   waits on its branch, and the review is asked again every day until it comes. The fix's summary
-  and the status of the run say so (`reviews_deferred`). Never for background work (classes 3 and 4
-  simply wait), and never when fewer providers than the reviews need could ever review it (a key, not
+  and the status of the run say so (`reviews_deferred`). Never for the CI's work (class 3
+  simply waits), and never when fewer providers than the reviews need could ever review it (a key, not
   marked unavailable). A review now counts within the provider's own minute (`review_size`): Groq, with
   6,000 tokens a minute against the reserve's 9,000, never counted as a reviewer.
 - **The rotation never skips the only provider with room**: a later attempt still starts with the next
@@ -1300,7 +1097,7 @@ that a person verifies a number.
   from about 8 requests (Qwen 3.8) to about 60 (GLM 4.7 Flash). 429 code 3036 is the day's (left alone until the
   reset), code 3040 one model's capacity (the next model). See `docs/automat/CLOUDFLARE.md`.
 - **Cline** (tried and taken out, 2026-12-06): its free models were added on the owner's order and tried the
-  same day. The weekly check's tiny question was answered by one free model of three; on the bench, with a real
+  same day. The weekly check's tiny question was answered by one free model of three; with a real
   question, of three models its own list showed free (price zero, ":free") one gave no answer (HTTP 500, then no
   answer in time), one was not served (HTTP 404) and one asked for payment (HTTP 402). Nothing was spent: AUTOMAT
   stops at the first request for payment. A provider whose own list of free models does not prove them free
@@ -1310,7 +1107,7 @@ that a person verifies a number.
   2026-11-30; a model that is no longer offered, `MODEL_GONE`, makes way for the next one instead of
   stopping the agent); Groq `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `openai/gpt-oss-20b`; Z.AI
   `glm-4.7-flash`, `glm-4.5-flash`; OpenRouter rebuilt from its own list each run (see "Reserves" below);
-  Kilo none until the bench admits one (`KILO_CANDIDATES` are tried there); OpenCode every free chat model
+  Kilo the five free models admitted on 2026-12-03 (`RESERVES`); OpenCode every free chat model
   of its public list, the listed ones first; Cloudflare `CLOUDFLARE_MODELS` while the account's own list shows
   them on its free allocation.
 
@@ -1338,7 +1135,6 @@ mirror is never news.
 
 | When | What | Workflow | Result |
 |---|---|---|---|
-| By hand (`gh workflow run automat-drill.yml --ref main`), every three hours while it runs | The AUTOMAT drill: a simulated major Qt release on `automation/update/drill-<name>`, fixed by AUTOMAT's real chain, never merged (no key, no AI here) | `automat-drill.yml` | The drill's pull request "DRILL: ..." and issue (label `automat-drill`), the report in the issue and the run's summary; at the end one comment naming the owner |
 | Sundays, 03:17 UTC | The cleanup of the branches: those merged into `main` at their tip, fully contained in it, with no open pull request of them or based on them, older than seven days and not protected, each by compare-and-swap (no key, no AI) | `branch-sweep.yml` | The deleted branches listed in the run's summary ("The cleanup of the branches") |
 | After every run of the two AI reviewers | Their use of the free quotas, added to the day's record (numbers only; no key, no AI) | `ai-review.yml`, job `record` | `quota.json` on the data branch `automat/memory` ("The free quotas") |
 | Every day, 05:17 UTC | Upstream versions of the bundled components (and whether I.K.E.'s builders still accept them), Arch Linux's own packages and their whole dependency closure against what the last green `arch.yml` run on `main` tested, and the default filter lists loaded into `main`'s AdBlock engine | `daily-check.yml` | Issue labelled `components` (titled "Component incompatibility: ..." when a builder refused a new version); when anything of Arch's closure changed, `arch.yml` started on `main`; the inventory of every external component and the issue "Maintenance ledger" (label `maintenance-ledger`), see "Inventory, ledger and what is verified" |
@@ -2081,10 +1877,9 @@ name proves nothing: each run reads `GET /api/v1/models` and asks a Kilo model
 only while it is there with `"isFree": true` and every price zero
 (`kilo_free`: also text out, no router, a model that can write a fix). No
 list, no Kilo (`CLOSED`); its routers (`kilo-auto/*`, `openrouter/*`) are never
-asked, by name; the reviewer reads the same list. A model is admitted to
-`RESERVES` only after the bench showed it useful; until then it is one of
-`KILO_CANDIDATES`, tried by a bench run started by hand (input `kilo_models`),
-and the automatic fix starts no runner for Kilo.
+asked, by name; the reviewer reads the same list. Only the models of
+`RESERVES` are asked; with none admitted the automatic fix starts no runner for
+Kilo.
 
 **OpenCode: its own program, held still.** OpenCode's free models answer
 OpenCode's official program only, so the reserves run it once for each question
@@ -2100,7 +1895,7 @@ directory with a home of its own and sees its own key only; `--title` keeps it
 to one request, to the chosen model. It is installed by
 `.github/actions/opencode-cli` at one version with every checksum fixed (moved
 by its pin's candidate, `tools/ci-pins.py`), on
-OpenCode's machine alone in the fix and the bench. `docs/automat/OPENCODE.md`
+OpenCode's machine alone in the fix. `docs/automat/OPENCODE.md`
 tells how each of these was verified.
 
 **Cloudflare: the free plan proven at every run, or not asked.** Cloudflare
@@ -2132,10 +1927,9 @@ day, never a week later):
   **unavailable**: the result is kept as the artifact `ai-providers` (90 days),
   the plan of `autofix.yml` reads it (`provider-check.py unavailable`, GET
   only) and the agent and the reserves skip that provider
-  (`AUTOFIX_UNAVAILABLE`); the simple chain (`automat-fix.yml`) and, since
-  2026-12-07, the replay bench (`automat-bench.yml`) do not ask it at all; the issue "Automation health" tells the owner;
-- Kilo: its own list is read; each configured model (none yet: the
-  candidates) must be free there, and the first free one is asked (the next
+  (`AUTOFIX_UNAVAILABLE`); the simple chain (`automat-fix.yml`) does not ask it at all; the issue "Automation health" tells the owner;
+- Kilo: its own list is read; each configured model (none
+  named: the admitted ones of `RESERVES`) must be free there, and the first free one is asked (the next
   when it gives no answer now, three at most); no list,
   "failing";
 - OpenCode: the same with its public list, and the tiny request goes through
@@ -2470,7 +2264,7 @@ never touched.
    no cap; Arch Linux on a security fix's branch too. A fix of `main` starts at once: no open issue
    holds it back (until then one of the same commit or of the last 24 hours did), and with
    `automation/autofix-main`'s pull request open it goes onto that branch (pushed with a lease on the
-   tip the plan saw). Left out are only a person's or a fork's pull request, a drill's issue, a
+   tip the plan saw). Left out are only a person's or a fork's pull request, a
    security advisory with no safe fix, GitHub's own failures (above) and a new pin of the workflows
    that breaks the tests (no AI edits a workflow: "retrying", and Claude fixes it). The hidden
    `<!-- autofix-sha: ... -->` mark that ends each report now only keeps a blocked security finding
@@ -2715,11 +2509,10 @@ the step that holds their keys (ruff only reads files; L6).
 
 ### Trying the whole chain (end to end)
 
-AUTOMAT's drill (`tools/automat-drill.py`, "The AUTOMAT drill" above) and the replay bench ("The replay bench")
-try the simple chain end to end with no person: a simulated release that breaks I.K.E., and real faults of the
-past, each repaired by the free AIs under AUTOMAT's rules. A change to the chain itself is tested by its own unit
-tests on its pull request (only AUTOMAT's tests run for AUTOMAT's own files, `tools/test-select.py --scope`),
-merged, then seen at work in the next drill or bench round.
+The chain is tried end to end on real work only (the owner, 2026-12-19: no exercises, simulations or
+benchmarks): every real update and every real failure goes through it with no person. A change to the chain
+itself is tested by its own unit tests on its pull request (only AUTOMAT's tests run for AUTOMAT's own files,
+`tools/test-select.py --scope`), merged, then seen at work on the next real update or failure.
 
 The agent cannot see Plasma: shapes, effects and the look are always judged by
 the owner on the real system.
@@ -2813,8 +2606,7 @@ only when ALL of this holds:
   run, root (the Arch container), the Translation Engine's native runtime
   (`translate-engine.yml` builds the published one and runs the real worker
   with it; the same worker with a runtime installed in the system is run by
-  no workflow), a
-  drill's branch without main's Rust scenario (main runs it), and an AUR
+  no workflow), and an AUR
   package no check can install (said as not verified); any other skip holds the merge back and goes to the
   automatic fix, which makes the test run (the IPv6 case of the home-network test, for one, runs on GitHub's
   runners and must not skip). The filter lists are checked on
@@ -2917,7 +2709,7 @@ the branch only if it still points at the commit that was judged; never an uncon
 
 - **Right after the verified merge** (`tools/automerge.py`, `delete_head`, the last step of
   `merge_it`): the head branch it merged is deleted, only an isolated candidate of the full chain
-  (`automation/update/<id>`, `automation/builder/<id>`; never a drill's) of this repository, and only
+  (`automation/update/<id>`, `automation/builder/<id>`) of this repository, and only
   while its tip is still the merged commit (a branch that moved keeps its new commits). The workflow's
   own token, with the `contents: write` the merge already has. `automation/autofix-main` is the
   automatic fix's long-lived branch and stays, as `automat/memory` and
@@ -2934,7 +2726,7 @@ the branch only if it still points at the commit that was judged; never an uncon
   `linux/distro-checks`, `docs/multiplatform-plan`), `experiment/file-workers`, any branch GitHub
   itself protects. A `release/*` branch follows the same rule: it stays until its pull request is merged
   into the default branch, then goes like the others. **A branch with commits that are not in `main` is
-  never deleted**, whatever its age (an open candidate, a drill's record, the archive). At most 100 go in
+  never deleted**, whatever its age (an open candidate, the archive). At most 100 go in
   one run, and every deletion is listed in the run's summary (with what was kept and why); what went
   wrong is said on the run's page: a sweep that could not run is an `::error` naming why (and the summary
   says it), branches not deleted, or not judged because of an error or because GitHub could not be read, a

@@ -65,8 +65,7 @@ def open_prs(repo, api, now):
     """The automation's open pull requests: [(number, title, days open)], the oldest first."""
     rows = [(pr["number"], pr.get("title", ""), (now - _when(pr["created_at"])).days)
             for pr in api("repos/%s/pulls?state=open&per_page=100" % repo)
-            if (pr.get("head") or {}).get("ref", "").startswith(AUTOMATION)
-            and "drill" not in (pr.get("head") or {}).get("ref", "")]
+            if (pr.get("head") or {}).get("ref", "").startswith(AUTOMATION)]
     return sorted(rows, key=lambda r: -r[2])
 
 

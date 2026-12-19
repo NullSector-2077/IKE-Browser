@@ -50,7 +50,7 @@ CLOUDFLARE_AI = "https://api.cloudflare.com/client/v4/accounts/{account}/ai"
 ACCOUNTS = {"Cloudflare": "CLOUDFLARE_ACCOUNT_ID"}
 # Cloudflare's text models of its free allocation fit for code (the four withdrawn on 2026-11-20 and those its list
 # marks for the paid plan are not here). Like every provider's, they take turns as the first one asked
-# (tools/autofix-reserve.py _in_turn): no older bench's ranking decides who is asked first (2026-12-07)
+# (tools/autofix-reserve.py _in_turn): no ranking decides who is asked first (2026-12-07)
 CLOUDFLARE_MODELS = ("@cf/zai-org/glm-4.7-flash", "@cf/openai/gpt-oss-120b", "@cf/qwen/qwen3.8-27b",
                      "@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-4-scout-17b-16e-instruct",
                      "@cf/openai/gpt-oss-20b", "@cf/mistralai/mistral-small-3.1-24b-instruct",
@@ -84,14 +84,14 @@ RESERVES = (
     # asked only when the run's own reading of that list shows them free (CATALOGS: never by name alone; no list,
     # no Kilo). Its free models are rate-limited "by IP address", 200 requests an hour, keyed or not. Admitted
     # on the owner's order of 2026-12-03 ("put it in our chain with the others; if it does not do well we remove
-    # it"; "put them all in, we try them all and remove the ones that do not do well"): every candidate
-    # (KILO_CANDIDATES), taking turns as the first one asked (docs/automat/KILO.md)
+    # it"; "put them all in, we try them all and remove the ones that do not do well"): these five, taking
+    # turns as the first one asked (docs/automat/KILO.md)
     ("Kilo", "https://ai-gateway.kilo.ai/api/v1/chat/completions", "KILO_API_KEY",
      "AUTOFIX_KILO_MODELS", ("reflection/beam-contributor", "nvidia/nemotron-3-ultra-550b-a55b:free",
                              "nvidia/nemotron-3.5-super-vl:free", "recursive/flint-v1.1:free",
                              "baidu/ernie-5.5-flash-preview:free"), 120_000, 12_000),
     # OpenCode's free models (the owner, 2026-12-05: a sixth free provider, "put in every free model fit for
-    # programming, the strongest first: the drills and AUTOMAT's own work will show which ones are worth keeping").
+    # programming, the strongest first"; AUTOMAT's real work shows which ones are worth keeping).
     # They are served to OpenCode's own program only (opencode.ai/docs: "Free-tier chat models require OpenCode"):
     # no HTTP endpoint here but OPENCODE_CLI, and tools/opencode-cli.py runs the program for each question. Asked
     # only while OpenCode's public list of the run shows them at price zero (CATALOGS; no list, no OpenCode), and
@@ -147,12 +147,6 @@ ALL_FREE = ("OpenCode",)
 # Kilo's routers pick a model by themselves (kilo.ai/docs: "Auto Free may route your requests to providers that log
 # prompts"; kilo-auto/small and others may pick a paid model): never asked, so that no request can land on a paid one
 KILO_NEVER = ("kilo-auto/", "openrouter/")
-# Kilo's free models on trial (its list on 2026-12-03, families AUTOMAT does not use yet first): the bench asks
-# them one at a time (automat-bench.yml, the input "models"); the weekly check asks the first free one a tiny
-# question while none is admitted. Not asked by the automatic fix until moved into RESERVES.
-KILO_CANDIDATES = ("reflection/beam-contributor", "baidu/ernie-5.5-flash-preview:free",
-                   "nvidia/nemotron-3-ultra-550b-a55b:free", "recursive/flint-v1.1:free",
-                   "nvidia/nemotron-3.5-super-vl:free")
 
 # Work that found no free provider at all (every one busy, out of quota, or
 # unavailable): it stays in the maintenance ledger as "retrying", with its
@@ -167,8 +161,7 @@ RETRY_NOTE_TRIES = 5
 # providers if needed"). Each attempt is a new run of the automatic fix with a fresh context:
 # only the earlier fix, the new test logs and its summary go in, as data; the tests run again
 # after each. No attempt ends the work: a failing branch is fixed again every day, the free quotas
-# the only limit (the owner, 2026-12-07; the drill waits for the real updates, tools/ai-quota.py
-# pending_all).
+# the only limit (the owner, 2026-12-07).
 
 
 _ACCOUNT_ID = __import__("re").compile(r"^[0-9a-f]{32}$")
