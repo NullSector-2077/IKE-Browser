@@ -478,6 +478,30 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: work that must happen at a time has a second clock in AUTOMAT itself; GitHub's schedule is never the
   only one.
 
+### 37. Licence files out of step went to the AIs, and one "solved" it in the test (2026-12-19, #553)
+
+- **Sign**: #553 moved serde to 1.0.230 without the licence files (jam 33 writes them with the update since, but
+  the branch was made before); every round asked every AI to repair files only `tools/third-party.py` can write,
+  none of them may change `licenses/`, and Cloudflare's answer changed the test instead (jam 34). AUTOMAT's memory
+  kept that answer as "published: solved".
+- **Cause**: a generated file out of step had no repair of its own: after the update's commit only an AI could
+  touch the branch, also after a refresh that merges main's crates with the branch's.
+- **Done**: `tools/automat-repair.py`, before any AI in every round (job prep, step "What needs no AI", no token):
+  main's `tools/third-party.py --root` writes the licence files of the branch's tree again, and a test an AI's
+  commit adapted that the rules refuse as they are now (`weakened`) goes back to main's. On a branch behind main
+  it reads the refreshed tree, and the refresh is pushed with the repair (`refresh_branch(after=)`). The job
+  decide only puts those files in one commit `repair: ... (tools/automat-repair.py, no AI)` (git alone, the
+  licence files of that very tree and nothing else) and starts the tests; no provider is asked in that round.
+  The verified merge accepts that commit on every branch of the automation when it changes only the licence files
+  and tests that are main's again (`repair_problem`), and asks no reviewer when no file of an AI's commit is left
+  differing from main. The round's record ends the AI's fix as `merge-refused` with the rule's words
+  (`automat-fix.py taken_back`). `third-party.py --root` is the same tool on another copy, nothing else changed.
+- **Guard**: `tests/test_automat_repair.py` (the scenario of #553 from the commits to the merge with no AI
+  request, another component, a hand-written file, a skipped test, an allowed adaptation left alone, the refresh,
+  what apply never takes, the memory); `tests/test_merge_and_mail.py`,
+  `test_automats_own_repair_is_judged_by_its_files`.
+- **Rule**: what a tool generates is repaired by that tool, before any AI is asked; an AI never guesses it.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
