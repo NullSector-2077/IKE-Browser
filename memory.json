@@ -361,18 +361,114 @@
     "attempt": 0,
     "change": "-DENABLE_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
     "date": "2026-12-19",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "The verified merge did not take it: no files",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.6-flash",
-    "outcome": "published",
+    "outcome": "merge-refused",
     "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7a38780..04540a1 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -57,7 +57,7 @@ done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n-  -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n+  -DENABLE_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n \n",
     "ph": "a82df97fafe35cc9",
     "proof": "untested",
     "provider": "Antigravity",
     "sig": "0066a86fead4c54f",
     "summary": "La compilazione del runtime di traduzione falliva a causa di definizioni multiple di funzioni nei kernel di CTranslate2 durante il linking. \u00c8 stato disabilitato il dispatch CPU (ENABLE_CPU_DISPATCH=OFF) in CMake per evitare la compilazione duplicata delle funzioni dei kernel. _(U",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_STANDARD=17FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "ccf054164ff26053",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build script si fermava perch\u00e9 la riga CMake era troncata (\"-DCMAKE_CXX_\"). Ho sostituito il flag incompleto con il corretto \"-DCMAKE_CXX_STANDARD=17\". Cos\u00ec il comando CMake si completa e lo script non fallisce pi\u00f9. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una c"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_28_x86_64 # glibc 2.28 (Ubuntu 20.04, more permissive); Arch Linux's is newer",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "2fcb54d40e37e568",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il fallimento \u00e8 avvenuto durante la riparazione della ruota (wheel) di CTranslate2 con auditwheel. L'errore indica che la ruota contiene simboli versionati troppo recenti per la piattaforma manylinux_2_39_x86_64. Ho cambiato la piattaforma target in manylinux_2_28_x86_64, che \u00e8 p"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-19",
+    "detail": "no-patch: no usable fix (error): it wrote again a patch that had already failed",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "0066a86fead4c54f",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_C_LINK_FLAGS=\"-static-libgcc\" -DCMAKE_CXX_LINK_FLAGS=\"-static-libstdc++ -static-libgcc\" \\",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nemotron-3.5-super-vl-free",
+    "outcome": "candidate",
+    "ph": "df5d056f5b86a667",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "0066a86fead4c54f",
+    "summary": "La build del runtime di traduzione si interrompe su auditwheel: non pu\u00f2 etichettare il pacchetto come manylinux_2_39 perch\u00e9 il toolchain del sistema di costruzione \u00e8 pi\u00f9 recente del previsto e il pacchetto espone simboli di versione troppo nuovi. Ho fatto linkare staticamente lib"
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-chimerax:free",
+    "outcome": "candidate",
+    "ph": "83dcf4dd626d620b",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build di CTranslate2 falliva perch\u00e9 auditwheel non riusciva a riparare il wheel a causa di simboli troppo recenti. Ho rimosso il flag -DENABLE_CPU_DISPATCH=OFF che era stato aggiunto erroneamente in un tentativo precedente, ripristinando la configurazione corretta che include "
+   },
+   {
+    "attempt": 0,
+    "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" --only-plat \\",
+    "date": "2026-12-19",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 04540a1..d4cc9af 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -71,7 +71,7 @@ for python in \"$@\"; do\n   (cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pip\" wheel -q --no-deps \\\n     --no-build-isolation -w \"$work/raw-$tag\" .)\n   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH\n-  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\\n+  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" --only-plat \\\n     -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl\n   \"$env/bin/pip\" download -q --no-deps --only-binary=:all: -d \"$work/spm-$tag\" \"sentencepiece==$SPM_VERSION\"\n   spm=$(ls \"$work\"/spm-$tag/sentencepiece-*.whl)\n",
+    "ph": "ecbc908efc8086dd",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "La compilazione del runtime di traduzione falliva durante la riparazione della wheel con auditwheel a causa di simboli glibc/ABI troppo recenti presenti nella libreria. Ho aggiunto la flag --only-plat ad auditwheel in tools/build-translate-runtime.sh per consentire la riparazione",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -1115,9 +1211,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-19T22:31:35Z",
+   "at": "2026-12-19T23:04:15Z",
    "date": "2026-12-19",
-   "n": 6,
+   "n": 8,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-07"
   },
