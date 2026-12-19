@@ -275,11 +275,12 @@ def engine_files(tag, work):
 
 
 def check_tests(sha):
-    """The tests, the security tests with the sandbox on (review 2 of 1.1.19, H3) and, since 2026-11-29, Arch Linux
-    (tools/release-gate.py, the release notice's rule too) passed on this commit, or Stop. Each asked by its name: a
+    """The tests, the security tests with the sandbox on (review 2 of 1.1.19, H3), since 2026-11-29 Arch Linux and
+    since 2026-12-07 RustSec's advisories (tools/release-gate.py, the release notice's rule too) passed on this commit, or Stop. Each asked by its name: a
     commit of main carries more than 100 checks, and the first page of all of them may not hold "tests" at all
     (1.1.23: "not started" although it passed); the last finished run of each counts."""
-    what_of = {CHECK_NAME: "i test", "sandbox": "i test di sicurezza (sandbox)", "Arch Linux": "i test su Arch Linux"}
+    what_of = {CHECK_NAME: "i test", "sandbox": "i test di sicurezza (sandbox)",
+               "rust-advisories": "i controlli delle vulnerabilità note (RustSec)", "Arch Linux": "i test su Arch Linux"}
     for name in _gate().REQUIRED:
         what = what_of.get(name, "il controllo \"%s\"" % name)
         checks = json.loads(run(["gh", "api", check_runs_path(sha, name)]))

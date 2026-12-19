@@ -289,38 +289,80 @@ def test_a_rounds_answers_never_close_each_other_and_the_chosen_one_is_credited(
 def test_a_merged_fix_is_proven_by_what_ran_never_assumed(tmp_path, workflow, file):
     """2026-12-07, PR #540: a fix no test can judge (a build) is neither a success nor a failure when it merges. Its
     merge waits for the failed job on its own commit where that job can run there (tools/automerge.py); in the
-    memory it is "pending" until that job passes on main after the merge (settle), and "failed" when the same failure comes back:
-    its patch is never offered again and the next round repairs it. Nothing else proves it."""
+    memory it is "pending" until that job passes on main after the merge (settle), and "failed" when the same error
+    is attempted again in that job or on its branch: its patch is never offered again and the next round repairs
+    it. The audit of the judge (2026-12-07): only then, proven, is it a hint ("SOLVED BEFORE"); what the judge saw
+    on its copy is no verification; and a like error of another build is no failure of it."""
     memory = tmp_path / "memory.json"
     memory.write_text(json.dumps(mem.empty()))
     failure = "# Failure to fix\n- Workflow: %s\n\n## Job `candidate (x, y)` (failed step: Make)\n\nerror: cmake 3.5\n" % workflow
     answers, verdicts = tmp_path / "answers" / "bench-Kilo", tmp_path / "verdicts" / "verdict-Kilo"
     for folder in (answers, verdicts):
         folder.mkdir(parents=True)
-    (answers / "failure-core.md").write_text(failure)
+    (answers / "failure-core.md").write_text("the copy's own words\n")
+    (tmp_path / "failure.md").write_text(failure)                       # the plan's failure names the run
     (answers / "fix.patch").write_text("+cmake 3.10\n")
-    (verdicts / "verdict.json").write_text(json.dumps({"verdict": "untested", "outcome": "published", "files": ["b.sh"]}))
+    (verdicts / "verdict.json").write_text(json.dumps({"verdict": "solved", "outcome": "published", "files": ["b.sh"]}))
     component = "automation/update/x"
-    bench.record_round(memory, None, "", tmp_path / "answers", tmp_path / "verdicts", ["Kilo"], component_=component)
+    bench.record_round(memory, None, "", tmp_path / "answers", tmp_path / "verdicts", ["Kilo"], component_=component,
+                       failure=tmp_path / "failure.md")
     data = json.loads(memory.read_text())
     mem.merged(data, component)
     (record,) = [r for v in data["attempts"].values() for r in v]
     assert record["verify"] == ["%s|candidate (x, y)" % file] and record["verified"] == "pending"
+    sig = record["sig"]
+    assert "SOLVED BEFORE" not in mem.prompt_section(data, "automation/autofix-main", sig)     # solved on its copy only
     job, after = record["verify"][0], "9999-01-01T00:00:00Z"
     assert mem.pending_jobs(data) == [job]
+    # shown at the signature as still to be proven (the audit of 2026-12-07: no negative result left out)
+    notice = load("release-notice")
+    assert notice.unproven_lines(mem.unproven(data)) == ["automation/update/x: in attesa che passi su main: " + job]
+    assert mem.unproven(data, "9999-01-01T00:00:00Z") == []                # merged before the last version
+    shown = notice._still_running({"unproven": notice.unproven_lines(mem.unproven(data))})
+    assert "### Correzioni unite non ancora dimostrate" in shown
     assert mem.settle(data, {}) == 0 and mem.settle(data, {job: ("failure", after)}) == 0
     assert mem.settle(data, {job: ("success", "2000-01-01T00:00:00Z")}) == 0     # a run older than the merge
-    sig = mem.signature(failure)
     proven = json.loads(json.dumps(data))
     assert mem.settle(proven, {job: ("success", after)}) == 1 and record["verified"] == "pending"
     assert [r["verified"] for v in proven["attempts"].values() for r in v] == ["proven"]
-    # the same error attempted again before any proof, on any branch (an exercise only replays it): it did not hold
-    mem.note(data, "automation/bench/real-x", sig, "tests-failed", provider="Groq", model="m")
+    assert "SOLVED BEFORE" in mem.prompt_section(proven, "automation/autofix-main", sig)
+    # the same error attempted again before any proof: an exercise only replays it, and the same words in another
+    # build's job are a like error, not this one
+    mem.note(data, "automation/bench/real-x", sig, "tests-failed", provider="Groq", model="m", jobs=[job])
+    mem.note(data, "automation/update/y", sig, "candidate", provider="Groq", model="m", jobs=[file + "|other"])
     assert record["verified"] == "pending"
-    mem.note(data, "automation/autofix-main", sig, "candidate", provider="Groq", model="m")
+    mem.note(data, "automation/autofix-main", sig, "candidate", provider="Groq", model="m", jobs=[job])
     assert record["verified"] == "failed" and mem.pending_jobs(data) == []
+    assert "**FALLITA**" in notice.unproven_lines(mem.unproven(data))[0]
     assert mem.tried_hashes(data, component, sig) == [mem.patch_hash("+cmake 3.10\n")]
     assert "came back after it was merged" in mem.prompt_section(data, component, sig)
+    assert not data["solved"]                                                   # never a hint
+
+
+def test_a_fix_of_failing_tests_is_verified_by_the_whole_run_and_kept_until_then(tmp_path):
+    """Which job runs a test changes from run to run (Tests' shards are balanced by their durations): a failure
+    that names failing tests is verified by its workflow's whole run on main. A published or pending record is never
+    dropped for size while another can be, and a published fix that took a part of the failure away, from which the
+    next round went on, is partial: no failure, no solution."""
+    rules = load("automat-rules")
+    failure = "- Workflow: Tests\n\n## Job `tests shard 3/8`\n\nFAILED tests/test_a.py::t - x\n"
+    assert rules.failed_jobs(failure, ROOT / ".github" / "workflows") == [("tests.yml", "")]
+    memory = mem.empty()
+    mem.note(memory, "automation/update/x", "s1", "published", provider="Groq", model="m", jobs=["tests.yml|"])
+    mem.merged(memory, "automation/update/x")
+    assert mem.settle(memory, {"tests.yml|": ("success", "9999-01-01T00:00:00Z")}) == 1
+    mem.note(memory, "automation/update/p", "s3", "published", provider="Z.AI", model="m", proof="progress")
+    mem.note(memory, "automation/update/p", "s4", "no-fix", provider="Groq", model="m")
+    first = memory["attempts"]["automation/update/p@s3"][0]
+    assert first["outcome"] == "partial" and not mem.failed(first) and memory["streak"]["automation/update/p"]["n"] == 1
+    keep = mem.empty()
+    mem.note(keep, "automation/update/open", "s5", "published", provider="Groq", model="m", jobs=["tests.yml|"])
+    mem.merged(keep, "automation/update/open")
+    mem.note(keep, "automation/update/open2", "s6", "published", provider="Groq", model="m")
+    for n in range(mem.MAX_KEYS + 3):
+        mem.note(keep, "automation/update/k%d" % n, "s", "no-fix", provider="Groq", model="m")
+    assert {"automation/update/open@s5", "automation/update/open2@s6"} <= set(keep["attempts"])
+    assert len(keep["attempts"]) == mem.MAX_KEYS
 
 
 def test_an_exercises_solution_is_never_a_hint():
@@ -337,8 +379,10 @@ def test_an_exercises_solution_is_never_a_hint():
     assert bench.solved(memory, "python-p1")                                  # the scoreboard still knows it
     memory["solved"][sig] = [{"component": "automation/bench/old", "summary": "an old answer", "files": []}]
     assert "an old answer" not in mem.prompt_section(memory, "automation/update/drill-python", sig)
-    mem.note(memory, "automation/update/crates", sig, "published", provider="Groq", model="m", summary="real")
+    mem.note(memory, "automation/update/crates", sig, "published", provider="Groq", model="m", summary="real",
+             jobs=["tests.yml|"])
     mem.merged(memory, "automation/update/crates")
+    mem.settle(memory, {"tests.yml|": ("success", "9999-01-01T00:00:00Z")})          # proven: then a hint
     assert "SOLVED BEFORE" in mem.prompt_section(memory, "automation/update/drill-python", sig)   # a real one: a hint
 
 
