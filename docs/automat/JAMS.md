@@ -472,7 +472,7 @@ left free (21, the old recipes, 2026-12-07).
   starts it by dispatch on main. GitHub's own run goes first, a workflow turned off stays off, a workflow that
   cannot be read is not started. `automerge.yml`, `automat-fix.yml` and `health.yml`, whose jobs tell a schedule
   from a dispatch, take the input `schedule` and name the clock's run `<name> (clock)`, the only dispatch that
-  counts as their scheduled work. Events only: no loop, no runner kept waiting.
+  counts as their scheduled work. No loop, no runner kept waiting (its own times too since jam 43).
 - **Guard**: `tests/test_automat_clock.py` (cron times, the runs that count, what is never started, every
   workflow that tells a schedule apart takes the clock); `tests/test_automerge_trigger.py`.
 - **Rule**: work that must happen at a time has a second clock in AUTOMAT itself; GitHub's schedule is never the
@@ -592,6 +592,23 @@ left free (21, the old recipes, 2026-12-07).
   `test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour`.
 - **Rule**: every run AUTOMAT starts itself must say when it ends, to the part that acts on the result. A pass
   that looks every hour is the net under it, never the way.
+
+### 43. With nothing running, AUTOMAT's clock did not tick (2026-12-19)
+
+- **Sign**: the hourly judge's time of 20:23 UTC went by and GitHub did not start it; main's checks had ended at
+  20:41, nothing of AUTOMAT was running, and #550's failed proof (jam 42, a failure older than its fix) waited
+  for that pass alone. From 10:00 to 20:30 UTC of that day GitHub started 3 runs of the hourly judge and 10 of
+  the resume, which has four times an hour: about one scheduled time in four.
+- **Cause**: the clock of jam 36 ticked only when one of AUTOMAT's runs ended. With everything still no run
+  ends, so a missed time waited for GitHub's schedule again: the resume's four times an hour were the only
+  ticks left, about one an hour.
+- **Done**: `automat-clock.yml` has times of its own (minutes 6, 21, 36 and 51, between the resume's): eight
+  chances an hour of a tick instead of four. They are only ticks: `tools/automat-clock.py` never lists the
+  clock itself (`OWN`), so a missed tick starts nothing. Still GitHub's schedule, which nothing inside GitHub
+  replaces when no run ends: more chances, not a certainty.
+- **Guard**: `tests/test_automat_clock.py`, `test_what_is_off_early_or_unread_is_never_started` (the clock's own
+  file) and `test_the_clock_ticks_after_automat_s_runs_and_at_its_own_times_and_starts_on_main`.
+- **Rule**: a net that only events move must also move when nothing happens.
 
 ## Prepared responses (what Claude does, in order)
 

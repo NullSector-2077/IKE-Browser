@@ -90,8 +90,9 @@ def test_a_workflow_that_tells_a_schedule_apart_counts_only_its_scheduled_work(t
 
 
 def test_what_is_off_early_or_unread_is_never_started(tmp_path):
+    # the clock's own times are ticks (JAMS.md 43): a missed one is not work, and the clock never starts itself
     files = {"daily.yml": PLAIN, "hourly.yml": MARKED, "manual.yml": "on:\n  workflow_dispatch:\n",
-             "nodispatch.yml": 'on:\n  schedule:\n    - cron: "17 6 * * *"\n'}
+             "nodispatch.yml": 'on:\n  schedule:\n    - cron: "17 6 * * *"\n', clock.OWN: PLAIN}
     assert _due(tmp_path, files, {}, active=["hourly.yml"]) == [("hourly.yml", "23 * * * *")]      # one turned off
     assert _due(tmp_path, files, {}, broken=["daily.yml"]) == [("hourly.yml", "23 * * * *")]
     late = dict(files, early='on:\n  schedule:\n    - cron: "45 6 * * *"\n  workflow_dispatch:\n')
@@ -155,11 +156,17 @@ def test_every_workflow_that_tells_a_schedule_apart_takes_the_clock():
     assert {"automerge.yml", "automat-fix.yml", "health.yml", "arch-testing.yml"} <= seen
 
 
-def test_the_clock_ticks_after_automat_s_runs_and_starts_on_main():
-    text = (WORKFLOWS / "automat-clock.yml").read_text()
+def test_the_clock_ticks_after_automat_s_runs_and_at_its_own_times_and_starts_on_main():
+    """JAMS.md 43: with nothing of AUTOMAT running no run ends, so the clock has times of its own, in every hour,
+    at other minutes than the resume's, whose runs tick it too."""
+    text = (WORKFLOWS / clock.OWN).read_text()
     for name in ("Tests", "Automatic fix", "AUTOMAT fix"):
         assert '"%s"' % name in text
-    assert "schedule:" not in text.split("\njobs:\n")[0]          # events only: it never waits for GitHub's clock
+    own = [clock.parse(c) for c in clock.CRON.findall(text.split("\njobs:\n")[0])]
+    minutes = set().union(*(p[0] for p in own))
+    assert len(minutes) >= 4 and all(len(p[1]) == 24 for p in own)
+    resume = clock.CRON.findall((WORKFLOWS / "automat-fix.yml").read_text())
+    assert not minutes & set().union(*(clock.parse(c)[0] for c in resume))
     assert "actions: write" in text and "contents: write" not in text
     assert 'gh workflow run "$file" --ref main -f schedule="$cron"' in text
     assert "tools/automat-clock.py" in text
@@ -168,7 +175,7 @@ def test_the_clock_ticks_after_automat_s_runs_and_starts_on_main():
 def test_the_real_workflows_are_read():
     """Every scheduled workflow that can be dispatched is known; those that tell a schedule apart get its time."""
     every = {p.name for p in WORKFLOWS.glob("*.yml") if clock.CRON.search(p.read_text())
-             and "\n  workflow_dispatch:" in p.read_text()}
+             and "\n  workflow_dispatch:" in p.read_text()} - {clock.OWN}
 
     def api(path):
         if path.endswith("?per_page=100"):
