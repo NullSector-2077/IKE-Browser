@@ -256,13 +256,45 @@ def reuse(store, workdir, now, same_machine=True):
 def run_tests(workdir, tests, env=None, full=False):
     """(passed, output tail) of these tests in the copy, with its AdBlock engine and without a display; full: the
     whole output (the errors are counted on it: 2026-12-02, with many failing tests one error was out of the tail
-    and a fix that took it away was judged as having changed nothing)."""
+    and a fix that took it away was judged as having changed nothing). Passed only when they ran and passed
+    (ran): pytest ends with 0 when every test was skipped, and a skipped test proves nothing."""
     env = dict(env or os.environ, QT_QPA_PLATFORM="offscreen")
     code, out = engine(workdir)
     if code == 0:
-        code, out = _run([sys.executable, "-m", "pytest", "-q", "-o", "addopts=", "-p", "no:cacheprovider", *tests],
-                         workdir, env)
-    return code == 0, out if full else out[-OUTPUT_TAIL:]
+        code, out = _run([sys.executable, "-m", "pytest", "-q", "-rfEsxXp", "-o", "addopts=", "-p", "no:cacheprovider",
+                          *tests], workdir, env)
+    return ran(out, code) == "passed", out if full else tail(out)
+
+
+def tail(out):
+    """The end of a run's output that the AIs and the records read: without the list of passed tests (run_tests asks
+    for it to tell a passed test from a skipped one), which would push the errors out."""
+    return re.sub(r"(?m)^PASSED \S+\n?", "", out or "")[-OUTPUT_TAIL:]
+
+
+# a verdict on tests that did not run here: no proof either way (the whole run on the branch judges)
+NOT_RUN = "the failing tests did not run here (%s: skipped, or none found): no proof either way"
+# pytest's last line ("2 passed, 1 skipped in 0.12s") and the reasons -rsx lists ("SKIPPED [1] file:3: reason")
+_SUMMARY = re.compile(r"^=*\s*((?:\d+ \w+(?:, )?)+) in [\d.]+s\b", re.M)
+_SKIPPED = re.compile(r"^SKIPPED \[\d+\] [^:\n]+(?::\d+)?: (.*)$", re.M)
+
+
+def ran(out, code=0):
+    """What a run of tests proves, read from its whole output (run_tests full) and exit code: "passed" (they ran
+    and passed; a skip only where the environment's own reason is known, tools/test-categories.py EXPECTED_SKIPS),
+    "failed", "partial" (some passed, others were skipped or expected to fail for another reason: no proof) or
+    "not-run" (none passed: every one skipped, or none found)."""
+    counts = {}
+    for found in _SUMMARY.findall(out or "")[-1:]:
+        counts = {word: int(n) for n, word in re.findall(r"(\d+) (\w+)", found)}
+    if code not in (0, 4, 5) or counts.get("failed") or counts.get("error") or counts.get("errors") or \
+            not (counts or "no tests ran" in (out or "")):
+        return "failed"
+    if not counts.get("passed"):
+        return "not-run"
+    known = [p for p, _ in _tool("test-categories").EXPECTED_SKIPS]
+    unknown = [r for r in _SKIPPED.findall(out) if not any(re.search(p, r.strip()) for p in known)]
+    return "partial" if unknown or counts.get("xfailed") else "passed"
 
 
 def set_release(workdir, case, root=ROOT, on=True):
@@ -324,6 +356,8 @@ def prepare(case, workdir, memory, root=ROOT):
     passed, output = run_tests(workdir, case["tests"], env if case["scenario"] != REAL else None)
     if passed:
         return {"ok": False, "why": "the case's tests pass before any repair: nothing to repair"}
+    if ran(output) != "failed":
+        return {"ok": False, "why": "the case's tests do not run here (%s): its failure cannot be shown" % ran(output)}
     mem = _tool("automat-memory", root)
     probe = failure_text(case, output, notes, "")
     sig = mem.signature(probe)
@@ -407,6 +441,8 @@ def check(case, workdir, patch, root=ROOT, status=None):
         if code != 0:
             return "lint", _last(out), files
     passed, out = run_tests(workdir, case["tests"])
+    if not passed and ran(out) != "failed":
+        return "untested", NOT_RUN % ran(out), files
     if not passed:
         return "tests-new", ("" if case["scenario"] == REAL else "with the new release: ") + _failed(out), files
     if case["scenario"] == REAL:                     # a fault of main: no release to go back to
@@ -456,15 +492,28 @@ def found_in(workdir, branch=""):
             if any(there(path) for path in first)] + proof
 
 
-def _verification(failure, root):
-    """The note's arguments of a real branch's pushed fix: the failed jobs whose next success on main proves it
-    (--verify, tools/automat-rules.py failed_jobs)."""
-    text = Path(failure).read_text("utf-8", "replace")
+def _failed_jobs(failure, root):
+    """The note's arguments of a real branch's round: the failure's failed jobs (--job, tools/automat-rules.py
+    failed_jobs; the plan's own failure, which names the run, else the copy's). Their next success on main after a
+    merge proves the published fix, and the same error attempted again in one of them shows it did not hold."""
+    try:
+        text = Path(failure).read_text("utf-8", "replace")
+    except OSError:
+        return []
     jobs = _tool("automat-rules", root).failed_jobs(text, Path(root) / ".github" / "workflows")
-    return [arg for job in jobs for arg in ("--verify", "%s|%s" % job)]
+    return [arg for job in jobs for arg in ("--job", "%s|%s" % job)]
 
 
-def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_=""):
+def answer_model(status):
+    """Who wrote an answer, "Provider / model", as its reserve.json says (the judge's verdict.json and the memory's
+    record read it here); "" when it is not there."""
+    try:
+        return str(json.loads(Path(status).read_text("utf-8")).get("model") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_="", failure=""):
     """Every provider's attempt of this round into AUTOMAT's memory (tools/automat-memory.py note, as the record of
     one attempt always was) and its use into the quota (tools/ai-quota.py merge): {"lines", "next"}. next is
     "again" when somebody was asked (the next round starts at once: this case again, or the next one when it is
@@ -492,11 +541,7 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
             lines.append("%s: %s not asked now (%s)" % (case_id, name, str(verdict.get("detail", ""))[:120]))
             continue
         asked = True
-        try:
-            used = str(json.loads((a / "reserve.json").read_text("utf-8")).get("model") or "")
-        except (OSError, ValueError):
-            used = ""
-        provider_, _, model = used.partition(" / ")
+        provider_, _, model = answer_model(a / "reserve.json").partition(" / ")
         outcome = verdict.get("outcome") or "no-fix"
         if verdict.get("verdict") in judge.PROVEN and name != chosen:
             outcome = "candidate"           # it passed too: the model's ability is kept, nothing of it was pushed
@@ -512,8 +557,8 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
                 break
         if (a / "summary.md").is_file():
             cmd += ["--summary", str(a / "summary.md")]
-        if real and name == chosen:
-            cmd += _verification(a / "failure-core.md", root)
+        if real:
+            cmd += _failed_jobs(failure or a / "failure-core.md", root)
         code, out = _run(cmd, Path(memory_path).parent)
         if code != 0:
             raise RuntimeError("the memory could not be written: " + out[-300:])
