@@ -845,7 +845,7 @@ jobs:
           t="$RUNNER_TEMP/trusted"
           mkdir -p "$t"
           for f in automat-rules.py fix-guard.py builder-anchor.py prepare-maintenance.py autofix-plan.py \
-              security-fix.py maintenance-report.py test-categories.py; do
+              security-fix.py maintenance-report.py test-categories.py autofix-inner.py; do
             cp "tools/$f" "$t/"
           done
           # what the judge proved of it; an untested fix (no test named the error) gets the lines of the failed jobs
@@ -854,12 +854,15 @@ jobs:
           proven=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("verdict", ""))' \
               "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json")
           : > "$RUNNER_TEMP/proof"
-          if [ "$proven" = untested ]; then
-            python3 -I -c 'import importlib.util,sys
+          # never pushed without them: unwritten, the fix would merge on the other checks alone (2026-12-19, JAMS.md
+          # 40: the copy lacked a tool the rules load, the error was dropped and no fix got its lines)
+          if [ "$proven" = untested ] && ! python3 -I -c 'import importlib.util,sys
           s = importlib.util.spec_from_file_location("rules", sys.argv[1]); m = importlib.util.module_from_spec(s)
           s.loader.exec_module(m)
           print("\n".join(m.proof_lines(open(sys.argv[2], encoding="utf-8").read())))' "$t/automat-rules.py" \
-                "$RUNNER_TEMP/context/failure.md" > "$RUNNER_TEMP/proof" || : > "$RUNNER_TEMP/proof"
+                "$RUNNER_TEMP/context/failure.md" > "$RUNNER_TEMP/proof"; then
+            wait_round "the proof an untested fix needs could not be written"
+            exit 0
           fi
           git checkout -q --detach "$CHECKOUT"
           # the same rules once more, on the very change that is committed (the check job already judged where
