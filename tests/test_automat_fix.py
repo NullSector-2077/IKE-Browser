@@ -133,6 +133,45 @@ def test_the_same_answer_is_judged_once_and_its_verdict_is_given_to_each(tmp_pat
     assert jobs["decide"].index("automat-fix.py fill") < jobs["decide"].index("automat-fix.py\" record")
 
 
+BUILD = "#!/bin/sh\n# the build\ncmake -S a -B b %s\\\n  -G Ninja\n"
+
+
+@pytest.mark.parametrize("branch, answer, expected", [
+    ({"tools/build.sh": BUILD % ""}, {"tools/build.sh": BUILD % "-DFLAG=1 "}, True),          # PR #550: the flag back
+    ({"tools/build.sh": BUILD % ""}, {"tools/build.sh": "# said otherwise\n" + BUILD % "-DFLAG=1 "}, True),
+    ({"tools/build.sh": BUILD % ""}, {"tools/build.sh": BUILD % "-DFLAG=1 -DOTHER=OFF "}, False),   # and a change
+    ({"tools/build.sh": BUILD % ""}, {"tools/m.py": "x = 2\n"}, False),                      # another file, kept
+    ({"tools/build.sh": BUILD % "", "tools/m.py": "x = 2\n"}, {"tools/build.sh": BUILD % "-DFLAG=1 "}, False),
+    ({"tools/build.sh": BUILD % "", "tools/m.py": "x = 2\n"},
+     {"tools/build.sh": BUILD % "-DFLAG=1 ", "tools/m.py": "x = 1\n"}, True),                # every one of them
+    ({"tools/new.sh": "echo\n"}, {"tools/new.sh": None}, True),                              # the file it had added
+    ({}, {"tools/build.sh": BUILD % ""}, False),                                             # the first round
+])
+def test_an_answer_that_only_takes_the_branch_back_to_main_is_never_taken(tmp_path, branch, answer, expected):
+    """JAMS.md 45: what runs on the branch after the answer is compared with main's, file by file, over everything
+    the branch and the answer change; a branch that cannot be compared is never refused by this."""
+    import subprocess
+    root, copy = tmp_path / "main", tmp_path / "copy"
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
+    (root / "tools").mkdir(parents=True)
+    (root / "tools" / "build.sh").write_text(BUILD % "-DFLAG=1 ")
+    (root / "tools" / "m.py").write_text("x = 1\n")
+    subprocess.run(git + ["init", "-q", str(root)], check=True)
+    subprocess.run(git + ["-C", str(root), "add", "-A"], check=True)
+    subprocess.run(git + ["-C", str(root), "commit", "-qm", "main"], check=True)
+    subprocess.run(git + ["-C", str(root), "worktree", "add", "-q", "--detach", str(copy)], check=True)
+
+    def write(files):
+        for path, text in files.items():
+            (copy / path).write_text(text) if text is not None else (copy / path).unlink()
+    write(branch)
+    subprocess.run(git + ["-C", str(copy), "add", "-A"], check=True)
+    subprocess.run(git + ["-C", str(copy), "commit", "-qm", "the earlier fix", "--allow-empty"], check=True)
+    write(answer)
+    assert fix.back_to_main(copy, sorted(answer), root) is expected
+    assert fix.back_to_main(copy, sorted(answer), tmp_path) is False            # main cannot be read: not refused
+
+
 def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
     """PR #540: Groq's answer changed one comment of the failing build script. What runs is compared with the branch's
     own: a Python module's syntax tree without docstrings, other files without the whole-line comments sure to be
@@ -1359,6 +1398,11 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
                  ".s\nSKIPPED [2] tests/test_handoff.py:3: no such module\n1 passed, 1 skipped in 0.1s\n"):
         out["tests"] = said
         assert fix.judge(work, patch)[0] == "untested", said
+    # JAMS.md 45: an answer that only takes the branch back to main's code is never judged by the tests at all
+    out["tests"] = still
+    monkeypatch.setattr(fix, "back_to_main", lambda workdir, files, root: True)
+    verdict, detail, _files = fix.judge(work, patch)
+    assert verdict == "no-effect" and "main's again" in detail
 
 
 def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_path, monkeypatch):
