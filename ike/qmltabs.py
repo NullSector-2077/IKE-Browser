@@ -16,10 +16,14 @@ are read once. Nothing moves at rest: the strip draws only when its model or the
 from pathlib import Path
 
 from PyQt6.QtCore import (
+    Q_ARG,
+    Q_RETURN_ARG,
     QEvent,
     QIdentityProxyModel,
+    QMetaObject,
     QObject,
     QPoint,
+    QRect,
     QSize,
     Qt,
     QTimer,
@@ -182,6 +186,7 @@ class Look(QObject):
     dark = _value("dark", bool, changed)
     iconsOnly = _value("iconsOnly", bool, changed)
     motion = _value("motion", bool, changed)
+    foldMs = _value("foldMs", int, changed)
     shape = _value("shape", str, changed)
     serial = _value("serial", int, changed)
 
@@ -192,7 +197,7 @@ class Look(QObject):
         self.update()
 
     def update(self):
-        from . import icons, polish
+        from . import effects, icons, polish
         from .themes import _mix
         cfg = self.strip.win.app.config
         pal = self.strip.palette()        # its row's or its side panel's (themes.style_window)
@@ -208,7 +213,9 @@ class Look(QObject):
             "raised": _mix(bg, text, 0.10 if dark else 0.06), "hover": _mix(bg, text, 0.06 if dark else 0.04),
             "danger": QColor("#ff4d5e" if dark else "#d92d3f"), "dark": dark,
             "shape": shape, "iconsOnly": bool(cfg["vtabs_icons_only"]),
-            "motion": polish.moving(cfg, "tab_hover"), "serial": self._values.get("serial", 0) + 1,
+            "motion": polish.moving(cfg, "tab_hover"),
+            # a group folds as the classic bars' does (polish.FoldStrip): same switch, same time
+            "foldMs": effects.duration(polish.FOLD_MS) if polish.moving(cfg, "group_fold") else 0, "serial": self._values.get("serial", 0) + 1,
         }
         self.changed.emit()
 
@@ -363,6 +370,12 @@ class TabStrip(_quick_widget_class()):
 
     def restyle(self):
         self.look.update()
+
+    def tab_rect(self, row):
+        """Where tab row is drawn, in the strip's pixels (an empty QRect when it is not shown)."""
+        area = QMetaObject.invokeMethod(self.rootObject(), "tabRect", Qt.ConnectionType.DirectConnection,
+                                        Q_RETURN_ARG("QVariant"), Q_ARG("QVariant", row))
+        return area.toAlignedRect() if area is not None else QRect()
 
 
 STRIP_HEIGHT = 36

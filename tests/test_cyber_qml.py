@@ -149,6 +149,17 @@ STRIP = """
         yield 300
         out["after_new"] = len(w.views), rows.rowCount()
         out["words"] = s.bridge.words["New tab"]
+        from ike import cybereffects
+        anchor, area = cybereffects._tab(w, 0)          # Cyber effects play on the strip's own tab
+        out["effect_on_strip"] = anchor is s and area.width() > 20 and s.tab_rect(99).isEmpty()
+        w.vtabs.setRowHidden(1, True)                   # a folded group's tab narrows to nothing
+        s.refresh()
+        yield 600
+        out["folded"] = s.tab_rect(1).isEmpty() and not s.tab_rect(2).isEmpty()
+        w.vtabs.setRowHidden(1, False)
+        s.refresh()
+        yield 600
+        out["unfolded"] = s.tab_rect(1).width() > 20
         ike.config["tabs_position"] = "vertical"
         ike.config["vtabs_icons_only"] = True
         w.apply_layout()
@@ -172,6 +183,7 @@ def test_the_strip_shows_the_window_s_tabs_and_asks_the_window_for_everything(ru
     assert out["muted"] is True
     assert out["after_close"] == [2, 2] and out["after_new"] == [3, 3]
     assert out["words"] == "Nuova scheda"                       # I.K.E.'s own language packs
+    assert out["effect_on_strip"] and out["folded"] and out["unfolded"]
     assert out["vertical"] and out["icons_only"] is True and out["shape"] == "chip" and out["quick"]
 
 

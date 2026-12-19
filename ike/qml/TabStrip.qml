@@ -161,9 +161,15 @@ FocusScope {
             readonly property bool dragged: root.dragRow === index
             property real hover: area.containsMouse && root.dragRow < 0 ? 1 : 0
 
-            visible: !folded
-            width: folded ? 0 : (root.vertical ? list.width : root.tabSpan)
-            height: folded ? 0 : (root.vertical ? root.rowHeight : list.height)
+            // a folded group's tab narrows to nothing (look.foldMs: the classic bars' fold, or at once)
+            visible: width > 0.5 && height > 0.5
+            clip: root.vertical ? height < root.rowHeight - 0.5 : width < root.tabSpan - 0.5
+            opacity: folded ? 0 : 1
+            width: root.vertical ? list.width : (folded ? 0 : root.tabSpan)
+            height: root.vertical ? (folded ? 0 : root.rowHeight) : list.height
+            Behavior on width { enabled: root.look.foldMs > 0 && !root.vertical; NumberAnimation { duration: root.look.foldMs; easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: root.look.foldMs > 0 && root.vertical; NumberAnimation { duration: root.look.foldMs; easing.type: Easing.OutCubic } }
+            Behavior on opacity { enabled: root.look.foldMs > 0; NumberAnimation { duration: root.look.foldMs } }
             z: dragged ? 2 : (current ? 1 : 0)
             // the others step aside while one is dragged over them
             readonly property real aside: {
@@ -362,6 +368,14 @@ FocusScope {
     Connections {
         target: root.rows
         function onDataChanged() { root.keepCurrentShown() }
+    }
+    // where tab row is drawn, in the strip's pixels (Cyber effects play there); empty when not shown
+    function tabRect(row) {
+        const it = list.itemAtIndex(row)
+        if (!it || !it.visible)
+            return Qt.rect(0, 0, 0, 0)
+        const at = it.mapToItem(root, 0, 0)
+        return Qt.rect(at.x, at.y, it.width, it.height)
     }
     function keepCurrentShown() {
         for (let i = 0; i < list.count; i++) {
