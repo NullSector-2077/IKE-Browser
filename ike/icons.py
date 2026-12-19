@@ -8,7 +8,7 @@ Three kinds of choice (setting "icon_theme"):
 """
 
 from PyQt6.QtCore import QByteArray, QRect, QRectF, QSize, Qt
-from PyQt6.QtGui import QGuiApplication, QIcon, QIconEngine, QPainter, QPalette, QPixmap
+from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QIconEngine, QPainter, QPalette, QPixmap
 
 from .config import RES_DIR
 
@@ -120,6 +120,28 @@ def _file(name, set_name):
     return _DIR / (name + ".svg")
 
 
+_lines = None       # the theme's colour of the icons' lines (themes.lines), None: the palette's
+
+
+def set_lines(colour):
+    """The one-colour icons draw their lines in colour from now on (None: in the palette's text colour)."""
+    global _lines
+    _lines = QColor(colour) if colour else None
+
+
+def lines_colour():
+    """The theme's colour of the icons' lines, None when they are drawn in the text colour."""
+    return QColor(_lines) if _lines is not None else None
+
+
+def _line_colour(mode):
+    """The colour a one-colour icon is painted in, in mode."""
+    if _lines is not None and mode in (QIcon.Mode.Normal, QIcon.Mode.Active):
+        return QColor(_lines)
+    group, role = _GlyphEngine.ROLES.get(mode, _GlyphEngine.ROLES[QIcon.Mode.Normal])
+    return QGuiApplication.palette().color(group, role)
+
+
 class _GlyphEngine(QIconEngine):
     """A shipped glyph drawn in the palette's colours at the moment it is
     painted, so it follows a change of interface colours without a restart."""
@@ -141,8 +163,7 @@ class _GlyphEngine(QIconEngine):
 
     def pixmap(self, size, mode, state):
         from PyQt6.QtSvg import QSvgRenderer
-        group, role = self.ROLES.get(mode, self.ROLES[QIcon.Mode.Normal])
-        colour = QGuiApplication.palette().color(group, role).name()
+        colour = _line_colour(mode).name()
         key = (size.width(), size.height(), mode, colour)
         pm = self.pixmaps.get(key)
         if pm is None:
@@ -209,8 +230,7 @@ class _SymbolicEngine(QIconEngine):
         return _SymbolicEngine(self.icon)
 
     def pixmap(self, size, mode, state):
-        group, role = _GlyphEngine.ROLES.get(mode, _GlyphEngine.ROLES[QIcon.Mode.Normal])
-        colour = QGuiApplication.palette().color(group, role)
+        colour = _line_colour(mode)
         key = (size.width(), size.height(), mode, state, colour.rgba())
         pm = self.pixmaps.get(key)
         if pm is None:

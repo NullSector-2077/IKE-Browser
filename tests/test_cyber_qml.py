@@ -193,3 +193,33 @@ def test_each_shape_draws_across_and_down_the_side(run_ike, shape):
             out["down"] = s.vertical and s.failed() == ""
     """, settings={"interface": "cyber-qml", "cyber_tab_shape": shape})
     assert out["across"] and out["down"]
+
+
+def test_a_theme_s_colour_of_lines_paints_the_icons():
+    """Cyber graphite (the owner, 2026-12-19: dark grey, the lines in cyber azure): a theme may give the
+    one-colour icons their own colour of lines, a user's theme too (ThemeEditor); without one, or with the
+    text's, the icons keep the palette's text colour, and a disabled icon stays dimmed."""
+    from PyQt6.QtCore import QSize
+    from PyQt6.QtGui import QGuiApplication, QIcon, QPalette
+    from PyQt6.QtWidgets import QApplication
+
+    from ike import dialogs, icons, themes
+    qapp = QApplication.instance() or QApplication([])                 # noqa: F841 (kept alive)
+    graphite = themes.BUILTIN["graphite"]
+    assert themes.lines(graphite) == graphite["lines"] and dialogs.ThemeEditor.LABELS[-1][0] == themes.LINES
+    plain = {k: graphite[k] for k in themes.COLOURS}
+    assert themes.lines(plain) is None and themes.lines({**plain, "lines": plain["text"].upper()}) is None
+    assert themes.lines({**plain, "lines": "not a colour"}) is None
+
+    def drawn(mode):
+        img = icons.bundled("go-home", "cyber").pixmap(QSize(24, 24), mode).toImage()
+        return {img.pixelColor(x, y).name() for x in range(24) for y in range(24) if img.pixelColor(x, y).alpha() == 255}
+
+    text = QGuiApplication.palette().color(QPalette.ColorGroup.Active, QPalette.ColorRole.ButtonText).name()
+    try:
+        icons.set_lines(graphite["lines"])
+        assert drawn(QIcon.Mode.Normal) == {graphite["lines"]} and icons.lines_colour().name() == graphite["lines"]
+        assert graphite["lines"] not in drawn(QIcon.Mode.Disabled)
+    finally:
+        icons.set_lines(None)
+    assert drawn(QIcon.Mode.Normal) == {text} and icons.lines_colour() is None
