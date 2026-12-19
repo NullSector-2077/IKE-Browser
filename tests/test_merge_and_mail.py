@@ -1108,6 +1108,43 @@ def test_the_refresh_commit_is_accepted_and_a_disguised_one_refused(tmp_path):
     assert kind == "person" and "no commit of the branch accounts for it" in why
 
 
+LICENCE = f("licenses/RUST-CRATES.txt")
+DARK_AFTER = [DARK_DATA, f("CHANGELOG.md", "@@ -4,0 +5 @@\n+" + DARK_BULLET), LICENCE]
+AI_COMMIT = dict(COMMITS[0], files=["ike/window.py", "CHANGELOG.md"])
+
+
+def repaired(*files, first="repair: the licence files written again (tools/automat-repair.py, no AI)"):
+    return {"sha": "7" * 40, "commit": {"message": first + "\n\nx\n"}, "files": None if files == (None,) else list(files)}
+
+
+@pytest.mark.parametrize("ref, commits, files, review, kind, why", [
+    # a candidate's licence files written again by AUTOMAT's own repair: the update's files, as if its commit had
+    (DARK, [DARK_COMMIT, repaired(LICENCE["filename"])], DARK_AFTER, None, "merge", ""),
+    (DARK, [DARK_COMMIT, repaired(LICENCE["filename"], "ike/a.py")], DARK_AFTER, None, "person",
+     "ike/a.py: the repair's commit may not change it"),
+    (DARK, [DARK_COMMIT, repaired(LICENCE["filename"], "tests/test_x.py")], DARK_AFTER + [f("tests/test_x.py")], None,
+     "person", "tests/test_x.py: a test the repair changed is not main's"),
+    (DARK, [DARK_COMMIT, repaired(None)], DARK_AFTER, None, "person", "the files of a commit could not be read"),
+    (DARK, [DARK_COMMIT, repaired(LICENCE["filename"], first="repair: the licence files")], DARK_AFTER, None,
+     "person", "a commit the automation did not write"),
+    # main's own fix branch: the repair alone, or beside an AI's fix whose review reads the AI's files only
+    ("automation/autofix-main", [repaired(LICENCE["filename"])], [LICENCE], None, "merge", ""),
+    ("automation/autofix-main", [AI_COMMIT, repaired(LICENCE["filename"])], CODE + [LICENCE], True, "merge", ""),
+    ("automation/autofix-main", [dict(AI_COMMIT, files=AI_COMMIT["files"] + [LICENCE["filename"]])], CODE + [LICENCE],
+     True, "person", "AUTOMAT's simple rules refuse the AI's change: licenses/RUST-CRATES.txt"),
+    # every file of the AI's commit is main's again (its test taken back): nothing of an AI left, no review asked
+    ("automation/autofix-main", [dict(AI_COMMIT, files=["tests/test_x.py"]),
+                                 repaired(LICENCE["filename"], "tests/test_x.py")], [LICENCE], None, "merge", ""),
+])
+def test_automats_own_repair_is_judged_by_its_files(ref, commits, files, review, kind, why):
+    """tools/automat-repair.py's commit (2026-12-19, JAMS.md 37) on any branch of the automation: only the licence
+    files and tests, each test main's again; what it wrote is no AI's, so no reviewer is asked for it."""
+    p = pr(ref)
+    got = merge.judge(REPO, p, commits, files, FULL_CHECKS, review=approved(p["head"]["sha"]) if review else None,
+                      evidence=with_no_regression(VERIFIED), main_version="1.1.23" if ref == DARK else None)
+    assert got[0] == kind and got[1].startswith(why), got
+
+
 def test_the_refresh_is_pushed_to_the_candidates_branch_only(tmp_path, monkeypatch):
     """refresh_branch(): fetched without credentials, pushed as a fast-forward of that branch (never
     main), then Tests, Security and Arch Linux started on it (the token's push starts nothing)."""
