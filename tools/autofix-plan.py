@@ -105,6 +105,7 @@ waits for the owner's order.
 """
 
 import argparse
+import base64
 import importlib.util
 import json
 import os
@@ -160,6 +161,7 @@ HANDLED = ("Tests", "Daily maintenance candidate", "Daily component check", ARCH
 # WP6 (2026-11-22): security.yml's findings, on isolated branches only
 SECURITY = "Security"
 SECURITY_PREFIX = "automation/update/security-"
+ENGINE_LOCK = "ike-adblock/Cargo.lock"            # what cargo-deny reads (security.yml)
 # the branches whose security findings are acted on: main, the automatic fix's branch, and the
 # isolated branches the owner allowed the agents (automation/update/*, automation/builder/*)
 SECURITY_WATCHED = ("main", FIX_MAIN)
@@ -706,11 +708,20 @@ def _own_advisories(plan, run, branch, findings, open_issues):
     return plan
 
 
+def _taken(finding, locks):
+    """Whether a waiting security branch already moved this crate off the reported version (its Cargo.lock): serde's
+    update takes serde_core and serde_derive along, which cargo cannot move alone (2026-12-19, JAMS.md 32)."""
+    crate, version = finding.get("crate"), finding.get("version")
+    return bool(crate and version) and any(version not in lock.get(crate, []) for lock in locks.values())
+
+
 def _main_advisories(plan, run, findings, waiting, open_issues):
-    """Advisories found on main: the first with a fixed version and no isolated branch waiting yet gets its
-    deterministic update on automation/update/security-<id>, made from main; the rest the next day's run."""
+    """Advisories found on main: the first with a fixed version and no isolated branch waiting yet, and not
+    already moved on one that waits, gets its deterministic update on automation/update/security-<id>, made from
+    main; the rest the next day's run."""
     blocked = [f for f in findings if not f.get("fix")]
-    todo = [f for f in findings if f.get("fix") and security_branch(f["id"]) not in waiting]
+    locks = run.get("_security_locks") or {}
+    todo = [f for f in findings if f.get("fix") and security_branch(f["id"]) not in waiting and not _taken(f, locks)]
     if not todo:
         if blocked:
             return _no_fix_anywhere(plan, run, blocked, open_issues)
@@ -1396,6 +1407,19 @@ def security_prs(repo):
     return out
 
 
+def security_locks(repo, waiting):
+    """{isolated branch: {crate: versions}} of the AdBlock engine's Cargo.lock on each waiting security branch; a
+    lock that cannot be read is left out (its crates then count as not moved there)."""
+    out = {}
+    for ref in waiting:
+        try:
+            data = gh_api("repos/%s/contents/%s?ref=%s" % (repo, ENGINE_LOCK, ref)) or {}
+            out[ref] = _security_tool().lock_versions(base64.b64decode(data.get("content") or "").decode("utf-8"))
+        except (RuntimeError, ValueError) as e:
+            print("::warning::%s's Cargo.lock not read: %s" % (ref, str(e)[:200].replace("::", ": ")))
+    return out
+
+
 def advisories_in_log(repo, job):
     """The findings cargo-deny wrote in a failed job's whole log (tools/security-fix.py), or None
     when the log cannot be read. The whole log, not the cleaned end: one advisory's text is long."""
@@ -1621,6 +1645,7 @@ def _failed_run(repo, run_id, event):
                                      if (p.get("head") or {}).get("ref", "").startswith(ARCH_TESTING_PREFIX)}
     if run["name"] == SECURITY:
         run["_security_prs"] = security_prs(repo)
+        run["_security_locks"] = security_locks(repo, run["_security_prs"])
         advisories = [j for j in failed if j["name"] == "rust-advisories"]
         run["_advisories"] = advisories_in_log(repo, advisories[0]) if advisories else []
     # the test environment failed alone: its log says whether the engine did not compile (the code's)

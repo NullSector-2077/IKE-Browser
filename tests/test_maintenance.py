@@ -1186,6 +1186,20 @@ ADVISORY_JOB = [failed_job("rust-advisories", "RustSec advisories (every crate o
 SANDBOX_JOB = [failed_job("sandbox", "The sandbox is really on")]
 
 
+def test_the_waiting_security_branches_locks_are_read_and_one_not_read_is_left_out(monkeypatch):
+    """JAMS.md 32: the plan sees which crates a waiting security branch already moved (its Cargo.lock)."""
+    lock = '[[package]]\nname = "serde"\nversion = "1.0.230"\n'
+
+    def api(path, **kw):
+        assert path.startswith("repos/o/r/contents/ike-adblock/Cargo.lock?ref=automation/update/security-")
+        if path.endswith("-b"):
+            raise RuntimeError("HTTP 502")
+        return {"content": base64.b64encode(lock.encode()).decode()}
+    monkeypatch.setattr(plan_tool, "gh_api", api)
+    waiting = {"automation/update/security-a": "1", "automation/update/security-b": "2"}
+    assert plan_tool.security_locks("o/r", waiting) == {"automation/update/security-a": {"serde": ["1.0.230"]}}
+
+
 def test_a_rustsec_finding_plans_an_isolated_security_fix():
     found = security_fix.parse(CARGO_DENY_LOG)
     assert [(f["id"], f["crate"], f["version"], f["fix"]) for f in found] == [
@@ -1201,6 +1215,22 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     waiting = {"automation/update/security-rustsec-2021-0003": "120"}
     plan = plan_tool.decide(security_run(_advisories=found, _security_prs=waiting), ADVISORY_JOB, "")
     assert plan["action"] == "issue" and plan["reason"].startswith("blocked: no fixed version upstream")
+    # (2026-12-19, JAMS.md 32) serde's update took serde_core and serde_derive along: a crate a waiting branch has
+    # already moved off the reported version gets no branch of its own; one still locked there, or a lock not
+    # read, still does
+    yanked = [dict(id="yanked-%s-1.0.229" % c, crate=c, version="1.0.229", fix="newest compatible", kind="yanked")
+              for c in ("serde", "serde_core", "serde_derive")]
+    serde = {"automation/update/security-yanked-serde-1.0.229": "553"}
+    moved = {"automation/update/security-yanked-serde-1.0.229": {"serde": ["1.0.230"], "serde_core": ["1.0.230"],
+                                                                 "serde_derive": ["1.0.230"]}}
+    for locks, expected in ((moved, None), ({}, "serde_core"), ({next(iter(serde)): {"serde": ["1.0.230"],
+                                                                  "serde_core": ["1.0.229"]}}, "serde_core")):
+        plan = plan_tool.decide(security_run(_advisories=yanked, _security_prs=serde, _security_locks=locks),
+                                ADVISORY_JOB, "")
+        if expected is None:
+            assert plan["action"] == "skip" and "already has its isolated branch waiting" in plan["reason"]
+        else:
+            assert plan["action"] == "update" and json.loads(plan["findings"])[0]["crate"] == expected
     # the update's own tests fail there: the AI fixes that branch, as a security finding
     tests = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003"),
                              [failed_job("tests", "Tests of the AdBlock engine")], "")
