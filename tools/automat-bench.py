@@ -64,8 +64,8 @@ OUTPUT_TAIL = 6000
 TEST_TIMEOUT = 600
 ENGINE_SOURCE = "ike-adblock"
 ENGINE_BUILT = "vendor/adblock/ike_adblock.abi3.so"     # where the test environment puts the built engine
-VERDICTS = ("solved", "progress", "untested", "build", "patch-refused", "guard-refused", "lint", "tests-new", "tests-today", "start",
-            "no-patch", "not-asked")
+VERDICTS = ("solved", "progress", "untested", "no-effect", "build", "patch-refused", "guard-refused", "lint", "tests-new",
+            "tests-today", "start", "no-patch", "not-asked")
 
 
 def _tool(name, root=ROOT):
@@ -183,16 +183,118 @@ def engine(workdir, root=ROOT):
     return 0, ""
 
 
+KEPT = "prepared"            # in a store (keep): the copy's .autofix/ as its preparation left it
+BASIS = "basis.json"         # in a store: what that preparation was made from (basis)
+
+
+def digest(data):
+    """A short fingerprint of bytes or text (a preparation's basis)."""
+    import hashlib
+    return hashlib.sha256(data if isinstance(data, bytes) else str(data).encode("utf-8")).hexdigest()[:16]
+
+
+def machine(root=ROOT):
+    """What a copy's tests depend on besides its code: this Python and its packages, the system's packages, the
+    runner's image and the AdBlock engine built in root."""
+    from importlib import metadata
+    packages = sorted("%s %s" % (d.metadata["Name"], d.version) for d in metadata.distributions())
+    try:
+        system = subprocess.run(["dpkg-query", "-W", "-f", "${Package} ${Version} ${Architecture}\n"],
+                                capture_output=True, text=True, timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        system = ""
+    built = Path(root) / ENGINE_BUILT
+    return {"python": sys.version, "packages": digest("\n".join(packages)), "system": digest(system),
+            "image": "%s %s" % (os.environ.get("ImageOS", ""), os.environ.get("ImageVersion", "")),
+            "engine": digest(built.read_bytes()) if built.is_file() else ""}
+
+
+def basis(workdir, inputs, root=ROOT):
+    """What one preparation of a copy depends on: the copy's commit, root's (the tools and main's code its normal
+    run reads), the preparation's own inputs (inputs: the failure, the memory, the branch...) and the machine. Two
+    preparations of the same basis are the same work, and the second one is not done (reuse)."""
+    def head(where):
+        code, out = _run(["git", "-C", str(where), "rev-parse", "HEAD"], where)
+        return out.strip() if code == 0 else ""
+    return {"code": {"copy": head(workdir), "root": head(root), "inputs": inputs}, "machine": machine(root)}
+
+
+def _files(source, dest):
+    """The regular files under source copied to dest (never a link: it could point anywhere on the machine)."""
+    for path in sorted(Path(source).rglob("*")):
+        if path.is_file() and not any(p.is_symlink() for p in (path, *path.parents)):
+            target = Path(dest) / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, target)
+
+
+def keep(workdir, store, info, made_from):
+    """One preparation's result for the jobs that follow (reuse): the copy's .autofix/, the result (info) and its
+    basis (made_from, read before the preparation)."""
+    store = Path(store)
+    shutil.rmtree(store, ignore_errors=True)
+    _files(Path(workdir) / ".autofix", store / KEPT)
+    (store / "prepare.json").write_text(json.dumps(info, indent=1) + "\n", "utf-8")
+    (store / BASIS).write_text(json.dumps(made_from, indent=1) + "\n", "utf-8")
+
+
+def reuse(store, workdir, now, same_machine=True):
+    """The result kept in store, its .autofix/ put in the copy, when it was made from the basis now: the same code
+    and inputs, and the same machine where the copy's tests are run with it (same_machine); None when anything
+    differs or is missing, and the copy is prepared again."""
+    try:
+        kept = json.loads((Path(store) / BASIS).read_text("utf-8"))
+        info = json.loads((Path(store) / "prepare.json").read_text("utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+    if kept.get("code") != now["code"] or same_machine and kept.get("machine") != now["machine"]:
+        return None
+    _files(Path(store) / KEPT, Path(workdir) / ".autofix")
+    return info
+
+
 def run_tests(workdir, tests, env=None, full=False):
     """(passed, output tail) of these tests in the copy, with its AdBlock engine and without a display; full: the
     whole output (the errors are counted on it: 2026-12-02, with many failing tests one error was out of the tail
-    and a fix that took it away was judged as having changed nothing)."""
+    and a fix that took it away was judged as having changed nothing). Passed only when they ran and passed
+    (ran): pytest ends with 0 when every test was skipped, and a skipped test proves nothing."""
     env = dict(env or os.environ, QT_QPA_PLATFORM="offscreen")
     code, out = engine(workdir)
     if code == 0:
-        code, out = _run([sys.executable, "-m", "pytest", "-q", "-o", "addopts=", "-p", "no:cacheprovider", *tests],
-                         workdir, env)
-    return code == 0, out if full else out[-OUTPUT_TAIL:]
+        code, out = _run([sys.executable, "-m", "pytest", "-q", "-rfEsxXp", "-o", "addopts=", "-p", "no:cacheprovider",
+                          *tests], workdir, env)
+    return ran(out, code) == "passed", out if full else tail(out)
+
+
+def tail(out):
+    """The end of a run's output that the AIs and the records read: without the list of passed tests (run_tests asks
+    for it to tell a passed test from a skipped one), which would push the errors out."""
+    return re.sub(r"(?m)^PASSED \S+\n?", "", out or "")[-OUTPUT_TAIL:]
+
+
+# a verdict on tests that did not run here: no proof either way (the whole run on the branch judges)
+NOT_RUN = "the failing tests did not run here (%s: skipped, or none found): no proof either way"
+# pytest's last line ("2 passed, 1 skipped in 0.12s") and the reasons -rsx lists ("SKIPPED [1] file:3: reason")
+_SUMMARY = re.compile(r"^=*\s*((?:\d+ \w+(?:, )?)+) in [\d.]+s\b", re.M)
+_SKIPPED = re.compile(r"^SKIPPED \[\d+\] [^:\n]+(?::\d+)?: (.*)$", re.M)
+
+
+def ran(out, code=0):
+    """What a run of tests proves, read from its whole output (run_tests full) and exit code: "passed" (they ran
+    and passed; a skip only where the environment's own reason is known, tools/test-categories.py EXPECTED_SKIPS),
+    "failed", "partial" (some passed, others were skipped or expected to fail for another reason: no proof) or
+    "not-run" (none passed: every one skipped, or none found)."""
+    counts = {}
+    for found in _SUMMARY.findall(out or "")[-1:]:
+        counts = {word: int(n) for n, word in re.findall(r"(\d+) (\w+)", found)}
+    if code not in (0, 4, 5) or counts.get("failed") or counts.get("error") or counts.get("errors") or \
+            not (counts or "no tests ran" in (out or "")):
+        return "failed"
+    if not counts.get("passed"):
+        return "not-run"
+    known = [p for p, _ in _tool("test-categories").EXPECTED_SKIPS]
+    unknown = [r for r in _SKIPPED.findall(out) if not any(re.search(p, r.strip()) for p in known)]
+    return "partial" if unknown or counts.get("xfailed") else "passed"
 
 
 def set_release(workdir, case, root=ROOT, on=True):
@@ -254,6 +356,8 @@ def prepare(case, workdir, memory, root=ROOT):
     passed, output = run_tests(workdir, case["tests"], env if case["scenario"] != REAL else None)
     if passed:
         return {"ok": False, "why": "the case's tests pass before any repair: nothing to repair"}
+    if ran(output) != "failed":
+        return {"ok": False, "why": "the case's tests do not run here (%s): its failure cannot be shown" % ran(output)}
     mem = _tool("automat-memory", root)
     probe = failure_text(case, output, notes, "")
     sig = mem.signature(probe)
@@ -301,6 +405,10 @@ def without_patch(status):
         return "no-patch", "no usable fix: " + said
     if (status or {}).get("no_provider") or result in NOT_ASKED or not result:
         return "not-asked", said or "no free provider could be asked now"
+    if result == "error" and not (status or {}).get("why"):
+        # no answer was ever read (an error of the provider's service, its time ran out): the provider's trouble,
+        # never counted as the model's failure to fix (2026-12-07; until then a "no usable fix" attempt)
+        return "not-asked", "the provider did not answer (an error of its service, or its time ran out)"
     if result == "none":
         return "no-patch", "it answered that it cannot be fixed in the code" + (": " + said if said else "")
     return "no-patch", "no usable fix (%s)" % result + (": " + said if said else "")
@@ -333,6 +441,8 @@ def check(case, workdir, patch, root=ROOT, status=None):
         if code != 0:
             return "lint", _last(out), files
     passed, out = run_tests(workdir, case["tests"])
+    if not passed and ran(out) != "failed":
+        return "untested", NOT_RUN % ran(out), files
     if not passed:
         return "tests-new", ("" if case["scenario"] == REAL else "with the new release: ") + _failed(out), files
     if case["scenario"] == REAL:                     # a fault of main: no release to go back to
@@ -382,16 +492,42 @@ def found_in(workdir, branch=""):
             if any(there(path) for path in first)] + proof
 
 
-def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_=""):
+def _failed_jobs(failure, root):
+    """The note's arguments of a real branch's round: the failure's failed jobs (--job, tools/automat-rules.py
+    failed_jobs; the plan's own failure, which names the run, else the copy's). Their next success on main after a
+    merge proves the published fix, and the same error attempted again in one of them shows it did not hold."""
+    try:
+        text = Path(failure).read_text("utf-8", "replace")
+    except OSError:
+        return []
+    jobs = _tool("automat-rules", root).failed_jobs(text, Path(root) / ".github" / "workflows")
+    return [arg for job in jobs for arg in ("--job", "%s|%s" % job)]
+
+
+def answer_model(status):
+    """Who wrote an answer, "Provider / model", as its reserve.json says (the judge's verdict.json and the memory's
+    record read it here); "" when it is not there."""
+    try:
+        return str(json.loads(Path(status).read_text("utf-8")).get("model") or "")
+    except (OSError, ValueError, AttributeError):
+        return ""
+
+
+def record_round(memory_path, quota_path, case_id, answers, verdicts, names, root=ROOT, component_="", failure=""):
     """Every provider's attempt of this round into AUTOMAT's memory (tools/automat-memory.py note, as the record of
     one attempt always was) and its use into the quota (tools/ai-quota.py merge): {"lines", "next"}. next is
     "again" when somebody was asked (the next round starts at once: this case again, or the next one when it is
     solved), "" when nobody could be asked."""
-    lines, asked, solved_now = [], False, False
+    lines, asked = [], False
     real = bool(component_)                             # a real failure's branch: "solved" is published, not merged
     component_ = component_ or component(case_id)       # a real failure's branch (tools/automat-fix.py), or the case's
     case_id = case_id or component_
-    for name in names:
+    # the round's chosen answer is the one "published", and it is noted last: a note closes the component's earlier
+    # published fix, and must never close another answer of the same round (2026-12-07, PR #540: the fix pushed was
+    # recorded "tests-failed" by the four answers noted after it, and its patch refused as "already failed")
+    judge = _tool("automat-fix", root)
+    chosen = judge.choose(verdicts, names)
+    for name in [n for n in names if n != chosen] + [n for n in names if n == chosen]:
         a = Path(answers) / ("bench-" + name)
         try:
             verdict = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
@@ -405,14 +541,14 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
             lines.append("%s: %s not asked now (%s)" % (case_id, name, str(verdict.get("detail", ""))[:120]))
             continue
         asked = True
-        try:
-            used = str(json.loads((a / "reserve.json").read_text("utf-8")).get("model") or "")
-        except (OSError, ValueError):
-            used = ""
-        provider_, _, model = used.partition(" / ")
+        provider_, _, model = answer_model(a / "reserve.json").partition(" / ")
+        outcome = verdict.get("outcome") or "no-fix"
+        if verdict.get("verdict") in judge.PROVEN and name != chosen:
+            outcome = "candidate"           # it passed too: the model's ability is kept, nothing of it was pushed
         cmd = [sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note", "--memory",
                str(memory_path), "--component", component_, "--failure", str(a / "failure-core.md"),
-               "--outcome", verdict.get("outcome") or "no-fix", "--provider", provider_ or name, "--model", model,
+               "--outcome", outcome, "--proof", str(verdict.get("verdict") or ""),
+               "--provider", provider_ or name, "--model", model,
                "--files", ",".join(verdict.get("files") or [])[:400],
                "--detail", ("%s: %s" % (verdict.get("verdict"), verdict.get("detail") or "")).strip(": ")[:300]]
         for patch in (a / "bench.patch", a / "fix.patch"):      # the bench's answer, the simple chain's
@@ -421,13 +557,14 @@ def record_round(memory_path, quota_path, case_id, answers, verdicts, names, roo
                 break
         if (a / "summary.md").is_file():
             cmd += ["--summary", str(a / "summary.md")]
+        if real:
+            cmd += _failed_jobs(failure or a / "failure-core.md", root)
         code, out = _run(cmd, Path(memory_path).parent)
         if code != 0:
             raise RuntimeError("the memory could not be written: " + out[-300:])
-        if verdict.get("verdict") == "solved" and not solved_now and not real:
+        if verdict.get("verdict") == "solved" and name == chosen and not real:
             # a case of the bench is solved here; a real branch's fix is only published (its whole tests, the
             # review and the merge decide; 2026-12-02: the drill's fix was recorded as merged and was refused)
-            solved_now = True
             _run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "merged", "--memory",
                   str(memory_path), "--component", component_], Path(memory_path).parent)
         lines.append("%s: %s %s: %s %s" % (case_id, provider_ or name, model, verdict.get("verdict"),
@@ -467,12 +604,15 @@ def _failed(out, limit=300):
 
 
 # the memory's outcome of each verdict (tools/automat-memory.py OUTCOMES)
-OUTCOME = {"solved": "published", "progress": "published", "untested": "published", "build": "tests-failed",
+OUTCOME = {"solved": "published", "progress": "published", "untested": "published", "no-effect": "ineffective",
+           "build": "tests-failed",
            "patch-refused": "guard-refused", "guard-refused": "guard-refused",
            "lint": "tests-failed", "tests-new": "tests-failed", "tests-today": "tests-failed",
            "start": "tests-failed", "no-patch": "no-fix", "not-asked": ""}
 SAY = {"solved": "**risolto**", "progress": "un errore risolto, ne restano altri",
-       "untested": "passa i controlli rapidi, decidono le prove complete", "build": "non si compila",
+       "untested": "passa i controlli rapidi, decide l'operazione fallita rifatta",
+       "no-effect": "cambia solo commenti o documenti (inutile)", "ineffective": "inutile, non cambia niente che giri",
+       "candidate": "ha superato il giudice, scelta un'altra risposta", "build": "non si compila",
        "patch-refused": "patch rifiutata dalle regole", "guard-refused":
        "codice protetto cambiato (rifiutato)", "lint": "errore di stile", "tests-new": "la prova fallisce ancora",
        "tests-today": "rompe la versione di oggi", "start": "I.K.E. non parte", "no-patch": "nessuna risposta",

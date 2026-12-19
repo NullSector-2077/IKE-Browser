@@ -57,12 +57,121 @@ def test_an_answer_to_a_failure_with_no_test_is_published_only_when_nothing_bett
     assert bench.OUTCOME["untested"] == "published" and bench.OUTCOME["build"] == "tests-failed"
 
 
-def test_the_first_answer_that_passed_wins(tmp_path):
-    for name, verdict in (("Antigravity", "tests-new"), ("Groq", "solved"), ("Z.AI", "solved")):
-        (tmp_path / ("verdict-" + name)).mkdir()
-        (tmp_path / ("verdict-" + name) / "verdict.json").write_text(json.dumps({"verdict": verdict}))
-    assert fix.choose(tmp_path, ["Antigravity", "Groq", "Z.AI", "OpenRouter"]) == "Groq"
+def _verdicts(where, **given):
+    for name, verdict in given.items():
+        (where / ("verdict-" + name)).mkdir(exist_ok=True)
+        (where / ("verdict-" + name) / "verdict.json").write_text(json.dumps(verdict))
+
+
+def test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first(tmp_path):
+    """2026-12-07, PR #540: five answers to the translation runtime's build, a comment and half fixes among them, were
+    all "untested", and the first provider asked won. The proofs decide: a whole fix, the progress that took most
+    away, the answer more AIs agreed on, the smaller change; the order asked only among equals."""
+    _verdicts(tmp_path, Antigravity={"verdict": "tests-new"}, Groq={"verdict": "solved", "size": 9},
+              Kilo={"verdict": "solved", "size": 3})
+    assert fix.choose(tmp_path, ["Antigravity", "Groq", "Kilo", "OpenRouter"]) == "Kilo"      # the smaller whole fix
     assert fix.choose(tmp_path, ["Antigravity"]) == ""
+    _verdicts(tmp_path, Groq={"verdict": "progress", "detail": fix._gone("fixed", {"a"}, "still", {"b", "c"})},
+              Kilo={"verdict": "progress", "detail": fix._gone("now passing", {"t1", "t2"}, "still failing", {"t3"})})
+    assert fix.gain(fix._gone("fixed", {"a", "b"}, "still", set())) == 2 and fix.gain("fixed: a") == 0
+    assert fix.choose(tmp_path, ["Groq", "Kilo"]) == "Kilo"                                    # took more away
+    _verdicts(tmp_path, Groq={"verdict": "untested", "effect": "one", "size": 1},
+              Kilo={"verdict": "untested", "effect": "two", "size": 4},
+              OpenCode={"verdict": "untested", "effect": "two", "size": 2},
+              Cloudflare={"verdict": "no-effect", "size": 1})
+    assert fix.choose(tmp_path, ["Cloudflare", "Groq", "Kilo", "OpenCode"]) == "OpenCode"     # agreed, smaller
+    assert fix.choose(tmp_path, ["Cloudflare"]) == ""                                         # nothing that runs
+    # the audit of 2026-12-07: one model served by two providers is one model, and agrees with nobody but itself
+    _verdicts(tmp_path, Groq={"verdict": "untested", "effect": "one", "size": 1, "model": "Groq / openai/gpt-oss-120b"},
+              Cloudflare={"verdict": "untested", "effect": "one", "size": 1, "model": "Cloudflare / @cf/openai/gpt-oss-120b"},
+              Kilo={"verdict": "untested", "effect": "two", "size": 4, "model": "Kilo / nvidia/nemotron-3.5-super-vl:free"},
+              OpenCode={"verdict": "untested", "effect": "two", "size": 4, "model": "OpenCode / glm-4.7-flash"})
+    assert fix.choose(tmp_path, ["Groq", "Cloudflare", "Kilo", "OpenCode"]) == "Kilo"         # two models agree
+    _verdicts(tmp_path, OpenCode={"verdict": "untested", "effect": "two", "size": 4,
+                                  "model": "OpenCode / nemotron-3.5-super-vl-free"})
+    assert fix.choose(tmp_path, ["Groq", "Cloudflare", "Kilo", "OpenCode"]) == "Groq"         # no agreement: smaller
+    _verdicts(tmp_path, Groq={"verdict": "untested", "effect": "one", "size": 1})             # a model not recorded
+    assert fix.choose(tmp_path, ["Groq", "Cloudflare", "Kilo", "OpenCode"]) == "Groq"
+
+
+def test_the_same_answer_is_judged_once_and_its_verdict_is_given_to_each(tmp_path):
+    """2026-12-07, the drill "sistema": Groq and Cloudflare wrote the same 219 lines, and two machines judged them.
+    Byte for byte the same patch on the same copy is judged by the first one asked; decide gives its verdict to the
+    others, as their own (their agreement still counts). Anything else, a byte or nothing, is judged by itself."""
+    answers, verdicts = tmp_path / "answers", tmp_path / "verdicts"
+    patch = "diff --git a/ike/a.py b/ike/a.py\n-x = 1\n+x = 2\n"
+    for name, text in (("Cloudflare", patch), ("Groq", patch + " "), ("Kilo", patch), ("OpenCode", ""),
+                       ("Z.AI", patch)):
+        (answers / ("bench-" + name)).mkdir(parents=True)
+        (answers / ("bench-" + name) / "fix.patch").write_text(text)
+    names = ["Cloudflare", "Groq", "Kilo", "OpenCode", "Z.AI"]
+    assert [fix.same_answer(answers, names, n) for n in names] == ["", "", "Cloudflare", "", "Cloudflare"]
+    assert fix.same_answer(answers, ["Kilo", "Cloudflare"], "Kilo") == ""        # the first one asked is judged
+    verdicts.mkdir()
+    _verdicts(verdicts, Cloudflare={"verdict": "untested", "effect": "e", "size": 2,
+                                    "model": "Cloudflare / @cf/openai/gpt-oss-120b"},
+              Groq={"verdict": "untested", "effect": "f", "size": 1})
+    (answers / "bench-Kilo" / "reserve.json").write_text(json.dumps({"model": "Kilo / nvidia/nemotron-3:free"}))
+    (verdicts / "verdict-Cloudflare" / "fix.patch").write_text(patch)          # the patch judged goes with it
+    _verdicts(verdicts, **{"Z.AI": {"verdict": "build"}})                       # its own check did judge it
+    fix.fill(answers, verdicts, names)
+    kilo = verdicts / "verdict-Kilo"
+    # the verdict is the first one's, the model the answer's own (2026-12-07: one model agrees with nobody)
+    assert json.loads((kilo / "verdict.json").read_text())["verdict"] == "untested"
+    assert json.loads((kilo / "verdict.json").read_text())["model"] == "Kilo / nvidia/nemotron-3:free"
+    assert json.loads((verdicts / "verdict-Z.AI" / "verdict.json").read_text()).get("model") is None
+    assert (kilo / "fix.patch").read_text() == patch
+    assert json.loads((verdicts / "verdict-Z.AI" / "verdict.json").read_text())["verdict"] == "build"
+    assert not (verdicts / "verdict-OpenCode").exists()
+    assert fix.choose(verdicts, names) == "Cloudflare"                          # two agree: before the smaller
+    for name in ("Cloudflare", "Kilo"):
+        (verdicts / ("verdict-" + name) / "verdict.json").unlink()
+    fix.fill(answers, verdicts, names)                                          # its check did not finish: none
+    assert not (kilo / "verdict.json").exists()
+    jobs = _jobs(WORKFLOW.read_text())
+    assert "automat-fix.py same" in jobs["check"] and "steps.answer.outputs.same != 'yes'" in jobs["check"]
+    assert jobs["decide"].index("automat-fix.py fill") < jobs["decide"].index("automat-fix.py\" record")
+
+
+def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
+    """PR #540: Groq's answer changed one comment of the failing build script. What runs is compared with the branch's
+    own: a Python module's syntax tree without docstrings, other files without the whole-line comments sure to be
+    ones. 2026-12-07, the audit: when in doubt a line counts (YAML's indentation, a filter list's "##" rule, a CSS
+    selector, a linter's directive, a blank line a heredoc writes)."""
+    import subprocess
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(git[:3] + ["init", "-q"], check=True)
+    (tmp_path / "tools").mkdir()
+    sh, py = tmp_path / "tools" / "build.sh", tmp_path / "tools" / "m.py"
+    sh.write_text("#!/bin/sh\n# Needs: cmake\ncmake -S a -B b \\\n  -G Ninja\n")
+    py.write_text('"""A module."""\n\ndef f():\n    return 1  # one\n')
+    subprocess.run(git + ["add", "-A"], check=True)
+    subprocess.run(git + ["commit", "-qm", "x"], check=True)
+    sh.write_text("#!/bin/sh\n# Needs: cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5\ncmake -S a -B b \\\n  -G Ninja\n")
+    py.write_text('"""Another word."""\n\n\ndef f():\n    return 1  # two\n')
+    assert fix.no_effect(tmp_path, ["tools/build.sh", "tools/m.py"])
+    sh.write_text("#!/bin/sh\ncmake -S a -B b -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n  -G Ninja\n")
+    assert not fix.no_effect(tmp_path, ["tools/build.sh", "tools/m.py"])
+    assert not fix.no_effect(tmp_path, ["tools/new.py"]) and not fix.no_effect(tmp_path, [])
+    for name, old, new in (("w.yml", "a:\n  b: 1\n", "a:\nb: 1\n"),                  # indentation is structure
+                           ("w.yml", "run: |\n  x\n  y\n", "run: |\n  x\n\n  y\n"),     # a blank line of a script
+                           ("lists.txt", "||ads.example^\n", "||ads.example^\n##.banner\n"),  # a filter rule
+                           ("s.css", "a { color: red }\n", "a { color: red }\n* { margin: 0 }\n"),
+                           ("m.py", "x = 1\n", "x = 1  # noqa: E501\n"),             # what a linter reads
+                           ("s.sh", "echo $x\n", "# shellcheck disable=SC2086\necho $x\n"),
+                           ("s.sh", "a \\\n b\n", "a \\ \n b\n")):                        # a space after "\\"
+        (tmp_path / name).write_text(old)
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", name], check=True)
+        (tmp_path / name).write_text(new)
+        assert not fix.no_effect(tmp_path, [name]), (name, new)
+    (tmp_path / "w.yml").write_text("run: |\n  x\n  # why\n\n  y\n")
+    assert fix.no_effect(tmp_path, ["w.yml"])                                            # a comment only
+    # the same change written two ways has one effect; another value another
+    one = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1 @@\n-cmake -S a \\\n+cmake -S a -DX=3.5 \\\n"
+    two = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1,2 @@\n cmake -S a \\\n+  -DX=3.5 \\\n"
+    assert fix.effect(one) == fix.effect(two) != fix.effect(one.replace("3.5", "3.10"))
+    assert fix.effect("diff --git a/s.sh b/s.sh\n+# a comment\n") == ""
 
 
 def _commit(message, files):
@@ -113,13 +222,29 @@ def _jobs(text):
     return {parts[k]: parts[k + 1] for k in range(1, len(parts) - 1, 2)}
 
 
+def _after_base(job):
+    """A job of the round that runs only on what the job base prepared (and so never on a branch behind main or
+    moved since the failure: base is not run then)."""
+    return "needs.base.outputs.ready == 'yes'" in re.search(r"^    if: (.+)$", job, re.M).group(1)
+
+
 def test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed():
     text = WORKFLOW.read_text()
     jobs = _jobs(text)
-    assert set(jobs) == {"resume", "prep", "ask", "check", "decide"}
+    assert set(jobs) == {"resume", "prep", "base", "ask", "check", "decide"}
     assert "matrix.provider" in jobs["ask"] and "matrix.provider" in jobs["check"]   # every AI at once
-    for name in ("check", "decide", "resume"):
+    for name in ("base", "check", "decide", "resume"):
         assert not re.search(r"secrets\.(GEMINI|GROQ|ZAI|OPENROUTER|KILO)", jobs[name])
+    # 2026-12-07: nothing of the branch runs where the keys are. The job base runs its tests once, keyless; the
+    # asks take what it prepared and set up no tests' environment
+    assert "ike-test-env" in jobs["base"] and "--keep" in jobs["base"] and "contents: read" in jobs["base"]
+    assert "matrix" not in jobs["base"]                                                  # once a round
+    assert "ike-test-env" not in jobs["ask"] and "pytest" not in jobs["ask"] and "--shown" in jobs["ask"]
+    assert '--reuse "$RUNNER_TEMP/base"' in jobs["check"] and "--shown" not in jobs["check"]
+    assert '"$RUNNER_TEMP/base/prepare.json"' in jobs["decide"]           # a flaky failure, found once by base
+    # one set of tools a round: the run's own commit (checkout's default, which also keeps origin/main, read by
+    # tools/autofix-context.py kept_fixes; a commit given as ref would leave it out)
+    assert all("\n          ref: " not in jobs[name] for name in ("base", "ask", "check"))
     assert "automat-fix.py judge" in jobs["check"] and "contents: read" in jobs["check"]
     assert "refs/heads/main" not in jobs["decide"].replace("github.ref == 'refs/heads/main'", "")
     assert "Chain: AUTOMAT" in jobs["decide"] and "automerge.yml" in jobs["decide"]
@@ -630,6 +755,44 @@ def test_the_merge_takes_a_repaired_workflow_only_with_its_line_two_reviewers_an
     assert merge.failed_job_unproven([_commit("a person's commit\n" + rules.workflow_line(path, job), [])], None) == []
 
 
+def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit():
+    """2026-12-07, PR #540: a fix of the translation runtime's build (no test named the error) would have merged on
+    Tests alone, the build never made again. The decide step writes the failed jobs in the commit (a workflow whose
+    run on a branch is a rehearsal), the merge starts that workflow on the branch and waits for that job's success;
+    passing the other checks is no proof that the failure is gone. A job the rehearsal no longer plans waits for
+    main (tools/automat-memory.py settle) instead of a block for ever."""
+    rules = load("automat-rules")
+    failure = ("# Failure to fix\n- Workflow: Daily maintenance candidate\n- Branch: main\n\n"
+               "## Job `candidate (translate-runtime)` (failed step: Make the candidate)\n\nlog\n"
+               "\n## What changed upstream\n\n## Job `from the notes`\n")
+    lines = rules.proof_lines(failure, ROOT / ".github" / "workflows")
+    assert lines == [rules.PROOF_NEEDED + ": .github/workflows/daily-maintenance.yml, job candidate (translate-runtime)"]
+    # a workflow whose run on a branch is no rehearsal (it writes issues, publishes): no proof there, main's next run
+    assert rules.proof_lines(failure.replace("Daily maintenance candidate", "Daily component check"),
+                             ROOT / ".github" / "workflows") == []
+    commits = [_commit(SIMPLE + lines[0] + "\n", ["tools/build-translate-runtime.sh"])]
+    assert merge.runs_of("automation/autofix-main", commits) == merge.RUNS + ("daily-maintenance.yml",)
+    job = "candidate (translate-runtime)"
+    green = {"runs": {"daily-maintenance.yml": {"status": "completed", "jobs": {job: {"conclusion": "success"}}}}}
+    assert merge.failed_job_unproven(commits, green) == [] and not merge.replaying(commits, green)
+    for run in ({"status": "completed", "jobs": {job: {"conclusion": "failure"}}}, {"status": "completed", "jobs": {}},
+                None):
+        said = merge.failed_job_unproven(commits, {"runs": {"daily-maintenance.yml": run}})
+        assert said and "no test could judge the fix" in said[0], run
+    # the rehearsal no longer does that work: no block for ever when the job passes on main, or is no longer there;
+    # while it still fails on main, a fix that only left it out proves nothing
+    absent = {"daily-maintenance.yml": {"status": "completed", "jobs": {}}}
+    for main, blocked in ((None, True), ({"jobs": {job: {"conclusion": "failure"}}}, True),
+                          ({"jobs": {job: {"conclusion": "success"}}}, False), ({"jobs": {}}, False)):
+        evidence = {"runs": absent, "main": {"daily-maintenance.yml": main}}
+        assert bool(merge.failed_job_unproven(commits, evidence)) is blocked, main
+    running = {"runs": {"daily-maintenance.yml": {"status": "in_progress", "jobs": {job: {"conclusion": None}}}}}
+    assert merge.replaying(commits, running)                    # the verdict waits: never an AI fix for it
+    assert merge.failed_job_unproven([_commit("a person's commit\n" + lines[0], [])], None) == []
+    step = WORKFLOW.read_text()
+    assert "m.proof_lines(" in step and '"$proven" = untested' in step
+
+
 RESERVED_FLOW = ".github/workflows/daily-check.yml"
 
 
@@ -787,6 +950,27 @@ def test_the_errors_are_counted_on_the_whole_output_not_its_tail(tmp_path):
     assert text.count("full=True") >= 2 and "errors_in(whole)" in text
 
 
+@pytest.mark.parametrize("body, state", [
+    ("def test_a():\n    pytest.skip('needs a thing')\n", "not-run"),                 # pytest ends with 0 here
+    ("def test_a():\n    pytest.importorskip('not_a_module_here')\n", "not-run"),
+    ("def test_a():\n    pass\n\ndef test_b():\n    pytest.skip('needs a thing')\n", "partial"),
+    ("def test_a():\n    pass\n\ndef test_b():\n    pytest.skip(\"Qt's kde platform theme is not installed\")\n",
+     "passed"),                                                                         # an expected skip (Arch runs it)
+    ("@pytest.mark.xfail(reason='known')\ndef test_a():\n    assert 0\n\ndef test_b():\n    pass\n", "partial"),
+    ("def test_a():\n    pass\n", "passed"),
+    ("def test_a():\n    assert 0\n", "failed"),
+])
+def test_a_test_that_did_not_run_is_never_a_proof(tmp_path, body, state):
+    """2026-12-07, the audit of the judge: pytest ends with 0 when every test was skipped, and the judge read 0 as
+    passed: a failure that could not be shown here was "flaky" (its run started again), and an answer after which
+    the failing tests were skipped was "solved". What a run proves is read from its own output."""
+    bench = load("automat-bench")
+    (tmp_path / "test_s.py").write_text("import pytest\n\n\n" + body)
+    passed, whole = bench.run_tests(tmp_path, ["test_s.py"], full=True)
+    assert bench.ran(whole) == state and passed is (state == "passed"), whole[-300:]
+    assert "PASSED test" not in bench.tail("PASSED tests/test_s.py::test_a\n" + whole)
+
+
 def test_the_failing_tests_run_once_more_before_an_answer_is_judged_failed():
     """2026-12-02, the drill: an answer was judged on a browser that ended with a crash (exit -11), which may be the
     machine's. As GitHub's own tests do, a failure is run once more before the verdict."""
@@ -869,6 +1053,60 @@ def test_only_the_failing_tests_that_exist_in_the_copy_are_run(tmp_path):
     assert fix.prepare(tmp_path, tmp_path / "f.md", "automation/update/x", {"attempts": {}, "solved": {}})["flaky"]
 
 
+def test_a_round_prepares_once_and_its_result_is_taken_only_where_made_the_same_way(tmp_path, monkeypatch):
+    """2026-12-07: every provider's job set up the tests' environment and ran the failing tests again, the same work
+    once per provider, and in the job holding the keys, then every check job did it once more. The job base prepares
+    once and keeps the result with its basis; an ask takes it for the same code and inputs (it runs nothing of the
+    branch); a check takes it only on the same machine too. Any difference: never taken, prepared again."""
+    import subprocess
+    copy = tmp_path / "copy"
+    git = ["git", "-C", str(copy), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run(["git", "init", "-q", str(copy)], check=True)
+    (copy / "a.txt").write_text("a\n")
+    subprocess.run(git + ["add", "-A"], check=True)
+    subprocess.run(git + ["commit", "-qm", "x"], check=True)
+    (tmp_path / "failure.md").write_text("The build failed\n\nCMake Error: Compatibility with CMake < 3.5 removed\n")
+    (tmp_path / "memory.json").write_text('{"attempts": {}, "solved": {}}')
+    store, made = tmp_path / "base", []
+    real = fix.prepare
+    monkeypatch.setattr(fix, "prepare", lambda *a, **k: made.append(1) or real(*a, **k))
+
+    def run(*extra, out="prepare.json"):
+        args = ["prepare", "--workdir", str(copy), "--failure", str(tmp_path / "failure.md"), "--component",
+                "automation/autofix-main", "--memory", str(tmp_path / "memory.json"), "--out", str(tmp_path / out)]
+        return fix.main(args + list(extra)), json.loads((tmp_path / out).read_text())
+
+    (copy / ".autofix").mkdir()
+    (copy / ".autofix" / "outside").symlink_to(tmp_path / "memory.json")    # a link the branch's code could leave
+    assert run("--keep", str(store))[0] == 0 and made == [1]                 # base: prepared once, kept
+    assert not (store / "prepared" / "outside").exists()                     # never kept, never given on
+    shown = (copy / ".autofix" / "failure-core.md").read_text()
+    subprocess.run(["rm", "-rf", str(copy / ".autofix")], check=True)
+    code, info = run("--reuse", str(store), "--shown")                        # an ask: taken, nothing run
+    assert code == 0 and info["untested"] and made == [1]
+    assert (copy / ".autofix" / "failure-core.md").read_text() == shown and not (copy / ".autofix" / "outside").exists()
+    assert run("--reuse", str(store))[0] == 0 and made == [1]                 # a check on the same machine
+    basis = json.loads((store / "basis.json").read_text())
+    assert basis["code"]["copy"] and basis["code"]["root"] and basis["code"]["inputs"]["memory"]
+    assert set(basis["machine"]) == {"python", "packages", "system", "image", "engine"}
+    other = json.loads(json.dumps(basis))
+    other["machine"]["packages"] = "another"                                  # another machine: a check prepares
+    (store / "basis.json").write_text(json.dumps(other))
+    assert run("--reuse", str(store))[0] == 0 and made == [1, 1]
+    assert run("--reuse", str(store), "--shown")[0] == 0 and made == [1, 1]   # what the AI is shown is the same
+    (store / "basis.json").write_text(json.dumps(basis))
+    (tmp_path / "memory.json").write_text('{"attempts": {"x": []}, "solved": {}}')       # other inputs
+    assert run("--reuse", str(store))[0] == 0 and made == [1, 1, 1]
+    (tmp_path / "memory.json").write_text('{"attempts": {}, "solved": {}}')
+    (copy / "a.txt").write_text("b\n")
+    subprocess.run(git + ["commit", "-qam", "another fix"], check=True)       # another code: never taken
+    code, info = run("--reuse", str(store), "--shown")
+    assert code == 1 and not info["ok"] and "not of this copy" in info["why"] and made == [1, 1, 1]
+    assert run("--reuse", str(store))[0] == 0 and made == [1, 1, 1, 1]
+    subprocess.run(["rm", "-rf", str(store)], check=True)                    # nothing kept (base failed): prepared
+    assert run("--reuse", str(store))[0] == 0 and made == [1, 1, 1, 1, 1]
+
+
 def test_what_is_normal_is_learnt_from_the_start_up_too(tmp_path, monkeypatch):
     """2026-12-04 (the owner: AUTOMAT must see main's own errors as well as a drill's): what is normal was learnt
     from the failing tests run on main's code, where they pass; when the fault is main's own they fail there too
@@ -931,9 +1169,9 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     again = "refresh: main %s into automation/update/x (tools/automerge.py, no AI)" % base
     assert not fix.behind_main(commit(branch, {"c.txt": "main, merged in\n"}, again), tmp_path)
     jobs = _jobs(WORKFLOW.read_text())
-    assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["ask"]
+    assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["base"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
-    assert "refresh_branch" in jobs["decide"] and "behind != 'yes'" in jobs["check"]
+    assert "refresh_branch" in jobs["decide"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
 
 
 def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
@@ -992,7 +1230,7 @@ def test_a_round_on_a_branch_that_moved_asks_no_ai():
     assert '[ "$tip" != "$CHECKOUT" ] && [ "$tip" != "$PUSH_TIP" ]' in prep
     # a tip that cannot be read (no branch yet, an error) never stops a round
     assert "grep -Eq '^[0-9a-f]{40}$'" in prep
-    assert "moved != 'yes'" in jobs["ask"] and "moved != 'yes'" in jobs["check"]
+    assert "moved != 'yes'" in jobs["base"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
     decide = jobs["decide"]
     assert decide.index('if [ "$MOVED" = "yes" ]') < decide.index("round $((ROUND + 1))")
     # and again just before the next round starts: the branch may move while a round runs, and only one round of
@@ -1043,9 +1281,11 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
     patch = tmp_path / "fix.patch"
     patch.write_text("diff --git a/ike/desktopbus.py b/ike/desktopbus.py\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-a\n+b\n")
     out = {"tests": "", "start": True}
+    real = load("automat-bench")
 
     class Bench:
         OUTPUT_TAIL = 4000
+        ran, tail, NOT_RUN = staticmethod(real.ran), staticmethod(real.tail), real.NOT_RUN
         def _run(self, cmd, cwd):
             return 0, ""
         def found_in(self, workdir, branch=""):
@@ -1060,7 +1300,8 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
             return False, out["tests"]
     monkeypatch.setattr(fix, "_bench", lambda root=None: Bench())
     still = ("E   AttributeError: 'FindBar' object has no attribute 'tint_level'\n"
-             "FAILED tests/test_tab_memory.py::test_c - AssertionError: {'advice': 1}\n")
+             "FAILED tests/test_tab_memory.py::test_c - AssertionError: {'advice': 1}\n"
+             "PASSED tests/test_handoff.py::test_a\nPASSED tests/test_handoff.py::test_b\n")
     out["tests"] = still
     verdict, detail, files = fix.judge(work, patch)
     assert verdict == "progress" and "test_handoff.py::test_a" in detail and files == ["ike/desktopbus.py"]
@@ -1087,6 +1328,14 @@ def test_an_answer_that_makes_failing_tests_pass_and_breaks_none_is_progress(tmp
     (work / ".autofix" / "failed.txt").write_text("tests/test_handoff.py::test_a\ntests/test_tab_memory.py::test_c\n")
     verdict, detail, _files = fix.judge(work, patch)
     assert verdict == "progress" and "test_handoff.py::test_a" in detail and "test_b" not in detail
+    # 2026-12-07: a failing test that is skipped now is no longer failing, and proves nothing: never "now passing"
+    out["tests"] = still.replace("PASSED tests/test_handoff.py::test_a\n", "")
+    assert fix.judge(work, patch)[0] == "tests-new"
+    # and failing tests that did not run at all with an answer (skipped, none found) prove nothing either way
+    for said in ("ss\nSKIPPED [1] tests/test_handoff.py:3: needs a module\n2 skipped in 0.1s\n",
+                 ".s\nSKIPPED [2] tests/test_handoff.py:3: no such module\n1 passed, 1 skipped in 0.1s\n"):
+        out["tests"] = said
+        assert fix.judge(work, patch)[0] == "untested", said
 
 
 def test_an_answer_that_takes_build_errors_away_and_adds_none_is_progress(tmp_path, monkeypatch):

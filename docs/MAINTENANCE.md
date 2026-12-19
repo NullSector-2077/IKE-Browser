@@ -177,13 +177,23 @@ weaken blocking, privacy, fingerprinting, the sandbox or the updates, and
 answers one JSON object, `{"verdict": "approve" | "reject", "reasons":
 [...]}`; anything else is no answer. Both approve: the commit gets the status
 `ai-review` and a comment with the verdicts, and the merge is judged again.
-One reject: the fix is refused and the next attempt of the automatic fix
-starts with the reasons (`work=refused/<sha>`). Fewer than two answers: nobody
+A reject is never one reviewer's alone (since 2026-12-07, `review` in `tools/ai-review.py`, docs/automat/JUDGE.md):
+a reject that names nothing of the change (no changed file, no quoted changed line) is set aside and the next
+reviewer asked; a grounded reject is an objection that the next reviewers of other providers read as data.
+A reject of the same point (the same changed line quoted, or the same file and checklist item: `same_point`)
+upholds it: the fix is refused and the next attempt starts with the reasons (`work=refused/<sha>`); a reject
+of another point is one more objection. Approves that answer each objection on its point (`Objection:`,
+quoting what it names) overrule it: one, or two of two other providers when the objection is about safety
+(checklist Q2, Q3, Q4, Q6, Q7) or the change is a workflow's or a reserved part's. An approve that leaves an
+objection unanswered does not count, and an objection nobody answered leaves the review unanswered (asked
+again later), never approved. The model that wrote the fix is never asked, through any provider
+(`model_identity` in `tools/ai-providers.py`: "@cf/openai/gpt-oss-120b" and "openai/gpt-oss-120b" are one model). No vote replaces the
+deterministic checks: a reviewer only adds a condition. The reviewers' order turns with the commit. Fewer than two answers: nobody
 is asked; the review is started again later. The job with the providers' keys
 has no GitHub token and runs nothing a model wrote. Since 2026-12-03 a commit
 of AUTOMAT's simple chain needs **one** approving reviewer, of another free
 provider than the author's (`SIMPLE_REVIEWS` in `tools/automerge.py`, `LIGHT` in `tools/ai-review.py`): the
-first provider that answers decides. The one new test `tests/test_ai_<name>.py` the rules let an AI add is
+first approve with no objection open is enough; a reject is weighed as below. The one new test `tests/test_ai_<name>.py` the rules let an AI add is
 the reviewer's to judge, as an adapted test is, never a rejection by itself (2026-12-07).
 Its review is light for real since 2026-12-05 (the owner, 2026-12-01: "a review,
 but not too strict: if the tests pass it should work"): only a network call, a
@@ -279,7 +289,17 @@ tests, and the next model is asked (never the attempt stopped, 2026-12-07);
 lines that look like instructions are left out. The reviewers get it with the
 failure. Since part 2 each record also keeps the fingerprint of its patch,
 and the memory keeps the row of failures per branch and error (for the
-priority of the free quotas). (The kind of task, the success rates, the
+priority of the free quotas). Since 2026-12-07 (docs/automat/JUDGE.md) a round's answers are noted with the
+chosen one last (before, each note closed the one before it as failed, the fix pushed included), each record
+keeps what the judge proved of it (`proof`), the answers that passed and were not chosen are `candidate`, one
+that changes nothing that runs is `ineffective`, and a provider that could not answer leaves no record. A merged
+fix is `verified` proven, pending (its failed job's next run on `main` proves it: `settle`, run by
+`automerge.yml`; a fix of failing tests by its workflow's whole run, as the shards move tests between jobs) or
+failed (the same error came back, on its component or in one of its jobs: its patch is never offered again).
+Since the consolidation of 2026-12-07 only a proof makes a "SOLVED BEFORE" hint (never a merge alone, never an
+exercise), a published fix that took a part of the failure away is `partial` when the next round goes on from it
+(never `tests-failed`), the size limits never drop a key that holds a published or pending fix, and the signing
+notice lists the fixes merged since the last version that nothing proved yet (`unproven`). (The kind of task, the success rates, the
 provider order from the memory, "one problem per attempt" and the merged
 fix's patch for the recipes were no longer used and were removed on 2026-12-07.)
 
@@ -466,11 +486,13 @@ fences defused. The renames a program is sure of go to the recipes.
 
 **The tests that failed, first** (`tools/autofix-inner.py`). The ids of the
 failing tests of the group an attempt was asked to fix (`failing_tests`, only
-ids of a safe shape), run first on each fix, and their verdict read from
-pytest's own output as data (`try_verdict`: passed, failed with the same
-error or another of the code's own, or not-run). The job `try` runs them with
-no key, as a user of its own with no sudo and no network but the machine's
-own, on a copy of the tree.
+ids of a safe shape), run first on each fix by the check job, with no key.
+What a run proves is read from pytest's own output (`tools/automat-bench.py`
+`ran`, since 2026-12-07): passed only when the tests ran and passed; a test
+skipped for a reason `EXPECTED_SKIPS` does not explain, or a run where none
+passed, proves nothing either way (the answer is "untested": the whole run on
+the branch judges it). The old `try_verdict`, unused since the job `try` was
+removed, was removed on 2026-12-07.
 
 **Going in circles** (`tools/automat-route.py` Loop, `tools/autofix-reserve.py
 --tried`). The fingerprint of each patch (its added and removed lines) is
@@ -498,7 +520,8 @@ judge; a review, not too strict."
 
 1. **Find and isolate.** A failure of the tests goes to the plan (`tools/autofix-plan.py`: which branch, the
    failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
-   `automat-fix.yml`. There the failing tests run again on the branch's copy, with its built AdBlock engine
+   `automat-fix.yml`. There the failing tests run again on the branch's copy, once a round in the job `base`
+   (no key; its result kept for the asks and the checks, docs/automat/PREPARE.md), with its built AdBlock engine
    (`tools/automat-bench.py engine`: without it the tests that need it are skipped, and a skipped test counts
    as passed): when they pass now the failure was not the code's (the failed run starts again, no AI), but for a
    failure on Arch Linux, whose packages this machine has not (2026-12-07); otherwise AUTOMAT's watch names where each error happened,
@@ -537,8 +560,10 @@ judge; a review, not too strict."
    answer had put at the top of `ike/window.py` made the later answers fail, and no AI took it away). It says
    what was changed, never which change is right.
 2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
-   the code and AUTOMAT's memory of what was already tried and failed (never to be repeated).
-3. **The quick check.** Each answer on its own copy, with no key: AUTOMAT's simple rules
+   the code and AUTOMAT's memory of what was already tried and failed (never to be repeated): what `base`
+   prepared, nothing of the branch run where the keys are.
+3. **The quick check.** Each answer on its own copy, with no key (against `base`'s preparation only when its
+   machine is the same; the same answer twice is judged once): AUTOMAT's simple rules
    (`tools/automat-rules.py`), ruff, the failing tests, I.K.E.'s start (`tools/automat-fix.py judge`). With no
    test named: the rules, ruff, the engine's wrapper compiled (`cargo check`) when it changed, I.K.E.'s start;
    such an answer ("untested") is taken only when no answer solved or took an error away, and the whole run on
