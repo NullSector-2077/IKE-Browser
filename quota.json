@@ -1896,145 +1896,147 @@
    }
   },
   "2026-12-20": {
-   "answered": 9,
+   "answered": 10,
    "answered_for": {
-    "automation/autofix-main": 9
+    "automation/autofix-main": 10
    },
    "no_provider": 10,
    "providers": {
     "Antigravity": {
      "by": {
       "automation/autofix-main": {
-       "requests": 7,
-       "tokens": 216062
+       "requests": 23,
+       "tokens": 870617
       }
      },
      "classes": {
       "2": {
-       "requests": 7,
-       "tokens": 216062
+       "requests": 23,
+       "tokens": 870617
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 23,
      "rounds": {
       "budget": 2,
+      "error:503": 1,
       "patch": 5
      },
      "spent": "",
-     "tokens": 216062
+     "tokens": 870617
     },
     "BeatAPI": {
      "by": {
       "automation/autofix-main": {
-       "requests": 28,
-       "tokens": 724640
+       "requests": 31,
+       "tokens": 805084
       }
      },
      "classes": {
       "2": {
-       "requests": 28,
-       "tokens": 724640
+       "requests": 31,
+       "tokens": 805084
       }
      },
      "observed": {},
-     "requests": 28,
+     "requests": 31,
      "rounds": {
       "budget": 2,
-      "error:cutoff": 4,
+      "error:cutoff": 5,
       "quota:cutoff": 1
      },
      "spent": "",
-     "tokens": 724640
+     "tokens": 805084
     },
     "Cloudflare": {
      "by": {
       "automation/autofix-main": {
-       "requests": 16,
-       "tokens": 278181
+       "requests": 21,
+       "tokens": 363128
       }
      },
      "classes": {
       "2": {
-       "requests": 16,
-       "tokens": 278181
+       "requests": 21,
+       "tokens": 363128
       }
      },
      "observed": {},
-     "requests": 16,
+     "requests": 21,
      "rounds": {
       "budget": 2,
-      "patch": 5
+      "patch": 6
      },
      "spent": "429: the quota of the day (it says so)",
      "spent_at": 1797737325,
-     "tokens": 278181
+     "tokens": 363128
     },
     "Groq": {
      "by": {
       "automation/autofix-main": {
-       "requests": 24,
-       "tokens": 114376
+       "requests": 27,
+       "tokens": 128889
       }
      },
      "classes": {
       "2": {
-       "requests": 24,
-       "tokens": 114376
+       "requests": 27,
+       "tokens": 128889
       }
      },
      "observed": {
       "requests": {
-       "at": 1797772206,
+       "at": 1797776395,
        "limit": 100,
-       "mark": 24,
+       "mark": 27,
        "model": "openai/gpt-oss-120b",
-       "remaining": 99,
-       "reset": 864,
+       "remaining": 98,
+       "reset": 1728,
        "window": "day"
       },
       "tokens": {
-       "at": 1797772206,
+       "at": 1797776395,
        "limit": 8000,
-       "mark": 114376,
+       "mark": 128889,
        "model": "openai/gpt-oss-120b",
-       "remaining": 3526,
-       "reset": 34,
+       "remaining": 3463,
+       "reset": 35,
        "window": "minute"
       }
      },
-     "requests": 24,
+     "requests": 27,
      "rounds": {
       "budget": 2,
       "no-patch": 2,
-      "patch": 3
+      "patch": 4
      },
      "spent": "",
-     "tokens": 114376
+     "tokens": 128889
     },
     "Kilo": {
      "by": {
       "automation/autofix-main": {
-       "requests": 29,
-       "tokens": 877211
+       "requests": 33,
+       "tokens": 960232
       }
      },
      "classes": {
       "2": {
-       "requests": 29,
-       "tokens": 877211
+       "requests": 33,
+       "tokens": 960232
       }
      },
      "observed": {},
-     "requests": 29,
+     "requests": 33,
      "rounds": {
       "budget": 2,
       "error:timeout": 1,
       "no-patch": 1,
-      "patch": 3
+      "patch": 3,
+      "quota:timeout": 1
      },
      "spent": "",
-     "tokens": 877211
+     "tokens": 960232
     },
     "OpenCode": {
      "by": {
@@ -2052,7 +2054,7 @@
      "observed": {},
      "requests": 11,
      "rounds": {
-      "budget": 6,
+      "budget": 7,
       "patch": 1
      },
      "spent": "429: the quota of the day (retry after 4318 s)",
@@ -2063,84 +2065,84 @@
      "account": "free",
      "by": {
       "automation/autofix-main": {
-       "requests": 60,
-       "tokens": 2258942
+       "requests": 67,
+       "tokens": 2499223
       }
      },
      "classes": {
       "2": {
-       "requests": 60,
-       "tokens": 2258942
+       "requests": 67,
+       "tokens": 2499223
       }
      },
      "observed": {},
-     "requests": 60,
+     "requests": 67,
      "rounds": {
       "budget": 2,
-      "no-patch": 4,
+      "no-patch": 5,
       "patch": 1
      },
      "spent": "",
-     "tokens": 2258942
+     "tokens": 2499223
     },
     "Routeway": {
      "by": {
       "automation/autofix-main": {
-       "requests": 18,
-       "tokens": 391955
+       "requests": 20,
+       "tokens": 460893
       }
      },
      "classes": {
       "2": {
-       "requests": 18,
-       "tokens": 391955
+       "requests": 20,
+       "tokens": 460893
       }
      },
      "observed": {
       "requests": {
        "at": 1797774596,
        "limit": 200,
-       "mark": 18,
+       "mark": 20,
        "model": "gemma-4-26b-a4b-it-moonlight:free",
        "remaining": 180,
        "reset": 36613,
        "window": "day"
       }
      },
-     "requests": 18,
+     "requests": 20,
      "rounds": {
       "budget": 2,
-      "patch": 5
+      "patch": 6
      },
      "spent": "",
-     "tokens": 391955
+     "tokens": 460893
     },
     "Z.AI": {
      "by": {
       "automation/autofix-main": {
-       "requests": 24,
-       "tokens": 343758
+       "requests": 25,
+       "tokens": 360425
       }
      },
      "classes": {
       "2": {
-       "requests": 24,
-       "tokens": 343758
+       "requests": 25,
+       "tokens": 360425
       }
      },
      "observed": {},
-     "requests": 24,
+     "requests": 25,
      "rounds": {
       "budget": 2,
-      "patch": 3,
+      "patch": 4,
       "quota:429": 1,
       "quota:timeout": 1
      },
      "spent": "",
-     "tokens": 343758
+     "tokens": 360425
     }
    },
-   "runs": 19,
+   "runs": 20,
    "unasked": {
     "automation/autofix-main": 10
    }
