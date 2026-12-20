@@ -16,7 +16,8 @@ makes, one place for every tool that needs them:
   system, files or other code (Python: capabilities, read on the syntax trees; page scripts and Rust: a
   new line of JS_RISKY or RUST_RISKY), no new address or host, no weak randomness, the protection
   table only grows (json_superset), a build script under tools/ (rule 7, 2026-12-07) changes how it builds,
-  never what it downloads or trusts (shell_problems: SHELL_TRUST, a changed, added or removed command), and a
+  never what it downloads or trusts (shell_problems: SHELL_TRUST, a changed, added or removed command) and
+  never for the builder's own processor (OWN_CPU), and a
   workflow (rule 10, 2026-12-07) only the run and with of the steps it has (workflow_problems: WORKFLOW_TRUST), the
   reserved workflow rule 11 repairs never past the limits no AI passes (reserved_workflow_problems: RESERVED_TRUST).
 - **a key or token** (SECRET) and **git run on a tree an AI wrote** (SAFE_GIT, safe_git_env).
@@ -327,6 +328,10 @@ SHELL_TRUST = (
     (re.compile(r"\bsha\d*sum\b|\bgpg\b|\brev-parse\b"), "a check of what is downloaded"),
     (re.compile(r"(?:^|[;&|({]\s*)(?:eval|source|\.)\s"), "code read and run (eval, source, .)"),
     (re.compile(r"^set\s+[-+]"), "the stop on an error (set -e)"))
+# what a build script makes ships to every user's computer: never built for the processor of the machine that builds
+# it alone (the package's own rule, PKGBUILD; 2026-12-20, PR #550, docs/automat/JAMS.md 68: such a build passes its
+# proof on the machine that made it and stops with "illegal instruction" elsewhere)
+OWN_CPU = re.compile(r"(?:-m(?:arch|tune|cpu)|\btarget-cpu)=native\b|-xHost\b")
 # a key or token in a change (one place for every checker: tools/automat-rules.py, tools/autofix-reserve.py)
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
                     r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
@@ -928,9 +933,11 @@ def _shell_commands(text):
 
 def shell_problems(name, old, new, trust=SHELL_TRUST):
     """What a change of a build script touches of what it downloads or trusts (SHELL_TRUST, an address or a host):
-    every command changed, added or removed, with its reasons. trust: the patterns refused (a workflow's step:
-    WORKFLOW_TRUST)."""
-    out = []
+    every command changed, added or removed, with its reasons; and every command it leaves that builds for the
+    builder's own processor (OWN_CPU; taking one away is never refused). trust: the patterns refused (a workflow's
+    step: WORKFLOW_TRUST)."""
+    out = ["%s: a line builds for the processor of the machine it runs on alone, %s" % (name, OWN_CPU.search(cmd)[0])
+           for cmd in sorted(_shell_commands(new) - _shell_commands(old)) if OWN_CPU.search(cmd)]
     for cmd in sorted(_shell_commands(old) ^ _shell_commands(new)):
         why = [what for rx, what in trust if rx.search(cmd)] + sorted(hosts_in(cmd))
         if why:
