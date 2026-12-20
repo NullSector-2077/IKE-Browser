@@ -4,7 +4,9 @@ run are replaced."""
 
 import importlib.util
 import json
+import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -122,6 +124,36 @@ def test_the_second_answer_is_one_commit_beside_the_fix_with_the_fixs_own_proof(
         git("checkout", "-q", "-f", "--detach", world["checkout"])
         other = world["commit"](MESSAGE % proof, {SCRIPT: "PLATFORM=b\n"})
         assert bool(tried(world, beside=other)[0]) is made, proof
+
+
+def test_the_trial_runs_with_only_the_tools_the_round_copied_aside(world, tmp_path):
+    """2026-12-20, PR #550 (docs/automat/JAMS.md 62): the first real round with a second answer made no trial.
+    The job decide runs main's tools from a copy made before the branch is checked out, and the trial's tool
+    loaded one that was not among them (tools/automat-memory.py): the step ended on a traceback, "no second
+    answer is tried". The step's own commands are run here from a folder that holds only what the workflow
+    copies, so a tool one of them loads and the workflow leaves out fails this test."""
+    decide = WORKFLOW.split("\n  decide:\n")[1]
+    copied = decide.split('t="$RUNNER_TEMP/trusted"')[1].split("for f in ")[1].split("; do")[0].replace("\\", " ").split()
+    aside = tmp_path / "trusted"
+    aside.mkdir()
+    for name in copied:
+        (aside / name).write_text((ROOT / "tools" / name).read_text("utf-8"), "utf-8")
+    status = tmp_path / "reserve.json"
+    status.write_text(json.dumps({"model": SECOND}))
+
+    def run(*args):
+        done = subprocess.run([sys.executable, "-I", str(aside / "automat-trial.py"), *map(str, args)],
+                              cwd=world["repo"], capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr[-600:]
+        return done.stdout.strip().splitlines()[-1]
+    commit = run("make", "--checkout", world["checkout"], "--beside", world["beside"], "--branch", FIX,
+                 "--patch", world["patch"], "--answer", world["answer"], "--status", status)
+    assert len(commit) == 40 and world["git"]("rev-parse", commit + "^") == world["checkout"]
+    assert run("branch", "--branch", FIX) == "automation/trial/autofix-main"
+    assert run("proofs", "--commit", commit) == "daily-maintenance.yml"
+    for used in set(re.findall(r'"\$t/([a-z-]+\.py)"|\$RUNNER_TEMP/trusted/([a-z-]+\.py)', decide)):
+        assert (used[0] or used[1]) in copied, used
+
 
 
 def runs(*states, fix=("failure", "failure")):
@@ -307,8 +339,6 @@ def test_a_failed_trial_ends_its_answers_record_and_the_round_is_wired_to_it(tmp
     assert decide.index("- name: The push") < decide.index("- name: A second answer tried beside the fix")
     assert "if: steps.fix.outputs.new != '' && steps.fix.outputs.second != ''" in step and "continue-on-error: true" in step
     assert "IKE_WORKFLOW_TOKEN" not in step and '"$t/automat-trial.py" make' in step and "tools/" not in step.split("run: |")[1]
-    for copied in ("automat-trial.py", "automat-fix.py", "automerge.py"):
-        assert copied in decide.split("for f in automat-rules.py")[1].split("; do")[0], copied
     assert 'if [ -z "$workflow$part" ]; then echo "second=' in decide       # never beside a workflow's or a reserved repair
     assert '--answer "$RUNNER_TEMP/answers/answer-$SECOND/fix.patch"' in step and "/cancel" in step
     # a trial's runs start nothing: the runs' own hand-over to the fix and the merge leaves its branch out
