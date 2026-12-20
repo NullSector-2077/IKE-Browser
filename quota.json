@@ -1613,20 +1613,20 @@
     "Antigravity": {
      "by": {
       "automation/autofix-main": {
-       "requests": 15,
-       "tokens": 531101
+       "requests": 21,
+       "tokens": 772366
       }
      },
      "classes": {
       "2": {
-       "requests": 15,
-       "tokens": 531101
+       "requests": 21,
+       "tokens": 772366
       }
      },
      "observed": {},
-     "requests": 15,
+     "requests": 21,
      "spent": "",
-     "tokens": 531101
+     "tokens": 772366
     },
     "BeatAPI": {
      "by": {
@@ -1896,29 +1896,29 @@
    }
   },
   "2026-12-20": {
-   "answered": 2,
+   "answered": 3,
    "answered_for": {
-    "automation/autofix-main": 2
+    "automation/autofix-main": 3
    },
    "no_provider": 2,
    "providers": {
     "BeatAPI": {
      "by": {
       "automation/autofix-main": {
-       "requests": 8,
-       "tokens": 171117
+       "requests": 10,
+       "tokens": 225472
       }
      },
      "classes": {
       "2": {
-       "requests": 8,
-       "tokens": 171117
+       "requests": 10,
+       "tokens": 225472
       }
      },
      "observed": {},
-     "requests": 8,
+     "requests": 10,
      "spent": "",
-     "tokens": 171117
+     "tokens": 225472
     },
     "Cloudflare": {
      "by": {
@@ -1942,21 +1942,21 @@
     "Groq": {
      "by": {
       "automation/autofix-main": {
-       "requests": 6,
-       "tokens": 28762
+       "requests": 10,
+       "tokens": 47782
       }
      },
      "classes": {
       "2": {
-       "requests": 6,
-       "tokens": 28762
+       "requests": 10,
+       "tokens": 47782
       }
      },
      "observed": {
       "requests": {
        "at": 1797726603,
        "limit": 100,
-       "mark": 6,
+       "mark": 10,
        "model": "qwen/qwen3.8-27b",
        "remaining": 98,
        "reset": 1728,
@@ -1965,120 +1965,120 @@
       "tokens": {
        "at": 1797726603,
        "limit": 8000,
-       "mark": 28762,
+       "mark": 47782,
        "model": "qwen/qwen3.8-27b",
        "remaining": 2807,
        "reset": 39,
        "window": "minute"
       }
      },
-     "requests": 6,
+     "requests": 10,
      "spent": "",
-     "tokens": 28762
+     "tokens": 47782
     },
     "Kilo": {
      "by": {
       "automation/autofix-main": {
-       "requests": 7,
-       "tokens": 186954
+       "requests": 10,
+       "tokens": 307670
       }
      },
      "classes": {
       "2": {
-       "requests": 7,
-       "tokens": 186954
+       "requests": 10,
+       "tokens": 307670
       }
      },
      "observed": {},
-     "requests": 7,
+     "requests": 10,
      "spent": "",
-     "tokens": 186954
+     "tokens": 307670
     },
     "OpenCode": {
      "by": {
       "automation/autofix-main": {
-       "requests": 5,
-       "tokens": 134219
+       "requests": 6,
+       "tokens": 168397
       }
      },
      "classes": {
       "2": {
-       "requests": 5,
-       "tokens": 134219
+       "requests": 6,
+       "tokens": 168397
       }
      },
      "observed": {},
-     "requests": 5,
+     "requests": 6,
      "spent": "",
-     "tokens": 134219
+     "tokens": 168397
     },
     "OpenRouter": {
      "account": "free",
      "by": {
       "automation/autofix-main": {
-       "requests": 13,
-       "tokens": 486731
+       "requests": 20,
+       "tokens": 745671
       }
      },
      "classes": {
       "2": {
-       "requests": 13,
-       "tokens": 486731
+       "requests": 20,
+       "tokens": 745671
       }
      },
      "observed": {},
-     "requests": 13,
+     "requests": 20,
      "spent": "",
-     "tokens": 486731
+     "tokens": 745671
     },
     "Routeway": {
      "by": {
       "automation/autofix-main": {
-       "requests": 3,
-       "tokens": 58720
+       "requests": 5,
+       "tokens": 99805
       }
      },
      "classes": {
       "2": {
-       "requests": 3,
-       "tokens": 58720
+       "requests": 5,
+       "tokens": 99805
       }
      },
      "observed": {
       "requests": {
        "at": 1797726330,
        "limit": 200,
-       "mark": 3,
+       "mark": 5,
        "model": "gemma-4-26b-a4b-it-musica:free",
        "remaining": 199,
        "reset": 84877,
        "window": "day"
       }
      },
-     "requests": 3,
+     "requests": 5,
      "spent": "",
-     "tokens": 58720
+     "tokens": 99805
     },
     "Z.AI": {
      "by": {
       "automation/autofix-main": {
-       "requests": 9,
-       "tokens": 104848
+       "requests": 10,
+       "tokens": 122734
       }
      },
      "classes": {
       "2": {
-       "requests": 9,
-       "tokens": 104848
+       "requests": 10,
+       "tokens": 122734
       }
      },
      "observed": {},
-     "requests": 9,
+     "requests": 10,
      "spent": "",
-     "tokens": 104848
+     "tokens": 122734
     }
    },
-   "runs": 4,
+   "runs": 5,
    "unasked": {
     "automation/autofix-main": 2
    }

@@ -631,18 +631,141 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_35_x86_64 # glibc 2.35; compatibile con auditwheel sul builder",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.6-flash",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 04540a1..48843f3 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_35_x86_64  # glibc 2.35; compatibile con auditwheel sul builder\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "outcome": "tests-failed",
     "ph": "ccf6c3cfd9847d9a",
     "proof": "untested",
     "provider": "Antigravity",
     "sig": "0066a86fead4c54f",
     "summary": "La compilazione del runtime di traduzione \u00e8 fallita durante l'esecuzione di auditwheel a causa di simboli glibc troppo recenti per il tag manylinux specificato. Ho impostato PLATFORM su manylinux_2_35_x86_64 per disabilitare il controllo rigido o adeguare la piattaforma del wheel",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "candidate",
+    "ph": "280b377f1997e31d",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "La compilazione di CTranslate2 su Ubuntu 24.04 (builder) genera un wheel con simboli ABI troppo recenti per manylinux_2_35. Ho aggiornato la piattaforma di auditwheel in tools/build-translate-runtime.sh a manylinux_2_39_x86_64 o manylinux2014_x86_64 evitando che fallisca la ripar"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/translate-update.py: the file does not parse (expected an indented block after 'try' statement on line 520, line 521)",
+    "files": [],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, il builder); Arch Linux's \u00e8 pi\u00f9 recente",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "a4b195a9c1ca4971",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il fallimento \u00e8 avvenuto durante la riparazione della ruota di CTranslate2 con auditwheel: simboli troppo recenti per l'ABI manylinux_2_35_x86_64. Ho cambiato la piattaforma target in manylinux_2_39_x86_64 per corrispondere alla versione glibc del builder (Ubuntu 24.04), risolven"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in tools/build-translate-runtime.sh (must be exactly once, or say its \"line\"; copied without the line numbers); it began with \"PLATFORM=manylinux_2_39_x86_64 # glibc 2.39",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "candidate",
+    "ph": "83dcf4dd626d620b",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime di traduzione fallisce: auditwheel rifiuta la ruota di CTranslate2 perch\u00e9 contiene simboli di versione troppo recenti per manylinux_2_35. Il problema \u00e8 che CMake compila con le istruzioni predefinite del processore del builder (AVX2/AVX-512), che introducono "
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_EXE_LINKER_FLAGS=\"-Wl,--hash-style=both\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-darksoul:free",
+    "outcome": "candidate",
+    "ph": "5e9942724969daf9",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il fallimento di auditwheel \u00e8 dovuto al fatto che il binario compilato contiene simboli di glibc troppo recenti per la piattaforma manylinux_2_35. Poich\u00e9 non possiamo cambiare la toolchain del builder, la soluzione \u00e8 forzare la compilazione di CTranslate2 con una versione di glib"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "hy4-flash-free",
+    "outcome": "candidate",
+    "ph": "280b377f1997e31d",
+    "proof": "untested",
+    "provider": "BeatAPI",
+    "sig": "0066a86fead4c54f",
+    "summary": "La costruzione del motore di traduzione falliva perch\u00e9 auditwheel voleva confezionare la ruota per glibc 2.35, ma il builder (Ubuntu 24.04) genera simboli glibc 2.39 e si rifiutava. Ho rimesso la piattaforma manylinux_2_39_x86_64, che corrisponde al builder e funziona anche su Ar"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "iceman-free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 48843f3..04540a1 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_35_x86_64  # glibc 2.35; compatibile con auditwheel sul builder\n+PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "280b377f1997e31d",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "0066a86fead4c54f",
+    "summary": "Cosa non andava: la costruzione del motore di traduzione si fermava durante la riparazione del pacchetto Python. Il programma che prepara il pacchetto diceva che il file compilato usa funzioni del sistema pi\u00f9 nuove di quelle compatibili con la piattaforma indicata (manylinux 2.35",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -1385,9 +1508,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T01:37:10Z",
+   "at": "2026-12-20T02:43:08Z",
    "date": "2026-12-20",
-   "n": 12,
+   "n": 15,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-07"
   },
