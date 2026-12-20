@@ -915,7 +915,7 @@ jobs:
           mkdir -p "$t"
           for f in automat-rules.py fix-guard.py builder-anchor.py prepare-maintenance.py autofix-plan.py \
               security-fix.py maintenance-report.py test-categories.py autofix-inner.py automat-trial.py \
-              automat-fix.py automerge.py; do
+              automat-fix.py automerge.py automat-memory.py; do
             cp "tools/$f" "$t/"
           done
           # what the judge proved of it; an untested fix (no test named the error) gets the lines of the failed jobs

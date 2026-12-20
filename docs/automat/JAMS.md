@@ -1008,6 +1008,22 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_merge_and_mail.py::test_after_a_merge_the_others_are_judged_again`.
 - **Rule**: what a merge unblocks is asked when the merge lands, by whoever merged.
 
+### 62. The first real trial was never made: a tool it loads was not copied (2026-12-20, #550)
+
+- **Sign**: round 1 of attempt 9 (run 50604311792) took Z.AI's answer among seven untested ones and chose
+  Routeway's as the second. The step "A second answer tried beside the fix" ended on a traceback,
+  `FileNotFoundError: .../trusted/automat-memory.py`, and said "no second answer is tried:" with no reason. The
+  fix itself was pushed and proven as always.
+- **Cause**: the job decide runs main's tools from a copy made before the branch's commit is checked out, and
+  the list of what is copied did not have `tools/automat-memory.py`, which the trial's tool loads for the
+  answer's fingerprint (added by the review of jam 59, after the list was written). Every test ran the tool
+  from the repository's own `tools/`, where nothing is missing.
+- **Done**: `automat-memory.py` is copied too.
+- **Guard**: `tests/test_automat_trial.py::test_the_trial_runs_with_only_the_tools_the_round_copied_aside`: the
+  step's own commands (`make`, `branch`, `proofs`) run from a folder that holds only what the workflow copies,
+  and every tool the job runs from the copy is among them.
+- **Rule**: what runs from a copy on GitHub is tested from the same copy.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
