@@ -1184,6 +1184,90 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" --no-versioned-symbols \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "candidate",
+    "ph": "01aee641fa5c1659",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "Impostato il flag --no-versioned-symbols per auditwheel in tools/build-translate-runtime.sh per consentire la riparazione del wheel anche in presenza di simboli glibc pi\u00f9 recenti nel sistema di compilazione. _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzio"
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "candidate",
+    "ph": "83dcf4dd626d620b",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime di traduzione falliva su Python 3.14/3.15: il wrapper CTranslate2 non era compilato per quelle versioni, quindi lo script di build usciva con errore. Ho corretto tools/build-translate-runtime.sh per compilare il wrapper per ogni versione Python richiesta (non"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, il builder); Arch Linux's \u00e8 pi\u00f9 recente",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "a4b195a9c1ca4971",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il processo di build del runtime di traduzione fallisce perch\u00e9 auditwheel non pu\u00f2 riparare la ruota a causa di simboli troppo recenti per la piattaforma manylinux_2_35. Ho cambiato la piattaforma target in manylinux_2_39 per corrispondere all'ambiente di build (Ubuntu 24.04 con g"
+   },
+   {
+    "attempt": 0,
+    "change": "_glibc=$(ldd --version 2 /dev/null | sed -n '1s/.* \\([0-9][0-9]*\\)\\.\\([0-9][0-9]*\\).*/\\1_\\2/p'); PLATFORM=\"manylinux_${_glibc}_x86_64\" # glibc del builder; quel",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "iceman-free",
+    "outcome": "candidate",
+    "ph": "436277137d5dfbe9",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "0066a86fead4c54f",
+    "summary": "La costruzione del motore di traduzione si fermava mentre preparava il pacchetto finale. Il motivo: il pacchetto veniva costruito su un sistema pi\u00f9 nuovo di quello scritto a mano nello script, e il controllo finale lo rifiutava per questo. Ho cambiato lo script perch\u00e9 ora riconos"
+   },
+   {
+    "attempt": 0,
+    "change": "plat=$(PATH=\"$env/bin:$PATH\" auditwheel platform | grep -o 'manylinux_[0-9]*_x86_64' | head -1); PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditw",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "z-ai/glm-5.3:free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex cb38895..55c8259 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -71,7 +71,10 @@ for python in \"$@\"; do\n   (cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pip\" wheel -q --no-deps \\\n     --no-build-isolation -w \"$work/raw-$tag\" .)\n   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH\n-  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\\n+  # the platform tag of the very machine that compiles (auditwheel's own answer): the builder's glibc\n+  # decides which symbols are too recent, and Arch Linux's glibc is never older than the builder's\n+  plat=$(PATH=\"$env/bin:$PATH\" auditwheel platform | grep -o 'manylinux_[0-9]*_x86_64' | head -1)\n+  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"${plat:-$PLATFORM}\" \\\n     -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl\n   \"$env/bin/pip\" download -q --no-deps --only-binary=:all: -d \"$work/spm-$tag\" \"sentencepiece==$SPM_VERSION\"\n   spm=$(ls \"$work\"/spm-$tag/sentencepiece-*.whl)\n",
+    "ph": "256861d138498175",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": "La costruzione del motore di traduzione falliva perch\u00e9 auditwheel rifiutava la libreria: veniva chiesto il marchio manylinux_2_35 (glibc 2.35), ma la macchina che compila \u00e8 ora Ubuntu 26.04, con una glibc molto pi\u00f9 nuova, e la libreria contiene simboli troppo recenti per quel mar",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@1c8c8ce5c5b72aba": [
@@ -1669,12 +1753,12 @@
     "attempt": 0,
     "change": "subprocess.run([\"bash\", str(Path(root) / \"tools\" / SCRIPT), str(runtime), f\"{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Groq / openai/gpt-oss-120b)",
     "files": [
      "tools/translate-update.py"
     ],
     "model": "openai/gpt-oss-120b",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "82fcd8b4e440c5d8",
     "proof": "untested",
     "provider": "Groq",
@@ -1765,13 +1849,12 @@
     "attempt": 0,
     "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
     "files": [
      "tools/translate-update.py"
     ],
     "model": "gemini-3.5-flash-lite",
-    "outcome": "published",
-    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex b7c490b..d2b55b1 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,7 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)\n+    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "outcome": "tests-failed",
     "ph": "ea18d82f4c56f431",
     "proof": "untested",
     "provider": "Antigravity",
@@ -2502,10 +2585,10 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T15:46:12Z",
+   "at": "2026-12-20T16:24:01Z",
    "date": "2026-12-20",
-   "n": 43,
-   "sig": "6773814f29c8f6f6",
+   "n": 44,
+   "sig": "0066a86fead4c54f",
    "since": "2026-12-20"
   },
   "automation/update/lists-2026-11-22": {
