@@ -1565,12 +1565,12 @@
     "attempt": 0,
     "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime)] + list(python_versions), check=True)",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (BeatAPI / deepseek-v4.1-flash-free)",
     "files": [
      "tools/translate-update.py"
     ],
     "model": "deepseek-v4.1-flash-free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "3da633da10d8b3ad",
     "proof": "untested",
     "provider": "BeatAPI",
@@ -1581,18 +1581,85 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_35_x86_64 # glibc 2.35; compatibile con auditwheel sul builder",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 62aca4564945b6e7)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "openrouter/free",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 87e6083..cb38895 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_35_x86_64  # glibc 2.35; compatibile con auditwheel sul builder\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "outcome": "tests-failed",
     "ph": "ccf6c3cfd9847d9a",
     "proof": "untested",
     "provider": "OpenRouter",
     "sig": "62aca4564945b6e7",
     "summary": "The build fails because the runtime build script uses auditwheel with an incorrect platform tag (manylinux_2_39_x86_64) that does not match the builder's glibc version, causing auditwheel to fail. The fix is to change the PLATFORM variable in tools/build-translate-runtime.sh to m",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\; -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "candidate",
+    "ph": "92bd5778578839cb",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "62aca4564945b6e7",
+    "summary": "Il motore di traduzione \u00e8 fallito durante la compilazione del runtime a causa di un errore nei flag di CMake e auditwheel nel file shell di compilazione. Ho corretto i parametri e ripristinato il corretto comando di esecuzione per la piattaforma. _(Una riserva (Antigravity / gemi"
+   },
+   {
+    "attempt": 0,
+    "change": "export PLATFORM",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "candidate",
+    "ph": "b0ee41c580f06110",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "62aca4564945b6e7",
+    "summary": "Il comando auditwheel fallisce perch\u00e9 la variabile PLATFORM non \u00e8 definita nel contesto dello script bash. \u00c8 stata aggiunta la riga per definire la variabile prima di usarla. _(Una riserva (Z.AI / glm-4.7-flash) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-20",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "ineffective",
+    "ph": "280b377f1997e31d",
+    "proof": "no-effect",
+    "provider": "OpenRouter",
+    "sig": "62aca4564945b6e7",
+    "summary": "the build fails because auditwheel cannot find a compatible manylinux platform; the script uses manylinux_2_35 while the runner runs on glibc 2.39, so change PLATFORM to manylinux_2_39_x86_64 _(Una riserva (OpenRouter / openrouter/free) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "published",
+    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex 3cf1975..b7c490b 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,7 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime)], check=True)\n+    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "ph": "8bb01ba27b32645c",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "62aca4564945b6e7",
+    "summary": "Il comando di build del runtime di traduzione falliva perch\u00e9 lo script non riceveva l\u2019argomento della versione Python. Ho aggiunto la versione Python come ultimo parametro al comando subprocess.run in translate-update.py. _(Una riserva (Groq / openai/gpt-oss-20b) ha preparato una",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -2318,9 +2385,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T14:49:40Z",
+   "at": "2026-12-20T15:17:29Z",
    "date": "2026-12-20",
-   "n": 40,
+   "n": 42,
    "sig": "62aca4564945b6e7",
    "since": "2026-12-20"
   },
