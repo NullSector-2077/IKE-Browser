@@ -1059,6 +1059,30 @@ left free (21, the old recipes, 2026-12-07).
   (nine cases on a real repository).
 - **Rule**: what decides runs first, on a refreshed commit as on any other.
 
+### 65. A whole round asked no AI: the fix waited behind work nothing would retry (2026-12-20, #550)
+
+- **Sign**: the round of 10:10 UTC on the translator's fix ran all its jobs (the base, nine askers, nine
+  checkers, 26 minutes) and every provider said `not asked: automation/autofix-main: many attempts without a
+  fix, it asks after the other updates (automation/update/security-yanked-serde-core-1.0.229)`. That branch's
+  last round had been stopped by hand the day before, its update was long in `main`, and it never had a pull
+  request.
+- **Cause**: past twenty failed rounds a fix asks only while no other security fix or update is pending (the
+  owner, 2026-12-07). A row of failures in AUTOMAT's memory counts as pending for two days unless its branch's
+  newest pull request was closed after it: a branch that never had a pull request could not be closed by
+  anything. A stopped round leaves no next round waiting, so nothing would ever retry it, and for up to two
+  days the long-retried fix asked nobody.
+- **Done**: `tools/ai-quota.py rounds_ended`, used by `closed_branches` only for a branch with no pull request
+  at all: its work is over once its newest fix round is over and was stopped by a person or left no next round
+  waiting (the hourly resume's own test, so what the resume would start again still counts). While a round
+  runs, when no round is found, or when GitHub cannot be read, the row stays pending. `automerge.yml` marks the
+  row closed as for a closed pull request; a new failure clears the mark.
+- **Guard**: `tests/test_automat_priority.py::test_a_branch_with_no_pull_request_whose_rounds_ended_holds_nothing_back`
+  (eleven cases).
+- **Rule**: only work that something will retry holds other work back.
+- **Still open**: between a round that pushed a fix and the result of that fix's checks, a branch with no pull
+  request counts as over (a new failure starts a round and it counts again within minutes). A round in which no
+  provider may ask still runs all its jobs.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
