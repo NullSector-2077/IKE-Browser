@@ -983,8 +983,9 @@ left free (21, the old recipes, 2026-12-07).
   is not merged, so it says nothing of main and the branch together (half a repair merged into `main` by
   another hand, the other half on the branch). Being wrong costs one round asked on code that works, its fix
   proven like any other. The rule holds only while main's run is of main's last commit: any merge after the daily run
-  switches it off until the next one. The tests the refresh starts on the refreshed commit decide nothing once
-  the round's fix is pushed on top, and a proof started there can keep the fix's own waiting.
+  switches it off until the next one (jam 64 then keeps the wait to the proof alone). The proof the refresh
+  starts on the refreshed commit decides nothing once the round's fix is pushed on top, and can keep the fix's
+  own waiting.
 - **Rule**: a wait is kept only where its answer is not known yet.
 
 ### 61. A fix of AUTOMAT reached its work an hour after its merge (2026-12-20, #550)
@@ -1037,6 +1038,26 @@ left free (21, the old recipes, 2026-12-07).
   branch run the same test again.
 - **Guard**: `tests/test_automat_fix.py::test_a_failure_is_run_once_more_before_an_answer_is_judged_on_it`.
 - **Rule**: no verdict on one run that may be the machine's.
+
+### 64. After a refresh the whole tests ran before the one proof that decides (2026-12-20, #550)
+
+- **Sign**: attempt 9's proof failed at 09:32 UTC; the round found the branch behind `main` (two candidates had
+  merged by themselves), brought it up to date at 09:34 and ended. On the refreshed commit Tests, Security and
+  Arch Linux started; the proof did not. The same at 07:57: the proof started at 08:05 only because another
+  merge happened to judge the branch again, and it ended at 08:50. Jam 60 did not apply either time: main had
+  moved since its daily run.
+- **Cause**: on any commit the judge starts an untested fix's proof first and by itself (jam 52), but a refresh
+  always started Tests, Security and Arch Linux and nothing else. The proof waited for the judge's next visit,
+  after those checks: about 240 machine minutes and an hour that decided nothing, each time `main` moved under
+  a fix that had failed.
+- **Done**: `tools/automerge.py refreshed_runs`: where the branch's untested fix has not passed its proof on the
+  commit refreshed (failed, not over, never run), the refresh starts what the judge starts first on any commit,
+  that proof alone (`first_runs`); the others start once it has ended and not badly, as always. Where it passed
+  there, everything starts together; a branch with no proof to give, or GitHub not read, as before. With the
+  owner's token the pull request's own checks start by themselves and the proof is started beside them.
+- **Guard**: `tests/test_merge_and_mail.py::test_the_refresh_is_pushed_to_its_branch_only_and_starts_what_decides`
+  (nine cases on a real repository).
+- **Rule**: what decides runs first, on a refreshed commit as on any other.
 
 ## Prepared responses (what Claude does, in order)
 
