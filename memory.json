@@ -1059,12 +1059,12 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_35_x86_64 # glibc 2.35 (Ubuntu 22.04, compatibile con auditwheel sul builder)",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Routeway / gemma-4-26b-a4b-it-meromero:free)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemma-4-26b-a4b-it-meromero:free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "53977e8c86b8093f",
     "proof": "untested",
     "provider": "Routeway",
@@ -1075,18 +1075,113 @@
     "attempt": 0,
     "change": "cp \"$work/raw-$tag/ctranslate2-*.whl\" \"$work/fixed-$tag/\"",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "@cf/openai/gpt-oss-120b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 6a04c4e..7861c58 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -71,7 +71,7 @@ for python in \"$@\"; do\n   (cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pip\" wheel -q --no-deps \\\n     --no-build-isolation -w \"$work/raw-$tag\" .)\n   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH\n-  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\\n+  cp \"$work/raw-$tag/ctranslate2-*.whl\" \"$work/fixed-$tag/\"\n     -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl\n   \"$env/bin/pip\" download -q --no-deps --only-binary=:all: -d \"$work/spm-$tag\" \"sentencepiece==$SPM_VERSION\"\n   spm=$(ls \"$work\"/spm-$tag/sentencepiece-*.whl)\n",
+    "outcome": "tests-failed",
     "ph": "0cd6a2bcf852003a",
     "proof": "untested",
     "provider": "Cloudflare",
     "sig": "0066a86fead4c54f",
     "summary": "Il build falliva perch\u00e9 auditwheel non riusciva a riparare la ruota CTranslate2 (simboli troppo recenti). Ho rimosso la chiamata a auditwheel e ho copiato direttamente la ruota costruita nella directory di destinazione, cos\u00ec il processo di build non si interrompe pi\u00f9. _(Una riser",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer; PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwh",
+    "date": "2026-12-20",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "ineffective",
+    "ph": "87064e6ce270474b",
+    "proof": "no-effect",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "tools/build-translate-runtime.sh conteneva una riga di comando spezzata in modo errato con cp e auditwheel, e PLATFORM impostato su manylinux_2_28 anzich\u00e9 su manylinux_2_39_x86_64, provocando l'errore 'cp: cannot stat ...'. \u00c8 stato ripristinato auditwheel correttamente. _(Una ris"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in tools/build-translate-runtime.sh (must be exactly once, or say its \"line\"; copied without the line numbers); it began with 'auditwheel repair --plat \"$PLATFORM\" --only-",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\",
+    "date": "2026-12-20",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "ineffective",
+    "ph": "83297c07eda77f20",
+    "proof": "no-effect",
+    "provider": "Kilo",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 il file wheel di CTranslate2 non viene creato: lo script copia il wheel gi\u00e0 dentro fixed-$tag e poi esegue auditwheel su un file che non esiste, quindi non trova nulla da riparare. Ho rimosso la copia inutile e lasciato auditwhee"
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.4 \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "outcome": "candidate",
+    "ph": "e229e7829058a4a3",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "0066a86fead4c54f",
+    "summary": "La compilazione di CTranslate2 fallisce a causa di un problema di configurazione di CMake. La versione di CMake sul sistema \u00e8 troppo vecchia (3.4) e non supporta la politica di configurazione richiesta (3.5). _(Una riserva (Cloudflare / @cf/meta/llama-4-scout-17b-16e-instruct) ha"
+   },
+   {
+    "attempt": 0,
+    "change": "mkdir -p \"$work/fixed-$tag\"; PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-chimerax:free",
+    "outcome": "candidate",
+    "ph": "162c8939e2f2341a",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il comando cp falliva perch\u00e9 cercava di copiare file in una directory che non esisteva ancora. Ho aggiunto mkdir -p \"$work/fixed-$tag\" prima del comando cp per assicurare che la cartella di destinazione sia creata. _(Una riserva (Routeway / gemma-4-26b-a4b-it-chimerax:free) ha pr"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime)], check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "published",
+    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex d2b55b1..3cf1975 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,7 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n+    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime)], check=True)\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "ph": "01d4dc8e24572def",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il comando di build del runtime falliva perch\u00e9 lo script veniva chiamato con argomenti Python non necessari. Ho rimosso il passaggio di *python_versions* dalla chiamata, cos\u00ec lo script si esegue correttamente. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -1829,9 +1924,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T12:34:57Z",
+   "at": "2026-12-20T13:20:11Z",
    "date": "2026-12-20",
-   "n": 25,
+   "n": 29,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-07"
   },
