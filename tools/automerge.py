@@ -556,8 +556,11 @@ UPDATE_BRANCH = re.compile(r"^Merge branch 'main' into (automation/[A-Za-z0-9._/
 
 
 # AUTOMAT's own repair with no AI (tools/automat-repair.py, 2026-12-19): the licence files written again by their
-# tool, an AI's refused test taken back to main's; on every branch of the automation, judged by repair_problem
+# tool, an AI's refused test taken back to main's; on every branch of the automation, judged by repair_problem.
+# Since 2026-12-20 (docs/automat/JAMS.md 67) also an AI's fix whose own proof failed, taken out again: the commit
+# names each (TAKEN) and is nothing but those fixes undone, computed again by the judge (taken_problem)
 REPAIR = re.compile(r"^repair: [^\n]+ \(tools/automat-repair\.py, no AI\)(?:\n|$)")
+TAKEN = re.compile(r"^Taken back: ([0-9a-f]{40})$", re.M)
 
 
 def repairs(commits):
@@ -575,11 +578,66 @@ def repaired(commits):
     return {n for c in mine for n in c["files"]} - {n for c in rest for n in c["files"]}
 
 
+def without_fixes(commit, fixes, cwd=ROOT):
+    """(tree, undone): the commit's tree with these commits of its branch undone one after the other (git's own
+    three-way merge, so what came after a fix stays), and those that were. A fix that no longer comes out
+    cleanly stays, with every one after it in the list."""
+    env = dict(os.environ, GIT_AUTHOR_NAME=BOT_NAME, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT_NAME,
+               GIT_COMMITTER_EMAIL=BOT_MAIL)
+    tip, undone = commit, []
+    for sha in fixes:
+        out = _git(cwd, "merge-tree", "--write-tree", "--no-messages", "--merge-base=" + sha, tip, sha + "^",
+                   check=False)
+        if out.returncode:
+            break
+        tip = _out(cwd, "commit-tree", out.stdout.decode().split()[0], "-p", tip, data=b"undone\n", env=env)
+        undone.append(sha)
+    return _out(cwd, "rev-parse", tip + "^{tree}"), undone
+
+
+def taken_problem(sha, cwd=ROOT):
+    """"" when the repair's commit is exactly the AI fixes it names (TAKEN) undone on its one parent: each an AI
+    fix of that parent's history, and the tree without_fixes computes again; else why. Such a commit only puts
+    back what the branch had before an AI's commit: nothing in it is new."""
+    try:
+        named = TAKEN.findall(_out(cwd, "log", "-1", "--format=%B", sha))
+        parents = _out(cwd, "rev-list", "--parents", "-n", "1", sha).split()[1:]
+        if len(parents) != 1:
+            return "not one parent"
+        for fix in named:
+            if not AUTOFIX_COMMIT.match(_out(cwd, "log", "-1", "--format=%B", fix)) or \
+                    _git(cwd, "merge-base", "--is-ancestor", fix, parents[0], check=False).returncode:
+                return "%s is no AI fix of this branch" % fix[:12]
+        tree, undone = without_fixes(parents[0], named, cwd)
+        if undone != named or tree != _out(cwd, "rev-parse", sha + "^{tree}"):
+            return "its tree is not the named fixes undone"
+        return ""
+    except (RuntimeError, IndexError) as e:
+        return "not checked: %s" % str(e)[:120]
+
+
+def judged_from_git(commits, ref, sha):
+    """The commits judged from git, fetched and computed again from their parents: a refresh ("refresh":
+    refresh_problem) and a repair that takes fixes back ("taken": taken_problem); "" on each when it is exact."""
+    refreshes = [c for c in commits if is_refresh(_first(c))]
+    taken = [c for c in repairs(commits) if TAKEN.search((c.get("commit") or {}).get("message") or "")]
+    fetched = fetch_commit(sha) if refreshes or taken else False
+    for c in refreshes:
+        c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
+    for c in taken:
+        c["taken"] = taken_problem(c.get("sha", "")) if fetched else "the commits could not be fetched"
+
+
 def repair_problem(commits, files):
     """Why a repair's commit keeps the pull request for a person, or "": it changes only the licence files and
-    tests, and each test it changed is main's again (it is no longer among the pull request's files)."""
+    tests, and each test it changed is main's again (it is no longer among the pull request's files); or it takes
+    AI fixes back, and is exactly that (taken_problem, computed from git before the judge is called)."""
     left = {f.get("filename", "") for f in files}
     for c in repairs(commits):
+        if TAKEN.search((c.get("commit") or {}).get("message") or ""):
+            if c.get("taken") != "":
+                return "a repair that is not the fixes it names undone: %s" % (c.get("taken") or "not checked")
+            continue
         if c.get("files") is None:
             return "the files of a commit could not be read (%s)" % _first(c)[:60]
         for name in c["files"]:
@@ -2315,12 +2373,7 @@ def main(argv=None):
     commits, files = _pr_contents(a.repo, pr, a.sha)
     main_version = version_of_main()
     published = released(a.repo, "v" + main_version)
-    # a refresh commit is judged from git: fetched, and computed again from its parents
-    refreshes = [c for c in commits if is_refresh(_first(c))]
-    if refreshes:
-        fetched = fetch_commit(a.sha)
-        for c in refreshes:
-            c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
+    judged_from_git(commits, ref, a.sha)
     if not a.dry_run:
         proof_again(a.repo, a.sha, commits)
         ensure_runs(a.repo, ref, a.sha, first_runs(a.repo, ref, a.sha, commits))
