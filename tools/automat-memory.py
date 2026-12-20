@@ -465,6 +465,17 @@ def tried_hashes(memory, component, sig):
     return sorted({r["ph"] for r in memory["attempts"].get(_key(component, sig), []) if failed(r) and r.get("ph")})
 
 
+def taken(memory, component, sig, proven):
+    """{provider: how many rounds took its answer for this error of this component}: the records whose proof a
+    round may take (proven: tools/automat-fix.py PROVEN) and that were the round's chosen one, however they ended
+    (a "candidate" passed the judge and another answer was chosen)."""
+    count = {}
+    for r in memory["attempts"].get(_key(component, sig), []):
+        if r.get("provider") and r.get("proof") in proven and r.get("outcome") != "candidate":
+            count[r["provider"]] = count.get(r["provider"], 0) + 1
+    return count
+
+
 def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
     """The memory an attempt gets, as quoted data ("" when there is none)."""
     tried = [r for r in memory["attempts"].get(_key(component, sig), []) if failed(r)]

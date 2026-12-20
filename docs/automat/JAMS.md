@@ -716,7 +716,7 @@ left free (21, the old recipes, 2026-12-07).
   more cases) and the judge's own test.
 - **Rule**: every state a failure has already been proven in is known not to be the answer, not only main's.
 - **Still open**: among "untested" answers of the same size the order asked decides, so the first provider's
-  answer was taken in five rounds of five. To look at with the owner.
+  answer was taken in five rounds of five. Closed by jam 51.
 
 ### 50. A proof stopped because its source could not be read, and every AI was asked (2026-12-20, #550)
 
@@ -738,6 +738,100 @@ left free (21, the old recipes, 2026-12-07).
   time, a source still down, eight cases that stay the code's).
 - **Rule**: what a tool of AUTOMAT's already knows not to be the code's is not handed to the AIs by the next
   tool: the words are shared, not guessed again.
+
+### 51. Six rounds of six took the first provider's answer, and the one that named the cause was never tried (2026-12-20, #550)
+
+- **Sign**: the sixth round of #550 (run 50564631864) had four "untested" answers to the wheel that the newer
+  builder's toolchain made too recent for the platform the script names. Three changed one line: Antigravity's
+  named an older platform, Routeway's an older one still, Kilo's said in its own comment that the builder is
+  newer than the platform allows. No two agreed, all were the same size, and the order asked chose Antigravity's,
+  as in each of the five rounds before; each of those proofs had failed.
+- **Cause**: when nothing proves the answers and nothing tells them apart, `choose` fell to the order the
+  providers are asked in, which is the same in every round. What AUTOMAT's memory knew (whose answers this
+  failure had already been given to) was told to the AIs and not used by the choice.
+- **Done**: the round's preparation reads in the memory how many earlier rounds of this failure took each
+  provider's answer (`tools/automat-memory.py taken`, kept in `prepare.json` beside each verdict), and among
+  "untested" answers `choose` prefers, after the agreement of other models and before the smaller change, the
+  provider taken least (`taken_before`). A proven answer (solved, progress) is chosen as before: the tests decide.
+- **Guard**: `tests/test_automat_fix.py::test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first`
+  (eight cases), `::test_a_rounds_answers_never_close_each_other_and_the_chosen_one_is_credited` (the count) and
+  `::test_a_round_prepares_once_and_its_result_is_taken_only_where_made_the_same_way` (it reaches the choice).
+- **Rule**: where nothing proves an answer better, the choice must not be the same every round: what was tried
+  and failed counts against trying its author first again.
+
+### 52. Every failed attempt ran the whole checks beside the one proof that decided (2026-12-20, #550)
+
+- **Sign**: seven attempts on #550 in one evening. On each commit Tests, Security and Arch Linux were started at
+  once (about 240 machine minutes: 105 of Tests, 130 of Arch Linux, 4 of Security) and passed; the only job that
+  could prove the fix, the failed one done again, ran beside them (a run of 20 to 30 minutes, 18 machine minutes
+  of the job itself). Each time it failed, and the other checks had decided nothing.
+- **Cause**: the round started every check when it pushed, and the judge started the proof beside them
+  (`ensure_runs` over everything the merge reads). For a fix no test can judge, the one check that could refuse
+  it was not asked first.
+- **Done**: `tools/automerge.py first_runs`: on a commit whose fix must make a failed job pass, when that job's
+  workflow is not one of Tests, Security and Arch Linux themselves, only that workflow is started while its run
+  has not ended or ended badly (`proof_result`); the others the merge reads start when it has ended otherwise
+  (passed, skipped, or without the job: the merge's own rules judge that). The round of `automat-fix.yml` no
+  longer starts the whole checks itself on a pull request whose branch carries such a proof line. The hourly
+  pass starts a proof that never started (`proof_unstarted`). What the merge requires on the commit is
+  unchanged.
+- **Guard**: `tests/test_full_auto.py::test_an_untested_fixs_proof_runs_first_and_by_itself` (twelve cases: never
+  started, running, failed, cancelled, stopped before the job, passed, only the hand-over left, skipped, no such
+  job, GitHub unread, a proof that is one of the checks, nothing to prove),
+  `::test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour` (the proof that never started) and
+  `tests/test_automation.py::test_a_fix_of_an_arch_failure_is_tested_on_arch` (the round's own step).
+- **Still open**: a refresh from `main` (`refresh_branch`), a push with the owner's token (rules 10 and 11) and
+  the daily check start the whole checks at once, as before. When the proof passes, the whole checks start
+  after it and not beside it: the fix that merges waits one proof longer.
+- **Rule**: the check that can refuse a change runs before the checks that cannot.
+
+### 53. One slow model took its provider's ten minutes, and the others were never asked (2026-12-20, #550)
+
+- **Sign**: in five rounds of #550 BeatAPI gave no answer at all. One of its models answered HTTP 503 ("The
+  generation took too long and was stopped on our side") after 125 seconds, five times out of five; the reserve
+  asked it again after 5, 15 and 45 seconds, each try took the same two minutes, and the provider's 600 seconds
+  ended there: its other models were asked 3, 3, 3, 2 and 1 times.
+- **Cause**: a 503 was read as a busy service whatever time it took to come, and a time-out was asked once more
+  of the same model. A service that is busy answers at once; one that gives up after its own time limit will
+  give up again on the same request.
+- **Done**: a request that took `SLOW_STOP` seconds (60) or more to fail with a server error, a time-out or a
+  broken connection is not asked again of the same model (`tools/autofix-reserve.py one_model`, `_after_stop`):
+  the next model's turn comes at once. A quick 503 is asked again as before. Nothing else about BeatAPI was
+  changed: more room for its answer did not help (12,000 tokens, still cut off), and its own switch for a
+  model's reasoning is not documented.
+- **Guard**: `tests/test_automat_deadlock.py::test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again`
+  (the third case: a 503 after 125 seconds, the second model asked with no wait).
+- **Rule**: a retry is for what may go differently the second time. What failed by taking too long is not that.
+
+### 54. A provider spent for its day was asked again at every round (2026-12-20, #550)
+
+- **Sign**: Cloudflare answered 429 "you have used up your daily free allocation" in four rounds running, one
+  request each, though the first of them had marked it spent until its reset.
+- **Cause**: every job of a round sends the data branch the marks it started with. The provider's own job wrote
+  the mark's new time; a job merged after it carried the old one, and `merge` put the old time over the new.
+  The mark then read as old enough to be checked again (`SPENT_RECHECK`) at the next round.
+- **Done**: `tools/ai-quota.py merge` keeps the newest mark, its words and its time together: an older one
+  never goes over it, in whatever order the jobs are merged.
+- **Guard**: `tests/test_automat_stall_1125.py::test_the_time_of_a_mark_survives_the_data_branch` (two jobs of
+  one round, merged in both orders; the newer mark is of money asked, which never expires).
+- **Still open**: the limits a provider's answers teach (`observed`) are merged the same old way, last one wins.
+- **Rule**: what several jobs write about the same thing is merged by what it means (the newest reading), never
+  by who wrote last.
+
+### 55. A provider's words showed the account's identifier in a public log (2026-12-20, #550)
+
+- **Sign**: Groq's 429 names the account's organisation ("in organization `org_...`"), and the reserve printed
+  the provider's words in the log of the job, which anyone can read.
+- **Cause**: the provider's words were cleaned of the key, of addresses and of what could command the log, but
+  nothing looked for an identifier of the account in them.
+- **Done**: `for_log`, the one door to the log for what a model or a provider wrote, replaces what tells whose
+  account it was with "(id)" (`no_ids`: an e-mail address, a UUID, 32 hexadecimal digits, `org-...`, `proj_...`
+  and the like, any short word, "_" and a long run of letters and digits, and what follows the words
+  organization, project and account when it has a digit). `error_words` does the same before it cuts the
+  provider's words short, so a cut identifier never passes. The logs already written are the owner's to delete.
+- **Guard**: `tests/test_automation.py::test_what_a_model_writes_cannot_command_the_workflow` (seven shapes of
+  an identifier, one of them cut short; a model's name, a file's, a test's and a commit stay).
+- **Rule**: a public log shows what the provider said about the request, never whose account it was.
 
 ## Prepared responses (what Claude does, in order)
 

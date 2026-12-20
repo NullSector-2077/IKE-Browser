@@ -68,6 +68,19 @@ def test_the_time_of_a_mark_survives_the_data_branch(quota):
     row = state["days"]["2026-11-25"]["providers"]["Z.AI"]
     assert row["spent"] and row["spent_at"] == int(NOW.timestamp())
     assert quota.Budget(state=state, candidate=CANDIDATE, now=NOW + dt.timedelta(minutes=5)).spent("Z.AI")
+    # every job of a round carries the marks it started with: the one merged last never puts them, words or
+    # time, over the mark the provider's own job has just written (2026-12-20: Cloudflare, spent, was asked at
+    # every round), whatever the order they are merged in
+    later = NOW + dt.timedelta(seconds=quota.SPENT_RECHECK + 60)
+    own, other = (quota.Budget(state=json.loads(json.dumps(state)), candidate=CANDIDATE, now=later) for _ in "ab")
+    assert own.spent("Z.AI") == ""                                    # old enough: checked again with one request
+    own.mark_spent("Z.AI", "not free (billing, or a cost in the answer)")
+    for order in ((own, other), (other, own)):
+        merged = json.loads(json.dumps(state))
+        for job in order:
+            merged = quota.merge(merged, job.delta(), now=later)
+        after = quota.Budget(state=merged, candidate=CANDIDATE, now=later + dt.timedelta(days=0, hours=5))
+        assert "not free" in after.spent("Z.AI"), order
 
 
 def test_money_asked_never_expires(quota):

@@ -28,6 +28,7 @@ What is proved here (the owner's rule: nothing stays behind, no human step but t
 import datetime as dt
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -122,12 +123,16 @@ def test_a_minute_429_only_waits_and_the_limit_it_tells_is_learned():
 
 
 def test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again(tmp_path):
-    slept = []
+    slept, late = [], [0]
 
     class Clock(p2.QuietTime):
         @staticmethod
         def sleep(seconds):
             slept.append(seconds)
+
+        @staticmethod
+        def monotonic():
+            return time.monotonic() + late[0]
     env = {"ZAI_API_KEY": "zai_TESTONLY", "AUTOFIX_ZAI_MODELS": "z1", "AUTOFIX_REVIEWERS": "Antigravity,Groq,Z.AI,OpenRouter"}
     usage = tmp_path / "usage.json"
     reserve = load("autofix-reserve")
@@ -142,6 +147,22 @@ def test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again
     out, seen = run_reserve(reserve, tmp_path / "b", [(503, {}, "busy"), (503, {}, "busy"), p2.GOOD], env,
                             ["--quota-usage", str(usage)])
     assert out["result"] == "ok" and len(seen) == 3 and slept[:2] == [5, 15]
+    # a 503 that came after the service's own two minutes (BeatAPI, 2026-12-20: "The generation took too long and
+    # was stopped on our side", 125 s, five times out of five): the same request would take as long, so the next
+    # model is asked at once and the provider's ten minutes are not spent on one model
+    quick = reserve.ask
+
+    def slow(*args, **how):
+        try:
+            return quick(*args, **how)
+        except reserve.Stop:
+            late[0] += 125
+            raise
+    reserve.ask = slow
+    slept.clear()
+    out, seen = run_reserve(reserve, tmp_path / "c", [(503, {}, "too long"), p2.GOOD],
+                            dict(env, AUTOFIX_ZAI_MODELS="z1,z2"), ["--quota-usage", str(usage)])
+    assert out["result"] == "ok" and [b["model"] for _h, b in seen] == ["z1", "z2"] and slept == []
 
 
 # =====================================================================================================

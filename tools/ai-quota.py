@@ -1092,9 +1092,15 @@ def merge(state, delta, now=None):
         for name, why in (delta.get(field) or {}).items() if isinstance(delta.get(field), dict) else ():
             if name in NAMES and why:
                 p = _prov(state, day_of_provider(name), name)
-                p[field] = _text(why, 120)
                 at = (marks_at.get(name) or {}).get(field) if isinstance(marks_at.get(name), dict) else None
-                if isinstance(at, int) and not isinstance(at, bool) and 0 < at < 10 ** 11:
+                at = _count(at, 10 ** 11)
+                # the newest mark stays, its words and its time together: every job of a round carries the marks
+                # it started with, and the one merged last put them over the mark the provider's own job had
+                # just written (2026-12-20: Cloudflare, spent for its day, was asked again at every round)
+                if p.get(field) and at <= _count(p.get(field + "_at"), 10 ** 11):
+                    continue
+                p[field] = _text(why, 120)
+                if at:
                     p[field + "_at"] = at
     for name, tier in (delta.get("accounts") or {}).items() if isinstance(delta.get("accounts"), dict) else ():
         if name in NAMES and tier in ("free", "not-free"):
