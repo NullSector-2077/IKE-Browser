@@ -317,7 +317,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
                 else:
                     r.pop("patch", None)
                 _failed(memory, component, r.get("sig") or key.split("@", 1)[-1], when, at)
-    if outcome in ("review-rejected", "merge-refused") and not provider:
+    if outcome in ("review-rejected", "merge-refused", "tests-failed") and not provider:
         return bound(memory)                     # only the earlier attempt's ending was recorded
     record = {"provider": clean(provider, 40), "model": clean(model, 80), "files": [clean(f, 120) for f in files][:8],
               "summary": clean(summary), "outcome": outcome, "detail": clean(detail, 400), "date": when,

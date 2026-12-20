@@ -2,19 +2,25 @@
 """What AUTOMAT repairs by itself on one of its branches, with no AI, before any AI is asked (the owner,
 2026-12-19: a generated file out of step is written again by its own tool, never guessed by an AI).
 
-Two repairs, both decided by tools that exist already and never by the branch's own code:
+Three repairs, each decided by tools that exist already and never by the branch's own code:
 
 - the licence files (tools/update-candidates.py LICENCE_FILES) that no longer follow the engine's crates: main's
   tools/third-party.py writes them again from the branch's own Cargo files;
 - a test an AI's commit adapted in a way AUTOMAT's rules refuse (tools/automat-rules.py weakened): taken back to
-  what main has, so that it judges the repair instead of hiding the error.
+  what main has, so that it judges the repair instead of hiding the error;
+- an AI's fix whose own proof failed (2026-12-20, docs/automat/JAMS.md 67): the job that had to pass on the
+  fix's own commit failed there (GitHub's own run of it, read as a trial's is: tools/automat-trial.py result),
+  so the fix comes out again, alone in its commit, and the next answers start from the code as it was, never on
+  top of what did not work. Never a fix whose proof passed, did not end or was not read.
 
     automat-repair.py check --checkout SHA --found DIR    what the commit needs, written to DIR (read only)
+    automat-repair.py back --checkout SHA --found DIR --repo OWNER/NAME
+                                                          the fixes whose own proof failed, written to DIR
     automat-repair.py apply --checkout SHA --found DIR    the commit that repairs it, printed (not pushed)
 
-check prints nothing when the commit needs nothing. The two are apart on purpose: check runs cargo on the
-branch's files, in a job that holds no token and can write nothing; apply, in the job that pushes, is git alone:
-it puts the files check wrote in one commit and starts nothing of the branch.
+check and back print nothing when the commit needs nothing. They are apart on purpose: check runs cargo on the
+branch's files, in a step that holds no token and can write nothing; back reads GitHub's runs and git, and starts
+nothing of the branch; apply, in the job that pushes, is git alone: it puts what they wrote in one commit.
 """
 
 import argparse
@@ -97,6 +103,91 @@ def refused_tests(commit, cwd=ROOT):
     return out
 
 
+def _fixes(merge, commit, cwd):
+    """[(an AI fix of the branch, its message)], newest first: back over refreshes and repairs to the first commit
+    that is none of these, without the fixes a repair has taken back already. The branch's own line alone
+    (--first-parent): a commit main brought in with a refresh is never the branch's fix."""
+    out, gone = [], merge.taken_fixes(commit, cwd)
+    for sha in merge._out(cwd, "rev-list", "--first-parent", "origin/main..%s" % commit).split():
+        message = merge._out(cwd, "log", "-1", "--format=%B", sha)
+        if merge.AUTOFIX_COMMIT.match(message):
+            out += [(sha, message)] if sha not in gone else []
+        elif not merge.REPAIR.match(message) and not merge.is_refresh(message.split("\n", 1)[0]):
+            break
+    return out
+
+
+def _proved(repo):
+    """What GitHub shows of a fix's own proof on its own commit, as a trial's is read (tools/automat-trial.py
+    result, without waiting): "failed" only when the job that had to pass there failed by itself."""
+    result = _merge()._tool("automat-trial").result
+    return lambda sha, message: result(repo, sha, message, 0)
+
+
+def _github_runs(merge, sha, cwd):
+    """Whether the fix changed what GitHub runs or a reserved part's proposal (.github/, .automat/): taking it
+    back would move that file in a commit no reviewer read (a workflow's the job's own token may not even push)."""
+    names = merge._out(cwd, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).splitlines()
+    return any(name.startswith((".github/", ".automat/")) for name in names)
+
+
+def failed_fixes(commit, proved, cwd=ROOT):
+    """The branch's newest AI fixes whose own proof failed (proved(fix, its message) == "failed"), newest first.
+    The first fix whose proof did not fail ends them: it passed (a later failure of the same job is not its own),
+    or nothing says it failed, or its tests judged it; so does a fix of what GitHub runs (_github_runs)."""
+    merge, fixes = _merge(), []
+    for sha, message in _fixes(merge, commit, cwd):
+        if proved(sha, message) != "failed" or _github_runs(merge, sha, cwd):
+            break
+        fixes.append(sha)
+    return fixes
+
+
+def kept(commit, cwd=ROOT):
+    """The command "kept": the branch's AI fixes that were not taken back, oldest first. The daily maintenance
+    carries these over to the candidate it makes again: carried over with them, a fix taken back was on the
+    branch again every day, its take-back never (docs/automat/JAMS.md 67)."""
+    merge = _merge()
+    gone = merge.taken_fixes(commit, cwd)
+    fixes = merge._out(cwd, "rev-list", "--reverse", "--grep=^autofix:", "origin/main..%s" % commit).split()
+    return [sha for sha in fixes if sha not in gone]
+
+
+def _tell(merge, found, commit, cwd, **what):
+    """repair.json in the directory found: what was read, of which tree (apply takes it for that tree alone)."""
+    found = Path(found)
+    found.mkdir(parents=True, exist_ok=True)
+    (found / FOUND).write_text(json.dumps(dict(what, tree=merge._out(cwd, "rev-parse", commit + "^{tree}")),
+                                          indent=1, sort_keys=True) + "\n", "utf-8")
+
+
+def read(found):
+    """What check or back wrote of a round in the directory found (repair.json), {} when nothing."""
+    try:
+        told = json.loads((Path(found) / FOUND).read_text("utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    return told if isinstance(told, dict) else {}
+
+
+def back(commit, found, proved, cwd=ROOT):
+    """The command "back": the fixes whose own proof failed, written to the directory found (repair.json); the
+    lines that say it, none when none comes out. Their commit is theirs alone: the licence files and the tests
+    are read again on the tree without them, by the next round."""
+    merge = _merge()
+    failed = failed_fixes(commit, proved, cwd)
+    tree, fixes = merge.without_fixes(commit, failed, cwd)
+    if len(fixes) < len(failed):
+        # said in the step's log, never silently: the AIs are then asked on the branch as it is, as before
+        print("%d fix(es) whose own proof failed stay: they no longer come out cleanly (main, or a later commit, "
+              "changed the same lines since)" % (len(failed) - len(fixes)), file=sys.stderr)
+    if tree == merge._out(cwd, "rev-parse", commit + "^{tree}"):
+        fixes = []                           # the fixes had undone each other: no commit for nothing
+    if fixes:
+        _tell(merge, found, commit, cwd, fixes=fixes)
+    return ["%s: an AI's fix whose own proof failed, taken back" % sha[:12] for sha in fixes]
+
+
 def _said(tests):
     """One line a test taken back: its name and the rule's first reason (which names the file itself)."""
     return ["%s: an AI's change AUTOMAT's rules refuse (%s)" % (n, why[0].split(": ", 1)[-1][:200])
@@ -112,37 +203,42 @@ def check(commit, found, cwd=ROOT, write=_written):
     for name, text in licences.items():
         (found / "files" / name).parent.mkdir(parents=True, exist_ok=True)
         (found / "files" / name).write_text(text, "utf-8")
-    found.mkdir(parents=True, exist_ok=True)
-    (found / FOUND).write_text(json.dumps({"tree": merge._out(cwd, "rev-parse", commit + "^{tree}"),
-                                           "licences": sorted(licences), "tests": tests}, indent=1) + "\n", "utf-8")
+    _tell(merge, found, commit, cwd, licences=sorted(licences), tests=tests)
     return ["%s: not what tools/third-party.py writes from the engine's crates" % n for n in sorted(licences)] + \
         _said(tests)
 
 
-def _message(licences, tests):
+def _message(licences, tests, fixes=()):
     what = ["the licence files written again"] if licences else []
     what += ["%s as main has it" % ", ".join(sorted(tests))] if tests else []
+    what += ["%d fix(es) whose own proof failed taken back" % len(fixes)] if fixes else []
     lines = ["repair: %s (tools/automat-repair.py, no AI)" % "; ".join(what), ""]
     lines += ["%s: written by main's tools/third-party.py from the branch's crates" % n for n in sorted(licences)]
-    return "\n".join(lines + _said(tests)) + "\n"
+    return "\n".join(lines + _said(tests) + ["Taken back: %s" % sha for sha in fixes]) + "\n"
+
+
+def _commit(merge, tree, commit, message, cwd, env):
+    assert merge.REPAIR.match(message.split("\n", 1)[0]), message
+    return merge._out(cwd, "commit-tree", tree, "-p", commit, data=message.encode("utf-8"), env=env)
 
 
 def apply(commit, found, cwd=ROOT):
     """The commit that repairs `commit` (its child, not pushed), or "" when nothing is to repair. The licence files
     are check's, taken only for the very tree it read; the tests are found again here (git and the rules alone)."""
-    merge = _merge()
-    try:
-        told = json.loads((Path(found) / FOUND).read_text("utf-8"))
-    except (OSError, ValueError):
-        told = {}
+    merge, told = _merge(), read(found)
     tree = merge._out(cwd, "rev-parse", commit + "^{tree}")
-    licences = [n for n in told.get("licences") or () if _licence_file(merge, n)] if told.get("tree") == tree else []
-    tests = refused_tests(commit, cwd)
-    base = merge._out(cwd, "merge-base", commit, "origin/main")
+    own = told.get("tree") == tree
+    licences = [n for n in told.get("licences") or () if _licence_file(merge, n)] if own else []
     with tempfile.TemporaryDirectory() as tmp:
-        env = dict(os.environ, GIT_INDEX_FILE=str(Path(tmp) / "index"), GIT_AUTHOR_NAME=merge.BOT_NAME,
-                   GIT_AUTHOR_EMAIL=merge.BOT_MAIL, GIT_COMMITTER_NAME=merge.BOT_NAME,
-                   GIT_COMMITTER_EMAIL=merge.BOT_MAIL)
+        env = merge.bot_env(GIT_INDEX_FILE=str(Path(tmp) / "index"))
+        # back's fixes, each still an AI fix of this very tree's branch: their commit, and nothing else
+        named = (told.get("fixes") or ()) if own else ()
+        still = {sha for sha, _ in _fixes(merge, commit, cwd)} if named else set()
+        without, undone = merge.without_fixes(commit, [sha for sha in named if sha in still], cwd)
+        if undone and without != tree:
+            return _commit(merge, without, commit, _message((), {}, undone), cwd, env)
+        tests = refused_tests(commit, cwd)
+        base = merge._out(cwd, "merge-base", commit, "origin/main")
         merge._git(cwd, "read-tree", commit, env=env)
         for name in licences:
             blob = merge._out(cwd, "hash-object", "-w", "--stdin",
@@ -152,21 +248,22 @@ def apply(commit, found, cwd=ROOT):
             mode, _kind, blob = merge._out(cwd, "ls-tree", base, "--", name).split("\t")[0].split()
             merge._git(cwd, "update-index", "--cacheinfo", "%s,%s,%s" % (mode, blob, name), env=env)
         new = merge._out(cwd, "write-tree", env=env)
-        if new == tree:
-            return ""
-        message = _message(licences, tests)
-        assert merge.REPAIR.match(message.split("\n", 1)[0]), message
-        return merge._out(cwd, "commit-tree", new, "-p", commit, data=message.encode("utf-8"), env=env)
+        return "" if new == tree else _commit(merge, new, commit, _message(licences, tests), cwd, env)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("check", "apply"))
+    ap.add_argument("cmd", choices=("check", "back", "apply", "kept"))
     ap.add_argument("--checkout", required=True, help="the commit of the automation's branch")
-    ap.add_argument("--found", required=True, help="the directory check writes and apply reads")
+    ap.add_argument("--found", default="", help="the directory check and back write and apply reads")
+    ap.add_argument("--repo", default="", help="back: OWNER/NAME, whose runs show each fix's own proof")
     a = ap.parse_args(argv)
     if a.cmd == "check":
         print("\n".join(check(a.checkout, a.found)))
+    elif a.cmd == "back":
+        print("\n".join(back(a.checkout, a.found, _proved(a.repo))))
+    elif a.cmd == "kept":
+        print("\n".join(kept(a.checkout)))
     else:
         print(apply(a.checkout, a.found))
     return 0

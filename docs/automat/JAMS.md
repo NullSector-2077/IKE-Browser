@@ -1097,6 +1097,70 @@ left free (21, the old recipes, 2026-12-07).
   (seven cases).
 - **Rule**: a passing error of GitHub's servers is read again before anything is decided on it.
 
+### 67. Every failed fix stayed on the branch, and the next was built on it (2026-12-20, #550)
+
+- **Sign**: after thirteen attempts the translator's build script differed from `main` by the leftovers of
+  fixes whose proof had failed: another platform, an option given twice, the processor's dispatch turned off,
+  and a line that no longer ran (attempt 10), which had become the error itself. In the next round two answers
+  that removed that line were refused ("it only takes the branch back to an earlier commit of its own, where
+  the same job had failed"), and the two answers tried changed something else.
+- **Cause**: an untested fix is pushed for its proof and nothing took it out when the proof failed. The AIs were
+  shown the code with it and told to start from it; an answer had to undo it and repair the first error at
+  once, and whatever passed one day would have carried the leftovers into `main`.
+- **Done**: `tools/automat-repair.py back`, AUTOMAT's own repair with no AI, before anyone is asked. A fix comes
+  out when its own proof failed: the job that had to pass on the fix's own commit failed there by itself,
+  read from GitHub's runs as a trial's proof is (`tools/automat-trial.py result`). The fixes under it whose
+  own proof failed too come out with it (git's own three-way merge, so what `main` brought meanwhile stays; one
+  that does not come out cleanly stays, and the step's log says so). The first fix whose proof did not fail
+  ends them: it passed (the same job failing later, because `main` broke it or a download failed, is not its
+  failure), or nothing says it failed, or its tests judged it; so does a fix of what GitHub runs (`.github/`,
+  a reserved part's proposal under `.automat/`): that is never moved by a commit no reviewer read, which the
+  job's own token could not even push. The step comes after the trial is read (a second answer that passed takes the
+  fix's place by itself) and never on a refresh. The commit names each (`Taken back: <commit>`) and holds
+  nothing else; the judge accepts it only when it is exactly AI fixes of that pull request undone, computed
+  again from git (`tools/automerge.py taken_problem`, `without_fixes`, `repair_problem`), and then reads the
+  pull request without that commit and without the fixes it took back (`without_taken`): no rule that asks who
+  changed a file counts them, and the reviewer of what is left is never its author (`tools/ai-review.py
+  authors`: a fix taken back no longer gives its author's name to another AI's change). Who reads the commits
+  as GitHub gives them leaves a fix taken back out too (`not_taken_back`: the review's request, the signing
+  notice, what happens next). A take-back git could not compute again is read again, never sent to the AIs. The
+  fix's record in AUTOMAT's memory ends as failed in that round (`tools/automat-fix.py record`), and the AIs
+  are no longer shown the fix as kept or told to start from it (`tools/automerge.py taken_in`, read by
+  `tools/autofix-plan.py earlier_fixes` and `tools/autofix-context.py kept_fixes`); the same fix given again is
+  still a step back to an earlier commit, a part of it alone is not (`tools/automat-fix.py back_to` counts every
+  file the branch's own commits changed, also one that is `main`'s again). The daily maintenance, which makes a
+  candidate again with the fixes of its branch, carries over only the ones still there (`tools/automat-repair.py
+  kept`: carried over with them, a fix taken back was on the branch again every day). The proof then runs on
+  the code as it was and its failure goes to the AIs, who still read in AUTOMAT's memory what was tried.
+- **Guard**: `tests/test_automat_repair.py::test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked`
+  (twelve cases), `::test_only_the_branchs_own_failed_fixes_come_out` (what is walked and trusted, a fix that
+  no longer comes out), `::test_a_commit_that_only_says_it_takes_fixes_back_is_refused` (what the judge computes
+  again), `::test_after_a_take_back_the_next_fix_is_judged_as_any` (the next fix, a fix that is `main`'s, who
+  reviews what is left), `::test_a_fix_taken_back_is_no_ai_change_for_the_review_or_the_notice`,
+  `::test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request` (the wiring) and
+  `::test_a_test_taken_back_ends_the_record_of_the_fix_that_changed_it` (the memory);
+  `tests/test_automation.py::test_the_fixes_earlier_rounds_left_on_the_branch_are_shown_with_the_code` (what
+  the AIs are shown); four cases of `tests/test_automat_fix.py::test_an_answer_that_only_takes_the_branch_back_is_never_taken`.
+- **Rule**: a fix that failed its own proof does not stay: the next one starts from the code as it was. What
+  takes it out proves from GitHub's own run that it failed, and the judge computes the commit again.
+- **Still open**: every failed attempt now costs two rounds and two runs of the proof: the proof runs once
+  more on the code as it was before the AIs are asked (the failure text of the round belongs to the code with
+  the fix); where that tree is one whose failure is already known, the round could go on at once. Where the
+  proof is the whole of "Tests", its failure on a take-back's commit is run again in full once before it goes
+  to the AIs (`tools/autofix-plan.py` knows only an AI fix's own commit as an attempt). A fix that solved half
+  of the error is taken out whole: the next answer has to bring that half again. A fix that came with a line of
+  the changelog no longer comes out once a refresh wrote the changelog too (git's merge sees one place changed
+  twice): it stays, the step's log says so, and the AIs are asked on the branch as it is, as before this entry.
+  A second answer still being tried when the wait for it ends is not read again after the take-back. When every
+  fix of the automatic fix's own branch came out, its pull request has no file until the next fix. When the
+  take-back cannot be committed or pushed, the round has asked nobody and the next one finds the same (the
+  quota's watchdog counts such rounds as ones that asked no provider, which the owner's notices show after
+  days). A fix the daily maintenance carried over to a candidate made again is a new commit with no run of its
+  own: nothing says its proof failed, so it stays, and so do the fixes under it. The judge's own run still
+  starts a fix's proof on the take-back's commit: its failure there is what sends the next round to the AIs,
+  and a fix kept on the branch waits for that job too. The review's request and the judge read the first
+  hundred commits of a pull request, and every failed attempt now leaves two.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

@@ -957,7 +957,7 @@ def test_the_code_a_failed_step_names_is_shown_before_the_step(repo):
     assert related[:2] == ["ike/window.py", "tests/test_tabs.py"]
 
 
-def test_the_fixes_earlier_rounds_left_on_the_branch_are_shown_with_the_code(repo):
+def test_the_fixes_earlier_rounds_left_on_the_branch_are_shown_with_the_code(repo, monkeypatch):
     """A simulated Qt update, 2026-12-05: an answer kept as progress had put a line at the top of ike/window.py that made
     the later answers fail. The AIs were shown the file as it was by then and could not tell that line from
     I.K.E.'s own code: none took it away. What the earlier rounds changed in the files involved is shown, as it
@@ -985,6 +985,22 @@ def test_the_fixes_earlier_rounds_left_on_the_branch_are_shown_with_the_code(rep
     failure = 'File "%s/ike/window.py", line 2, in width\nValueError: no\n' % repo
     whole = ctx.build(repo, failure, recent=False)[0]
     assert whole.index("### `ike/window.py`, lines") < whole.index("## What the fixes of earlier rounds changed")
+    # a fix AUTOMAT took back since (tools/automat-repair.py, docs/automat/JAMS.md 67) is no longer in the code:
+    # it is not shown as kept, and the plan does not tell the next answer to start from it
+    plan = load("autofix-plan")
+    monkeypatch.chdir(repo)
+    git(repo, "update-ref", "refs/remotes/origin/automation/update/x", "HEAD")
+    first, second = git(repo, "rev-list", "--grep=^autofix:", "HEAD").split()[::-1]
+    assert [ln[7:47] for ln in plan.earlier_fixes("automation/update/x").splitlines() if ln.startswith("commit ")] == [
+        first, second]
+    (repo / "ike/blocker.py").write_text("BLOCK = False\n")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam",
+        "repair: 1 fix(es) whose own proof failed taken back (tools/automat-repair.py, no AI)\n\nTaken back: %s\n" % second)
+    git(repo, "update-ref", "refs/remotes/origin/automation/update/x", "HEAD")
+    left = plan.earlier_fixes("automation/update/x")
+    assert left.startswith("commit %s autofix: attempt 1 " % first) and "+ALIAS = 1" in left and "BLOCK" not in left
+    both = ctx.kept_fixes(repo, ["ike/window.py", "ike/blocker.py"])
+    assert "+ALIAS = 1" in both and "BLOCK" not in both and both.count("An earlier round's fix (") == 1
 
 
 def test_job_logs_are_read_with_their_colour_codes(monkeypatch):
@@ -2529,3 +2545,6 @@ def test_the_maintenance_rehearses_on_another_branch_and_publishes_nothing():
     assert 'if [ "$GITHUB_REF" != "refs/heads/main" ]; then start="$GITHUB_SHA"; fi' in make
     # the automatic fixes of the real candidate are carried over only by the real run
     assert make.index('[ "$GITHUB_REF" = "refs/heads/main" ]; then') < make.index("git cherry-pick -x")
+    # never a fix AUTOMAT took back since: carried over, it was on the branch again every day (JAMS.md 67)
+    assert re.search(r'kept=\$\(python3 -I tools/automat-repair\.py kept --checkout "origin/\$BRANCH"\)\n\s+for c in \$kept; do\n\s+'
+                     r"git cherry-pick -x", make)
