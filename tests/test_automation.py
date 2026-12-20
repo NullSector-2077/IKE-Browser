@@ -2412,10 +2412,17 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
 
 def test_a_fix_of_an_arch_failure_is_tested_on_arch():
     """Since 2026-12-03 the simple chain pushes every fix (automat-fix.yml): a fix of an Arch failure, of an update
-    or of a builder starts Arch Linux on its branch too, besides the tests and Security."""
+    or of a builder starts Arch Linux on its branch too, besides the tests and Security. 2026-12-20 (JAMS.md 52):
+    not for an untested fix of a pull request, whose proof the judge starts first and by itself (tools/automerge.py
+    first_runs): the round starts the whole checks only when no commit of the branch asks for a proof."""
     text = (WORKFLOWS / "automat-fix.yml").read_text()
-    assert 'retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in text
-    assert 'retry gh workflow run security.yml --ref "$PUSH_BRANCH"' in text
+    assert ('          if [ -n "$pr${opened:-}" ] && git log --format=%%B "origin/main..$new" | \\\n'
+            "              grep -q '^%s'; then\n" % load("automat-rules").PROOF_NEEDED) in text
+    assert re.search(r'\n          elif \[ "\$WORKFLOW_PUSH" != "yes" \] \|\| \[ -z "\$pr" \]; then\n'
+                     r'            retry gh workflow run tests\.yml --ref "\$PUSH_BRANCH"\n'
+                     r'            retry gh workflow run security\.yml --ref "\$PUSH_BRANCH"\n', text)
+    assert text.index("--body-file \"$body\"; then opened=yes; fi") < text.index('if [ -n "$pr${opened:-}" ]') < \
+        text.index('retry gh workflow run automerge.yml --ref main -f sha="$new"')
     assert ('if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \\\n'
             '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ] || [ "$REPAIR" = "yes" ]; then\n'
             '              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"') in text

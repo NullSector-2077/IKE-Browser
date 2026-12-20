@@ -1086,13 +1086,20 @@ jobs:
             retry gh pr comment "$pr" --body-file "$body"
           else
             # shellcheck disable=SC2086
-            retry gh pr create $draft --base main --head "$PUSH_BRANCH" --label "$labels" \
-                --title "$title" --body-file "$body" || true
+            if retry gh pr create $draft --base main --head "$PUSH_BRANCH" --label "$labels" \
+                --title "$title" --body-file "$body"; then opened=yes; fi
           fi
           # a push with the workflow's token starts no run by itself, and one with the owner's token only the open pull
           # request's own runs: the rest is started here (the verified merge starts the pull request's own runs with
           # the owner's token when GitHub asks for them)
-          if [ "$WORKFLOW_PUSH" != "yes" ] || [ -z "$pr" ]; then
+          # an untested fix on the branch (this one or an earlier one) is proven by the job that failed: the judge
+          # below decides what starts, that job's workflow alone and first, then Tests, Security and Arch Linux when
+          # it has passed there (tools/automerge.py first_runs; JAMS.md 52). Only with a pull request, found or
+          # just opened: the judge reads the commit through it
+          if [ -n "$pr${opened:-}" ] && git log --format=%B "origin/main..$new" | \
+              grep -q '^Proof: the failed job must pass on this commit'; then
+            echo "an untested fix: the judge starts its proof first, and the whole checks when it has passed on $new"
+          elif [ "$WORKFLOW_PUSH" != "yes" ] || [ -z "$pr" ]; then
             retry gh workflow run tests.yml --ref "$PUSH_BRANCH"
             retry gh workflow run security.yml --ref "$PUSH_BRANCH"
             # an earlier attempt of this branch fixed Arch Linux: Arch again for this one too

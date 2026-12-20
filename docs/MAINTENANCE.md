@@ -2259,7 +2259,12 @@ failure and goes back to the AIs on that branch with the failed step's log
 (`tools/autofix-plan.py _daily_candidates`), like a failed test of it. The
 merge's hourly pass stays behind it (`tools/automerge.py failed_proof`): a
 failed proof nobody acted on, with no round of the fix since, is handed to the
-plan with its run.
+plan with its run. On the commit a fix round pushes, the proof runs first and
+by itself when its workflow is not one of Tests, Security and Arch Linux
+themselves (2026-12-20, `first_runs`): they start there once the proof has
+ended and not badly, and a proof that never started is started by the hourly
+pass (`proof_unstarted`). A refresh from `main` and the daily check still start
+them at once.
 
 ## The automatic fix
 
