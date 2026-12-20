@@ -1317,7 +1317,8 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert 'left=$(python3 -I tools/automat-fix.py left --github "$GITHUB_REPOSITORY"' in step
     assert 'if [ -n "$commit" ] && [ "$left" = yes ] && retry gh workflow run automat-fix.yml --ref main' in step
     for given in ('-f source_run="$SOURCE"', '-f failed_run="$FAILED"', '-f checkout="$commit"', '-f push_tip="$commit"',
-                  '-f round="$ROUND"', '-f attempt="$ATTEMPT"'):
+                  '-f round="$ROUND"', '-f attempt="$ATTEMPT"', '-f push_branch="$PUSH_BRANCH"',
+                  '-f workflow="$WORKFLOW"', '-f kind="$KIND"'):
         assert given in step, given
     assert step.rstrip().endswith("fi\n              exit 0\n            fi") and "wait_round" not in step
 
@@ -1368,7 +1369,8 @@ def test_a_refresh_that_brings_the_same_failure_is_followed_by_the_round_at_once
                 if isinstance(main, Exception):
                     raise main
                 return {Path(path).name: main for path, _job in proofs}
-            found._main_runs, found._out = runs, lambda *_a, **_k: _MAIN
+            found._main_runs = runs
+            found._out = lambda _root, *asked: {("rev-parse", "origin/main^{commit}"): _MAIN}[asked]
         return found
     monkeypatch.setattr(fix, "_tool", tool)
     (tmp_path / "failure.md").write_text(failure)
@@ -1378,7 +1380,7 @@ def test_a_refresh_that_brings_the_same_failure_is_followed_by_the_round_at_once
     if "FAILED tests" in failure or "Daily maintenance" not in failure:
         assert asked == []                                  # nothing to compare: GitHub is not even asked
     else:
-        assert asked[0][0] == "o/r" and asked[0][1][0] == (".github/workflows/daily-maintenance.yml", "candidate (x)")
+        assert asked[0][0] == "o/r" and asked[0][1][0] == ("daily-maintenance.yml", "candidate (x)")
 
 
 def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
