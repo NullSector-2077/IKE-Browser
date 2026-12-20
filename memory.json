@@ -1536,12 +1536,12 @@
     "attempt": 0,
     "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF \\; -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\; -DCMAKE_MODULE_LI",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (OpenRouter / z-ai/glm-5.3:free)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "z-ai/glm-5.3:free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "8564fb36e6369331",
     "proof": "untested",
     "provider": "OpenRouter",
@@ -1564,13 +1564,12 @@
     "attempt": 0,
     "change": "result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], capture_output=True); if result.returncode != 0:; raise SystemExit(f",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error e2bc2dd6dd0c696d)",
     "files": [
      "tools/translate-update.py"
     ],
     "model": "openai/gpt-oss-120b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex d2b55b1..4f2fd0e 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,9 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n+    result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], capture_output=True)\n+    if result.returncode != 0:\n+        raise SystemExit(f\"build-translate-runtime.sh failed with exit code {result.returncode}\\n{result.stdout.decode()}\\n{result.stderr.decode()}\")\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "outcome": "tests-failed",
     "ph": "de4fd887ccead1ce",
     "proof": "untested",
     "provider": "Groq",
@@ -2896,9 +2895,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T22:42:52Z",
+   "at": "2026-12-20T23:00:02Z",
    "date": "2026-12-20",
-   "n": 51,
+   "n": 52,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-20"
   },
