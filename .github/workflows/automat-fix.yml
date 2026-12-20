@@ -17,11 +17,15 @@
 # check:   one job per provider, no key, a token that only reads: AUTOMAT's simple rules, ruff, the failing tests,
 #          I.K.E.'s start, against base's preparation when this machine is the same (else prepared again here);
 #          an answer byte for byte the same as one asked before is judged once, there.
+#          A second answer the round before tried beside its fix, proven since (tools/automat-trial.py), is carried
+#          in the AI's place: nobody is asked.
 # decide:  no AI, nothing an AI wrote runs here: every answer in AUTOMAT's memory; the answer the proofs chose is
 #          committed ("autofix: attempt ..." with the line of the simple chain) and pushed to the branch by a step that
 #          only pushes (the owner's IKE_WORKFLOW_TOKEN there alone, and only for a workflow repaired: rule 10; a
 #          reserved workflow's repair, rule 11, is pushed as data with the workflow's own token), whose
 #          whole tests then run, and the verified merge takes it when they are green and one other AI approved;
+#          where only the failed job done again can judge, the next answer that does something else is tried
+#          beside the fix on automation/trial/<branch>, never merged (2026-12-20, tools/automat-trial.py);
 #          nobody solved it: the next round at once; a failure that was not the code's: the run once more;
 #          nobody could be asked (the free quotas, real work first), or the round stopped short of a fix (the
 #          branch not brought up to date, the failed run not started again, the answer refused by the last check of
@@ -163,7 +167,7 @@ jobs:
   prep:
     if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && !inputs.schedule
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 60      # with the minutes a trial's proof may still need (tools/automat-trial.py WAIT_MINUTES)
     permissions:
       contents: read
       actions: read          # the plan's failure (its artifact) and the pending work, read only
@@ -174,6 +178,7 @@ jobs:
       behind: ${{ steps.behind.outputs.behind }}
       moved: ${{ steps.moved.outputs.moved }}
       repair: ${{ steps.repair.outputs.repair }}
+      trial: ${{ steps.trial.outputs.trial }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -320,11 +325,36 @@ jobs:
             echo "repair=yes" >> "$GITHUB_OUTPUT"
             { echo "repaired with no AI, nobody is asked:"; printf '%s\n' "$found"; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+      # the round before tried a second answer beside the one it took (the owner, 2026-12-20; tools/automat-trial.py,
+      # docs/automat/JAMS.md 59). Its proof passed: that answer is this round's, and nobody is asked. It failed:
+      # this round's copy of AUTOMAT's memory says so (the job decide writes it for good), and the AIs are asked
+      # as before. GET calls and git only
+      - name: The second answer the round before tried
+        id: trial
+        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          WORKFLOW: ${{ github.event.inputs.workflow }}
+          ROUND: ${{ github.event.inputs.round }}
+        run: |
+          trial=$(python3 -I tools/automat-trial.py read --repo "$GITHUB_REPOSITORY" --checkout "$CHECKOUT" \
+              --branch "$PUSH_BRANCH" --workflow "$WORKFLOW" --round "$ROUND" --out "$RUNNER_TEMP/context/trial" \
+              --memory "$RUNNER_TEMP/context/memory.json" | tail -n 1 || true)
+          case "$trial" in
+            passed) said="passed its proof: it is this round's answer, nobody is asked" ;;
+            failed) said="failed its proof: AUTOMAT's memory is told, the AIs are asked" ;;
+            *) exit 0 ;;
+          esac
+          echo "the second answer of the round before $said" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "trial=$trial" >> "$GITHUB_OUTPUT"
       - name: Who is asked
         id: who
         if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
+          TRIAL: ${{ steps.trial.outputs.trial }}
           HAS_GROQ: ${{ secrets.GROQ_API_KEY != '' }}
           HAS_ZAI: ${{ secrets.ZAI_API_KEY != '' }}
           HAS_OPENROUTER: ${{ secrets.OPENROUTER_API_KEY != '' }}
@@ -360,8 +390,14 @@ jobs:
           gone = set(sys.argv[1].split(","))
           print(json.dumps([n for n in sys.stdin.read().split(",") if n and n not in gone]))' "$gone")
           if [ -n "$gone" ]; then echo "not asked (the weekly check found them not free): $gone"; fi
+          # a trial's proven answer is the round's one answer: its provider's jobs carry it, nobody is asked
+          if [ "$TRIAL" = passed ]; then
+            list=$(python3 -I tools/automat-trial.py provider --out "$RUNNER_TEMP/context/trial")
+          fi
           echo "providers=$list" >> "$GITHUB_OUTPUT"
-          echo "round ${{ github.event.inputs.round }}, asked at once: $list" | tee -a "$GITHUB_STEP_SUMMARY"
+          how="asked at once"
+          if [ "$TRIAL" = passed ]; then how="nobody is asked, the answer a trial proved is"; fi
+          echo "round ${{ github.event.inputs.round }}, $how: $list" | tee -a "$GITHUB_STEP_SUMMARY"
       # rule 9 of tools/automat-rules.py (the owner, 2026-12-07): the tests GitHub's machines broke, read from GitHub's
       # own runs by main's tools/automerge.py (no AI): they fail now on main's last green commit, where they passed
       # before. Not read: an empty list, so no test is adaptable by it and the AIs fix the code
@@ -457,7 +493,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check -q "$(grep -E '^ruff==' tools/test-requirements.txt)"
       # OpenCode's free models answer its own program only (tools/opencode-cli.py): installed on its machine alone
       - name: OpenCode's program
-        if: matrix.provider == 'OpenCode'
+        if: matrix.provider == 'OpenCode' && needs.prep.outputs.trial != 'passed'
         uses: ./.github/actions/opencode-cli
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -492,8 +528,14 @@ jobs:
           python3 tools/automat-fix.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
           echo "$PROVIDER" > "$b/provider.txt"
           python3 tools/automat-fix.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"
+      # the answer a trial proved (the job prep read it, no key): in the AI's place, nobody is asked
+      - name: The answer a trial proved
+        if: steps.prep.outputs.ready == 'yes' && needs.prep.outputs.trial == 'passed'
+        run: |
+          cp "$RUNNER_TEMP/context/trial/fix.patch" "$RUNNER_TEMP/context/trial/reserve.json" "$RUNNER_TEMP/answer/"
+          echo "the answer a trial proved: $(wc -l < "$RUNNER_TEMP/answer/fix.patch") lines" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The AI's answer
-        if: steps.prep.outputs.ready == 'yes'
+        if: steps.prep.outputs.ready == 'yes' && needs.prep.outputs.trial != 'passed'
         timeout-minutes: 15
         env:
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
@@ -718,7 +760,7 @@ jobs:
           python3 -I "$GITHUB_WORKSPACE/tools/automat-fix.py" record --memory memory.json --quota quota.json \
               --component "$PUSH_BRANCH" --answers "$RUNNER_TEMP/answers" --verdicts "$RUNNER_TEMP/verdicts" \
               --names "$NAMES" --failure "$RUNNER_TEMP/context/failure.md" --repair "$RUNNER_TEMP/context/repair" \
-              --out "$RUNNER_TEMP/round.json" || return 1
+              --trial "$RUNNER_TEMP/context/trial" --out "$RUNNER_TEMP/round.json" || return 1
           git add memory.json quota.json 2> /dev/null || git add memory.json || return 1
           git -c core.hooksPath=/dev/null commit -q -m "AUTOMAT's simple chain: $PUSH_BRANCH, a round" || return 0
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" push -q "$remote" HEAD:refs/heads/automat/memory
@@ -737,6 +779,7 @@ jobs:
           BEHIND: ${{ needs.prep.outputs.behind }}
           MOVED: ${{ needs.prep.outputs.moved }}
           REPAIR: ${{ needs.prep.outputs.repair }}
+          TRIAL: ${{ needs.prep.outputs.trial }}
           SOURCE: ${{ github.event.inputs.source_run }}
           FAILED: ${{ github.event.inputs.failed_run }}
           CHECKOUT: ${{ github.event.inputs.checkout }}
@@ -841,6 +884,9 @@ jobs:
             fi
             exit 0
           fi
+          # the answer tried beside the winner's (tools/automat-trial.py; none after a trial's own answer)
+          second=$(python3 -I tools/automat-fix.py second --verdicts "$RUNNER_TEMP/verdicts" --names "$NAMES" \
+              --provider "$winner" || true)
           a="$RUNNER_TEMP/answers/answer-$winner"
           # the patch the check job judged: without a new test of the AI's that proved nothing (tools/automat-fix.py)
           patch="$RUNNER_TEMP/verdicts/verdict-$winner/fix.patch"
@@ -853,7 +899,8 @@ jobs:
           t="$RUNNER_TEMP/trusted"
           mkdir -p "$t"
           for f in automat-rules.py fix-guard.py builder-anchor.py prepare-maintenance.py autofix-plan.py \
-              security-fix.py maintenance-report.py test-categories.py autofix-inner.py; do
+              security-fix.py maintenance-report.py test-categories.py autofix-inner.py automat-trial.py \
+              automat-fix.py automerge.py; do
             cp "tools/$f" "$t/"
           done
           # what the judge proved of it; an untested fix (no test named the error) gets the lines of the failed jobs
@@ -966,9 +1013,11 @@ jobs:
               exit 1
             fi
           fi
+          how="every free AI at once, the answer the proofs chose"
+          if [ "$TRIAL" = passed ]; then how="nobody asked, the answer a trial proved beside the fix before"; fi
           {
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
-            printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; every free AI at once, the answer the proofs chose)\n' "$ROUND"
+            printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; %s)\n' "$ROUND" "$how"
             [ -n "$youtube" ] && printf '%s\n' "$youtube"
             [ -n "$own" ] && printf '%s\n' "$own"
             [ -n "$blind" ] && printf '%s\n' "$blind"
@@ -1003,6 +1052,8 @@ jobs:
             echo "used=$(printf '%s' "$used" | tr -cd 'A-Za-z0-9._/:@ -' | cut -c1-120)"
             echo "proven=$(printf '%s' "$proven" | tr -cd 'a-z-')"
             if [ -n "$workflow" ]; then echo "workflow=yes"; fi
+            if [ -z "$workflow$part" ]; then echo "second=$(printf '%s' "$second" | tr -cd 'A-Za-z.')"; fi
+            echo "how=$how"
           } >> "$GITHUB_OUTPUT"
       # the one step that may hold the owner's IKE_WORKFLOW_TOKEN, and only for a commit that changes a workflow
       # (tools/automat-rules.py rule 10: GitHub refuses such a push without the workflows permission; never a reserved
@@ -1029,6 +1080,7 @@ jobs:
           NEW: ${{ steps.fix.outputs.new }}
           USED: ${{ steps.fix.outputs.used }}
           PROVEN: ${{ steps.fix.outputs.proven }}
+          HOW: ${{ steps.fix.outputs.how }}
           PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
           WORKFLOW: ${{ github.event.inputs.workflow }}
           KIND: ${{ github.event.inputs.kind }}
@@ -1040,7 +1092,7 @@ jobs:
           new="$NEW"
           body="$RUNNER_TEMP/body.md"
           {
-            echo "**Automatic fix, attempt $ATTEMPT** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), AUTOMAT's simple chain, round $ROUND: every free AI at once, the answer the proofs chose ($USED, $PROVEN)."
+            echo "**Automatic fix, attempt $ATTEMPT** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), AUTOMAT's simple chain, round $ROUND: $HOW ($USED, $PROVEN)."
             echo
             echo "The whole tests run on this branch now; when they are green and one other AI approved this commit, the verified merge takes it."
           } > "$body"
@@ -1119,6 +1171,52 @@ jobs:
                 -f id="${PUSH_BRANCH#automation/builder/}" || true
           fi
           echo "fixed by $USED in round $ROUND: pushed to $PUSH_BRANCH ($new)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # the round's next answer that does something else, tried at the same time on a branch of its own (the owner,
+      # 2026-12-20; tools/automat-trial.py, docs/automat/JAMS.md 59): the fix's own proof runs there too, and the
+      # next round reads how it ended. Main's own tools on the branch's tree, the job's own token, never the
+      # owner's; a trial that cannot be made, pushed or started changes nothing of the round. The proof of the
+      # trial before, if it still runs, is stopped first: nobody reads it any more, and this one would wait for it
+      - name: A second answer tried beside the fix
+        if: steps.fix.outputs.new != '' && steps.fix.outputs.second != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+          PUSH_BRANCH: ${{ github.event.inputs.push_branch }}
+          NEW: ${{ steps.fix.outputs.new }}
+          SECOND: ${{ steps.fix.outputs.second }}
+        run: |
+          retry() { n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 15)); n=$((n + 1)); done; }
+          t="$RUNNER_TEMP/trusted"
+          patch="$RUNNER_TEMP/verdicts/verdict-$SECOND/fix.patch"
+          [ -s "$patch" ] || patch="$RUNNER_TEMP/answers/answer-$SECOND/fix.patch"
+          trial=$(python3 -I "$t/automat-trial.py" make --checkout "$CHECKOUT" --beside "$NEW" --branch "$PUSH_BRANCH" \
+              --patch "$patch" --answer "$RUNNER_TEMP/answers/answer-$SECOND/fix.patch" \
+              --status "$RUNNER_TEMP/answers/answer-$SECOND/reserve.json" | tail -n 1)
+          if ! printf '%s' "$trial" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "no second answer is tried: $trial" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          to=$(python3 -I "$t/automat-trial.py" branch --branch "$PUSH_BRANCH")
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$to&per_page=30" \
+              --jq '.workflow_runs[] | select(.status != "completed") | .id' 2> /dev/null | while read -r old; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$old/cancel" > /dev/null 2>&1 < /dev/null || true
+          done || true
+          if ! git -c core.hooksPath=/dev/null -c http.https://github.com/.extraheader="AUTHORIZATION: basic $auth" \
+              push -q --force origin "$trial:refs/heads/$to"; then
+            echo "no second answer is tried: it could not be pushed to $to" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          started=yes
+          for workflow in $(python3 -I "$t/automat-trial.py" proofs --commit "$trial"); do
+            retry gh workflow run "$workflow" --ref "$to" || started=""
+          done
+          if [ -z "$started" ]; then
+            echo "the second answer ($SECOND) is on $to, but its proof could not be started" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "the second answer ($SECOND) is tried beside the fix, on $to ($trial)" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
