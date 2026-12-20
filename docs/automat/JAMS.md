@@ -716,7 +716,7 @@ left free (21, the old recipes, 2026-12-07).
   more cases) and the judge's own test.
 - **Rule**: every state a failure has already been proven in is known not to be the answer, not only main's.
 - **Still open**: among "untested" answers of the same size the order asked decides, so the first provider's
-  answer was taken in five rounds of five. To look at with the owner.
+  answer was taken in five rounds of five. Closed by jam 51.
 
 ### 50. A proof stopped because its source could not be read, and every AI was asked (2026-12-20, #550)
 
@@ -738,6 +738,26 @@ left free (21, the old recipes, 2026-12-07).
   time, a source still down, eight cases that stay the code's).
 - **Rule**: what a tool of AUTOMAT's already knows not to be the code's is not handed to the AIs by the next
   tool: the words are shared, not guessed again.
+
+### 51. Six rounds of six took the first provider's answer, and the one that named the cause was never tried (2026-12-20, #550)
+
+- **Sign**: the sixth round of #550 (run 50564631864) had four "untested" answers to the wheel that the newer
+  builder's toolchain made too recent for the platform the script names. Three changed one line: Antigravity's
+  named an older platform, Routeway's an older one still, Kilo's said in its own comment that the builder is
+  newer than the platform allows. No two agreed, all were the same size, and the order asked chose Antigravity's,
+  as in each of the five rounds before; each of those proofs had failed.
+- **Cause**: when nothing proves the answers and nothing tells them apart, `choose` fell to the order the
+  providers are asked in, which is the same in every round. What AUTOMAT's memory knew (whose answers this
+  failure had already been given to) was told to the AIs and not used by the choice.
+- **Done**: the round's preparation reads in the memory how many earlier rounds of this failure took each
+  provider's answer (`tools/automat-memory.py taken`, kept in `prepare.json` beside each verdict), and among
+  "untested" answers `choose` prefers, after the agreement of other models and before the smaller change, the
+  provider taken least (`taken_before`). A proven answer (solved, progress) is chosen as before: the tests decide.
+- **Guard**: `tests/test_automat_fix.py::test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first`
+  (eight cases), `::test_a_rounds_answers_never_close_each_other_and_the_chosen_one_is_credited` (the count) and
+  `::test_a_round_prepares_once_and_its_result_is_taken_only_where_made_the_same_way` (it reaches the choice).
+- **Rule**: where nothing proves an answer better, the choice must not be the same every round: what was tried
+  and failed counts against trying its author first again.
 
 ## Prepared responses (what Claude does, in order)
 

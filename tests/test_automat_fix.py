@@ -92,6 +92,26 @@ def test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first(tmp
     assert fix.choose(tmp_path, ["Groq", "Cloudflare", "Kilo", "OpenCode"]) == "Groq"         # no agreement: smaller
     _verdicts(tmp_path, Groq={"verdict": "untested", "effect": "one", "size": 1})             # a model not recorded
     assert fix.choose(tmp_path, ["Groq", "Cloudflare", "Kilo", "OpenCode"]) == "Groq"
+    # 2026-12-20, PR #550 (docs/automat/JAMS.md 51): six rounds of six took the first provider's answer, each proof
+    # failed. Among answers nothing proves, the turn is of the provider taken least for this failure
+    names = ["Antigravity", "Routeway", "Kilo"]
+
+    def asked(taken, **given):
+        for name, (verdict, effect, size) in given.items():
+            _verdicts(tmp_path, **{name: {"verdict": verdict, "effect": effect, "size": size,
+                                          "model": "%s / its-%s" % (name, name)}})
+            (tmp_path / ("verdict-" + name) / "prepare.json").write_text(json.dumps({"taken": taken}))
+        return fix.choose(tmp_path, names)
+    three = dict(Antigravity=("untested", "a", 1), Routeway=("untested", "r", 1), Kilo=("untested", "k", 3))
+    assert asked({}, **three) == "Antigravity"                                    # nobody taken yet: as before
+    assert asked({"Antigravity": 6}, **three) == "Routeway"                       # another's turn, the smaller one
+    assert asked({"Antigravity": 6, "Routeway": 1}, **three) == "Kilo"            # before the smaller change
+    assert asked({"Antigravity": 6, "Routeway": 6, "Kilo": 7}, **three) == "Antigravity"
+    assert asked({"Antigravity": 6}, **dict(three, Kilo=("untested", "a", 3))) == "Kilo"   # two agree: one of them
+    assert asked({"Kilo": 9}, **dict(three, Kilo=("solved", "k", 3))) == "Kilo"   # a proof decides, never the turns
+    assert asked({"Antigravity": 6, "Routeway": 6}, Antigravity=("solved", "a", 1), Routeway=("solved", "r", 1),
+                 Kilo=("solved", "k", 3)) == "Antigravity"
+    assert asked("not a table", **three) == "Antigravity"                         # a result that cannot be read
 
 
 def test_the_same_answer_is_judged_once_and_its_verdict_is_given_to_each(tmp_path):
@@ -1130,8 +1150,11 @@ def test_a_round_prepares_once_and_its_result_is_taken_only_where_made_the_same_
     (copy / "a.txt").write_text("a\n")
     subprocess.run(git + ["add", "-A"], check=True)
     subprocess.run(git + ["commit", "-qm", "x"], check=True)
-    (tmp_path / "failure.md").write_text("The build failed\n\nCMake Error: Compatibility with CMake < 3.5 removed\n")
-    (tmp_path / "memory.json").write_text('{"attempts": {}, "solved": {}}')
+    failure = "The build failed\n\nCMake Error: Compatibility with CMake < 3.5 removed\n"
+    (tmp_path / "failure.md").write_text(failure)
+    known = json.dumps(dict(mem.empty(), attempts={"automation/autofix-main@" + mem.signature(failure): [
+        {"provider": "Groq", "proof": "untested", "outcome": "tests-failed"}]}))
+    (tmp_path / "memory.json").write_text(known)
     store, made = tmp_path / "base", []
     real = fix.prepare
     monkeypatch.setattr(fix, "prepare", lambda *a, **k: made.append(1) or real(*a, **k))
@@ -1143,12 +1166,13 @@ def test_a_round_prepares_once_and_its_result_is_taken_only_where_made_the_same_
 
     (copy / ".autofix").mkdir()
     (copy / ".autofix" / "outside").symlink_to(tmp_path / "memory.json")    # a link the branch's code could leave
-    assert run("--keep", str(store))[0] == 0 and made == [1]                 # base: prepared once, kept
+    code, kept = run("--keep", str(store))                                    # base: prepared once, kept
+    assert code == 0 and made == [1] and kept["taken"] == {"Groq": 1}        # with whose answers were taken before
     assert not (store / "prepared" / "outside").exists()                     # never kept, never given on
     shown = (copy / ".autofix" / "failure-core.md").read_text()
     subprocess.run(["rm", "-rf", str(copy / ".autofix")], check=True)
     code, info = run("--reuse", str(store), "--shown")                        # an ask: taken, nothing run
-    assert code == 0 and info["untested"] and made == [1]
+    assert code == 0 and info["untested"] and made == [1] and info["taken"] == {"Groq": 1}
     assert (copy / ".autofix" / "failure-core.md").read_text() == shown and not (copy / ".autofix" / "outside").exists()
     assert run("--reuse", str(store))[0] == 0 and made == [1]                 # a check on the same machine
     basis = json.loads((store / "basis.json").read_text())
@@ -1162,7 +1186,7 @@ def test_a_round_prepares_once_and_its_result_is_taken_only_where_made_the_same_
     (store / "basis.json").write_text(json.dumps(basis))
     (tmp_path / "memory.json").write_text('{"attempts": {"x": []}, "solved": {}}')       # other inputs
     assert run("--reuse", str(store))[0] == 0 and made == [1, 1, 1]
-    (tmp_path / "memory.json").write_text('{"attempts": {}, "solved": {}}')
+    (tmp_path / "memory.json").write_text(known)
     (copy / "a.txt").write_text("b\n")
     subprocess.run(git + ["commit", "-qam", "another fix"], check=True)       # another code: never taken
     code, info = run("--reuse", str(store), "--shown")
@@ -1596,7 +1620,11 @@ def test_a_rounds_answers_never_close_each_other_and_the_chosen_one_is_credited(
     assert data["streak"]["automation/autofix-main"]["n"] == 1             # Groq's useless answer alone failed
     sig = next(iter(data["attempts"])).split("@", 1)[1]
     assert mem.tried_hashes(data, "automation/autofix-main", sig) == [mem.patch_hash("+x = 'Groq'\n")]
+    # whose answer the round took, for the next round's choice: the chosen one alone, however it ends
+    assert mem.taken(data, "automation/autofix-main", sig, fix.PROVEN) == {"OpenCode": 1}
+    assert mem.taken(data, "automation/update/y", sig, fix.PROVEN) == {}
     mem.merged(data, "automation/autofix-main")
+    assert mem.taken(data, "automation/autofix-main", sig, fix.PROVEN) == {"OpenCode": 1}
     assert [r["provider"] for v in data["attempts"].values() for r in v if r["outcome"] == "merged"] == ["OpenCode"]
 
 
