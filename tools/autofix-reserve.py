@@ -246,6 +246,11 @@ MIN_ANSWER = 1500              # tokens: the smallest answer a fix fits in
 # a busy service (503) is asked again after these seconds; a limit per minute (429) is waited out this many times,
 # each wait at most MINUTE_WAIT seconds
 BACKOFF = (5, 15, 45)
+# seconds: a request that took this long to fail (a time-out, a 503 after the service's own two minutes) is not
+# asked again of the same model: the same request would take as long, and the others' turn would never come
+# (2026-12-20: one BeatAPI model answered 503 after 125 s five times out of five, its four tries took the
+# provider's ten minutes, and in five rounds of nine its other models were asked 3, 3, 3, 2 and 1 times)
+SLOW_STOP = 60
 MINUTE_RETRIES = 2
 MINUTE_WAIT = 75
 
@@ -647,7 +652,8 @@ def error_words(said):
     parts += cloudflare_errors(said)
     text = " / ".join(parts)
     text = re.sub(r"https?://\S+", "", text)
-    return re.sub(r"[^\w .,:;'()/@+=-]+", " ", text).strip()[:160]
+    # (whose account it was is taken out here too, before the cut: a cut identifier would no longer be found)
+    return no_ids(re.sub(r"[^\w .,:;'()/@+=-]+", " ", text)).strip()[:160]
 
 
 def cloudflare_errors(said):
@@ -1266,12 +1272,28 @@ def redact(text, keys):
     return text
 
 
+# What tells whose account it was in a provider's own words (2026-12-20: Groq's 429 says "in organization
+# `org_...`", and the log of a public job showed it): an e-mail address; a UUID; 32 hexadecimal digits (Cloudflare's
+# accounts); org-..., proj_..., req_... and the like; any short word, "_", then 12 or more letters and digits with
+# a digit among them (a key's own form too). NAMED_ID: what follows the words organization, project and account,
+# when it has a digit (Google names a project by its number alone)
+ACCOUNT_ID = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b"
+                        r"|\b[0-9a-f]{32}\b|\b(?:org|user|proj|project|acct|account|team|req|key)[-_](?=[\w-]*\d)[\w-]{8,}"
+                        r"|\b[a-z]{2,8}_(?=[a-z0-9]*\d)[a-z0-9]{12,}\b", re.I)
+NAMED_ID = re.compile(r"(\b(?:organi[sz]ation|project(?:_number)?|account)\W{1,3})(?=[\w-]*\d)[\w-]{6,}", re.I)
+
+
+def no_ids(text):
+    """The text with "(id)" where it told whose account it was (ACCOUNT_ID, NAMED_ID)."""
+    return ACCOUNT_ID.sub("(id)", NAMED_ID.sub(r"\1(id)", text))
+
+
 def for_log(text, limit=300):
-    """Text a model wrote (or chose, like a file name), safe to print in the job's
-    log: one line, no control characters, and no "::" that could start a GitHub
-    workflow command (1.1.18)."""
+    """Text a model or a provider wrote (or chose, like a file name), safe to print in the job's
+    log: one line, no control characters, no "::" that could start a GitHub
+    workflow command (1.1.18), and nothing that tells whose account it was (no_ids)."""
     text = re.sub(r"[\x00-\x1f\x7f\x85  ]+", " ", str(text))
-    return re.sub(r":(?=:)", ": ", text)[:limit]
+    return re.sub(r":(?=:)", ": ", no_ids(text))[:limit]
 
 
 class Feedback(ValueError):
@@ -1308,11 +1330,13 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, a, refus
             return "error", "", refused
         # OpenCode's program is slow with whole files (2026-12-05, 100,000 characters: answers in 133 s and 186 s)
         limit = SLOW_TIMEOUT if url == REGISTRY.OPENCODE_CLI else REQUEST_TIMEOUT
+        asked = time.monotonic()
         try:
             answer = ask(url, key, model, st.messages, timeout=min(limit, int(left)), opener=opener,
                          max_tokens=tokens, temperature=run.get("temperature", 0.1), meter=meter,
                          reasoning=st.reasoning)
         except Stop as s:
+            st.slow = time.monotonic() - asked >= SLOW_STOP
             if budget is not None and not seen:
                 budget.note(provider, 0, "fix", requests=1)        # asked, no answer read: one request all the same
             outcome = _after_stop(s, st, url, model, budget, provider, deadline, run)
@@ -1345,12 +1369,13 @@ def one_model(url, key, model, base, tokens, deadline, opener, workdir, a, refus
 
 
 class _Asking:
-    """Asking one model: its messages, its tries (at most two answers) and the waits already spent."""
+    """Asking one model: its messages, its tries (at most two answers), the waits already spent and whether its
+    last request took SLOW_STOP seconds or more to stop (slow)."""
 
     def __init__(self, base):
         self.messages, self.tries, self.most, self.answers = list(base), 0, 2, 0
         self.waited, self.busy, self.minute_waits = False, 0, 0
-        self.reasoning, self.size = "less", 0
+        self.reasoning, self.size, self.slow = "less", 0, False
 
 
 def _within_budget(st, budget, provider, base, tokens, deadline):
@@ -1388,6 +1413,10 @@ def _after_stop(s, st, url, model, budget, provider, deadline, run):
         print("  asked again with its reasoning off", flush=True)
         st.tries -= 1
         return None
+    if kind == "temporary" and st.slow:
+        print("  it took %d s or more to stop: the next model (the same request would take as long)" % SLOW_STOP,
+              flush=True)
+        return "quota"
     # a busy service (503): asked again after a growing pause (BACKOFF, or its own short Retry-After)
     if kind == "temporary" and code == 503 and st.busy < len(BACKOFF):
         pause = wait if 0 < wait <= 60 else BACKOFF[st.busy]
