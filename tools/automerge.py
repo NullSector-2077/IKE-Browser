@@ -1702,9 +1702,10 @@ def refresh_branch(repo, ref, sha, cwd=ROOT, reset=False, reversion=False, raise
     """(commit, why): main merged into the candidate's branch (make_refresh; reset: the files in
     conflict as main's; reversion: the version as main's; raised: the version past main's published one), checked as the merge will check it, pushed
     to that branch only (a fast-forward, never main) with the owner's token IKE_WORKFLOW_TOKEN when set
-    (its push starts the pull request's own checks), else with the workflow's token and then Tests,
-    Security and Arch Linux started on it (that token's push starts no workflow). after: what makes the commit that
-    follows the refresh, pushed with it (the repair with no AI of the refreshed tree)."""
+    (its push starts the pull request's own checks), else with the workflow's token and then its workflows
+    started on it (that token's push starts no workflow): Tests, Security and Arch Linux, or the proof of an
+    untested fix alone (refreshed_runs). after: what makes the commit that follows the refresh, pushed with it
+    (the repair with no AI of the refreshed tree)."""
     import base64
     if not verified_branch(ref) or not ref.startswith("automation/"):
         return "", "not a branch of the automation"
@@ -1730,14 +1731,28 @@ def refresh_branch(repo, ref, sha, cwd=ROOT, reset=False, reversion=False, raise
              "%s:refs/heads/%s" % (commit, ref))
     except RuntimeError as e:
         return "", "the refresh could not be pushed (%s)" % str(e).replace(auth, "***")[:200]
-    if owner_token:
-        return commit, ""
-    for workflow in RUNS:
-        try:
-            gh("workflow", "run", workflow, "--repo", repo, "--ref", ref)
-        except RuntimeError as e:
-            print("::warning::%s could not be started on %s: %s" % (workflow, ref, str(e)[:200]))
+    for workflow in refreshed_runs(repo, ref, sha, commit, cwd):
+        if not owner_token or workflow not in RUNS:         # the owner's push started the checks every commit runs
+            start(repo, workflow, ref)
     return commit, ""
+
+
+def refreshed_runs(repo, ref, sha, commit, cwd=ROOT):
+    """The workflows to start on the commit a refresh made of this one (sha). A branch whose untested fix has not
+    passed its proof on the commit refreshed (failed, not over, never run) starts what the judge starts first on
+    any commit: that proof, alone (first_runs). 2026-12-20, PR #550 (docs/automat/JAMS.md 64): after each refresh
+    the whole Tests, Security and Arch Linux ran first, and the proof that alone decides whether the AIs are asked
+    again started only when the judge came by after them, an hour for a fix already known to fail. A proof that
+    passed there most likely passes again: everything starts together (runs_of), as for a branch with no proof
+    to give, and when GitHub cannot be read. The branch's commits are read from git: their messages name the
+    proofs."""
+    said = _out(cwd, "log", "--format=%B%x00", "origin/main..%s" % commit).split("\0")
+    commits = [{"commit": {"message": message.strip()}} for message in said if message.strip()]
+    try:
+        proven = all(result == "success" for _name, _run, result in proof_runs(repo, sha, commits))
+    except PROOF_UNREAD:
+        proven = True
+    return runs_of(ref, commits) if proven else first_runs(repo, ref, commit, commits)
 
 
 def redispatch_others(repo, n):
