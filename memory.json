@@ -1271,12 +1271,12 @@
    {
     "attempt": 0,
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Cloudflare / @cf/qwen/qwen2.5-coder-32b-instruct)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "@cf/qwen/qwen2.5-coder-32b-instruct",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "5bddc6405876e681",
     "proof": "untested",
     "provider": "Cloudflare",
@@ -1303,18 +1303,106 @@
     "attempt": 0,
     "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 62aca4564945b6e7)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.7-flash",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7861c58..6a04c4e 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -71,7 +71,7 @@ for python in \"$@\"; do\n   (cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pip\" wheel -q --no-deps \\\n     --no-build-isolation -w \"$work/raw-$tag\" .)\n   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH\n-  cp \"$work/raw-$tag/ctranslate2-*.whl\" \"$work/fixed-$tag/\"\n+  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\\n     -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl\n   \"$env/bin/pip\" download -q --no-deps --only-binary=:all: -d \"$work/spm-$tag\" \"sentencepiece==$SPM_VERSION\"\n   spm=$(ls \"$work\"/spm-$tag/sentencepiece-*.whl)\n",
+    "outcome": "tests-failed",
     "ph": "83297c07eda77f20",
     "proof": "untested",
     "provider": "Z.AI",
     "sig": "62aca4564945b6e7",
     "summary": "Il comando auditwheel repair era stato sostituito da un comando cp errato, causando un errore di sintassi bash. _(Una riserva (Z.AI / glm-4.7-flash) ha preparato una correzione.)_",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\; subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_vers",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh",
+     "tools/translate-update.py"
+    ],
+    "model": "gemini-4-helium",
+    "outcome": "candidate",
+    "ph": "614ba81c87603f7a",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "62aca4564945b6e7",
+    "summary": "La compilazione del runtime di traduzione fallisce subito perch\u00e9 lo script build-translate-runtime.sh richiede almeno un interprete Python come argomento, ma translate-update.py non gli passa pi\u00f9 python_versions (rimosso da un tentativo precedente). Ho ripristinato il passaggio d"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): the lint refused it: tr(out / \"files\"), \"--release\", release, | ^^^^^^^ 576 | \"--keep\", str(keep), \"--runtime\", str(runtime)], check=True) 577 | shutil.rmtree(work, ignore_errors=True) | F8",
+    "files": [],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "62aca4564945b6e7",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in tools/build-translate-runtime.sh (must be exactly once, or say its \"line\"; copied without the line numbers); it began with 'PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "62aca4564945b6e7",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - tools/translate-update.py: the change adds the name shutil (nothing new may reach the network, the system, files or other code) - tools/translate-update.py: the change adds the name",
+    "files": [],
+    "model": "recursive/flint-v1.1:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "62aca4564945b6e7",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_35_x86_64 # glibc 2.35 (Ubuntu 22.04, compatibile con sistemi pi\u00f9 recenti)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/google/gemma-4-26b-a4b-it",
+    "outcome": "candidate",
+    "ph": "86cbf97916d4c19f",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "62aca4564945b6e7",
+    "summary": "Il processo di build del runtime di traduzione falliva perch\u00e9 auditwheel non riusciva a riparare il pacchetto CTranslate2 usando la piattaforma manylinux_2_28_x86_64 su un sistema Ubuntu 26.04. Ho aggiornato la piattaforma a manylinux_2_35_x86_64 per garantire la compatibilit\u00e0 co"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-moonlight:free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 6a04c4e..29a4df1 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_28_x86_64  # glibc 2.28 (Ubuntu 18.04, compatibile con sistemi pi\u00f9 vecchi)\n+PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "095bd26e86c6f502",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "62aca4564945b6e7",
+    "summary": "Il processo di costruzione del runtime della traduzione fallisce perch\u00e9 il comando auditwheel non riesce a riparare il wheel di CTranslate2. Il problema \u00e8 causato dal fatto che il comando auditwheel viene eseguito senza specificare la piattaforma corretta per il builder (Ubuntu 2",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -2040,9 +2128,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T13:45:16Z",
+   "at": "2026-12-20T13:58:00Z",
    "date": "2026-12-20",
-   "n": 31,
+   "n": 35,
    "sig": "62aca4564945b6e7",
    "since": "2026-12-20"
   },
