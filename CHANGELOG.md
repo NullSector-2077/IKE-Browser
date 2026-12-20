@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- adblock-rust (AdBlock engine): 0.13.9 -> 0.13.10 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
+
 ## 1.2.2
 
 - The automation's verified fixes, in a new version after the last signed one (no AI).
