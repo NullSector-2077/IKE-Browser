@@ -112,6 +112,14 @@ def test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first(tmp
     assert asked({"Antigravity": 6, "Routeway": 6}, Antigravity=("solved", "a", 1), Routeway=("solved", "r", 1),
                  Kilo=("solved", "k", 3)) == "Antigravity"
     assert asked("not a table", **three) == "Antigravity"                         # a result that cannot be read
+    # 2026-12-20 (docs/automat/JAMS.md 59): beside the answer taken, the round's next one that nothing proves and
+    # that does something else is tried too (tools/automat-trial.py); none when a test proved the taken one, when
+    # the others say the same as it, or when what they do is not known
+    assert asked({"Antigravity": 6}, **three) == "Routeway" and fix.second(tmp_path, names, "Routeway") == "Kilo"
+    assert asked({}, **dict(three, Routeway=("untested", "a", 1), Kilo=("untested", "", 3))) == "Antigravity"
+    assert fix.second(tmp_path, names, "Antigravity") == ""
+    assert asked({}, **dict(three, Antigravity=("solved", "a", 1))) == "Antigravity"
+    assert fix.second(tmp_path, names, "Antigravity") == "" and fix.second(tmp_path, names, "Nobody") == ""
 
 
 def test_the_same_answer_is_judged_once_and_its_verdict_is_given_to_each(tmp_path):
@@ -1646,7 +1654,8 @@ def test_a_round_records_every_ai_and_starts_the_next_at_once(tmp_path):
     for status, verdict, part in (
             ({"result": "quota"}, "not-asked", "quota"), ({"result": "budget"}, "not-asked", "budget"),
             ({"result": "ok"}, "not-asked", ""), ({"result": "error"}, "no-patch", "no-patch"),
-            (["not a status"], "not-asked", ""), ({"result": "ok"}, "untested", "patch")):
+            (["not a status"], "not-asked", ""), ({"result": "ok"}, "untested", "patch"),
+            ({"result": "patched", "trial": "c" * 40}, "untested", "")):        # a trial's answer: nobody was asked
         (answers / "answer-Z.AI" / "reserve.json").write_text(json.dumps(status))
         assert fix.round_part(answers / "answer-Z.AI", {"verdict": verdict}) == part
     rows = [r for k, v in json.loads(memory.read_text())["attempts"].items() for r in v]
