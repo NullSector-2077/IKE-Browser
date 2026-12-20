@@ -759,6 +759,32 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: where nothing proves an answer better, the choice must not be the same every round: what was tried
   and failed counts against trying its author first again.
 
+### 52. Every failed attempt ran the whole checks beside the one proof that decided (2026-12-20, #550)
+
+- **Sign**: seven attempts on #550 in one evening. On each commit Tests, Security and Arch Linux were started at
+  once (about 240 machine minutes: 105 of Tests, 130 of Arch Linux, 4 of Security) and passed; the only job that
+  could prove the fix, the failed one done again, ran beside them (a run of 20 to 30 minutes, 18 machine minutes
+  of the job itself). Each time it failed, and the other checks had decided nothing.
+- **Cause**: the round started every check when it pushed, and the judge started the proof beside them
+  (`ensure_runs` over everything the merge reads). For a fix no test can judge, the one check that could refuse
+  it was not asked first.
+- **Done**: `tools/automerge.py first_runs`: on a commit whose fix must make a failed job pass, when that job's
+  workflow is not one of Tests, Security and Arch Linux themselves, only that workflow is started while its run
+  has not ended or ended badly (`proof_result`); the others the merge reads start when it has ended otherwise
+  (passed, skipped, or without the job: the merge's own rules judge that). The round of `automat-fix.yml` no
+  longer starts the whole checks itself on a pull request whose branch carries such a proof line. The hourly
+  pass starts a proof that never started (`proof_unstarted`). What the merge requires on the commit is
+  unchanged.
+- **Guard**: `tests/test_full_auto.py::test_an_untested_fixs_proof_runs_first_and_by_itself` (twelve cases: never
+  started, running, failed, cancelled, stopped before the job, passed, only the hand-over left, skipped, no such
+  job, GitHub unread, a proof that is one of the checks, nothing to prove),
+  `::test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour` (the proof that never started) and
+  `tests/test_automation.py::test_a_fix_of_an_arch_failure_is_tested_on_arch` (the round's own step).
+- **Still open**: a refresh from `main` (`refresh_branch`), a push with the owner's token (rules 10 and 11) and
+  the daily check start the whole checks at once, as before. When the proof passes, the whole checks start
+  after it and not beside it: the fix that merges waits one proof longer.
+- **Rule**: the check that can refuse a change runs before the checks that cannot.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
