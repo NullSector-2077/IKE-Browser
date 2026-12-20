@@ -386,6 +386,22 @@ def test_a_scripts_own_names_are_no_host_but_a_new_address_in_a_string_is():
     assert fg.danger_problems(js, old, old + 'var h = "evil-cdn.net";\n')
     kept = "var h = 'cdn.example.org';\n"
     assert fg.danger_problems(js, kept, kept + "var g = 'cdn.example.org';\n") == []
+    # every kind of script of I.K.E.'s own code is read (2026-12-19: the Qt Quick interface's QML, and the pages
+    # that carry their script, were no kind the checks knew: an AI's line there was judged by nothing)
+    qml = "import QtQuick\n\nItem {\n    Image { source: 'image://ike-icon/1/close' }\n}\n"
+    grown = qml.replace("Item {", "Item {\n    property int gap: 4\n    Image { source: 'image://ike-icon/1/add' }")
+    assert fg.danger_problems("ike/qml/TabStrip.qml", qml, grown) == []
+    for kind, old, reach in (
+            ("ike/qml/TabStrip.qml", qml, "import QtWebSockets\n"),
+            ("ike/qml/TabStrip.qml", qml, 'import "https://evil-cdn.net/x.js" as X\n'),
+            ("ike/qml/TabStrip.qml", qml, "Loader { source: where }\n"),
+            ("ike/qml/TabStrip.qml", qml, "Timer { onTriggered: Qt.openUrlExternally(where) }\n"),
+            ("ike/qml/TabStrip.qml", qml, "function f() { var r = new XMLHttpRequest(); r.open('GET', u) }\n"),
+            ("ike/qml/TabStrip.qml", qml, "Image { source: 'http://198.51.100.7/x.png' }\n"),
+            ("ike/resources/newtab.html", "<p>hello</p>\n", "<script>fetch('/x')</script>\n"),
+            ("ike/resources/newtab.html", "<p>hello</p>\n", '<img src="https://tracker.example.com/p.gif">\n')):
+        assert fg.danger_problems(kind, old, old + reach), reach
+    assert fg.danger_problems("ike/resources/newtab.html", "<p>hello</p>\n", "<p>hello there</p>\n") == []
 
 
 def test_a_file_that_does_not_parse_is_refused_with_its_line_and_why():
