@@ -1083,6 +1083,20 @@ left free (21, the old recipes, 2026-12-07).
   request counts as over (a new failure starts a round and it counts again within minutes). A round in which no
   provider may ask still runs all its jobs.
 
+### 66. One server error of GitHub ended the judge (2026-12-20, #582)
+
+- **Sign**: at 11:19 and 11:22 UTC the judge of the candidate's green commit ended on `gh api
+  .../pulls?state=open: HTTP 503`, a red "merge" check twice. Every check of the candidate had passed; it
+  waited for the hourly pass.
+- **Cause**: `tools/automerge.py` read GitHub once: any error of a read, GitHub's own passing server error
+  too, ended the run.
+- **Done**: `api`, the judge's read, tries again twice (after 5 and 20 seconds) when GitHub answers HTTP 500,
+  502, 503 or 504. Any other error, and a third server error, is raised as before. Writes (a merge, a note, a
+  dispatch) are never repeated by it.
+- **Guard**: `tests/test_merge_and_mail.py::test_a_server_error_of_github_is_read_again_before_the_judge_gives_up`
+  (seven cases).
+- **Rule**: a passing error of GitHub's servers is read again before anything is decided on it.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

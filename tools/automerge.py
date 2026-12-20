@@ -1457,8 +1457,20 @@ def gh(*args, data=None):
     return out.stdout
 
 
+BUSY = re.compile(r"\bHTTP 50[0234]\b")         # GitHub's own server errors: nothing about what was asked
+
+
 def api(path):
-    return json.loads(gh("api", path))
+    """A read of GitHub (GET). GitHub's own server error (BUSY) is read again, twice, some seconds apart
+    (2026-12-20, docs/automat/JAMS.md 66: one HTTP 503 on the list of pull requests ended the judge, and a
+    green candidate waited for the hourly pass); any other error is raised at once, as a third one is."""
+    for wait in (5, 20, None):
+        try:
+            return json.loads(gh("api", path))
+        except RuntimeError as e:
+            if wait is None or not BUSY.search(str(e)):
+                raise
+            time.sleep(wait)
 
 
 def pages(path):
