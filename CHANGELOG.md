@@ -2,6 +2,7 @@
 
 ## 1.2.3
 
+- adblock-rust (AdBlock engine): 0.13.9 -> 0.13.10 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (libc 0.2.191 -> 0.2.192; psl 2.1.281 -> 2.1.282)
 
 ## 1.2.2
