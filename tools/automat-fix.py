@@ -37,6 +37,7 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
     automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
     automat-fix.py second --verdicts DIR --names JSON --provider NAME   (prints whose answer is tried beside NAME's)
+    automat-fix.py left --github OWNER/NAME --failure FILE     (prints yes: main merged in cannot have repaired it)
     automat-fix.py same --answers DIR --names JSON --provider NAME   (prints who wrote the same answer before NAME)
     automat-fix.py fill --answers DIR --verdicts DIR --names JSON    (their verdict for the same answers: same)
     automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
@@ -751,6 +752,25 @@ def behind_main(checkout, root=ROOT):
     return not merge.refreshed_tree(checkout, main, root)[1]
 
 
+def left_by_main(repo, failure, root=ROOT):
+    """Whether bringing the branch up to date with main cannot have repaired this failure (the plan's failure.md):
+    its failed jobs are a slow proof's (a workflow done again on the fix's commit, tools/automat-rules.py
+    proof_lines; never Tests, Security or Arch Linux, which run again by themselves on the refreshed commit and
+    answer within minutes) and each failed in main's newest completed run too (tools/automerge.py
+    still_in_main). The round then goes on at once on the refreshed commit: waiting for the whole tests and the
+    proof to say again what main's own run already says was an hour with no AI asked (2026-12-20, JAMS.md 60).
+    False on any doubt: GitHub not read, no such job, a job main has passed."""
+    rules, merge = _tool("automat-rules", root), _tool("automerge", root)
+    try:
+        lines = rules.proof_lines(Path(failure).read_text("utf-8", "replace"), Path(root) / ".github" / "workflows")
+        proofs = rules.proof_jobs("\n".join(lines))
+        if not proofs or {Path(path).name for path, _job in proofs} & set(merge.RUNS):
+            return False
+        return merge.still_in_main(repo, proofs)
+    except (OSError,) + merge.PROOF_UNREAD:
+        return False
+
+
 REFUSED_HEADING = "## Why earlier fixes were refused"
 
 
@@ -1148,8 +1168,8 @@ def record_round(memory_path, quota_path, component, answers, verdicts, names, r
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "second", "record", "resume", "behind", "same",
-                                     "fill", "found", "others"))
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "second", "record", "resume", "behind", "left",
+                                     "same", "fill", "found", "others"))
     ap.add_argument("--provider", default="")
     ap.add_argument("--checkout", default="")
     ap.add_argument("--branch", default="", help="found: the branch the fix goes to")
@@ -1158,6 +1178,7 @@ def main(argv=None):
     ap.add_argument("--tips")
     ap.add_argument("--now", default="")
     ap.add_argument("--repo", default=str(ROOT))
+    ap.add_argument("--github", default="", help="left: OWNER/NAME, whose runs on main are read (GET calls)")
     ap.add_argument("--workdir")
     ap.add_argument("--failure")
     ap.add_argument("--component", default="")
@@ -1226,6 +1247,9 @@ def main(argv=None):
         return 0
     if a.cmd == "behind":
         print("yes" if behind_main(a.checkout, root) else "")
+        return 0
+    if a.cmd == "left":
+        print("yes" if left_by_main(a.github, a.failure, root) else "")
         return 0
     if a.cmd == "resume":
         from datetime import datetime, timezone

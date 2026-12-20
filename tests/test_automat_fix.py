@@ -1313,6 +1313,62 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert "refresh_branch" in jobs["decide"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
 
 
+def _main_run(conclusion="failure", status="completed", **jobs):
+    return {"status": status, "conclusion": conclusion,
+            "jobs": {name.replace("_", " "): {"status": "completed", "conclusion": ended} for name, ended in jobs.items()}}
+
+
+_OWN = "# Failure to fix\n- Workflow: Daily maintenance candidate\n- Branch: main\n\n## Job `candidate (x)` (failed step: Make)\n"
+
+
+@pytest.mark.parametrize("failure, main, left", [
+    (_OWN, _main_run(**{"candidate_(x)": "failure"}), True),
+    (_OWN, _main_run(**{"candidate_(x)": "timed_out"}), True),
+    (_OWN, _main_run("success", **{"candidate_(x)": "success"}), False),             # main has it passed
+    (_OWN, _main_run("success"), False),                                             # main no longer makes it
+    (_OWN, _main_run("failure"), False),                                             # main's run stopped before it
+    (_OWN, _main_run(None, "in_progress"), False),                                   # main's run not over
+    (_OWN, None, False),                                                             # not read, or its source unread
+    (_OWN, RuntimeError("GitHub did not answer"), False),
+    (_OWN + "## Job `candidate (y)`\n", _main_run(**{"candidate_(x)": "failure", "candidate_(y)": "success"}), False),
+    ("- Workflow: Tests\n\n## Job `tests shard 3/8`\n", _main_run(**{"tests_shard_3/8": "failure"}), False),
+    ("- Workflow: Arch Linux\n\nFAILED tests/test_a.py::t - x\n", _main_run(), False),
+    ("no workflow named\n", _main_run(), False),
+])
+def test_a_refresh_that_cannot_have_repaired_the_failure_is_followed_by_the_round_at_once(tmp_path, monkeypatch,
+                                                                                         failure, main, left):
+    """2026-12-20, PR #550 (docs/automat/JAMS.md 60): the fix's proof failed, the round found the branch behind
+    main, brought it up to date and ended; the whole tests and the proof then ran again on the refreshed commit to
+    say what main's own run of that job said already, and the AIs were asked more than an hour later. When each
+    failed job of a slow proof failed in main's newest completed run too, the failure is main's own and the same
+    round goes on at once on the refreshed commit. Tests, Security and Arch Linux run again by themselves there
+    and answer in minutes: they are waited for, as is any doubt."""
+    asked = []
+
+    def tool(name, root=ROOT, load=fix._tool):
+        found = load(name, root)
+        if name == "automerge":
+            def runs(repo, proofs):
+                asked.append((repo, sorted(proofs)))
+                if isinstance(main, Exception):
+                    raise main
+                return {Path(path).name: main for path, _job in proofs}
+            found._main_runs = runs
+        return found
+    monkeypatch.setattr(fix, "_tool", tool)
+    (tmp_path / "failure.md").write_text(failure)
+    assert fix.left_by_main("o/r", tmp_path / "failure.md") is left
+    assert fix.left_by_main("o/r", tmp_path / "none.md") is False
+    if failure.startswith(_OWN):
+        assert asked[0][0] == "o/r" and asked[0][1][0] == (".github/workflows/daily-maintenance.yml", "candidate (x)")
+    else:
+        assert asked == []                                  # GitHub is not even asked
+    decide = _jobs(WORKFLOW.read_text())["decide"]
+    step = decide.split("if refreshed=$(")[1].split('wait_round "${refreshed:-not brought up to date}"')[0]
+    assert 'automat-fix.py left --github "$GITHUB_REPOSITORY"' in step and '[ "$left" = yes ]' in step
+    assert '-f checkout="$commit"' in step and '-f push_tip="$commit"' in step and '-f round="$ROUND"' in step
+
+
 def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
     """2026-12-05, a simulated Qt update: complete, its pull request closed, and its rounds went on for hours, every free
     AI asked each time (nothing ends a branch's rounds but a fix or a newer failure: and work that ended). The

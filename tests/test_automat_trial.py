@@ -146,15 +146,17 @@ def runs(*states, fix=("failure", "failure")):
     return api
 
 
-def reading(monkeypatch, world, api, checkout=None, workflow="Daily maintenance candidate", wait=1, branch=FIX):
-    """What the next round's prep reads of the trial pushed for the fix's branch."""
+def reading(monkeypatch, world, api, checkout=None, workflow="Daily maintenance candidate", wait=1, branch=FIX,
+            failed_at=None):
+    """What the next round's prep reads of the trial pushed for the fix's branch (failed_at: the commit the fix's
+    own proof ran on, the branch's unless told)."""
     def tool(name, load=trial._tool):
         found = load(name)
         if name == "automerge":
             found.api = api
         return found
     monkeypatch.setattr(trial, "_tool", tool)
-    api.branch = checkout or world["beside"]
+    api.branch = failed_at or checkout or world["beside"]
     slept = []
     said = trial.read("o/r", world["repo"], checkout or world["beside"], branch, workflow, world["out"], wait,
                       slept.append, world["out"].with_name("memory.json"))
@@ -233,6 +235,8 @@ def test_a_trial_is_read_only_where_it_still_answers_the_round(monkeypatch, worl
         merged = dict(files) if said else {SCRIPT: "PLATFORM=b\ncmake . -Wdev\n"}
         refreshed = world["commit"](REFRESH % main, merged, world["beside"], main)
         assert reading(monkeypatch, world, passed, checkout=refreshed)[0] == said, files
+        # the round went on at once after the refresh: the fix's proof failed on the fix itself, not yet here
+        assert reading(monkeypatch, world, passed, checkout=refreshed, failed_at=world["beside"])[0] == said, files
     # a commit that only says it is a refresh, with the fix's own files, and no fix under it
     git("checkout", "-q", "-f", "--detach", world["checkout"])
     apart = world["commit"](REFRESH % mains[0], {SCRIPT: "PLATFORM=b\ncmake .\n", EXTRA: "false\n"})
