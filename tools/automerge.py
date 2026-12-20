@@ -1602,6 +1602,29 @@ def _main_runs(repo, proofs):
     return runs
 
 
+def own_failure(run, job):
+    """Whether this job of a run (the whole run for "") failed or ran out of time itself: never a run that was
+    cancelled, lost or stopped before the job."""
+    own = ((run.get("jobs") or {}).get(job) or {}) if job else run
+    return own.get("conclusion") in ("failure", "timed_out")
+
+
+def still_in_main(repo, main, failed):
+    """Whether main at this very commit has the same failure ({(workflow, job): the steps that failed}): for each
+    job, main's newest completed run of its workflow (_main_runs) is of that commit, and the job failed itself
+    there at those steps. Main merged into a branch brings that failure with it. False for a job with no step
+    named, a run of an older main, a run not read, a job that passed there, was not made or failed elsewhere,
+    and when no job is given (GitHub is not asked then)."""
+    runs = _main_runs(repo, set(failed)) if failed else {}
+
+    def same(path, job, steps):
+        run = runs.get(Path(path).name) or {}
+        there = ((run.get("jobs") or {}).get(job) or {}).get("steps") or {}
+        return bool(steps) and run.get("head_sha") == main and own_failure(run, job) \
+            and all(there.get(step) == "failure" for step in steps)
+    return bool(failed) and all(same(path, job, steps) for (path, job), steps in failed.items())
+
+
 def gather_evidence(repo, sha, ref="", commits=()):
     """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch, a workflow an
     AI repaired: runs_of), with their jobs and steps, and the skipped tests of its Tests and Arch Linux runs
@@ -1679,9 +1702,10 @@ def refresh_branch(repo, ref, sha, cwd=ROOT, reset=False, reversion=False, raise
     """(commit, why): main merged into the candidate's branch (make_refresh; reset: the files in
     conflict as main's; reversion: the version as main's; raised: the version past main's published one), checked as the merge will check it, pushed
     to that branch only (a fast-forward, never main) with the owner's token IKE_WORKFLOW_TOKEN when set
-    (its push starts the pull request's own checks), else with the workflow's token and then Tests,
-    Security and Arch Linux started on it (that token's push starts no workflow). after: what makes the commit that
-    follows the refresh, pushed with it (the repair with no AI of the refreshed tree)."""
+    (its push starts the pull request's own checks), else with the workflow's token and then its workflows
+    started on it (that token's push starts no workflow): Tests, Security and Arch Linux, or the proof of an
+    untested fix alone (refreshed_runs). after: what makes the commit that follows the refresh, pushed with it
+    (the repair with no AI of the refreshed tree)."""
     import base64
     if not verified_branch(ref) or not ref.startswith("automation/"):
         return "", "not a branch of the automation"
@@ -1707,19 +1731,34 @@ def refresh_branch(repo, ref, sha, cwd=ROOT, reset=False, reversion=False, raise
              "%s:refs/heads/%s" % (commit, ref))
     except RuntimeError as e:
         return "", "the refresh could not be pushed (%s)" % str(e).replace(auth, "***")[:200]
-    if owner_token:
-        return commit, ""
-    for workflow in RUNS:
-        try:
-            gh("workflow", "run", workflow, "--repo", repo, "--ref", ref)
-        except RuntimeError as e:
-            print("::warning::%s could not be started on %s: %s" % (workflow, ref, str(e)[:200]))
+    for workflow in refreshed_runs(repo, ref, sha, commit, cwd):
+        if not owner_token or workflow not in RUNS:         # the owner's push started the checks every commit runs
+            start(repo, workflow, ref)
     return commit, ""
+
+
+def refreshed_runs(repo, ref, sha, commit, cwd=ROOT):
+    """The workflows to start on the commit a refresh made of this one (sha). A branch whose untested fix has not
+    passed its proof on the commit refreshed (failed, not over, never run) starts what the judge starts first on
+    any commit: that proof, alone (first_runs). 2026-12-20, PR #550 (docs/automat/JAMS.md 64): after each refresh
+    the whole Tests, Security and Arch Linux ran first, and the proof that alone decides whether the AIs are asked
+    again started only when the judge came by after them, an hour for a fix already known to fail. A proof that
+    passed there most likely passes again: everything starts together (runs_of), as for a branch with no proof
+    to give, and when GitHub cannot be read. The branch's commits are read from git: their messages name the
+    proofs."""
+    said = _out(cwd, "log", "--format=%B%x00", "origin/main..%s" % commit).split("\0")
+    commits = [{"commit": {"message": message.strip()}} for message in said if message.strip()]
+    try:
+        proven = all(result == "success" for _name, _run, result in proof_runs(repo, sha, commits))
+    except PROOF_UNREAD:
+        proven = True
+    return runs_of(ref, commits) if proven else first_runs(repo, ref, commit, commits)
 
 
 def redispatch_others(repo, n):
     """After a merge: every other open pull request of the automation is judged again (its last
-    commit), so the verified ones are refreshed and merged one after another without anyone."""
+    commit), so the verified ones are refreshed and merged one after another without anyone. n: the one just
+    merged, 0 after a merge that was not the verified merge's own (a person's, a session's: --others)."""
     try:
         prs = api("repos/%s/pulls?state=open&per_page=100" % repo)
     except (RuntimeError, ValueError) as e:
@@ -1737,6 +1776,8 @@ def redispatch_others(repo, n):
             asked.append(p.get("number"))
         except RuntimeError as e:
             print("::warning::#%s could not be judged again: %s" % (p.get("number"), str(e)[:200]))
+    if asked:
+        print("judged again: %s" % ", ".join("#%s" % x for x in asked))
     return asked
 
 
@@ -2232,10 +2273,15 @@ def main(argv=None):
     ap.add_argument("--sha", default="")
     ap.add_argument("--daily", action="store_true", help="the daily check: every open pull request again")
     ap.add_argument("--unjudged", action="store_true", help="the hourly pass: a checked pull request with no verdict")
+    ap.add_argument("--others", action="store_true", help="after a merge into main that was not the verified "
+                    "merge's own: every open pull request again")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     if a.daily:
         daily(a.repo, a.dry_run)
+        return 0
+    if a.others:
+        redispatch_others(a.repo, 0)
         return 0
     if a.unjudged:
         unjudged(a.repo, a.dry_run)
@@ -2433,9 +2479,7 @@ def _merged(repo, pr):
         # merge: the work is no longer pending for the priority of the free quotas, tools/ai-quota.py)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write("merged=%s\n" % ref)
-    asked = redispatch_others(repo, n)
-    if asked:
-        print("judged again: %s" % ", ".join("#%s" % x for x in asked))
+    redispatch_others(repo, n)
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -322,12 +322,37 @@ def pending_from_prs(repo, api, limits=None):
     return out
 
 
+def rounds_ended(repo, api, ref, row):
+    """Whether the fix rounds of this branch ended for good: its newest round (automat-fix.yml, by its title) is
+    over, and was stopped by a person or left no next round waiting (automat-waiting): the hourly resume starts
+    nothing for it again (tools/automat-fix.py resume, the same test). False while a round runs, when no round is
+    found since the day before the row's last failure, and (raising what the reading raises) when GitHub cannot
+    be read: rather wait than drop real work."""
+    day = dt.date.fromisoformat(str(row.get("date") or row.get("since"))[:10]) - dt.timedelta(days=1)
+    rounds = []
+    for page in range(1, 11):
+        got = (api("repos/%s/actions/workflows/automat-fix.yml/runs?event=workflow_dispatch&per_page=100&page=%d"
+                   "&created=>=%sT00:00:00Z" % (repo, page, day.isoformat())) or {}).get("workflow_runs") or []
+        rounds += [r for r in got if str(r.get("display_title") or "").split(" round ")[0] == "AUTOMAT fix " + ref]
+        if len(got) < 100:
+            break
+    if not rounds or any(r.get("status") != "completed" for r in rounds):
+        return False
+    newest = max(rounds, key=lambda r: str(r.get("created_at") or ""))
+    if newest.get("conclusion") == "cancelled":
+        return True
+    kept = api("repos/%s/actions/runs/%s/artifacts?name=automat-waiting" % (repo, newest.get("id"))) or {}
+    return not kept.get("artifacts")
+
+
 def closed_branches(repo, api, refs, memory=None):
     """Of these branches (none has an open pull request), those whose NEWEST pull request was closed (merged or
     not) strictly after the last failure of their row in AUTOMAT's memory (after_last_failure: full times):
-    that work is over. Never a long-lived
-    branch of the maintenance (LONG_LIVED), never a branch without a row, never one whose pull requests cannot
-    be read: rather wait than drop real work."""
+    that work is over. So is the work of a branch that never had a pull request and whose fix rounds ended for
+    good (rounds_ended; 2026-12-20, docs/automat/JAMS.md 65: a security fix's rounds stopped by hand the day
+    before, its update long in main, held the translator's fix behind it with no AI asked). Never a long-lived
+    branch of the maintenance (LONG_LIVED), never a branch without a row, never one whose pull requests or
+    rounds cannot be read: rather wait than drop real work."""
     out = []
     owner = repo.split("/")[0]
     streak = (memory or {}).get("streak") if isinstance(memory, dict) else None
@@ -339,17 +364,18 @@ def closed_branches(repo, api, refs, memory=None):
         try:
             got = api("repos/%s/pulls?state=all&head=%s:%s&sort=created&direction=desc&per_page=1"
                       % (repo, owner, ref)) or []
-        except RuntimeError:
+            newest = got[0] if isinstance(got, list) and got and isinstance(got[0], dict) else {}
+            if newest.get("state") == "closed" and after_last_failure(newest.get("closed_at"), row) \
+                    or got == [] and rounds_ended(repo, api, ref, row):
+                out.append(ref)
+        except (RuntimeError, ValueError):
             continue
-        newest = got[0] if isinstance(got, list) and got and isinstance(got[0], dict) else {}
-        if newest.get("state") == "closed" and after_last_failure(newest.get("closed_at"), row):
-            out.append(ref)
     return sorted(out)
 
 
 def gather_prs(repo, api, memory=None, limits=None, now=None, runs=True):
     """pending_from_prs, and "closed": the memory's rows whose branch has no open pull request any more and whose
-    newest pull request was closed strictly after the row's last failure (closed_branches; GET calls only)."""
+    work is over (closed_branches; GET calls only)."""
     prs = pending_from_prs(repo, api, limits) if runs else {"pending": [], "open": []}
     if not runs:
         for page in range(1, 6):

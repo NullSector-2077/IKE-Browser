@@ -1109,12 +1109,25 @@ def test_a_test_that_did_not_run_is_never_a_proof(tmp_path, body, state):
     assert "PASSED test" not in inner.tail("PASSED tests/test_s.py::test_a\n" + whole)
 
 
-def test_the_failing_tests_run_once_more_before_an_answer_is_judged_failed():
+@pytest.mark.parametrize("runs, passed, asked", [([True], True, 1), ([False, True], True, 2),
+                                                 ([False, False], False, 2)])
+def test_a_failure_is_run_once_more_before_an_answer_is_judged_on_it(runs, passed, asked):
     """2026-12-02: an answer was judged on a browser that ended with a crash (exit -11), which may be the
-    machine's. As GitHub's own tests do, a failure is run once more before the verdict."""
-    text = (ROOT / "tools" / "automat-fix.py").read_text()
-    judge = text.split("def judge(", 1)[1].split("\ndef ", 1)[0]
-    assert judge.count("inner.run_tests(workdir, tests, full=True)") == 2
+    machine's. 2026-12-20, PR #550 (docs/automat/JAMS.md 63): an answer that changed one build script was refused,
+    "I.K.E. does not start with it", because the window was not up in time once on a crowded machine; the other
+    eight started on the same code. As GitHub's own tests do, the failing tests and the start alike are run once
+    more before the verdict, and never a third time."""
+    calls = []
+
+    class Inner:
+        def run_tests(self, workdir, tests, full=False):
+            calls.append((workdir, tests, full))
+            return runs[len(calls) - 1], "run %d" % len(calls)
+    assert fix.run_again(Inner(), "w", ["t"], full=True) == (passed, "run %d" % asked)
+    assert calls == [("w", ["t"], True)] * asked
+    judge = (ROOT / "tools" / "automat-fix.py").read_text().split("def judge(", 1)[1].split("\ndef ", 1)[0]
+    assert "inner.run_tests(" not in judge and "run_again(inner, workdir, [STARTUP])" in judge \
+        and "run_again(inner, workdir, tests, full=True)" in judge
 
 
 def test_the_watchs_lines_are_no_errors_of_the_test():
@@ -1311,6 +1324,76 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["base"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
     assert "refresh_branch" in jobs["decide"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
+    # the refresh done: the round ends there, or goes on at once on the refreshed commit when main, merged in, has
+    # the same failure (left_by_main, JAMS.md 60); never both, and never the wait of a round that stopped short
+    step = jobs["decide"].split("if refreshed=$(")[1].split('wait_round "${refreshed:-not brought up to date}"')[0]
+    assert 'left=$(python3 -I tools/automat-fix.py left --github "$GITHUB_REPOSITORY"' in step
+    assert 'if [ -n "$commit" ] && [ "$left" = yes ] && retry gh workflow run automat-fix.yml --ref main' in step
+    for given in ('-f source_run="$SOURCE"', '-f failed_run="$FAILED"', '-f checkout="$commit"', '-f push_tip="$commit"',
+                  '-f round="$ROUND"', '-f attempt="$ATTEMPT"', '-f push_branch="$PUSH_BRANCH"',
+                  '-f workflow="$WORKFLOW"', '-f kind="$KIND"'):
+        assert given in step, given
+    assert step.rstrip().endswith("fi\n              exit 0\n            fi") and "wait_round" not in step
+
+
+_MAIN = "a" * 40
+_OWN = "# Failure to fix\n- Workflow: Daily maintenance candidate\n- Branch: main\n\n## Job `candidate (x)` (failed step: Make)\n"
+
+
+def _main_run(job="failure", step="Make", sha=_MAIN, name="candidate (x)", **more):
+    """Main's newest completed run as the judge reads it: one job, failed at one step, and any other job."""
+    jobs = {name: {"conclusion": job, "steps": {"Fetch": "success", step: "failure" if job != "success" else "success"}}}
+    jobs.update({n.replace("_", " "): {"conclusion": c, "steps": {"Make": c}} for n, c in more.items()})
+    return {"status": "completed", "conclusion": "failure", "head_sha": sha, "jobs": jobs if job else {}}
+
+
+@pytest.mark.parametrize("failure, main, left", [
+    (_OWN, _main_run(), True),
+    (_OWN, _main_run("timed_out"), True),
+    (_OWN, _main_run("cancelled"), False),                                   # stopped there, whatever its step says
+    (_OWN, _main_run(sha="b" * 40), False),                                  # the run of an older main
+    (_OWN, _main_run(step="Fetch"), False),                                  # it failed elsewhere there
+    (_OWN.replace(" (failed step: Make)", ""), _main_run(), False),          # no step to compare
+    (_OWN, _main_run("success"), False),                                     # main has it passed
+    (_OWN, _main_run(None), False),                                          # main no longer makes it, or stopped before
+    (_OWN, None, False),                                                     # not read, or its source unread
+    (_OWN, RuntimeError("GitHub did not answer"), False),
+    (_OWN + "## Job `candidate (y)` (failed step: Make)\n", _main_run(**{"candidate_(y)": "success"}), False),
+    (_OWN + "## Job `candidate (y)` (failed step: Make)\n", _main_run(**{"candidate_(y)": "failure"}), True),
+    (_OWN.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job"), _main_run(), False),      # the whole run's
+    ("- Workflow: Tests\n\n## Job `tests shard 3/8` (failed step: Make)\n", _main_run(name="tests shard 3/8"), False),
+    ("no workflow named\n", _main_run(), False),
+])
+def test_a_refresh_that_brings_the_same_failure_is_followed_by_the_round_at_once(tmp_path, monkeypatch, capsys,
+                                                                                failure, main, left):
+    """2026-12-20, PR #550 (docs/automat/JAMS.md 60): the fix's proof failed, the round found the branch behind
+    main, brought it up to date and ended; the whole tests and the proof then ran again on the refreshed commit to
+    say what main's own run of that job said already, and the AIs were asked an hour later. When each failed job
+    of a slow proof failed at the same step in main's own run of the very commit merged in, the refresh brought
+    that failure with it and the same round goes on at once on the refreshed commit. Tests, Security and Arch
+    Linux run again by themselves there and answer in minutes: they are waited for, as is any doubt."""
+    asked = []
+
+    def tool(name, root=ROOT, load=fix._tool):
+        found = load(name, root)
+        if name == "automerge":
+            def runs(repo, proofs):
+                asked.append((repo, sorted(proofs)))
+                if isinstance(main, Exception):
+                    raise main
+                return {Path(path).name: main for path, _job in proofs}
+            found._main_runs = runs
+            found._out = lambda _root, *asked: {("rev-parse", "origin/main^{commit}"): _MAIN}[asked]
+        return found
+    monkeypatch.setattr(fix, "_tool", tool)
+    (tmp_path / "failure.md").write_text(failure)
+    for path, said in ((tmp_path / "failure.md", "yes" * left), (tmp_path / "none.md", "")):
+        fix.main(["left", "--github", "o/r", "--failure", str(path)])       # the command the round's job decide runs
+        assert capsys.readouterr().out.strip() == said
+    if "FAILED tests" in failure or "Daily maintenance" not in failure:
+        assert asked == []                                  # nothing to compare: GitHub is not even asked
+    else:
+        assert asked[0][0] == "o/r" and asked[0][1][0] == ("daily-maintenance.yml", "candidate (x)")
 
 
 def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):

@@ -261,7 +261,7 @@ def test_the_workflows_are_wired():
     assert "ref: main" in am and "tools/automerge.py" in am and "persist-credentials: false" in am
     # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
     assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
-    assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}" in am
+    assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha || github.event_name }}" in am
     # H1, H2 (the merge, the release notice, the hand-over on main): .github/actions/automat-dispatch
     tests = (WORKFLOWS / "tests.yml").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()
@@ -1197,56 +1197,80 @@ def test_automats_own_repair_is_judged_by_its_files(ref, commits, files, review,
     assert got[0] == kind and got[1].startswith(why), got
 
 
-def test_the_refresh_is_pushed_to_the_candidates_branch_only(tmp_path, monkeypatch):
+PROOF_OF = "daily-maintenance.yml"
+
+
+@pytest.mark.parametrize("proof, token, started", [
+    (None, "", merge.RUNS),                                 # a candidate with no fix to prove: the three checks
+    ("failure", "", (PROOF_OF,)),                           # the fix's proof failed on the commit refreshed
+    ("", "", (PROOF_OF,)),                                  # it never ran there
+    ("in_progress", "", (PROOF_OF,)),                       # it is not over there
+    ("success", "", merge.RUNS + (PROOF_OF,)),              # it passed there: everything together
+    ("unread", "", merge.RUNS + (PROOF_OF,)),               # GitHub not read: everything, as before
+    (None, "owner-token", ()),                              # the owner's push starts the pull request's own checks
+    ("failure", "owner-token", (PROOF_OF,)),                # which the proof is not one of
+    ("success", "owner-token", (PROOF_OF,)),
+])
+def test_the_refresh_is_pushed_to_its_branch_only_and_starts_what_decides(tmp_path, monkeypatch, proof, token, started):
     """refresh_branch(): fetched without credentials, pushed as a fast-forward of that branch (never
-    main), then Tests, Security and Arch Linux started on it (the token's push starts nothing)."""
+    main), then Tests, Security and Arch Linux started on it (the token's push starts nothing). With
+    IKE_WORKFLOW_TOKEN the refresh is pushed with the owner's token: GitHub runs the pull request's own checks for
+    that push (a push of the workflow's token leaves them waiting for an approval, and main's required check
+    "tests" is never met), so those are not started by hand.
+    2026-12-20, PR #550 (docs/automat/JAMS.md 64): a branch whose untested fix had failed its proof was brought up
+    to date, the whole Tests, Security and Arch Linux ran on the refreshed commit, and the proof, which alone says
+    whether the AIs are asked again, started only when the judge came by after them: an hour each time main
+    moved. Where the proof has not passed on the commit refreshed, it starts at once and alone, as on any commit
+    (first_runs); where it passed, everything starts together."""
     import subprocess
     repo, git, sha = _world(tmp_path)
     origin = tmp_path / "origin.git"
     subprocess.run(["git", "clone", "-q", "--bare", str(repo), str(origin)], check=True)
     git("remote", "add", "origin", str(origin))
+    old = sha["dark"]
+    if proof is not None:                                   # an untested fix on the branch, and its proof's line
+        git("checkout", "-q", DARK)
+        git("commit", "-q", "--allow-empty", "-m", 'autofix: attempt 1 after a failure of "Daily maintenance '
+            'candidate"\n\n%s: .github/workflows/%s, job candidate (x)' % (merge._tool("automat-rules").PROOF_NEEDED,
+                                                                         PROOF_OF))
+        old = git("rev-parse", "HEAD")
+        git("push", "-q", "origin", DARK)
     git("checkout", "-q", "--detach", "main")
+
+    def api(path):
+        if proof == "unread":
+            raise RuntimeError("HTTP 502")
+        over = proof in ("failure", "success")
+        if "/jobs?" in path:
+            return {"jobs": [{"id": 1, "name": "candidate (x)", "status": "completed" if over else "in_progress",
+                              "conclusion": proof if over else None}]}
+        there = bool(proof) and "head_sha=%s" % old in path and PROOF_OF in path
+        return {"workflow_runs": [{"id": 7, "head_sha": old, "status": "completed" if over else "in_progress",
+                                   "conclusion": proof if over else None,
+                                   "created_at": "2026-12-20T09:00:00Z", "updated_at": "2026-12-20T09:30:00Z"}] * there}
     calls = []
-    monkeypatch.delenv("IKE_WORKFLOW_TOKEN", raising=False)
+    monkeypatch.setenv("IKE_WORKFLOW_TOKEN", token) if token else monkeypatch.delenv("IKE_WORKFLOW_TOKEN", raising=False)
+    monkeypatch.setattr(merge, "api", api)
     monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a) or "")
-    commit, why = merge.refresh_branch("o/r", DARK, sha["dark"], cwd=repo)
+    commit, why = merge.refresh_branch("o/r", DARK, old, cwd=repo)
     assert why == "" and commit
 
     def remote(ref):
         return subprocess.run(["git", "rev-parse", ref], cwd=origin, capture_output=True, text=True).stdout.strip()
     assert remote(DARK) == commit and remote("main") == sha["main"]
-    assert [c[2] for c in calls] == ["tests.yml", "security.yml", "arch.yml"]
-    assert all(c[:2] == ("workflow", "run") and c[-2:] == ("--ref", DARK) for c in calls)
+    assert calls == [("workflow", "run", workflow, "--repo", "o/r", "--ref", DARK) for workflow in started]
     # never main, nor a branch that is not the automation's
     for ref in ("main", "fix/1.1.23", "automation/update/"):
         assert merge.refresh_branch("o/r", ref, sha["dark"], cwd=repo) == ("", "not a branch of the automation")
-    assert remote("main") == sha["main"]
-
-
-def test_the_refresh_with_the_owners_token_lets_the_pull_requests_checks_run(tmp_path, monkeypatch):
-    """With IKE_WORKFLOW_TOKEN the refresh is pushed with the owner's token: GitHub runs the pull
-    request's own checks for that push (a push of the workflow's token leaves them waiting for an
-    approval, and main's required check "tests" is never met), so nothing is started by hand."""
-    import subprocess
-    repo, git, sha = _world(tmp_path)
-    origin = tmp_path / "origin.git"
-    subprocess.run(["git", "clone", "-q", "--bare", str(repo), str(origin)], check=True)
-    git("remote", "add", "origin", str(origin))
-    git("checkout", "-q", "--detach", "main")
-    calls = []
-    monkeypatch.setenv("IKE_WORKFLOW_TOKEN", "owner-token")
-    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a) or "")
-    commit, why = merge.refresh_branch("o/r", DARK, sha["dark"], cwd=repo)
-    assert why == "" and commit and calls == []
-    out = subprocess.run(["git", "rev-parse", DARK], cwd=origin, capture_output=True, text=True).stdout.strip()
-    assert out == commit
     assert "IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}" in (WORKFLOWS / "automerge.yml").read_text()
 
 
 def test_after_a_merge_the_others_are_judged_again(monkeypatch):
     """(c): the verified merge dispatches automerge.yml for every other open pull request of the
     automation (not a person's, not a stranger's), so the candidates converge one after another; one
-    behind main is refreshed instead of merged."""
+    behind main is refreshed instead of merged. After a merge into main by another hand (a person's, a
+    session's: a push to main) every open one is judged again the same way, at once: they waited for the hourly
+    pass, and a fix of AUTOMAT reached its work 48 minutes late (2026-12-20, docs/automat/JAMS.md 61)."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
@@ -1266,6 +1290,14 @@ def test_after_a_merge_the_others_are_judged_again(monkeypatch):
     assert len(merged) == 1 and again == ["workflow run automerge.yml --repo o/r --ref main -f sha=" + "1" * 40,
                                           "workflow run automerge.yml --repo o/r --ref main -f sha=" + "2" * 40]
     assert merged[0] < flat.index(again[0])
+    del calls[:]
+    assert merge.main(["--repo", "o/r", "--others"]) == 0           # none was merged here: the candidate too
+    assert [" ".join(map(str, c[1:])) for c in calls] == [
+        "workflow run automerge.yml --repo o/r --ref main -f sha=" + s * 40 for s in "c12"]
+    workflow = (WORKFLOWS / "automerge.yml").read_text()
+    pushed, hourly = "if: github.event_name == 'push'\n", "if: github.event_name != 'push'\n"
+    assert "\n  push:\n    branches: [main]\n" in workflow and "github.event_name == 'push' || inputs.schedule" in workflow
+    assert workflow.index(hourly) < workflow.index('}}" --unjudged') < workflow.index(pushed) < workflow.index('}}" --others')
     # behind main: refreshed (its tests start again), not merged and not left to a person
     calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS, behind=1)
     asked = []
