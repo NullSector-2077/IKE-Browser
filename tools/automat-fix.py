@@ -546,17 +546,21 @@ def back_to(workdir, files, root=ROOT):
     failed in the first place. Three rounds later the answer first in the order took the fourth fix away and
     nothing else: the third fix's code, whose proof had failed. What the branch changes, and its earlier commits,
     are counted from the main it last took in (_last_main): what main changed since is not the branch's, and
-    main's own older commits are no attempt of it. "" when the branch cannot be compared with main; a branch that
-    does not differ from it is compared with its own earlier commits alone."""
+    main's own older commits are no attempt of it. A file one of the branch's own commits changed counts also when
+    it is main's again (AUTOMAT took the failed fix back, tools/automat-repair.py: the same fix once more is a step
+    back to that commit, and a part of it alone is a state the branch never had). "" when the branch cannot be
+    compared with main."""
     main = _git_out(root, "rev-parse", "HEAD").strip()
     base = _last_main(workdir, main)
     ours = _git_out(workdir, "diff", "--name-only", base or "-", "HEAD").split()
     if not main:
         return ""
-    now = {path: _runs_in(workdir, path) for path in set(ours) | set(files)}
+    # (never a refresh's: what main brought in is not the branch's own)
+    own = _git_out(workdir, "-c", "log.showRoot=false", "log", "--first-parent", "--no-merges", "--name-only",
+                   "--format=", "-n", str(EARLIER), base + "..HEAD").split()
+    now = {path: _runs_in(workdir, path) for path in set(ours) | set(own) | set(files)}
     earlier = _git_out(workdir, "rev-list", "--first-parent", "-n", str(EARLIER), base + "..HEAD~1").split()
-    # a branch that is main's again after AUTOMAT took its failed fixes back (tools/automat-repair.py) still has
-    # them as earlier commits: the same fix again is a step back to one of them, never "main's again"
+    # a branch that does not differ from main (never fixed yet, or every fix taken back) is not "main's again"
     places = [("main", main), ("main", base)] if ours else []
     return next((name for name, commit in places + [("earlier", c) for c in earlier]
                  if all(_runs_at(workdir, commit, path) == runs for path, runs in now.items())), "")
@@ -1292,11 +1296,7 @@ def record(a, names, root):
                           "--memory", str(a.memory), "--component", a.component] + ended, Path(a.memory).parent)
     # the second answer of the round before failed its proof beside the fix: its record ends there
     _tool("automat-trial", root).remember(a.memory, a.component, a.trial)
-    # a round AUTOMAT repaired with no AI asked nobody on purpose: it is no run "with no free provider" of the
-    # quota's watchdog (tools/ai-quota.py ran), which the owner's notices read
-    asked_nobody = any(repaired.get(what) for what in ("fixes", "licences", "tests"))
-    out = record_round(a.memory, None if asked_nobody else a.quota, a.component, a.answers, a.verdicts, names, root,
-                       a.failure or "")
+    out = record_round(a.memory, a.quota, a.component, a.answers, a.verdicts, names, root, a.failure or "")
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
 
 

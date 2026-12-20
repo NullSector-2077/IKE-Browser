@@ -177,11 +177,11 @@ def author_of(message):
 
 def authors(commits):
     """(the author of the last AI commit, the authors of all of them); commits: [{"sha", "commit": {"message"}}].
-    Without the fixes AUTOMAT took back since (tools/automerge.py taken_in): nothing of theirs is left to review,
-    and counted, the author of all that is left could have been its one reviewer (docs/automat/JAMS.md 67)."""
-    messages = [(c.get("sha"), (c.get("commit") or {}).get("message") or "") for c in commits]
-    gone = _tool("automerge").taken_in(message for _sha, message in messages)
-    found = [author_of(message) for sha, message in messages if AUTOFIX_COMMIT.match(message) and sha not in gone]
+    Without the fixes AUTOMAT took back since (tools/automerge.py not_taken_back): nothing of theirs is left to
+    review, and counted, the author of all that is left could have been its one reviewer (docs/automat/JAMS.md
+    67)."""
+    found = [author_of((c.get("commit") or {}).get("message") or "") for c in _tool("automerge").not_taken_back(commits)
+             if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or "")]
     return (found[-1] if found else ""), [a for a in found if a]
 
 
@@ -897,7 +897,8 @@ def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
     if not prs:
         return None
     pr = prs[0]
-    commits = api("repos/%s/pulls/%d/commits?per_page=100" % (repo, pr["number"]))
+    # (a fix AUTOMAT took back is no part of the request: not its files, its model, nor the failure it left)
+    commits = _tool("automerge").not_taken_back(api("repos/%s/pulls/%d/commits?per_page=100" % (repo, pr["number"])))
     for c in commits:
         if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or ""):
             data = api("repos/%s/commits/%s" % (repo, c["sha"]))

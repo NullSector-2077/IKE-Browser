@@ -1121,22 +1121,26 @@ left free (21, the old recipes, 2026-12-07).
   again from git (`tools/automerge.py taken_problem`, `without_fixes`, `repair_problem`), and then reads the
   pull request without that commit and without the fixes it took back (`without_taken`): no rule that asks who
   changed a file counts them, and the reviewer of what is left is never its author (`tools/ai-review.py
-  authors`: a fix taken back no longer gives its author's name to another AI's change). A take-back the judge
-  refuses is judged again, never sent to the AIs. The fix's record in AUTOMAT's memory ends as failed in that
-  round, which is no run "with no free provider" of the quota's watchdog (`tools/automat-fix.py record`), and
-  the AIs are no longer shown the fix as kept or told to start from it (`tools/automerge.py taken_in`, read by
+  authors`: a fix taken back no longer gives its author's name to another AI's change). Who reads the commits
+  as GitHub gives them leaves a fix taken back out too (`not_taken_back`: the review's request, the signing
+  notice, what happens next). A take-back git could not compute again is read again, never sent to the AIs. The
+  fix's record in AUTOMAT's memory ends as failed in that round (`tools/automat-fix.py record`), and the AIs
+  are no longer shown the fix as kept or told to start from it (`tools/automerge.py taken_in`, read by
   `tools/autofix-plan.py earlier_fixes` and `tools/autofix-context.py kept_fixes`); the same fix given again is
-  still a step back to an earlier commit (`tools/automat-fix.py back_to`, also when the branch is `main`'s
-  again). The proof then runs on the code as it was and its failure goes to the AIs, who still read in
-  AUTOMAT's memory what was tried.
+  still a step back to an earlier commit, a part of it alone is not (`tools/automat-fix.py back_to` counts every
+  file the branch's own commits changed, also one that is `main`'s again). The daily maintenance, which makes a
+  candidate again with the fixes of its branch, carries over only the ones still there (`tools/automat-repair.py
+  kept`: carried over with them, a fix taken back was on the branch again every day). The proof then runs on
+  the code as it was and its failure goes to the AIs, who still read in AUTOMAT's memory what was tried.
 - **Guard**: `tests/test_automat_repair.py::test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked`
   (twelve cases), `::test_only_the_branchs_own_failed_fixes_come_out` (what is walked and trusted, a fix that
   no longer comes out), `::test_a_commit_that_only_says_it_takes_fixes_back_is_refused` (what the judge computes
   again), `::test_after_a_take_back_the_next_fix_is_judged_as_any` (the next fix, a fix that is `main`'s, who
-  reviews what is left), `::test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request` (the wiring)
-  and `::test_a_test_taken_back_ends_the_record_of_the_fix_that_changed_it` (the memory, the quota);
+  reviews what is left), `::test_a_fix_taken_back_is_no_ai_change_for_the_review_or_the_notice`,
+  `::test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request` (the wiring) and
+  `::test_a_test_taken_back_ends_the_record_of_the_fix_that_changed_it` (the memory);
   `tests/test_automation.py::test_the_fixes_earlier_rounds_left_on_the_branch_are_shown_with_the_code` (what
-  the AIs are shown); two cases of `tests/test_automat_fix.py::test_an_answer_that_only_takes_the_branch_back_is_never_taken`.
+  the AIs are shown); four cases of `tests/test_automat_fix.py::test_an_answer_that_only_takes_the_branch_back_is_never_taken`.
 - **Rule**: a fix that failed its own proof does not stay: the next one starts from the code as it was. What
   takes it out proves from GitHub's own run that it failed, and the judge computes the commit again.
 - **Still open**: every failed attempt now costs two rounds and two runs of the proof: the proof runs once
@@ -1149,7 +1153,13 @@ left free (21, the old recipes, 2026-12-07).
   twice): it stays, the step's log says so, and the AIs are asked on the branch as it is, as before this entry.
   A second answer still being tried when the wait for it ends is not read again after the take-back. When every
   fix of the automatic fix's own branch came out, its pull request has no file until the next fix. When the
-  take-back cannot be committed or pushed, the round has asked nobody and the next one finds the same.
+  take-back cannot be committed or pushed, the round has asked nobody and the next one finds the same (the
+  quota's watchdog counts such rounds as ones that asked no provider, which the owner's notices show after
+  days). A fix the daily maintenance carried over to a candidate made again is a new commit with no run of its
+  own: nothing says its proof failed, so it stays, and so do the fixes under it. The judge's own run still
+  starts a fix's proof on the take-back's commit: its failure there is what sends the next round to the AIs,
+  and a fix kept on the branch waits for that job too. The review's request and the judge read the first
+  hundred commits of a pull request, and every failed attempt now leaves two.
 
 ## Prepared responses (what Claude does, in order)
 

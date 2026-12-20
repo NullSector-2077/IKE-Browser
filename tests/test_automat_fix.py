@@ -215,6 +215,12 @@ def on_main(text, path="tools/automat.py"):
      {"tools/build.sh": BUILD % "-DCPU=OFF "}, "earlier"),
     ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, {"tools/build.sh": BUILD % "-DFLAG=1 "}],
      {"tools/build.sh": BUILD % "-DCPU=OFF --plat=new "}, ""),
+    # a part alone of what was taken back is a state the branch never had: the right change without the line
+    # an earlier attempt had broken in another file
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF ", "tools/m.py": "x = 2\n"},
+      {"tools/build.sh": BUILD % "-DFLAG=1 ", "tools/m.py": "x = 1\n"}], {"tools/m.py": "x = 2\n"}, ""),
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, {"tools/m.py": "x = 2\n", "tools/automat.py": "1\n"},
+      {"tools/m.py": "x = 1\n", "tools/automat.py": "0\n"}], {"tools/m.py": "x = 2\n"}, ""),
 ])
 def test_an_answer_that_only_takes_the_branch_back_is_never_taken(tmp_path, branch, answer, expected):
     """JAMS.md 45, 49 and 56: what runs on the branch after the answer is compared with main's and with each

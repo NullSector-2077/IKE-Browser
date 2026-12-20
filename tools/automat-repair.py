@@ -126,7 +126,7 @@ def _proved(repo):
 
 def _github_runs(merge, sha, cwd):
     """Whether the fix changed what GitHub runs or a reserved part's proposal (.github/, .automat/): taking it
-    back would move that file in a commit no reviewer read, which the job's own token may not even push."""
+    back would move that file in a commit no reviewer read (a workflow's the job's own token may not even push)."""
     names = merge._out(cwd, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).splitlines()
     return any(name.startswith((".github/", ".automat/")) for name in names)
 
@@ -141,6 +141,16 @@ def failed_fixes(commit, proved, cwd=ROOT):
             break
         fixes.append(sha)
     return fixes
+
+
+def kept(commit, cwd=ROOT):
+    """The command "kept": the branch's AI fixes that were not taken back, oldest first. The daily maintenance
+    carries these over to the candidate it makes again: carried over with them, a fix taken back was on the
+    branch again every day, its take-back never (docs/automat/JAMS.md 67)."""
+    merge = _merge()
+    gone = merge.taken_fixes(commit, cwd)
+    fixes = merge._out(cwd, "rev-list", "--reverse", "--grep=^autofix:", "origin/main..%s" % commit).split()
+    return [sha for sha in fixes if sha not in gone]
 
 
 def _tell(merge, found, commit, cwd, **what):
@@ -167,14 +177,14 @@ def back(commit, found, proved, cwd=ROOT):
     merge = _merge()
     failed = failed_fixes(commit, proved, cwd)
     tree, fixes = merge.without_fixes(commit, failed, cwd)
-    if tree == merge._out(cwd, "rev-parse", commit + "^{tree}"):
-        fixes = []                           # the fixes had undone each other: no commit for nothing
-    if fixes:
-        _tell(merge, found, commit, cwd, fixes=fixes)
     if len(fixes) < len(failed):
         # said in the step's log, never silently: the AIs are then asked on the branch as it is, as before
         print("%d fix(es) whose own proof failed stay: they no longer come out cleanly (main, or a later commit, "
               "changed the same lines since)" % (len(failed) - len(fixes)), file=sys.stderr)
+    if tree == merge._out(cwd, "rev-parse", commit + "^{tree}"):
+        fixes = []                           # the fixes had undone each other: no commit for nothing
+    if fixes:
+        _tell(merge, found, commit, cwd, fixes=fixes)
     return ["%s: an AI's fix whose own proof failed, taken back" % sha[:12] for sha in fixes]
 
 
@@ -243,15 +253,17 @@ def apply(commit, found, cwd=ROOT):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("check", "back", "apply"))
+    ap.add_argument("cmd", choices=("check", "back", "apply", "kept"))
     ap.add_argument("--checkout", required=True, help="the commit of the automation's branch")
-    ap.add_argument("--found", required=True, help="the directory check and back write and apply reads")
+    ap.add_argument("--found", default="", help="the directory check and back write and apply reads")
     ap.add_argument("--repo", default="", help="back: OWNER/NAME, whose runs show each fix's own proof")
     a = ap.parse_args(argv)
     if a.cmd == "check":
         print("\n".join(check(a.checkout, a.found)))
     elif a.cmd == "back":
         print("\n".join(back(a.checkout, a.found, _proved(a.repo))))
+    elif a.cmd == "kept":
+        print("\n".join(kept(a.checkout)))
     else:
         print(apply(a.checkout, a.found))
     return 0
