@@ -609,7 +609,6 @@ def infra_in_logs(plan, name, failed_jobs, logs, attempt, branch):
     return not_the_code_yet(plan, branch, int(attempt or 1), reason) or plan
 
 
-# a source not read is asked again at once, then no more often than the first; for no longer than the second
 def source_not_read(plan, run, failed, logs, now=None):
     """The plan when a fix's proof (the daily maintenance's candidate on a fix branch) stopped because the
     component's source could not be read: tools/check-components.py's own words in every failed job's log (GitHub

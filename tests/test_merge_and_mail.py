@@ -192,6 +192,16 @@ def test_it_waits_while_checks_run():
     assert decide(checks=OK_CHECKS + [{"name": "Arch Linux", "status": "in_progress"}])[0] == "wait"
     assert decide(evidence=None) == ("wait", merge.NO_EVIDENCE)        # the results are read once all passed
     assert decide(checks=OK_CHECKS[:1])[0] == "wait"                    # the sandbox tests have not run (H3)
+    # an untested fix whose run ended without the job that failed: no longer planned there, the job's next run on
+    # main is the proof; but when the run could not read a component's source (docs/automat/JAMS.md 58) no proof
+    # was given: the verdict waits for the run's next try, never a person nor an AI round for it
+    daily = "daily-maintenance.yml"
+    proof = [{"commit": {"message": "%s%s: .github/workflows/%s, job candidate (x)\n" % (
+        COMMITS[0]["commit"]["message"], RULES.PROOF_NEEDED, daily)}}]
+    absent = dict(VERIFIED, runs=dict(VERIFIED["runs"], **{daily: {"status": "completed", "jobs": {}}}),
+                  main={daily: {"jobs": {}}})
+    assert decide(commits=proof, evidence=absent) == ("merge", "")
+    assert decide(commits=proof, evidence=dict(absent, unread=[daily])) == ("wait", merge.UNREAD_PROOF)
 
 
 def test_everything_else_waits_for_a_person():

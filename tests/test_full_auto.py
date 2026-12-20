@@ -889,6 +889,10 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
                      "workflow run security.yml --repo o/r --ref automation/update/x",
                      "workflow run daily-maintenance.yml --repo o/r --ref automation/autofix-main",
                      "workflow run autofix.yml --repo o/r --ref main -f run_id=120", judge + "d" * 40, judge + "e" * 40]
+    # a run started again keeps the day it was made: it hangs only hours after its own last start
+    hanging = run(1, None, "in_progress")
+    assert merge._run_lost("o/r", hanging, now)
+    assert not merge._run_lost("o/r", dict(hanging, run_started_at="2026-12-07T20:19:00Z"), now)
     # the judge itself starts what a commit needs first (first_runs: the proof alone, below)
     assert ("proof_again(a.repo, a.sha, commits)\n        "
             "ensure_runs(a.repo, ref, a.sha, first_runs(a.repo, ref, a.sha, commits))") in (
@@ -935,6 +939,7 @@ PLANNED = {"plan-candidates": "success", "candidate (y)": "success"}
     ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD]), True, True),       # once more, at once
     ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD], attempt=2, ended=10), True, False),
     ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD], attempt=2, ended=40), True, True),
+    ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD], attempt=9, born=23 * 60, ended=40), True, True),
     ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD], attempt=9, born=25 * 60), False, False),
     ("daily-maintenance.yml", "success", dict(PLANNED, notes=["ci-pins failed"]), False, False),   # planned away
     ("daily-maintenance.yml", "success", {"candidate (x)": "success", "notes": [UNREAD]}, False, False),
@@ -976,10 +981,22 @@ def test_an_untested_fixs_proof_runs_first_and_by_itself(monkeypatch, workflow, 
     assert merge.proof_again("o/r", sha, commits if workflow else []) == ([workflow] if again else [])
     assert calls == ["api -X POST repos/o/r/actions/runs/7/rerun"] * again
     assert merge.proof_owed("o/r", sha, commits if workflow else []) == (again or bool(workflow and run is None))
-    # main's own run that could not read the source tells nothing of the job either (gone), however old it is
-    if run == "success":
-        assert (merge._main_run("o/r", workflow, "candidate (x)") is None) == (
-            UNREAD in notes and "candidate (x)" not in jobs)
+    if run != "success":
+        return
+    # what the verdict reads (gather_evidence): the proof not given on this commit, and main's own run that could
+    # not read the source, which tells nothing of the job either (gone), however old it is and whatever other job
+    # of the workflow passed there
+    def tool(name, load=merge._tool):
+        found = load(name)
+        if name == "maintenance-ledger":
+            found.gh_api, found.commit_skips = api, lambda *a: []
+        return found
+    monkeypatch.setattr(merge, "_tool", tool)
+    evidence = merge.gather_evidence("o/r", sha, fix, commits)
+    blind = UNREAD in notes and "candidate (x)" not in jobs
+    assert evidence["unread"] == [workflow] * alone and (evidence["main"][workflow] is None) == blind
+    both = {(".github/workflows/" + workflow, "candidate (%s)" % one) for one in "xy"}
+    assert (merge._main_runs("o/r", both)[workflow] is None) == (UNREAD in notes)     # one of the two is not there
 
 
 def _verified_world(monkeypatch):

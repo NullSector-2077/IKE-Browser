@@ -895,15 +895,23 @@ left free (21, the old recipes, 2026-12-07).
   the plan, the job is left out and the run ends well: for the merge, a run that ended well without the job
   meant "that work is no longer planned" (`gone`), the only reading there was.
 - **Done**: `tools/automerge.py proof_runs` reads the daily check's own notice on the run (`source_unread`,
-  `tools/check-components.py UNREACHABLE`): such a run is "unread". Nothing else starts (`first_runs`), and the
-  run goes once more, at once the first time, then half an hour after its last try, for a day (`proof_again`,
-  the hourly pass by `proof_owed`; one rule of times with the plan's, `source_again`). A run of main that could
-  not read the source tells nothing of the job (`_main_run`): `gone` never lets a fix through on it. Tried on
-  the real run, read only: "unread", to run again, nothing else to start.
+  `tools/check-components.py UNREACHABLE`): such a run is "unread". The judge starts nothing else for it
+  (`first_runs`), and the run goes once more, at once the first time, then half an hour after its last try, for
+  a day (`proof_again`, the hourly pass by `proof_owed`; one rule of times with the plan's, `source_again`).
+  The verdict knows it too (`gather_evidence` "unread"): the job is not "gone", and while the proof is unread
+  the fix waits (`UNREAD_PROOF`), with no note to a person and no AI round, also when the whole checks already
+  ran on the commit. A run of main that could not read the source, and so lacks one of the workflow's jobs to
+  prove, tells nothing of them (`_main_runs`, one reading for each workflow): `gone` does not answer from it. A
+  run started again keeps the day it was made, so "hanging" is counted from its last start (`_run_lost`).
+  Tried on the real run, read only: "unread", to run again, nothing else to start. An adversarial review found
+  the verdict's part, main's run read per job and the hanging re-run; none let a fix merge with less proof.
 - **Guard**: `tests/test_full_auto.py::test_an_untested_fixs_proof_runs_first_and_by_itself` (six more cases:
   the first time, a fresh try, a try half an hour old, a day old, a job planned away, a job that passed beside
-  another component's unread source; main's own run), `tests/test_maintenance.py`
-  `::test_a_proof_whose_source_could_not_be_read_asks_no_ai` (the plan, by the same rule of times).
+  another component's unread source, 23 hours old; what the verdict reads, main's own run with one job or
+  two), `tests/test_merge_and_mail.py::test_it_waits_while_checks_run` (the verdict waits),
+  `tests/test_full_auto.py::test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour` (a re-run is
+  not hanging), `tests/test_maintenance.py::test_a_proof_whose_source_could_not_be_read_asks_no_ai` (the plan,
+  by the same rule of times).
 - **Still open**: the daily check reads GitHub's releases with no token, so the refusal comes back at random; a
   token there is the owner's decision (that step is kept without credentials on purpose).
 - **Rule**: a run that says it could not look proves nothing, whatever colour it ends.
