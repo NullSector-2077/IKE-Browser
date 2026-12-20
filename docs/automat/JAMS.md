@@ -635,12 +635,12 @@ left free (21, the old recipes, 2026-12-07).
 - **Cause**: nothing compared an answer's result with main. The AIs are rightly told that an earlier fix may be
   corrected or taken away; an answer that takes every one of them away and adds nothing was judged as any
   other, and among "untested" equals the agreement of two providers and its size chose it.
-- **Done**: `tools/automat-fix.py back_to_main`: when every file the branch or the answer changes runs as
+- **Done**: `tools/automat-fix.py back_to` (first `back_to_main`): when every file the branch or the answer changes runs as
   main's again, the verdict is "no-effect" (never taken, recorded as ineffective in the memory), whatever a
   test says: on an update's branch it would take the update itself away. A branch that cannot be compared
   with main, or does not differ from it, is never refused by this.
 - **Guard**: `tests/test_automat_fix.py`,
-  `test_an_answer_that_only_takes_the_branch_back_to_main_is_never_taken` and the judge's own test.
+  `test_an_answer_that_only_takes_the_branch_back_is_never_taken` and the judge's own test.
 - **Rule**: a fix is judged against main too, not only against the branch: main's code is the one state known
   not to be the answer.
 
@@ -697,6 +697,26 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_automat_rules.py::test_a_scripts_own_names_are_no_host_but_a_new_address_in_a_string_is`.
 - **Rule**: when a pull request brings a new kind of code into what the AIs may repair, the danger checks learn
   it in the same days, before the first AI fix can touch it.
+
+### 49. The chosen answer took the last fix away: the code of a commit whose proof had failed (2026-12-20, #550)
+
+- **Sign**: the fourth fix of #550 added an option to the wheel's repair and its proof failed the same way as the
+  third's. In the next round (run 50558697257) five answers were "untested": three changed the platform the
+  build names, one the compiler's flags, and Antigravity's took the fourth fix's option away again and nothing
+  else. All changed one line; the order asked chose Antigravity's. The fifth commit ran the third commit's code,
+  and its checks and proof ran for a result already known.
+- **Cause**: jam 45's rule compared an answer with main only. An earlier commit of the branch is as known a
+  state: the branch moved on from it because the same job failed there.
+- **Done**: `back_to` answers "main" or "earlier": over every file the branch or the answer changes, what runs
+  after the answer is compared with main's and with each earlier commit of the branch since main (first
+  parents, the last 40). Back to main is "no-effect" whatever a test says, as before. Back to an earlier commit
+  is "no-effect" when no test names the error (the failed job is then the only proof, and it failed there);
+  with tests that name it, they judge the answer, since taking a worse fix away may be progress.
+- **Guard**: `tests/test_automat_fix.py::test_an_answer_that_only_takes_the_branch_back_is_never_taken` (four
+  more cases) and the judge's own test.
+- **Rule**: every state a failure has already been proven in is known not to be the answer, not only main's.
+- **Still open**: among "untested" answers of the same size the order asked decides, so the first provider's
+  answer was taken in five rounds of five. To look at with the owner.
 
 ## Prepared responses (what Claude does, in order)
 
