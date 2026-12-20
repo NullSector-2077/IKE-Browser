@@ -27,7 +27,8 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
              failed job must then pass on the fix's commit before the merge, tools/automerge.py unproven_jobs); the
              same answer twice is judged once (same)
     choose   by what the judge proved, never by who answered first: solved, else the most progress, else untested;
-             among equals the answer more AIs agreed on, then the smaller (choose)
+             among equals the answer more AIs agreed on, then (untested) the provider taken least for this failure,
+             then the smaller (choose)
     record   every answer in AUTOMAT's memory, the chosen one "published", the others that passed "candidate"; the
              fix is pushed to the branch and its whole tests start; when nobody solved it the next round starts
 
@@ -792,8 +793,11 @@ def choose(verdicts, names):
     won): a whole fix (solved), else the progress that took most away, else an answer that passed the quick checks
     of a failure that names no test (untested: the failed job must pass on it before the merge, tools/automerge.py
     unproven_jobs). Among equals, the answer whose effect more other passing answers wrote on their own (the free
-    models agreeing: one model served by two providers agrees once, tools/ai-providers.py model_identity), then the
-    smaller change, then the order asked. "" when none may be taken (no-effect never)."""
+    models agreeing: one model served by two providers agrees once, tools/ai-providers.py model_identity), then,
+    when nothing proves them (untested), the answer of the provider whose answers the earlier rounds of this failure
+    took least (taken_before: 2026-12-20, the first provider asked was taken six rounds of six, each proof failed,
+    and an answer that named the cause was never tried, docs/automat/JAMS.md 51), then the smaller change, then the
+    order asked. "" when none may be taken (no-effect never)."""
     found = []
     for n, name in enumerate(names):
         try:
@@ -809,8 +813,19 @@ def choose(verdicts, names):
         name, n, v = item
         agree = len({who[other] for other, _m, w in found if v.get("effect") and w.get("effect") == v.get("effect")}
                     - {who[name]})
-        return (-PROVEN.index(v["verdict"]), gain(v.get("detail")), agree, -int(v.get("size") or 0), -n)
+        turns = taken_before(verdicts, name, v) if v["verdict"] == "untested" else 0
+        return (-PROVEN.index(v["verdict"]), gain(v.get("detail")), agree, -turns, -int(v.get("size") or 0), -n)
     return max(found, key=rank)[0] if found else ""
+
+
+def taken_before(verdicts, name, verdict):
+    """How many earlier rounds of this failure took an answer of the provider that wrote this one, as the check's
+    preparation read it in AUTOMAT's memory (prepared, "taken": beside the verdict); 0 when it left none."""
+    try:
+        taken = json.loads((Path(verdicts) / ("verdict-" + name) / "prepare.json").read_text("utf-8")).get("taken")
+        return int((taken or {}).get(str(verdict.get("model") or "").partition(" / ")[0] or name) or 0)
+    except (OSError, ValueError, AttributeError, TypeError):
+        return 0
 
 
 def same_answer(answers, names, name):
@@ -984,7 +999,11 @@ def prepared(a, root=ROOT):
         return info
     if a.shown:
         return {"ok": False, "flaky": False, "tests": [], "why": "the round's preparation is not of this copy"}
-    info = prepare(a.workdir, a.failure, a.component, mem.load(a.memory) if a.memory else mem.empty(), root, wide)
+    memory = mem.load(a.memory) if a.memory else mem.empty()
+    info = prepare(a.workdir, a.failure, a.component, memory, root, wide)
+    # whose answers the earlier rounds of this failure took: among equal answers nothing proves, the turn is
+    # another provider's (choose)
+    info["taken"] = mem.taken(memory, a.component, info.get("signature") or "", PROVEN)
     if a.keep:
         keep(a.workdir, a.keep, info, now)
     return info
