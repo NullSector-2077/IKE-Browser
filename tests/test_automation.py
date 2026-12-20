@@ -1263,6 +1263,18 @@ def test_what_a_model_writes_cannot_command_the_workflow(repo, tmp_path, capsys)
     nasty = "x\n::error::pwned\r\n::stop-commands::tok ::warning::y :::z"
     clean = reserve.for_log(nasty)
     assert "\n" not in clean and "\r" not in clean and " " not in clean and "::" not in clean
+    # nor what tells whose account it was in a provider's words (2026-12-20: Groq's 429 named the account's
+    # organisation in a public job's log), whole or cut short by the provider's words' own limit; a model's name,
+    # a file's, a test's and a commit stay as they are
+    tail = "01ab" * 6
+    for said in ("organization `org_%s` on TPM" % tail, "org-%s." % tail, "user_01abcdef_gh23jk45", "of who@example.org",
+                 "id 0F" + "0f" * 15, "12345678-90ab-cdef-1234-567890abcdef", "in project 123456789012"):
+        assert not re.search(r"\d{4}|example", reserve.for_log(said)) and "(id)" in reserve.for_log(said), said
+    cut = reserve.error_words(json.dumps({"error": {"message": "x" * 125 + " in organization `org_%s`" % tail}}))
+    assert cut.endswith("(id)") and "01ab" not in cut
+    for plain in ("tests/test_automat_stall_1125.py test_money_asked_never_expires at " + "a1" * 20,
+                  "nvidia/nemotron-3-ultra-550b-a55b:free gsk_TESTONLY", "a key-value-store of the user-agent"):
+        assert reserve.for_log(plain) == plain
     bad = json.dumps({"summary": "x", "edits": [{"file": "ike/x.py\n::error::injected", "find": "a", "replace": "b"}]})
     _run_reserves(repo, tmp_path, [bad, bad], {"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1"})
     printed = capsys.readouterr().out
