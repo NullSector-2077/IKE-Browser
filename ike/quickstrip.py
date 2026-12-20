@@ -2,13 +2,16 @@
 engine, the pictures it shows, and the strip widget in the window.
 
 Imported only when Cyber QML runs and qmltabs.available() said yes; any failure here leaves the classic
-tabs. The engine reaches nothing but local files and its own pictures (_LocalOnly): a text shown as rich
-text by mistake, or anything else, cannot make it fetch from the network, outside the protections.
+tabs. The engine reaches nothing but local files and its own pictures, whatever asks: every address it
+resolves (_LocalOnly) and every request of its own network access (_LocalNetwork, a picture, a request
+made from QML) that is not local gets nothing. A text shown as rich text by mistake, or anything else,
+cannot make it fetch from the network, outside the protections.
 """
 
 from PyQt6.QtCore import Q_ARG, Q_RETURN_ARG, QEvent, QMetaObject, QRect, QSize, Qt, QUrl
 from PyQt6.QtGui import QGuiApplication, QIcon, QPixmap
-from PyQt6.QtQml import QQmlAbstractUrlInterceptor, QQmlEngine, QQmlImageProviderBase
+from PyQt6.QtNetwork import QNetworkAccessManager, QNetworkRequest
+from PyQt6.QtQml import QQmlAbstractUrlInterceptor, QQmlEngine, QQmlImageProviderBase, QQmlNetworkAccessManagerFactory
 from PyQt6.QtQuick import QQuickImageProvider
 from PyQt6.QtQuickWidgets import QQuickWidget
 
@@ -23,12 +26,14 @@ def engine():
     pictures."""
     global _engine
     if _engine is None:
-        _engine = QQmlEngine(QGuiApplication.instance())
-        _engine.local_only = _LocalOnly()        # kept: the engine does not own its interceptors
-        _engine.addUrlInterceptor(_engine.local_only)
-        _engine.addImportPath(str(QML_DIR))
-        _engine.addImageProvider("ike-tab", _TabPictures())
-        _engine.addImageProvider("ike-icon", _IconPictures())
+        made = QQmlEngine(QGuiApplication.instance())
+        # kept on the engine: it owns neither its interceptors nor its network factory
+        made.local_only, made.local_network = _LocalOnly(), _LocalNetwork()
+        made.addUrlInterceptor(made.local_only)
+        made.setNetworkAccessManagerFactory(made.local_network)
+        made.addImageProvider("ike-tab", _TabPictures())
+        made.addImageProvider("ike-icon", _IconPictures())
+        _engine = made                           # only once whole: a failure midway leaves none
     return _engine
 
 
@@ -40,6 +45,33 @@ class _LocalOnly(QQmlAbstractUrlInterceptor):
 
     def intercept(self, url, _kind):
         return url if url.scheme() in self.LOCAL else QUrl()
+
+
+class _LocalNetwork(QQmlNetworkAccessManagerFactory):
+    """The engine's network access (made in Qt Quick's own threads): one that serves local files only."""
+
+    def __init__(self):
+        super().__init__()
+        self.made = []          # held here: a manager Python lets go of loses its createRequest below
+
+    def create(self, parent):
+        manager = _LocalFiles(parent)
+        self.made.append(manager)
+        return manager
+
+
+class _LocalFiles(QNetworkAccessManager):
+    """Every request that is not for a local file becomes one for no address, which gets nothing."""
+
+    def createRequest(self, op, request, data=None):
+        if request.url().scheme() not in ("file", "qrc"):
+            request = QNetworkRequest(QUrl())
+        return super().createRequest(op, request, data)
+
+
+def _size(requested):
+    """The size a picture is asked in, or the strip's usual one."""
+    return requested if requested.isValid() and requested.width() > 0 else QSize(32, 32)
 
 
 def _blank(size):
@@ -56,7 +88,7 @@ class _TabPictures(QQuickImageProvider):
         super().__init__(QQmlImageProviderBase.ImageType.Pixmap)
 
     def requestPixmap(self, ident, requested):
-        size = requested if requested.isValid() and requested.width() > 0 else QSize(32, 32)
+        size = _size(requested)
         try:
             win_key, view_key = (int(x) for x in ident.split("/")[:2])
             win = _windows[win_key]
@@ -78,7 +110,7 @@ class _IconPictures(QQuickImageProvider):
     def requestPixmap(self, ident, requested):
         from .windowparts import plain_icon
         parts = ident.split("/")
-        size = requested if requested.isValid() and requested.width() > 0 else QSize(32, 32)
+        size = _size(requested)
         pm = plain_icon(parts[1] if len(parts) > 1 else "").pixmap(size)
         return (pm if not pm.isNull() else _blank(size)), size
 
@@ -108,6 +140,11 @@ class TabStrip(QQuickWidget):
         self.setClearColor(Qt.GlobalColor.transparent)
         self.setInitialProperties({"rows": self.rows, "look": self.look, "strip": self.bridge, "vertical": False})
         self.setSource(QUrl.fromLocalFile(str(QML_DIR / "TabStrip.qml")))
+
+    def release(self):
+        """The window closes: its QML goes first, so that nothing of it calls back into the window."""
+        self.hide()
+        self.setSource(QUrl())
 
     def failed(self):
         """Why the strip could not be made ("" when it works)."""

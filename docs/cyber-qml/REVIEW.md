@@ -1,6 +1,6 @@
 # Review dossier
 
-For the review in the AUTOMAT conversation (Fable) before anything reaches `main`. The branch,
+For the review in the AUTOMAT conversation before anything reaches `main`. The branch,
 the exact commit and the pull request are named in the pull request itself.
 
 ## What changes
@@ -9,7 +9,7 @@ the exact commit and the pull request are named in the pull request itself.
 |---|---|---|
 | QML tab strip | `ike/qmltabs.py`, `ike/quickstrip.py`, `ike/qml/*.qml` | the tabs drawn by Qt Quick over the window's own list (ARCHITECTURE.md) |
 | Window hooks | `ike/windowbuild.py`, `ike/features.py`, `ike/windowtabs.py`, `ike/cybereffects.py` | install the strip when chosen; place it, restyle it, refresh it; the preview card and Cyber Effects for a QML tab |
-| Choice and way back | `ike/app.py`, `ike/config.py`, `ike/settingsappearance.py` | Settings → Appearance → Interface and Tab shape; the trial mark |
+| Choice and way back | `ike/app.py`, `ike/config.py`, `ike/settingsappearance.py`, `ike/window.py` | Settings → Appearance, its last rows: Interface, and Tab shape (shown with Cyber QML only); the trial mark; the strip let go before its window |
 | Icons | `ike/icons.py`, `ike/resources/icons/sets/cyber/` | I.K.E. Cyber Icons (ICONS.md); a theme's colour of lines |
 | Theme | `ike/themes.py`, `ike/dialogs.py` | Cyber graphite; "Icon lines" in the theme editor |
 | Texts | `ike/resources/lang/*.json` | the new texts in every language |
@@ -26,11 +26,18 @@ Where: a cloud container, X-less (`QT_QPA_PLATFORM=offscreen`). There Qt Quick h
 uses its software renderer: the GPU path was **not** tested here.
 
 - `tests/test_cyber_qml.py`: all pass. The strip is driven by real events in each of its three
-  shapes (clicks, right and middle button, the wheel by half notches, the arrow keys, a drag to
-  reorder, a tab pulled out, a double click on the empty room, the "+" button, the preview); the
-  window's tab menu, tear-off and take are patched only to record that the strip asked for them.
+  shapes and in a right-to-left language (clicks, right and middle button, the wheel by half notches,
+  the arrow keys, a drag to reorder, a drag cut short by a new tab, a tab pulled out, a double click on
+  the empty room, the "+" button, the preview following the mouse, a group folded, more tabs than fit
+  with the arrows, down the side the wheel and a drag); the window's tab menu, tear-off and take are
+  patched only to record that the strip asked for them.
 - Qt Quick refused at import (a module finder in `sitecustomize`): I.K.E. starts with the classic
-  tabs and keeps the choice (`test_the_classic_interface_loads_nothing_of_qt_quick`).
+  tabs and keeps the choice; an import that ends the process: the next start is classic and says so
+  once; Settings shows Tab shape with Cyber QML only (`test_the_classic_interface_loads_nothing_of_qt_quick`).
+- A window whose QML does not load keeps the classic tabs, a private window has the strip
+  (`test_a_window_whose_strip_cannot_be_made_keeps_the_classic_tabs`).
+- The QML engine reaches nothing on the network: a remote picture and an `XMLHttpRequest` toward a
+  listening socket, which gets no connection (`test_the_qml_engine_reaches_nothing_on_the_network`).
 - A theme's lines through `themes.apply` and the theme editor, saved and read back
   (`tests/test_themes.py`); every icon of the interface from the Cyber set (`tests/test_icons.py`).
 - Also run on the branch: `test_code_order`, `test_languages`, `test_settings`, `test_gpu_all`,
@@ -38,7 +45,8 @@ uses its software renderer: the GPU path was **not** tested here.
   `test_breeze_icons`, `test_interface`: pass, except
   `test_font_hidden_names.py::test_a_request_by_name_is_refused_to_a_page_only`, which fails the same
   way on `main` in that container (its fonts), not because of this branch.
-- The whole suite and every check run on GitHub's machines on the pull request.
+- Not run here: the whole suite. It runs on GitHub's machines on the pull request; its result is the
+  one GitHub shows for the pull request's last commit, nothing more is claimed here.
 
 ## Measures (recorded, never a gate)
 
@@ -88,5 +96,6 @@ before the owner's approval; nothing above is claimed for them.
 - Stability: a Qt Quick failure at start falls back to the classic tabs at once; a crash later
   brings the classic interface back at the next start (trial mark).
 - Security: QML is local and trusted; pages cannot reach it (no WebChannel, no page object); the
-  engine loads no remote address (interceptor) and shows titles as plain text.
+  engine loads no remote address (interceptor) and sends no request but for local files (its network
+  access), and shows titles and tooltips as plain text.
 - Performance: one more scene graph per window; idle costs nothing measurable here.

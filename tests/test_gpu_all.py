@@ -66,7 +66,7 @@ def test_off_asks_nothing_on_asks_and_the_safety_net(tmp_path, a_card):
     assert app._gpu_flags(["--x"], cfg, tmp_path) == ["--x"] and not trial.exists()
     cfg["gpu_all"] = True
     assert app._gpu_flags(["--x"], cfg, tmp_path) == ["--x"] + ASKED and trial.exists()
-    app._gpu_trial_done(tmp_path)                       # a normal exit
+    app._trials_done(tmp_path)                       # a normal exit
     assert not trial.exists()
     # on again at the next start; the user's own word wins: a switch turned off in the environment stays off
     assert app._gpu_flags(["--disable-gpu-rasterization"], cfg, tmp_path) == [
@@ -91,7 +91,7 @@ def test_the_mark_of_an_ike_still_running_is_no_bad_end(tmp_path, a_card):
     assert app._gpu_flags([], cfg, tmp_path) == [] and cfg["gpu_all"] is False
     # the end of one I.K.E. leaves another's mark alone
     trial.write_text("1 0\n")
-    app._gpu_trial_done(tmp_path)
+    app._trials_done(tmp_path)
     assert trial.exists()
 
 
@@ -102,7 +102,7 @@ def test_nvidia_is_asked_for_gbm(tmp_path, monkeypatch, capsys):
     assert app._gpu_flags([], cfg, tmp_path)[-1] == "--enable-features=" + ",".join(app.VIDEO_ON)
     assert app.os.environ[app.FORCE_GBM] == "1" and app.FORCE_GBM + "=1" in capsys.readouterr().err
     # a restarted I.K.E. inherits the value: I.K.E.'s own, it is decided again (here: the switch off)
-    app._gpu_trial_done(tmp_path)
+    app._trials_done(tmp_path)
     app._gpu_flags([], Cfg(gpu_all=False, gpu_all_fell_back=False), tmp_path)
     assert app.FORCE_GBM not in app.os.environ and app.GBM_OURS not in app.os.environ
     monkeypatch.setenv(app.FORCE_GBM, "0")                # the user's own word stays
@@ -117,7 +117,7 @@ def test_an_nvidia_driver_without_gbm_leaves_videos_to_the_processor(tmp_path, m
     out = app._gpu_flags([], Cfg(gpu_all=True, gpu_all_fell_back=False), tmp_path)
     assert out == ASKED[:2] and app.FORCE_GBM not in app.os.environ
     assert "no GBM" in capsys.readouterr().err
-    app._gpu_trial_done(tmp_path)                       # a normal exit
+    app._trials_done(tmp_path)                       # a normal exit
     monkeypatch.setenv(app.FORCE_GBM, "1")                # the user's own word: videos asked again
     assert app._gpu_flags([], Cfg(gpu_all=True, gpu_all_fell_back=False), tmp_path)[-1] == ASKED[2]
 
@@ -130,7 +130,7 @@ def test_nvidia_video_decoding_is_watched_for_the_whole_run(tmp_path, monkeypatc
     cfg = Cfg(gpu_all=True, gpu_all_fell_back=False)
     app._gpu_flags([], cfg, tmp_path)
     assert trial.exists() and video.exists()
-    app._gpu_trial_done(tmp_path, (app.GPU_TRIAL,))       # half an hour without trouble
+    app._trials_done(tmp_path, (app.GPU_TRIAL,))       # half an hour without trouble
     assert not trial.exists() and video.exists()
     video.write_text(GONE)                                # ... and later a bad end: only the videos go off
     assert app._gpu_flags([], cfg, tmp_path) == ASKED[:2] and app.FORCE_GBM not in app.os.environ
@@ -146,7 +146,7 @@ def test_nvidia_video_decoding_is_watched_for_the_whole_run(tmp_path, monkeypatc
     video.write_text(GONE)
     app._gpu_flags([], cfg, tmp_path)
     assert cfg["gpu_all"] is True and cfg["gpu_nvidia_video"] is False and cfg.saved == 1
-    app._gpu_trial_done(tmp_path)                         # a normal exit takes both marks of this run
+    app._trials_done(tmp_path)                         # a normal exit takes both marks of this run
     assert not trial.exists() and not video.exists()
 
 
@@ -161,7 +161,7 @@ def test_not_asked_for_another_card_or_switched_off(tmp_path, a_card, capsys):
     app._gpu_flags([], cfg, tmp_path)
     assert app.FORCE_GBM not in app.os.environ and app.FORCE_GBM not in capsys.readouterr().err
     (a_card.parent / "sys" / "renderD128" / "device" / "vendor").write_text("0x10de\n")
-    app._gpu_trial_done(tmp_path)
+    app._trials_done(tmp_path)
     app._gpu_flags([], Cfg(gpu_all=False, gpu_all_fell_back=False), tmp_path)
     assert app.FORCE_GBM not in app.os.environ
 
@@ -277,3 +277,20 @@ def test_in_the_browser(run_ike, tmp_path, a_card):
     assert "ignore-gpu-blocklist" not in out["flags"] and "AcceleratedVideoDecoder" not in out["flags"]
     assert out["on"] is False and len(out["told"]) == 1 and "turned off" in out["told"][0] and out["once"] is False
     assert "the graphics card for everything is off again" in out["_stderr"]
+
+
+def test_the_interface_of_a_run_and_its_safety_net(tmp_path):
+    """Cyber QML's trial mark (cyber-qml-trial), as the switch's: held while it runs, a bad end brings the
+    classic interface back."""
+    trial = tmp_path / app.QML_TRIAL
+    cfg = Cfg(interface="classic", interface_fell_back=False)
+    assert app.interface_of_run(cfg, tmp_path) == "classic" and not trial.exists()
+    cfg["interface"] = "cyber-qml"
+    assert app.interface_of_run(cfg, tmp_path) == "cyber-qml" and trial.exists()
+    app._trials_done(tmp_path)                      # a normal exit takes the mark away
+    assert not trial.exists()
+    # the last run with it did not close normally: the classic interface, said once at the next start
+    trial.write_text(GONE)
+    assert app.interface_of_run(cfg, tmp_path) == "classic"
+    assert cfg["interface"] == "classic" and cfg["interface_fell_back"] is True and cfg.saved == 1
+    assert not trial.exists()

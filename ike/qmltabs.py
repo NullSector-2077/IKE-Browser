@@ -14,6 +14,7 @@ imported only when Cyber QML runs, so a system without a working Qt Quick still 
 classic tabs (available(), install()).
 """
 
+import html
 import sys
 from pathlib import Path
 
@@ -21,10 +22,7 @@ from PyQt6.QtCore import QIdentityProxyModel, QObject, QPoint, Qt, QTimer, pyqtP
 from PyQt6.QtGui import QColor, QFontInfo, QIcon, QPalette
 from PyQt6.QtWidgets import QToolTip
 
-from .config import INTERFACE_CHOICES
-
 QML_DIR = Path(__file__).resolve().parent / "qml"
-SHAPES = INTERFACE_CHOICES["qml_tab_shape"]      # the tabs' geometries
 # QQuickWidget.setInitialProperties (6.9); Qt Quick Shapes' curve renderer needs 6.6
 QT_LEAST = (6, 9)
 
@@ -78,10 +76,13 @@ class TabRows(QIdentityProxyModel):
             return super().data(index, role)
         row = index.row()
         text = super().data(index, Qt.ItemDataRole.DisplayRole) or ""
+        view = self.win.views[row] if row < len(self.win.views) else None
+        # asleep, or not loaded yet: the tab's own state (windowtabs._tab_changed marks its text so)
+        asleep = bool(view is not None and (view.sleeping or view.pending_url))
         if name == "title":
-            return text[2:] if text.startswith("💤 ") else text
+            return text[2:] if asleep and text.startswith("💤 ") else text
         if name == "sleeping":
-            return text.startswith("💤 ")
+            return asleep
         if name == "tip":
             return super().data(index, Qt.ItemDataRole.ToolTipRole) or text
         if name == "audio":
@@ -90,7 +91,6 @@ class TabRows(QIdentityProxyModel):
             # the tab's own view names it, not its row: a row number changes when a tab before it goes
             ic = super().data(index, Qt.ItemDataRole.DecorationRole)
             key = ic.cacheKey() if isinstance(ic, QIcon) else 0
-            view = self.win.views[row] if row < len(self.win.views) else None
             return "image://ike-tab/%d/%d/%d" % (id(self.win), id(view), key)
         if name == "current":
             return row == self.win.vtabs.currentRow()
@@ -153,7 +153,7 @@ class Look(QObject):
 
     def update(self):
         from . import effects, icons, polish
-        from .themes import _mix
+        from .themes import mix
         cfg = self.strip.win.app.config
         pal = self.strip.palette()        # its row's or its side panel's (themes.style_window)
         bg, text = pal.color(QPalette.ColorRole.Window), pal.color(QPalette.ColorRole.WindowText)
@@ -161,10 +161,10 @@ class Look(QObject):
         lines = icons.lines_colour()
         self._values = {
             "ground": bg, "text": text, "accent": pal.color(QPalette.ColorRole.Highlight),
-            "dim": _mix(text, bg, 0.42),
+            "dim": mix(text, bg, 0.42),
             # the dividers: the theme's colour of lines when it gives one (Cyber graphite's azure)
-            "line": _mix(lines, bg, 0.55) if lines else _mix(text, bg, 0.82 if dark else 0.78),
-            "raised": _mix(bg, text, 0.10 if dark else 0.06), "hover": _mix(bg, text, 0.06 if dark else 0.04),
+            "line": mix(lines, bg, 0.55) if lines else mix(text, bg, 0.82 if dark else 0.78),
+            "raised": mix(bg, text, 0.10 if dark else 0.06), "hover": mix(bg, text, 0.06 if dark else 0.04),
             "danger": QColor("#ff4d5e" if dark else "#d92d3f"), "dark": dark,
             "shape": cfg["qml_tab_shape"], "iconsOnly": bool(cfg["vtabs_icons_only"]),
             "motion": polish.moving(cfg, "tab_hover"),
@@ -184,7 +184,7 @@ class StripBridge(QObject):
     """What the QML strip may ask of the window, and nothing else: each slot checks its row and calls
     the window's existing method for it."""
 
-    WORDS = ("Tabs", "New tab", "Close tab", "Mute tab", "Unmute tab")
+    WORDS = ("Tabs", "New tab", "Close tab", "Mute tab", "Unmute tab", "Back", "Forward")
 
     def __init__(self, win, widget):
         super().__init__(widget)
@@ -277,7 +277,9 @@ class StripBridge(QObject):
             return
         card = getattr(self.win, "_preview", None)
         if card is None or not card.isVisible():
-            QToolTip.showText(at, self.win.tabbar.tabToolTip(row), self.widget)
+            # a page's title, as written: never read as markup (QToolTip would guess)
+            tip = html.escape(self.win.tabbar.tabToolTip(row)).replace("\n", "<br>")
+            QToolTip.showText(at, "<p style='white-space:pre-wrap'>%s</p>" % tip, self.widget)
 
     @pyqtSlot()
     def leave(self):

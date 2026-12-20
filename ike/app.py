@@ -435,7 +435,7 @@ class IkeApp(QObject):
         QTimer.singleShot(5000, self._sync_launcher_icons)  # the menu's icon follows this version (1.1.27)
         QTimer.singleShot(20000, self._healthy)
         if cfg["gpu_all"]:
-            QTimer.singleShot(GPU_TRIAL_OK_MS, lambda: _gpu_trial_done(CONFIG_DIR, (GPU_TRIAL,)))
+            QTimer.singleShot(GPU_TRIAL_OK_MS, lambda: _trials_done(CONFIG_DIR, (GPU_TRIAL,)))
 
     def _healthy(self):
         from . import updater
@@ -1854,13 +1854,15 @@ def interface_of_run(config, folder):
         sys.stderr.write("I.K.E.: the classic interface is back: I.K.E. did not close normally while Cyber QML "
                          "was in use\n")
     want = config["interface"] == "cyber-qml"
+    # the mark before Qt Quick is imported: an import that kills the process (half a Qt upgrade) is a bad end too
+    _keep_mark(trial, want, held)
     if want:
         from . import qmltabs
         if not qmltabs.available():
             sys.stderr.write("I.K.E.: Cyber QML needs Qt Quick (PyQt6's QtQuick and QtQml): the classic interface "
                              "is used\n")
             want = False
-    _keep_mark(trial, want, held)
+            _keep_mark(trial, want, held)
     return "cyber-qml" if want else "classic"
 
 
@@ -1901,7 +1903,7 @@ def _gpu_flags(flags, config, folder):
     return out
 
 
-def _gpu_trial_done(folder, names=(GPU_TRIAL, NVIDIA_TRIAL, QML_TRIAL)):
+def _trials_done(folder, names=(GPU_TRIAL, NVIDIA_TRIAL, QML_TRIAL)):
     """A good end (every mark: the card's and Cyber QML's), or half an hour without trouble (the switch's
     only: NVIDIA's video decoding and Cyber QML are watched for the whole run): this I.K.E.'s marks go
     (another's stay)."""
@@ -2553,7 +2555,7 @@ def _engine_notice(ike):
 def _after_the_end(ike, config):
     """What the end of a run leaves done: the filter engine, the graphics trial, downloads, site data."""
     ike.blocker.close()                  # a filter engine still being built finishes first
-    _gpu_trial_done(CONFIG_DIR)            # a normal exit: the graphics card for everything did no harm
+    _trials_done(CONFIG_DIR)               # a normal exit: the graphics card and Cyber QML did no harm
     background.let_go()          # a download still waiting for its server must not be destroyed
     from . import sitedata
     if config["clear_on_exit"] and sitedata.asked() and not getattr(ike, "_restart", False):

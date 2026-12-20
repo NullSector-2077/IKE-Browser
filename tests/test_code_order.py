@@ -89,8 +89,10 @@ CALLED_BY_OTHERS = {
     "handle_starttag", "handle_endtag", "handle_data",      # html.parser's
     "http_open", "https_open",                              # urllib's
     "do_CONNECT",                                           # http.server's (tools/no-regression.py's proxy)
-    "requestPixmap", "intercept",                           # Qt Quick's (quickstrip.py's providers, interceptor)
 }
+# what Qt Quick calls, in the one module that gives it to Qt Quick (its names are not read from Qt: Qt Quick
+# need not be installed where the test runs)
+CALLED_BY_QT_QUICK = {"ike.quickstrip": {"requestPixmap", "intercept", "create", "createRequest"}}
 
 
 def _defined(tree):
@@ -129,7 +131,8 @@ def test_nothing_is_defined_and_never_used():
         for name, _line in _defined(tree):
             counts[name] = counts.get(name, 0) + 1
         for name, line in _defined(tree):
-            if name.startswith("__") or name in qt or name in CALLED_BY_OTHERS or name.startswith("visit_"):
+            if name.startswith("__") or name in qt or name in CALLED_BY_OTHERS or name.startswith("visit_") \
+                    or name in CALLED_BY_QT_QUICK.get(_name(path), ()):
                 continue
             if seen.get(name, 0) <= counts[name]:           # written only where it is defined
                 dead.append("%s:%d %s" % (_name(path), line, name))
