@@ -110,10 +110,11 @@ does not merge.
 
 A run that ended well without the job because a component's source could not be read (GitHub refusing the runner,
 the network: the daily check's notice on the run) is neither: no proof was given and nothing was planned away. On
-the fix's commit it is "unread" (`proof_runs`): nothing else starts, and the run goes once more, at once the first
-time, then half an hour after its last try (`proof_again`, the hourly pass by `proof_owed`); after a day it is
-read as any run without the job. On main such a run tells nothing of the job (`_main_run`), so `gone` never
-answers from it (JAMS.md 58).
+the fix's commit it is "unread" (`proof_runs`): the judge starts nothing else for it, the run goes once more, at
+once the first time, then half an hour after its last try (`proof_again`, the hourly pass by `proof_owed`), and
+meanwhile the verdict is "wait" (`UNREAD_PROOF`: the job is not "gone", no person and no AI round is asked); after
+a day it is read as any run without the job. On main such a run tells nothing of the jobs it lacks (`_main_runs`),
+so `gone` does not answer from it (JAMS.md 58).
 
 A commit without such a line is judged as before, so PR #540 is neither blocked nor changed by this.
 

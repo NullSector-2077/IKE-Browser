@@ -366,7 +366,8 @@ def gone(evidence, path, job):
     name = Path(path).name
     here = ((evidence or {}).get("runs") or {}).get(name) or {}
     main = ((evidence or {}).get("main") or {}).get(name)
-    if not job or not ended(here) or job in (here.get("jobs") or {}) or not isinstance(main, dict):
+    blind = name in ((evidence or {}).get("unread") or ())     # no proof was given there: nothing was planned away
+    if not job or blind or not ended(here) or job in (here.get("jobs") or {}) or not isinstance(main, dict):
         return False
     return ((main.get("jobs") or {}).get(job) or {}).get("conclusion", "success") == "success"
 
@@ -383,6 +384,7 @@ def ended(run):
 
 
 REPLAYING = "the failed job runs again on this commit: judged when it ends"
+UNREAD_PROOF = "the failed job did not run again on this commit (a component's source was not read): tried again"
 
 
 def replaying(commits, evidence):
@@ -910,6 +912,8 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     problems = verification_problems(evidence) + sees_less(ref, evidence) + failed_job_unproven(commits, evidence)
     if problems and replaying(commits, evidence):
         return "wait", REPLAYING
+    if problems and evidence.get("unread"):
+        return "wait", UNREAD_PROOF
     if problems:
         return "person", "not fully verified: %s" % "; ".join(problems[:6])
     return "merge", ""
@@ -1586,26 +1590,32 @@ def commit_files(repo, commits):
     return commits
 
 
-def _main_run(repo, workflow, job):
-    """main's newest completed run of a workflow an untested fix must make pass (gone); None when it ended without
-    that job because a source could not be read there: it tells nothing of the job."""
-    run = _tool("maintenance-ledger").run_info(repo, workflow, api, branch="main", completed=True)
-    return None if run and proof_result(run, job) == "absent" and source_unread(repo, run) else run
+def _main_runs(repo, proofs):
+    """{workflow: main's newest completed run} for the jobs an untested fix must make pass (proof_jobs; gone). None
+    in place of a run that ended without one of them because a source could not be read there: it tells nothing of
+    that job."""
+    led, runs = _tool("maintenance-ledger"), {}
+    for name in sorted({Path(path).name for path, _job in proofs}):
+        run = led.run_info(repo, name, api, branch="main", completed=True)
+        blind = run and any(job_unread(repo, run, job) for path, job in proofs if Path(path).name == name)
+        runs[name] = None if blind else run
+    return runs
 
 
 def gather_evidence(repo, sha, ref="", commits=()):
     """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch, a workflow an
     AI repaired: runs_of), with their jobs and steps, and the skipped tests of its Tests and Arch Linux runs
-    (tools/maintenance-ledger.py, GET calls only), or None."""
+    (tools/maintenance-ledger.py, GET calls only), or None. "unread": the workflows whose run on this commit gave
+    no proof of an untested fix because a source could not be read there (proof_runs)."""
     led = _tool("maintenance-ledger")
     try:
         runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in runs_of(ref, commits)}
-        # main's newest completed run of each workflow an untested fix must make pass (gone)
-        main = {Path(path).name: _main_run(repo, Path(path).name, job) for path, job in proof_jobs(commits)}
+        main = _main_runs(repo, proof_jobs(commits))
+        blind = sorted({name for name, _run, result in proof_runs(repo, sha, commits) if result == "unread"})
     except (RuntimeError, ValueError, KeyError) as e:
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
-    return {"runs": runs, "main": main, "skips": led.commit_skips(repo, runs, led.gh_api)}
+    return {"runs": runs, "main": main, "unread": blind, "skips": led.commit_skips(repo, runs, led.gh_api)}
 
 
 def ensure_runs(repo, ref, sha, workflows=RUNS):
@@ -1999,10 +2009,11 @@ STUCK_AFTER_HOURS = 3                                # a run still queued or run
 
 def _run_lost(repo, run, now=None):
     """Whether a run of the checks ended, or hangs, without having judged the code: cancelled, never started, stale,
-    queued or running for STUCK_AFTER_HOURS, or "failure" with no job of its own failed (its jobs cancelled or never
-    run: the account's suspension of 2026-12-07 left #550 so)."""
+    queued or running for STUCK_AFTER_HOURS since its last start (a run started again keeps the day it was made), or
+    "failure" with no job of its own failed (its jobs cancelled or never run: the account's suspension of 2026-12-07
+    left #550 so)."""
     if run.get("status") != "completed":
-        return _hours_since(run.get("created_at") or "", now) >= STUCK_AFTER_HOURS
+        return _hours_since(run.get("run_started_at") or run.get("created_at") or "", now) >= STUCK_AFTER_HOURS
     if run.get("conclusion") in LOST:
         return True
     if run.get("conclusion") != "failure":
@@ -2076,6 +2087,17 @@ def source_unread(repo, run):
                for note in api("repos/%s/check-runs/%s/annotations?per_page=100" % (repo, job.get("id"))) or ())
 
 
+def job_unread(repo, run, job):
+    """Whether a run ended well without the job (proof_result "absent") because a component's source could not be
+    read there (source_unread): it tells nothing of the job."""
+    return proof_result(run, job) == "absent" and source_unread(repo, run)
+
+
+def _due(run, result, now=None):
+    """Whether a proof that could not read its source is to run once more now (proof_runs, source_again)."""
+    return result == "unread" and source_again(run, now) == "again"
+
+
 def proof_runs(repo, sha, commits, now=None):
     """[(workflow, its newest run on this commit, the result there of the job an untested fix must make pass)], one
     per proof job (proof_jobs, proof_result). "unread" in place of "absent" when the run could not read a source
@@ -2087,10 +2109,8 @@ def proof_runs(repo, sha, commits, now=None):
     led, found = _tool("maintenance-ledger"), []
     for path, job in sorted(proof_jobs(commits), key=str):
         run = led.run_info(repo, Path(path).name, api, sha=sha) or {}
-        result = proof_result(run, job)
-        if result == "absent" and source_again(run, now) != "given" and source_unread(repo, run):
-            result = "unread"
-        found.append((Path(path).name, run, result))
+        blind = source_again(run, now) != "given" and job_unread(repo, run, job)
+        found.append((Path(path).name, run, "unread" if blind else proof_result(run, job)))
     return found
 
 
@@ -2101,7 +2121,7 @@ def first_runs(repo, ref, sha, commits):
     seven failed attempts ran Tests and Arch Linux whole, about 240 machine minutes that decided nothing, beside
     the proof, 20 to 30 minutes, that alone decided: docs/automat/JAMS.md 52). Passed, skipped, or ended without
     the job: everything starts, and the merge's own rules judge (failed_job_unproven); a proof that could not read
-    its source is still to give (proof_again). Unread: everything, as before."""
+    its source is still to give (proof_again). When GitHub cannot be read: everything, as before."""
     try:
         proofs = proof_runs(repo, sha, commits)
     except PROOF_UNREAD:
@@ -2117,9 +2137,9 @@ def proof_again(repo, sha, commits, now=None):
     again = []
     try:
         for name, run, result in proof_runs(repo, sha, commits, now):
-            if result == "unread" and source_again(run, now) == "again":
+            if _due(run, result, now):
                 gh("api", "-X", "POST", "repos/%s/actions/runs/%s/rerun" % (repo, run["id"]))
-                print("%s on %s could not read a component's source: its run %s once more" % (name, sha[:10], run["id"]))
+                print("%s on %s could not read a component's source: run %s once more" % (name, sha[:10], run["id"]))
                 again.append(name)
     except PROOF_UNREAD as e:
         print("::warning::a proof that could not read its source was not run again: %s" % str(e)[:200])
@@ -2132,10 +2152,10 @@ def proof_owed(repo, sha, commits, now=None):
     lost start, or a proof nobody asked again, would leave the commit with nothing running and nothing to judge.
     False when GitHub cannot be read."""
     try:
-        return any(not run or (result == "unread" and source_again(run, now) == "again")
-                   for _name, run, result in proof_runs(repo, sha, commits, now))
+        proofs = proof_runs(repo, sha, commits, now)
     except PROOF_UNREAD:
         return False
+    return any(not run or _due(run, result, now) for _name, run, result in proofs)
 
 
 def failed_proof(repo, ref, sha, commits):

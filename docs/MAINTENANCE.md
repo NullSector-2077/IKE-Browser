@@ -2300,9 +2300,9 @@ themselves (2026-12-20, `first_runs`): they start there once the proof has
 ended and not badly, and a proof that never started is started by the hourly
 pass (`proof_owed`). A run that ended well without the job because a
 component's source could not be read (the daily check's own notice on the run)
-gave no proof: nothing else starts, and that run goes once more, at once the
-first time, then half an hour after its last try, for a day (`proof_again`,
-JAMS.md 58). A refresh from `main` and the daily check still start them at
+gave no proof: the judge starts nothing else for it, the verdict waits, and
+that run goes once more, at once the first time, then half an hour after its
+last try, for a day (`proof_again`, JAMS.md 58). A refresh from `main` and the daily check still start them at
 once.
 
 ## The automatic fix
