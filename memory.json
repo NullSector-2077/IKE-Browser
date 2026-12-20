@@ -1543,12 +1543,12 @@
     "attempt": 0,
     "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (OpenRouter / z-ai/glm-5.3:free)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "z-ai/glm-5.3:free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "c0bbddf5be8e10df",
     "proof": "untested",
     "provider": "OpenRouter",
@@ -1571,13 +1571,12 @@
     "attempt": 0,
     "change": "cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install -- -LINKER:--allow-multiple-definition",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "nvidia/nemotron-3.5-super-vl:free",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7a38780..02d23ac 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -58,7 +58,7 @@ cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -D\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n-cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n+cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install -- -LINKER:--allow-multiple-definition\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n \n for python in \"$@\"; do\n",
+    "outcome": "tests-failed",
     "ph": "a73babb50554e9cc",
     "proof": "untested",
     "provider": "Kilo",
@@ -2903,9 +2902,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T23:32:41Z",
+   "at": "2026-12-20T23:54:50Z",
    "date": "2026-12-20",
-   "n": 54,
+   "n": 55,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-20"
   },
