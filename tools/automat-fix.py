@@ -518,27 +518,42 @@ def _runs_at(workdir, commit, path):
 EARLIER = 40                # commits of the branch looked back at: more attempts than a failure has had
 
 
+def _git_out(where, *args):
+    """What git prints for a command in a checkout, "" when it fails."""
+    import subprocess
+    out = subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True)
+    return "" if out.returncode else out.stdout
+
+
+def _last_main(workdir, main):
+    """The commit of main the branch last took in: the main its newest refresh merged (the check's own checkout
+    holds main's last commit alone, so where the two part cannot be told there), main itself when the branch was
+    never refreshed. 2026-12-20, PR #550: the branch was one merge behind main, so the tools that merge had
+    changed counted as the branch's own, no earlier commit had them as they are now, and an answer that only put
+    the build script back as before its last fix was taken, the eighth proof spent on code that had failed."""
+    merged = _git_out(workdir, "rev-list", "--first-parent", "--merges", "-n", "1", (main or "-") + "..HEAD").strip()
+    return merged and _git_out(workdir, "rev-parse", "--verify", "-q", merged + "^2").strip() or main
+
+
 def back_to(workdir, files, root=ROOT):
     """Where an applied answer only takes the branch back to, over every file the branch or the answer changes:
-    "main" when all run as main's again (root: the run's own commit of main), "earlier" when all run as in an
-    earlier commit of the branch itself, "" otherwise. 2026-12-19, PR #550: the first fix took a flag out of the
-    translator's build script and its proof failed; the next round's chosen answer put the flag back, the pull
-    request was empty and the proof ran on main's own code, where the work had failed in the first place. Three
-    rounds later the answer first in the order took the fourth fix away and nothing else: the third fix's code,
-    whose proof had failed. "" when the branch cannot be compared with main, or does not differ from it: then
-    nothing was taken back."""
-    import subprocess
-
-    def git(*args):
-        out = subprocess.run(["git", "-C", *args], capture_output=True, text=True)
-        return "" if out.returncode else out.stdout
-    main = git(str(root), "rev-parse", "HEAD").strip()
-    ours = git(str(workdir), "diff", "--name-only", main or "-", "HEAD").split()
+    "main" when all run as main's again (root: the run's own commit of main; or the main the branch last took in),
+    "earlier" when all run as in an earlier commit of the branch itself, "" otherwise. 2026-12-19, PR #550: the
+    first fix took a flag out of the translator's build script and its proof failed; the next round's chosen
+    answer put the flag back, the pull request was empty and the proof ran on main's own code, where the work had
+    failed in the first place. Three rounds later the answer first in the order took the fourth fix away and
+    nothing else: the third fix's code, whose proof had failed. What the branch changes, and its earlier commits,
+    are counted from the main it last took in (_last_main): what main changed since is not the branch's, and
+    main's own older commits are no attempt of it. "" when the branch cannot be compared with main, or does not
+    differ from it: then nothing was taken back."""
+    main = _git_out(root, "rev-parse", "HEAD").strip()
+    base = _last_main(workdir, main)
+    ours = _git_out(workdir, "diff", "--name-only", base or "-", "HEAD").split()
     if not main or not ours:
         return ""
     now = {path: _runs_in(workdir, path) for path in set(ours) | set(files)}
-    earlier = git(str(workdir), "rev-list", "--first-parent", "-n", str(EARLIER), main + "..HEAD~1").split()
-    return next((name for name, commit in [("main", main)] + [("earlier", c) for c in earlier]
+    earlier = _git_out(workdir, "rev-list", "--first-parent", "-n", str(EARLIER), base + "..HEAD~1").split()
+    return next((name for name, commit in [("main", main), ("main", base)] + [("earlier", c) for c in earlier]
                  if all(_runs_at(workdir, commit, path) == runs for path, runs in now.items())), "")
 
 
@@ -617,13 +632,19 @@ def found_in(workdir, branch=""):
             if any(there(path) for path in first)] + proof
 
 
+def reserve_status(path):
+    """An answer's reserve.json (the reserve's status, tools/autofix-reserve.py); {} when it cannot be read."""
+    try:
+        status = json.loads(Path(path).read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return status if isinstance(status, dict) else {}
+
+
 def answer_model(status):
     """Who wrote an answer, "Provider / model", as its reserve.json says (the judge's verdict.json and the memory's
     record read it here); "" when it is not there."""
-    try:
-        return str(json.loads(Path(status).read_text("utf-8")).get("model") or "")
-    except (OSError, ValueError, AttributeError):
-        return ""
+    return str(reserve_status(status).get("model") or "")
 
 
 def judge(workdir, patch, root=ROOT, status=None, branch=""):
@@ -863,6 +884,8 @@ def fill(answers, verdicts, names):
 # many scheduled runs (2026-12-03: three of the hourly resumes ran in the whole day), still about one round an hour
 MIN_WAIT_MINUTES = 50
 MAX_ROUND = 60
+# a round's run by its title (automat-fix.yml's run-name), with its branch: the resume's own runs have another
+ROUND_TITLE = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+)(?: round \d+)?$")
 
 
 def _when(text):
@@ -875,10 +898,9 @@ def resume(runs, waiting, tips, now):
     came after it or is still running and the branch is where the round left it. Never given up for its age
     (2026-12-05: after 48 hours a round was left to a daily check that never took it). A round of another day, or
     after MAX_ROUND rounds in a row, starts again at round 1."""
-    title = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+)(?: round \d+)?$")
     newest, busy = {}, set()
     for run in sorted(runs, key=lambda r: str(r.get("created_at") or ""), reverse=True):
-        m = title.match(str(run.get("display_title") or ""))
+        m = ROUND_TITLE.match(str(run.get("display_title") or ""))
         if not m:
             continue
         branch = m.group(1)
@@ -1047,12 +1069,29 @@ def _note(memory_path, component, name, answer, verdict, chosen, failure, root):
                                  str(verdict.get("detail") or "")[:200])
 
 
+def round_part(answer, verdict):
+    """What one provider did in the round, for the quota's record of its availability (tools/ai-quota.py ran,
+    ROUND_CLASSES): "patch"; "no-patch" (it answered, nothing usable); or, when no answer was read, why: the
+    reserve's own result (NOT_ASKED, "error") with the commonest stop of its requests after it ("error:cutoff", the
+    status's "stops": checked there, round_class). "" when the reserve had its answer or never ran: AUTOMAT's own
+    step did not finish, which is never counted for or against a provider (the owner, 2026-12-07)."""
+    if verdict.get("verdict") != "not-asked":
+        return "no-patch" if verdict.get("verdict") == "no-patch" else "patch"
+    status = reserve_status(Path(answer) / "reserve.json")
+    result = str(status.get("result") or "")
+    if result not in NOT_ASKED + ("error",):
+        return ""
+    stops = status.get("stops") if isinstance(status.get("stops"), dict) else {}
+    stops = {str(k)[:20]: v for k, v in stops.items() if isinstance(v, int) and not isinstance(v, bool)}
+    return result + (":" + max(sorted(stops), key=stops.get) if stops else "")
+
+
 def record_round(memory_path, quota_path, component, answers, verdicts, names, root=ROOT, failure=""):
-    """Every provider's attempt of this round into AUTOMAT's memory (_note) and its use into the quota
-    (tools/ai-quota.py merge): {"lines", "next"}. next is "again" when somebody was asked (the next round starts at
-    once), "" when nobody could be asked. The chosen answer is "published": its whole tests, the review and the
-    merge decide."""
-    lines, asked, run = [], False, _inner(root).run
+    """Every provider's attempt of this round into AUTOMAT's memory (_note), its use into the quota
+    (tools/ai-quota.py merge) and what each provider did (round_part, with the round itself: ran): {"lines",
+    "next"}. next is "again" when somebody was asked (the next round starts at once), "" when nobody could be
+    asked. The chosen answer is "published": its whole tests, the review and the merge decide."""
+    lines, asked, parts, run = [], False, [], _inner(root).run
     # the round's chosen answer is the one "published", and it is noted last: a note closes the component's earlier
     # published fix, and must never close another answer of the same round (2026-12-07, PR #540: the fix pushed was
     # recorded "tests-failed" by the four answers noted after it, and its patch refused as "already failed")
@@ -1061,6 +1100,9 @@ def record_round(memory_path, quota_path, component, answers, verdicts, names, r
         answer = Path(answers) / (ANSWER + name)
         try:
             verdict = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
+            # a provider that was no part of the round (no answer of its job) has nothing recorded
+            part = round_part(answer, verdict) if answer.is_dir() else ""
+            parts += ["--asked", "%s=%s" % (name, part)] if part else []
         except (OSError, ValueError):
             # AUTOMAT's own check did not finish: not the AI's error, never counted against it (the owner, 2026-12-07)
             verdict = {"verdict": "not-asked", "detail": "AUTOMAT's check did not finish"}
@@ -1076,7 +1118,8 @@ def record_round(memory_path, quota_path, component, answers, verdicts, names, r
     # anybody could be asked in this round
     if quota_path:
         run([sys.executable, "-I", str(Path(root) / "tools" / "ai-quota.py"), "ran", "--state", str(quota_path),
-             "--result", "answered" if asked else "no-provider", "--component", component], Path(memory_path).parent)
+             "--result", "answered" if asked else "no-provider", "--component", component] + parts,
+            Path(memory_path).parent)
     return {"lines": lines, "next": "again" if asked else ""}
 
 

@@ -833,6 +833,57 @@ left free (21, the old recipes, 2026-12-07).
   an identifier, one of them cut short; a model's name, a file's, a test's and a commit stay).
 - **Rule**: a public log shows what the provider said about the request, never whose account it was.
 
+### 56. An answer that only took the last fix away was taken, because main had moved (2026-12-20, #550)
+
+- **Sign**: round 50570849204 took an answer of one line that put the build script back as it was before attempt
+  6: the code whose proof had already failed. The check of jam 49 was there and said nothing.
+- **Cause**: `back_to` counted as the branch's own every file that differs from main's last commit. The branch
+  had taken main in, then main got one more merge (AUTOMAT's own tools): those tools counted too, and no earlier
+  commit of the branch has them as they are now, so nothing could match. A branch whose last commit is a refresh
+  is not refreshed again before the AIs are asked, so this is the ordinary state after a merge into main.
+- **Done**: what the branch changes, and which commits are its earlier ones, are counted from the main it last
+  took in (`_last_main`: the main its newest refresh merged, since the check job holds main's last commit alone
+  and cannot tell where the two part; main's last commit when the branch was never refreshed, as before). An
+  answer that takes away all the branch did is "main" also when main changed that file since. The review found
+  that the earlier commits were still counted from main's last commit: in the job's short history the walk went
+  on into main's own old merges, which the narrower comparison could now match, so a new fix that happened to
+  write what main once had would have been refused; they are counted from the same commit now. Tried on the real
+  round: the old tool takes the answer, the new one answers "earlier" with the branch's own commits alone.
+- **Guard**: `tests/test_automat_fix.py::test_an_answer_that_only_takes_the_branch_back_is_never_taken` (seven
+  more cases: main moved after the refresh, two refreshes, a fix after the refresh, main's own old code, main
+  changing the same file; every case also in a checkout as short as the job's).
+- **Still open**: a refresh more than thirty commits back is not in the job's history: main's last commit is
+  used then, as before this entry.
+- **Rule**: what a branch changed is measured from where it left main, never from where main is now.
+### 57. A provider that never answered looked like any other on the weekly board (2026-12-20, #550)
+
+- **Sign**: in five rounds of #550, 16 of 45 provider-rounds left no trace anywhere, and the weekly board showed
+  requests only: a provider that never answered (BeatAPI: 0 of 5) looked like any other. Nothing told
+  availability from patches, proofs, repairs or machine minutes: the five answers pushed were all "untested",
+  each of their proofs failed, and the rounds' own jobs took about 200 machine minutes while the runs those
+  five pushes started took about 1,200.
+- **Cause**: a round is recorded in AUTOMAT's memory only where an answer reached the judge. Why a provider
+  gave none (its quota, its day spent, an answer cut off, a time-out, a server error) was printed in the job's
+  log and kept nowhere; the board read the quota's requests and nothing of the memory or of GitHub's runs.
+- **Done**: `record_round` records with each round what every provider of it did (`tools/automat-fix.py`
+  `round_part`, `tools/ai-quota.py` `ran --asked`: a patch, an answer with nothing usable, or the reserve's
+  own reason with the commonest stop of its requests, `tools/autofix-reserve.py` `note_stop`; two closed lists).
+  The board (`tools/automat-scoreboard.py`) shows per provider its availability, the patches that reached the
+  judge, those it proved, the repairs merged and proven on `main`, and the machine minutes of its jobs and of
+  the runs its pushed answers started, with the requests and tokens it already showed. Counts only: no score,
+  no order of merit, and nothing that asks or chooses an AI reads it.
+- **Guard**: `tests/test_automat_scoreboard.py::test_the_numbers_of_the_week` (the table, the names that may
+  have a row, the minutes) and `::test_a_part_not_read_hides_nothing_else` (a read that fails is "—", never a
+  zero or a smaller sum), `tests/test_automat_fix.py::test_a_round_records_every_ai_and_starts_the_next_at_once`
+  (what is recorded and what never is), `tests/test_automat_deadlock.py`
+  `::test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again` (the stops) and
+  `::test_the_watchdog_names_work_that_asked_nobody_for_two_days` (the closed lists).
+- **Still open**: a round cancelled before its last job and a provider left out of the round's matrix are not
+  recorded, so the availability counts fewer rounds than were started. The rounds before this record are not
+  counted at all. The minutes are read for the newest rounds and commits of the week only (the board says when
+  there were more), and a run's earlier attempts are not counted.
+- **Rule**: what a provider could not do is recorded where it happens, with what it did; a log is not a record.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
