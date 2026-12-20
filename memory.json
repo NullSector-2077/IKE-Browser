@@ -1600,12 +1600,12 @@
     "attempt": 0,
     "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\; -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Antigravity / gemini-3.5-flash-lite)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.5-flash-lite",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "92bd5778578839cb",
     "proof": "untested",
     "provider": "Antigravity",
@@ -1648,18 +1648,135 @@
     "attempt": 0,
     "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 6773814f29c8f6f6)",
     "files": [
      "tools/translate-update.py"
     ],
     "model": "openai/gpt-oss-20b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex 3cf1975..b7c490b 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,7 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime)], check=True)\n+    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "outcome": "tests-failed",
     "ph": "8bb01ba27b32645c",
     "proof": "untested",
     "provider": "Groq",
     "sig": "62aca4564945b6e7",
     "summary": "Il comando di build del runtime di traduzione falliva perch\u00e9 lo script non riceveva l\u2019argomento della versione Python. Ho aggiunto la versione Python come ultimo parametro al comando subprocess.run in translate-update.py. _(Una riserva (Groq / openai/gpt-oss-20b) ha preparato una",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   }
+  ],
+  "automation/autofix-main@6773814f29c8f6f6": [
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / \"tools\" / SCRIPT), str(runtime), f\"{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "82fcd8b4e440c5d8",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "6773814f29c8f6f6",
+    "summary": "Il test falliva perch\u00e9 lo script di build del runtime non veniva trovato. Il percorso era sbagliato (cercava nello root del progetto). Ho corretto il percorso includendo la cartella tools, cos\u00ec il subprocess trova lo script. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "ea18d82f4c56f431",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "6773814f29c8f6f6",
+    "summary": "Lo script di build per il runtime di traduzione fallisce perch\u00e9 viene passato il numero di versione Python senza il prefisso 'python', causando un errore di comando non trovato. Ho corretto la chiamata in tools/translate-update.py per passare le versioni complete degli interpreto"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"{sys.version_info[0]}{sys.version_info[1]}\"] , check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openrouter/free",
+    "outcome": "candidate",
+    "ph": "76ce0265c143a6a5",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "6773814f29c8f6f6",
+    "summary": "Il comando bash fallisce perch\u00e9 la versione di Python 3.14 non esiste sul sistema. Il log mostra line 65: 3.14: command not found nel file tools/build-translate-runtime.sh . La causa \u00e8 che tools/translate-update.py chiama lo script con f\"{sys.version_info[0]}.{sys.version_info[1]"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), \"python3.%d\" % sys.version_info.minor, \"python3.%d\" % (sys.version_info.minor + 1)], check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "candidate",
+    "ph": "492955fe151bcc5f",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "6773814f29c8f6f6",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 lo script passa la versione di Python (es. 3.14) come secondo argomento, ma build-translate-runtime.sh si aspetta solo interpreti Python (es. python3.14) e tenta di eseguire \"3.14\" come comando. Ho corretto translate-update.py pe"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"python{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "nemotron-3.5-super-vl-free",
+    "outcome": "candidate",
+    "ph": "2d75c2fc89197ad3",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "6773814f29c8f6f6",
+    "summary": "Il build del runtime di traduzione falliva perch\u00e9 translate-update.py passava allo script solo \"3.14\", ma lo script esegue comandi come \"python3.14 -c ...\" e \"python3.14 -m venv\", quindi serve il nome dell'interprete, non il numero di versione. Ho cambiato la chiamata in translat"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"python{sys.version_info[0]}.{sys.version_info[1]}\"], check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "deepseek-v4.1-flash-free",
+    "outcome": "candidate",
+    "ph": "33548701e53a1022",
+    "proof": "untested",
+    "provider": "BeatAPI",
+    "sig": "6773814f29c8f6f6",
+    "summary": "La creazione del pacchetto di traduzione si fermava perch\u00e9 allo script veniva passato solo il numero di versione \"3.14\" invece del nome del programma Python (python3.14), e la shell non trovava quel comando. Ho corretto tools/translate-update.py in modo che passi il nome giusto d"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "published",
+    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex b7c490b..d2b55b1 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,7 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), f\"{sys.version_info[0]}.{sys.version_info[1]}\"] , check=True)\n+    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "ph": "ea18d82f4c56f431",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "6773814f29c8f6f6",
+    "summary": "Lo script di compilazione del runtime di traduzione cercava di eseguire la versione di Python come comando, fallendo. Ho corretto il comando bash nel codice di aggiornamento per passare correttamente gli argomenti degli interpreti Python supportati. _(Una riserva (Antigravity / g",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -2385,10 +2502,10 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T15:17:29Z",
+   "at": "2026-12-20T15:46:12Z",
    "date": "2026-12-20",
-   "n": 42,
-   "sig": "62aca4564945b6e7",
+   "n": 43,
+   "sig": "6773814f29c8f6f6",
    "since": "2026-12-20"
   },
   "automation/update/lists-2026-11-22": {
