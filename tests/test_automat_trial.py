@@ -4,7 +4,9 @@ run are replaced."""
 
 import importlib.util
 import json
+import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -124,37 +126,70 @@ def test_the_second_answer_is_one_commit_beside_the_fix_with_the_fixs_own_proof(
         assert bool(tried(world, beside=other)[0]) is made, proof
 
 
+def test_the_trial_runs_with_only_the_tools_the_round_copied_aside(world, tmp_path):
+    """2026-12-20, PR #550 (docs/automat/JAMS.md 62): the first real round with a second answer made no trial.
+    The job decide runs main's tools from a copy made before the branch is checked out, and the trial's tool
+    loaded one that was not among them (tools/automat-memory.py): the step ended on a traceback, "no second
+    answer is tried". The step's own commands are run here from a folder that holds only what the workflow
+    copies, so a tool one of them loads and the workflow leaves out fails this test."""
+    decide = WORKFLOW.split("\n  decide:\n")[1]
+    copied = decide.split('t="$RUNNER_TEMP/trusted"')[1].split("for f in ")[1].split("; do")[0].replace("\\", " ").split()
+    aside = tmp_path / "trusted"
+    aside.mkdir()
+    for name in copied:
+        (aside / name).write_text((ROOT / "tools" / name).read_text("utf-8"), "utf-8")
+    status = tmp_path / "reserve.json"
+    status.write_text(json.dumps({"model": SECOND}))
+
+    def run(*args):
+        done = subprocess.run([sys.executable, "-I", str(aside / "automat-trial.py"), *map(str, args)],
+                              cwd=world["repo"], capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr[-600:]
+        return done.stdout.strip().splitlines()[-1]
+    commit = run("make", "--checkout", world["checkout"], "--beside", world["beside"], "--branch", FIX,
+                 "--patch", world["patch"], "--answer", world["answer"], "--status", status)
+    assert len(commit) == 40 and world["git"]("rev-parse", commit + "^") == world["checkout"]
+    assert run("branch", "--branch", FIX) == "automation/trial/autofix-main"
+    assert run("proofs", "--commit", commit) == "daily-maintenance.yml"
+    for used in set(re.findall(r'"\$t/([a-z-]+\.py)"|\$RUNNER_TEMP/trusted/([a-z-]+\.py)', decide)):
+        assert (used[0] or used[1]) in copied, used
+
+
+
 def runs(*states, fix=("failure", "failure")):
     """GitHub's answers about the proof's run on the trial's commit, one state for each reading: None (no run), or
-    (the run's conclusion, the job's, or None while it runs); and about the fix's own proof on the branch's commit
-    (api.branch, run 8), which failed unless told otherwise."""
+    (the run's conclusion, the job's, or None while it runs); and about the fix's own proof on the branch's commits
+    (api.at, {commit: state}: on the branch's commit it failed unless told otherwise)."""
     left = list(states)
 
     def api(path):
-        own = "head_sha=%s" % api.branch in path or "/runs/8/" in path
-        state = fix if own else left[0] if "/jobs?" in path or len(left) == 1 else left.pop(0)
+        shas = list(api.at)
+        own = next((n for n, sha in enumerate(shas) if "head_sha=%s" % sha in path or "/runs/%d/" % (100 + n) in path), None)
+        state = api.at[shas[own]] if own is not None else left[0] if "/jobs?" in path or len(left) == 1 else left.pop(0)
         if "/jobs?" in path:
             return {"jobs": [{"id": 1, "name": JOB, "status": "completed" if state[1] else "in_progress",
                               "conclusion": state[1]}] if state and state[1] != "absent" else []}
         if "/annotations" in path:
             return []
-        return {"workflow_runs": [{"id": 8 if own else 7, "head_sha": path.split("head_sha=")[1][:40],
+        return {"workflow_runs": [{"id": 7 if own is None else 100 + own, "head_sha": path.split("head_sha=")[1][:40],
                                    "created_at": "2026-12-20T03:00:00Z",
                                    "status": "completed" if state[0] else "in_progress", "conclusion": state[0]}]
                 if state else []}
-    api.branch = None
+    api.at, api.fix = {}, fix
     return api
 
 
-def reading(monkeypatch, world, api, checkout=None, workflow="Daily maintenance candidate", wait=1, branch=FIX):
-    """What the next round's prep reads of the trial pushed for the fix's branch."""
+def reading(monkeypatch, world, api, checkout=None, workflow="Daily maintenance candidate", wait=1, branch=FIX,
+            at=None):
+    """What the next round's prep reads of the trial pushed for the fix's branch (at: what the fix's own proof
+    showed on which commits, {commit: state}; on the branch's commit it failed unless told)."""
     def tool(name, load=trial._tool):
         found = load(name)
         if name == "automerge":
             found.api = api
         return found
     monkeypatch.setattr(trial, "_tool", tool)
-    api.branch = checkout or world["beside"]
+    api.at = at if at is not None else {checkout or world["beside"]: api.fix}
     slept = []
     said = trial.read("o/r", world["repo"], checkout or world["beside"], branch, workflow, world["out"], wait,
                       slept.append, world["out"].with_name("memory.json"))
@@ -233,6 +268,13 @@ def test_a_trial_is_read_only_where_it_still_answers_the_round(monkeypatch, worl
         merged = dict(files) if said else {SCRIPT: "PLATFORM=b\ncmake . -Wdev\n"}
         refreshed = world["commit"](REFRESH % main, merged, world["beside"], main)
         assert reading(monkeypatch, world, passed, checkout=refreshed)[0] == said, files
+        # the round went on at once after the refresh: the fix's proof failed on the fix itself and has no run, or
+        # has not ended, on the refreshed commit; where it passed there, another job failed and the trial is not read
+        failed = ("failure", "failure")
+        for here, read in ((None, said), ((None, None), said), (("failure", "success"), ""), (failed, said)):
+            at = {refreshed: here, world["beside"]: failed}
+            assert reading(monkeypatch, world, passed, checkout=refreshed, at=at)[0] == read, (files, here)
+        assert reading(monkeypatch, world, passed, checkout=refreshed, at={refreshed: None, world["beside"]: None})[0] == ""
     # a commit that only says it is a refresh, with the fix's own files, and no fix under it
     git("checkout", "-q", "-f", "--detach", world["checkout"])
     apart = world["commit"](REFRESH % mains[0], {SCRIPT: "PLATFORM=b\ncmake .\n", EXTRA: "false\n"})
@@ -297,8 +339,6 @@ def test_a_failed_trial_ends_its_answers_record_and_the_round_is_wired_to_it(tmp
     assert decide.index("- name: The push") < decide.index("- name: A second answer tried beside the fix")
     assert "if: steps.fix.outputs.new != '' && steps.fix.outputs.second != ''" in step and "continue-on-error: true" in step
     assert "IKE_WORKFLOW_TOKEN" not in step and '"$t/automat-trial.py" make' in step and "tools/" not in step.split("run: |")[1]
-    for copied in ("automat-trial.py", "automat-fix.py", "automerge.py"):
-        assert copied in decide.split("for f in automat-rules.py")[1].split("; do")[0], copied
     assert 'if [ -z "$workflow$part" ]; then echo "second=' in decide       # never beside a workflow's or a reserved repair
     assert '--answer "$RUNNER_TEMP/answers/answer-$SECOND/fix.patch"' in step and "/cancel" in step
     # a trial's runs start nothing: the runs' own hand-over to the fix and the merge leaves its branch out

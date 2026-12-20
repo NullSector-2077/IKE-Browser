@@ -12,7 +12,8 @@ own, automation/trial/<the fix's branch>:
            The workflow pushes it and starts that proof there (proofs). A trial has no pull request and is
            never merged. None beside a fix that made or removed a file (its trial could not take its place)
     read   the next round's job prep, in the failure's first round (a later one asks the AIs), when the fix's own
-           proof failed on the branch's commit (another job of the same workflow failing is not it): what the
+           proof failed (on the branch's commit, or on the fix when the branch was only brought up to date since
+           and the proof has not ended there; another job of the same workflow failing is not it): what the
            trial's proof showed, waited for while it still runs (WAIT_MINUTES: a trial that outlived the fix's
            failure is the one worth waiting for).
            "passed": the round asks nobody, the trial's change is its one answer (fix.patch, reserve.json in
@@ -161,12 +162,6 @@ def _found(root, checkout, branch, workflow):
     return (tip, message, files) if _still_beside(root, checkout, beside, files) else None
 
 
-def _own_failure(run, jobs):
-    """Whether one of these jobs of a run (the whole run for "") failed or ran out of time itself."""
-    ended = {name: job.get("conclusion") for name, job in (run.get("jobs") or {}).items()}
-    return any((ended.get(job) if job else run.get("conclusion")) in ("failure", "timed_out") for job in jobs)
-
-
 def result(repo, tip, message, wait=WAIT_MINUTES, sleep=time.sleep):
     """What the proof on the trial's commit shows (tools/automerge.py proof_runs): "passed" (every job it had to
     make pass did), "failed" (one of those jobs failed or ran out of time itself: the answer's own failure, never a
@@ -181,7 +176,8 @@ def result(repo, tip, message, wait=WAIT_MINUTES, sleep=time.sleep):
             return ""
         if runs and all(found == "success" for _name, _run, found in runs):
             return "passed"
-        if any(_own_failure(run, [job for path, job in wanted if Path(path).name == name]) for name, run, _f in runs):
+        if any(merge.own_failure(run, job) for name, run, _f in runs for path, job in wanted
+               if Path(path).name == name):
             return "failed"
         if last or not any(run and not found for _name, run, found in runs):
             return ""
@@ -190,8 +186,8 @@ def result(repo, tip, message, wait=WAIT_MINUTES, sleep=time.sleep):
 
 def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=time.sleep, memory=None):
     """The command "read": "passed", "failed" or "" (result) for the trial that stands beside this commit of the
-    branch, whose own proof failed there (the trial's proof lines are the fix's: another job of the workflow
-    failing, the fix's proof passed, is no question for the trial). What the round needs of it goes in out:
+    branch, whose own proof failed (the trial's proof lines are the fix's: another job of the workflow failing,
+    the fix's proof passed, is no question for the trial). What the round needs of it goes in out:
     trial.json (who wrote it, its answer's fingerprint); after "passed" fix.patch (the branch's code to the
     trial's, in the trial's files) and reserve.json (the answer's status, marked "trial": nobody was asked for
     it); after "failed" the round's copy of AUTOMAT's memory is told at once (remember)."""
@@ -200,7 +196,10 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
         if not found:
             return ""
         tip, message, files = found
-        shown = result(repo, tip, message, wait, sleep) if result(repo, checkout, message, 0) == "failed" else ""
+        # the fix's own proof: on the branch's commit; where it has not ended there (the branch was only brought
+        # up to date and the round went on at once, tools/automat-fix.py left_by_main), on the fix itself
+        own = result(repo, checkout, message, 0) or result(repo, TRIAL_LINE.search(message).group(1), message, 0)
+        shown = result(repo, tip, message, wait, sleep) if own == "failed" else ""
         if not shown:
             return ""
         out = Path(out)

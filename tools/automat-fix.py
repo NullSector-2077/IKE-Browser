@@ -37,6 +37,7 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
     automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
     automat-fix.py second --verdicts DIR --names JSON --provider NAME   (prints whose answer is tried beside NAME's)
+    automat-fix.py left --github OWNER/NAME --failure FILE     (prints yes: main, merged in, has the same failure)
     automat-fix.py same --answers DIR --names JSON --provider NAME   (prints who wrote the same answer before NAME)
     automat-fix.py fill --answers DIR --verdicts DIR --names JSON    (their verdict for the same answers: same)
     automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
@@ -648,6 +649,15 @@ def answer_model(status):
     return str(reserve_status(status).get("model") or "")
 
 
+def run_again(inner, workdir, tests, **how):
+    """(passed, output) of these tests in the copy, run once more when they fail, as GitHub's tests run a failed
+    test again: a verdict never rests on one run that may be the machine's (2026-12-02: an answer judged on a
+    browser that ended with a crash, exit -11; 2026-12-20, JAMS.md 63: an answer that changed one build script
+    refused because I.K.E.'s window was not up in time once, on a crowded machine)."""
+    passed, out = inner.run_tests(workdir, tests, **how)
+    return (passed, out) if passed else inner.run_tests(workdir, tests, **how)
+
+
 def judge(workdir, patch, root=ROOT, status=None, branch=""):
     """(verdict, detail, files) of one AI's answer on the branch's copy: AUTOMAT's simple rules, ruff, the failing
     tests, I.K.E.'s start. No key here. branch: where the fix goes (the weekly proof's own branch: rule 8)."""
@@ -711,11 +721,7 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
                                          list(after.elements())), files
             return "build", inner.last(out), files
     if tests:
-        passed, whole = inner.run_tests(workdir, tests, full=True)
-        if not passed:
-            # once more before a verdict, as GitHub's tests run a failed test again (2026-12-02: an answer was
-            # judged on a browser that ended with a crash, exit -11, which may be the machine's)
-            passed, whole = inner.run_tests(workdir, tests, full=True)
+        passed, whole = run_again(inner, workdir, tests, full=True)
         out = inner.tail(whole)
         if not passed and inner.ran(whole) != "failed":
             return "untested", inner.NOT_RUN % inner.ran(whole), files
@@ -724,7 +730,7 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
             if detail:
                 return "progress", detail, files
             return "tests-new", "%s; %s" % (left_failing(workdir, tests, whole), inner.failed(out)), files
-    passed, out = inner.run_tests(workdir, [STARTUP])
+    passed, out = run_again(inner, workdir, [STARTUP])
     if not passed:
         return "start", "I.K.E. does not start with it: " + inner.failed(out), files
     if not tests:
@@ -749,6 +755,28 @@ def behind_main(checkout, root=ROOT):
     if merge.REFRESH.match(merge._out(root, "log", "-1", "--format=%s", checkout)):
         return False
     return not merge.refreshed_tree(checkout, main, root)[1]
+
+
+def left_by_main(repo, failure, root=ROOT):
+    """Whether main, just merged into the branch (origin/main), has this same failure (the plan's failure.md), so
+    that bringing the branch up to date most likely repaired nothing: its failed jobs are a slow proof's (a
+    workflow done again on the fix's commit, tools/automat-rules.py REPLAYABLE; never Tests, Security or Arch
+    Linux, which run again by themselves on the refreshed commit and answer within minutes) and each failed at
+    the same step in main's own run of that very commit (tools/automerge.py still_in_main). The round then goes
+    on at once on the refreshed commit: waiting for the whole tests and the proof to say again what main's own
+    run says was an hour with no AI asked (2026-12-20, JAMS.md 60). False on any doubt: GitHub not read, main's
+    run of an older commit, no step named, a job main has passed or failed elsewhere."""
+    rules, merge = _tool("automat-rules", root), _tool("automerge", root)
+    try:
+        text = Path(failure).read_text("utf-8", "replace")
+        jobs = rules.failed_jobs(text, Path(root) / ".github" / "workflows")
+        if not all(job and name in rules.REPLAYABLE and name not in merge.RUNS for name, job in jobs):
+            return False                        # the whole run, a workflow no fix proves again, or the quick checks
+        steps = dict(_tool("maintenance-ledger", root).FAILED_STEP.findall(text))
+        failed = {(name, job): [s for s in steps.get(job, "").split(", ") if s] for name, job in jobs}
+        return merge.still_in_main(repo, merge._out(root, "rev-parse", "origin/main^{commit}"), failed)
+    except (OSError,) + merge.PROOF_UNREAD:
+        return False
 
 
 REFUSED_HEADING = "## Why earlier fixes were refused"
@@ -1148,8 +1176,8 @@ def record_round(memory_path, quota_path, component, answers, verdicts, names, r
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "second", "record", "resume", "behind", "same",
-                                     "fill", "found", "others"))
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "second", "record", "resume", "behind", "left",
+                                     "same", "fill", "found", "others"))
     ap.add_argument("--provider", default="")
     ap.add_argument("--checkout", default="")
     ap.add_argument("--branch", default="", help="found: the branch the fix goes to")
@@ -1158,6 +1186,7 @@ def main(argv=None):
     ap.add_argument("--tips")
     ap.add_argument("--now", default="")
     ap.add_argument("--repo", default=str(ROOT))
+    ap.add_argument("--github", default="", help="left: OWNER/NAME, whose runs on main are read (GET calls)")
     ap.add_argument("--workdir")
     ap.add_argument("--failure")
     ap.add_argument("--component", default="")
@@ -1226,6 +1255,9 @@ def main(argv=None):
         return 0
     if a.cmd == "behind":
         print("yes" if behind_main(a.checkout, root) else "")
+        return 0
+    if a.cmd == "left":
+        print("yes" if left_by_main(a.github, a.failure, root) else "")
         return 0
     if a.cmd == "resume":
         from datetime import datetime, timezone
