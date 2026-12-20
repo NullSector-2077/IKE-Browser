@@ -71,9 +71,8 @@ for python in "$@"; do
   (cd "$work/ct2/python" && CTRANSLATE2_ROOT="$work/prefix" "$env/bin/pip" wheel -q --no-deps \
     --no-build-isolation -w "$work/raw-$tag" .)
   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH
-  # the platform tag of the very machine that compiles (auditwheel's own answer): the builder's glibc
-  # decides which symbols are too recent, and Arch Linux's glibc is never older than the builder's
-  plat=$(PATH="$env/bin:$PATH" auditwheel platform | grep -o 'manylinux_[0-9]*_x86_64' | head -1)
+  # auditwheel reads the wheel's own symbols to name the manylinux tag it fits; Arch's glibc is never older
+  plat=$(PATH="$env/bin:$PATH" auditwheel show "$work"/raw-$tag/ctranslate2-*.whl | grep -o 'manylinux[0-9_]*x86_64' | head -1)
   PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "${plat:-$PLATFORM}" \
     -w "$work/fixed-$tag" "$work"/raw-$tag/ctranslate2-*.whl
   "$env/bin/pip" download -q --no-deps --only-binary=:all: -d "$work/spm-$tag" "sentencepiece==$SPM_VERSION"
