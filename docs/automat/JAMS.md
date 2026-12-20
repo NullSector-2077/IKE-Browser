@@ -1183,6 +1183,42 @@ left free (21, the old recipes, 2026-12-07).
 - **Still open**: a flag that names one instruction set for the whole build (`-mavx512f`, `-march=x86-64-v4`)
   is not refused: which processors I.K.E. is built for is the owner's decision, not a danger check's.
 
+### 69. A fix that got past the first error was thrown away with the ones that did nothing (2026-12-20, #550)
+
+- **Sign**: the translator's build has two errors in a row: the link fails, and once the link is repaired the
+  packaging fails (`auditwheel`). In the round of attempt 22 the fix changed nothing of the link and the second
+  answer, tried beside it, repaired the link and stopped at the packaging. Both proofs had failed, so both were
+  thrown away, and the next round began at the link again. Attempt 3 had repaired the link a day before; the
+  memory held it as a failure of "this error", and the same patch written again was refused as already failed.
+  No round could ever reach the second error.
+- **Cause**: two things. The error's signature (`tools/automat-memory.py signature`) read only the lines it knew
+  as errors: of a build's log, the wrapper's two last ones, the same whatever the build stopped at, so the link
+  and the packaging were one error to AUTOMAT. And since jam 67 a fix whose own proof failed comes out, whatever
+  it failed at: "failed" was the only thing read of a proof.
+- **Done**: the signature reads a tool's own error line too (`collect2: error: ...`, `a.cc:12:5: fatal error:
+  ...`, `x.sh: line 3: syntax error: ...`, `CMake Error ...`), and `marks` gives each error line of a failure its
+  fingerprint, the first one first. The round writes the first error of the failure a fix answers in the fix's
+  commit (`First error: <mark>`, from the plan's own text, never by an AI). When that fix's proof fails,
+  `tools/automat-repair.py failed_fixes` reads the failed job's log (`tools/automat-trial.py shown`): the fix
+  comes out when the log still shows the error it answered, or one a fix under it answered, and then every fix
+  down to that one comes out with it; a fix whose log shows none of them got past, stays, and the AIs are asked
+  for the next error with it in place. A second answer whose proof failed further on than the fix's is taken as
+  one that passed (`further`). Where nothing says what a fix answered, or a log cannot be read, everything is
+  as before.
+- **Guard**: `tests/test_automat_repair.py`, `test_a_fix_whose_proof_failed_further_on_stays` (twelve cases);
+  `tests/test_automat_trial.py`, `test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer` (ten);
+  `tests/test_full_auto.py`, `test_the_error_signature_is_stable_across_runs` (a build's errors, the commit
+  line). Tried on the five real logs of 2026-12-20: attempts 21 and 22 and the first trial still show the link,
+  the second trial does not.
+- **Rule**: a proof that fails says more than "failed": where it stopped. An answer is judged by whether the
+  error it was asked for is still there, never by whether everything after it works too.
+- **Still open**: an answer that breaks the build sooner than the error it answered also "gets past" and stays
+  one round: the next fix that repairs the break shows the old error again, and both come out. The record
+  AUTOMAT's memory keeps of a fix that stays still ends "tests-failed", and the AIs read it among the failures
+  of another error. The signatures of build errors changed with this entry: what the memory held under the old
+  ones is shown as other errors' attempts. A log longer than what the plan keeps of it may hide the error from
+  both sides. Closes "a fix that solved half of the error is taken out whole" of jam 67.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

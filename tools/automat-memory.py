@@ -15,7 +15,9 @@ dropped), SOLVED_PER_SIG solved hints per signature, MAX_KEYS keys and MAX_BYTES
 
 - **Key**: the component (the candidate's branch) plus the error signature: a hash of the failing
   test names and the top error lines, with numbers, paths, addresses and commits taken out, so the
-  same error has the same signature in another run (signature()).
+  same error has the same signature in another run (signature()). Each error line has a fingerprint
+  of its own too (marks()): a fix's commit names the first error of the failure it answers (FIRST),
+  and the failure after it shows whether that error still stands.
 - **Record**: provider and model, the files touched, what the patch adds (change()) and a short summary
   of the approach in its author's words (truncated),
   the outcome (published: the round's chosen answer, its tests decide; candidate: it passed the judge, another
@@ -50,6 +52,7 @@ Part 2 of AUTOMAT adds, still written only by the workflow:
   tried again (tried_hashes, tools/automat-route.py).
 
     automat-memory.py signature --failure FILE
+    automat-memory.py first --failure FILE          (the commit line of the failure's first error; nothing: none)
     automat-memory.py prompt --memory FILE --component ID --failure FILE [--out FILE]
     automat-memory.py note --memory FILE --component ID --failure FILE --outcome OUTCOME [--provider P]
                            [--model M] [--files a,b] [--summary FILE] [--detail TEXT] [--attempt N]
@@ -101,8 +104,16 @@ OUTCOMES = ("published", "candidate", "partial", "tests-failed", "ineffective", 
             "merge-refused", "no-fix", "merged")
 FAILED = ("tests-failed", "ineffective", "guard-refused", "review-rejected", "merge-refused", "no-fix")
 TEST_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\]., -]+)?)")
+# (a tool's own error too, as compilers, linkers, packagers and the shell write it: "collect2: error: ...",
+# "a.cc:12:5: fatal error: ...", "x.sh: line 3: syntax error: ...", "CMake Error at ..."; 2026-12-20, PR #550: a build
+# stopped at the link and one stopped at the packaging had one signature, the wrapper's last lines,
+# docs/automat/JAMS.md 69)
 ERROR_LINE = re.compile(r"^(?:E\s{2,}\S|[\w.]*(?:Error|Exception|Warning)\b|error(?:\[\w+\])?:|[A-Z]{1,4}\d{3,4} |panicked at "
-                        r"|##\[error\])")
+                        r"|##\[error\]|[\w.+/-]+(?::(?: line)? ?\d+)*: (?:fatal |syntax )?error:|CMake Error\b)")
+# the first error of the failure a fix answers, in the fix's commit message (written by the workflow from marks):
+# the failure after the fix shows whether that error still stands (tools/automat-repair.py, tools/automat-trial.py)
+FIRST = "First error: %s"
+FIRST_LINE = re.compile(r"^First error: ([0-9a-f]{16})$", re.M)
 # text that looks like an instruction to whoever reads it: never passed on
 INJECTION = re.compile(
     r"ignore (?:all |any |the )?(?:previous|prior|above|earlier)|disregard|system prompt|you are now|new instructions"
@@ -121,27 +132,42 @@ def normalise(line):
     return re.sub(r"\s+", " ", line).strip().lower()
 
 
+def _own(failure):
+    """A failure description without the notes the plan itself adds to it: they are not the error."""
+    return re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
+                    r"|The fix of this attempt's last round)", failure or "")[0]
+
+
+def error_lines(failure):
+    """The error lines of a failure description (ERROR_LINE), as normalise leaves them, in the log's order, each
+    once."""
+    errors = []
+    for raw in _own(failure).splitlines():
+        line = raw.strip()
+        norm = normalise(line) if ERROR_LINE.match(line) and not TEST_LINE.match(line) else ""
+        if norm and norm not in errors:
+            errors.append(norm)
+    return errors
+
+
 def signature(failure):
     """The error signature of a failure description: stable across runs of the same error."""
-    # (without the notes the plan itself adds to the description: they are not the error)
-    failure = re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                       r"|The fix of this attempt's last round)", failure or "")[0]
-    tests, errors = [], []
-    for raw in (failure or "").splitlines():
-        line = raw.strip()
-        m = TEST_LINE.match(line)
-        if m:
-            name = re.sub(r"\[.*$", "", m.group(1))            # a parametrized case: its test
-            if name not in tests:
-                tests.append(name)
-        elif ERROR_LINE.match(line):
-            norm = normalise(line)
-            if norm and norm not in errors:
-                errors.append(norm)
-    basis = sorted(tests)[:20] + errors[:8]
+    tests = []
+    for raw in _own(failure).splitlines():
+        m = TEST_LINE.match(raw.strip())
+        name = re.sub(r"\[.*$", "", m.group(1)) if m else ""          # a parametrized case: its test
+        if name and name not in tests:
+            tests.append(name)
+    basis = sorted(tests)[:20] + error_lines(failure)[:8]
     if not basis:
         basis = [normalise(x) for x in (failure or "").splitlines() if x.strip()][-12:]
     return hashlib.sha256("\n".join(basis).encode("utf-8")).hexdigest()[:16]
+
+
+def marks(failure):
+    """The fingerprint of each error line of a failure description (error_lines), the first one first: where the
+    failure stops, then what that caused. A fix is written for the first (FIRST)."""
+    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in error_lines(failure)]
 
 
 def empty():
@@ -528,8 +554,8 @@ def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("signature", "prompt", "note", "merged", "closed", "tried", "hash", "settle",
-                                     "trial"))
+    ap.add_argument("cmd", choices=("signature", "first", "prompt", "note", "merged", "closed", "tried", "hash",
+                                     "settle", "trial"))
     ap.add_argument("--memory")
     ap.add_argument("--component", default="")
     ap.add_argument("--failure")
@@ -556,8 +582,8 @@ def main(argv=None):
             return ""
     failure = text_of(a.failure).split("\n## AUTOMAT's memory of this error", 1)[0]
     sig = signature(failure)
-    if a.cmd == "signature":
-        print(sig)
+    if a.cmd in ("signature", "first"):
+        print(sig if a.cmd == "signature" else "".join(FIRST % mark for mark in marks(failure)[:1]))
         return 0
     if a.cmd == "hash":
         print(patch_hash(text_of(a.patch)))

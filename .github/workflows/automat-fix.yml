@@ -328,9 +328,10 @@ jobs:
             { echo "repaired with no AI, nobody is asked:"; printf '%s\n' "$found"; } | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       # the round before tried a second answer beside the one it took (the owner, 2026-12-20; tools/automat-trial.py,
-      # docs/automat/JAMS.md 59). Its proof passed: that answer is this round's, and nobody is asked. It failed:
-      # this round's copy of AUTOMAT's memory says so (the job decide writes it for good), and the AIs are asked
-      # as before. GET calls and git only
+      # docs/automat/JAMS.md 59). Its proof passed, or failed further on than the fix's (it got past the error both
+      # answered, JAMS.md 69): that answer is this round's, and nobody is asked. It failed as the fix did: this
+      # round's copy of AUTOMAT's memory says so (the job decide writes it for good), and the AIs are asked as
+      # before. GET calls and git only
       - name: The second answer the round before tried
         id: trial
         if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes'
@@ -345,7 +346,7 @@ jobs:
               --branch "$PUSH_BRANCH" --workflow "$WORKFLOW" --round "$ROUND" --out "$RUNNER_TEMP/context/trial" \
               --memory "$RUNNER_TEMP/context/memory.json" | tail -n 1 || true)
           case "$trial" in
-            passed) said="passed its proof: it is this round's answer, nobody is asked" ;;
+            passed) said="passed its proof, or failed further on than the fix: it is this round's answer, nobody is asked" ;;
             failed) said="failed its proof: AUTOMAT's memory is told, the AIs are asked" ;;
             *) exit 0 ;;
           esac
@@ -353,9 +354,11 @@ jobs:
           echo "trial=$trial" >> "$GITHUB_OUTPUT"
       # an AI's fix whose own proof failed comes out of the branch before any AI is asked again (2026-12-20, PR #550:
       # thirteen failed attempts kept one on top of the other, each new answer built on what had not worked, and an
-      # answer that took the damage away refused as a step back: docs/automat/JAMS.md 67). After the trial: a second
-      # answer that passed takes the fix's place by itself. On the branch as it is, never on a refresh (its round
-      # goes on as before). The job decide commits what this wrote, as for the step above. GET calls and git only
+      # answer that took the damage away refused as a step back: docs/automat/JAMS.md 67). Never a fix whose proof
+      # failed further on, at an error no fix of the branch answered: it got past its own, and the AIs are asked
+      # for the next one with it in place (JAMS.md 69). After the trial: a second answer that is taken takes the
+      # fix's place by itself. On the branch as it is, never on a refresh (its round goes on as before). The job
+      # decide commits what this wrote, as for the step above. GET calls and git only
       - name: The fixes whose own proof failed
         id: back
         if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes' && steps.trial.outputs.trial != 'passed'
@@ -416,7 +419,7 @@ jobs:
           fi
           echo "providers=$list" >> "$GITHUB_OUTPUT"
           how="asked at once"
-          if [ "$TRIAL" = passed ]; then how="nobody is asked, the answer a trial proved is"; fi
+          if [ "$TRIAL" = passed ]; then how="nobody is asked, the answer a trial took further is"; fi
           echo "round ${{ github.event.inputs.round }}, $how: $list" | tee -a "$GITHUB_STEP_SUMMARY"
       # rule 9 of tools/automat-rules.py (the owner, 2026-12-07): the tests GitHub's machines broke, read from GitHub's
       # own runs by main's tools/automerge.py (no AI): they fail now on main's last green commit, where they passed
@@ -1047,7 +1050,11 @@ jobs:
             fi
           fi
           how="every free AI at once, the answer the proofs chose"
-          if [ "$TRIAL" = passed ]; then how="nobody asked, the answer a trial proved beside the fix before"; fi
+          if [ "$TRIAL" = passed ]; then how="nobody asked, the answer a trial took further beside the fix before"; fi
+          # the first error of the failure this fix answers (tools/automat-memory.py FIRST): when its own proof
+          # fails, the next round reads there whether that error still stands (tools/automat-repair.py back)
+          first=$(python3 -I "$t/automat-memory.py" first --failure "$RUNNER_TEMP/context/failure.md" \
+              | grep -Ex 'First error: [0-9a-f]{16}' || true)
           {
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
             printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; %s)\n' "$ROUND" "$how"
@@ -1065,6 +1072,7 @@ jobs:
               esac
             fi
             if grep -q . "$RUNNER_TEMP/proof"; then cat "$RUNNER_TEMP/proof"; fi
+            [ -n "$first" ] && printf '%s\n' "$first"
             printf 'Run: %s\n' "$RUN_URL"
             printf 'Author: %s\n' "$used"
           } > "$RUNNER_TEMP/message"
