@@ -644,6 +644,60 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: a fix is judged against main too, not only against the branch: main's code is the one state known
   not to be the answer.
 
+### 46. The AIs were told the fix in front of them had been refused, by a note about another commit (2026-12-19, #550)
+
+- **Sign**: the third fix of #550 solved the link error and its proof failed on a new one. The text of the next
+  round (run 50550180954) said "The branch's last fix passed its tests but was refused for the reasons below
+  ... never repeat the refused part: The verified merge did not take it: no files". "no files" was the judge's
+  note of two commits before, when the pull request was empty (jam 45). Routeway's answer took the third fix
+  back. One round later the same heading would have carried "the check candidate (translate-runtime) did not
+  pass", which is the failure itself, not a refusal.
+- **Cause**: `refusal_notes` quoted the judge's one comment whatever commit it was about and whatever it said
+  would happen next. The judge edits that comment in place: after a proof handed over at once (jam 42) it is
+  always older than the fix. The round's record then wrote the same reason in AUTOMAT's memory as
+  "merge-refused" for a fix no rule had refused (`tools/automat-fix.py record`).
+- **Done**: `tools/autofix-plan.py refusal_notes` takes the branch's last commit and quotes the judge's note only
+  when the judge sent that very commit back to the AI fix (`tools/automerge.py recorded_step`, next step
+  "fix"). A note of an older commit, or one that waits for checks, a refresh or the daily maintenance, is left
+  out. The reviewers' rejects are quoted as before: each names its commit.
+- **Guard**: `tests/test_full_auto.py::test_a_refused_fix_is_planned_again_with_the_reasons` (four notes that are
+  no refusal of the fix).
+- **Rule**: what is told to the AIs about a fix names that fix's commit, or is not told.
+
+### 47. A failure of the machine's own, and the AIs were not told which machine (2026-12-19, #550)
+
+- **Sign**: the translator's build reached the wheel's repair and stopped: "cannot repair ... to
+  manylinux_2_39_x86_64 ... too-recent versioned symbols". The build script names "glibc 2.39 (Ubuntu 24.04,
+  the builder)"; the workflows were moved to ubuntu-26.04 by AUTOMAT itself on 2026-12-07
+  (`tools/ci-pins.py`, no AI), and nothing had built the runtime since. Of five answers none named the
+  builder: one added an unrelated option, one went to an older platform, one linked the C++ library in.
+- **Cause**: the failure's text gave the job's name, its failed step and its log, never where it ran. The
+  runner's image is in the first lines of a job's log, which the failed step's log does not hold.
+- **Done**: `tools/autofix-plan.py ran_on`: each failed job's section says "The machine it ran on: ..." with the
+  job's `runs-on` labels as GitHub's jobs give them (plain names only), for every failure.
+- **Guard**: `tests/test_automation.py::test_the_failure_of_arch_names_what_changed`.
+- **Rule**: a failure is described with where it happened: the machine changes without the code changing.
+- **Still open**: an update of the runner's image is proven by the checks that run on every commit, not by
+  the builds that run only when their component changes (the translator's runtime). To look at with the
+  owner; nothing is changed for it here.
+
+### 48. The danger checks read no QML and no page of I.K.E.'s own (2026-12-19, the review of #573)
+
+- **Sign**: not a jam yet: found while reviewing the experimental Qt Quick interface before it reaches `main`.
+  `tools/fix-guard.py danger_problems` judged `.py`, `.sh`, `.js`, `.mjs`, `.rs`, workflows and the protection
+  tables, and answered "nothing dangerous" for every other kind. `ike/` is the AIs' to repair, so a line an AI
+  added to `ike/qml/*.qml` (an `XMLHttpRequest`, a new module, a new host), or to the script inside
+  `ike/resources/*.html`, would have been judged by nothing.
+- **Cause**: the kinds were listed where they were judged, for the files that existed when the checks were
+  written; a new kind of code arrived by a person's pull request, which the checks do not read.
+- **Done**: one table of the kinds of script and what a new line of each may not hold (`SCRIPTS`), judged by
+  one function (`script_problems`): pages are read as the page scripts are, QML with QML's own ways to bring
+  code or a module in or to hand an address to the system (`QML_RISKY`). A new file stays of the kinds of
+  `tools/automat-rules.py NEW_CODE` only.
+- **Guard**: `tests/test_automat_rules.py::test_a_scripts_own_names_are_no_host_but_a_new_address_in_a_string_is`.
+- **Rule**: when a pull request brings a new kind of code into what the AIs may repair, the danger checks learn
+  it in the same days, before the first AI fix can touch it.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
