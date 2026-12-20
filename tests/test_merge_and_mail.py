@@ -261,7 +261,7 @@ def test_the_workflows_are_wired():
     assert "ref: main" in am and "tools/automerge.py" in am and "persist-credentials: false" in am
     # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
     assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
-    assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}" in am
+    assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha || github.event_name }}" in am
     # H1, H2 (the merge, the release notice, the hand-over on main): .github/actions/automat-dispatch
     tests = (WORKFLOWS / "tests.yml").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()

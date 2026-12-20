@@ -979,8 +979,10 @@ left free (21, the old recipes, 2026-12-07).
   `tests/test_automat_fix.py::test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked` (the
   workflow's wiring), `tests/test_automat_trial.py` (a trial read after such a refresh).
 - **Still open**: the same job failing at the same step on the same main is strong evidence, not proof, that
-  the refresh repaired nothing (two causes can stop one step); the cost of being wrong is one round asked for
-  nothing. The rule holds only while main's run is of main's last commit: any merge after the daily run
+  the refresh repaired nothing: two causes can stop one step, and main fails that job for as long as the fix
+  is not merged, so it says nothing of main and the branch together (half a repair merged into `main` by
+  another hand, the other half on the branch). Being wrong costs one round asked on code that works, its fix
+  proven like any other. The rule holds only while main's run is of main's last commit: any merge after the daily run
   switches it off until the next one. The tests the refresh starts on the refreshed commit decide nothing once
   the round's fix is pushed on top, and a proof started there can keep the fix's own waiting.
 - **Rule**: a wait is kept only where its answer is not known yet.
@@ -996,8 +998,13 @@ left free (21, the old recipes, 2026-12-07).
 - **Done**: `automerge.yml` starts on a push to `main` too, and that run judges every open pull request of the
   automation again (`tools/automerge.py --others`, the same `redispatch_others`). The verified merge's own
   push starts nothing (GitHub starts no workflow for a push made with a job's token), so nothing is judged
-  twice; the merge of the workflows' pins, made with the owner's token, is: a second judge of the same commit
-  waits in that commit's queue and finds the first one's verdict.
+  twice; a merge made with the owner's token (the workflows' pins, a workflow's repair) is: the second judge
+  of a commit waits in that commit's queue and judges it again. The runs with no commit queue by what started
+  them, so a push never replaces the hourly pass that waits, nor the pass the push's judging.
+- **Still open**: every merge into `main` by a person or a session now judges every open candidate again, as
+  the verified merge's own always did: a candidate whose verdict's next step is the fix is handed to the
+  automatic fix once more, and one in conflict with `main` is refreshed under a round that may be running
+  (its answer is then dropped as "moved").
 - **Guard**: `tests/test_merge_and_mail.py::test_after_a_merge_the_others_are_judged_again`.
 - **Rule**: what a merge unblocks is asked when the merge lands, by whoever merged.
 

@@ -82,9 +82,10 @@ on:
 permissions: {}
 
 # one queue per commit: a later run for another commit never replaces the
-# deciding run of this one (review 2 of 1.1.19, M8)
+# deciding run of this one (review 2 of 1.1.19, M8). The runs with no commit queue by what started them: a push
+# to main never replaces the hourly pass that waits, nor the pass the push's own judging (JAMS.md 61)
 concurrency:
-  group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}
+  group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha || github.event_name }}
   cancel-in-progress: false
 
 jobs:

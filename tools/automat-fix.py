@@ -755,7 +755,7 @@ def behind_main(checkout, root=ROOT):
 def left_by_main(repo, failure, root=ROOT):
     """Whether main, just merged into the branch (origin/main), has this same failure (the plan's failure.md), so
     that bringing the branch up to date most likely repaired nothing: its failed jobs are a slow proof's (a
-    workflow done again on the fix's commit, tools/automat-rules.py proof_lines; never Tests, Security or Arch
+    workflow done again on the fix's commit, tools/automat-rules.py REPLAYABLE; never Tests, Security or Arch
     Linux, which run again by themselves on the refreshed commit and answer within minutes) and each failed at
     the same step in main's own run of that very commit (tools/automerge.py still_in_main). The round then goes
     on at once on the refreshed commit: waiting for the whole tests and the proof to say again what main's own
@@ -764,12 +764,11 @@ def left_by_main(repo, failure, root=ROOT):
     rules, merge = _tool("automat-rules", root), _tool("automerge", root)
     try:
         text = Path(failure).read_text("utf-8", "replace")
-        proofs = rules.proof_jobs("\n".join(rules.proof_lines(text, Path(root) / ".github" / "workflows")))
-        names = {Path(path).name for path, _job in proofs}
-        if not proofs or not all(job for _path, job in proofs) or False:
-            return False                        # nothing to compare (no job, the whole run), or the quick checks
+        jobs = rules.failed_jobs(text, Path(root) / ".github" / "workflows")
+        if not all(job and name in rules.REPLAYABLE and name not in merge.RUNS for name, job in jobs):
+            return False                        # the whole run, a workflow no fix proves again, or the quick checks
         steps = dict(_tool("maintenance-ledger", root).FAILED_STEP.findall(text))
-        failed = {(path, job): [s for s in steps.get(job, "").split(", ") if s] for path, job in proofs}
+        failed = {(name, job): [s for s in steps.get(job, "").split(", ") if s] for name, job in jobs}
         return merge.still_in_main(repo, merge._out(root, "rev-parse", "origin/main^{commit}"), failed)
     except (OSError,) + merge.PROOF_UNREAD:
         return False
