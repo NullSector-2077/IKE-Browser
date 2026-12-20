@@ -209,6 +209,12 @@ def on_main(text, path="tools/automat.py"):
     # main changed the script after the refresh, and the answer took away all the branch had done
     ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, on_main("1\n"), REFRESH,
       on_main(BUILD % "-DFLAG=2 ", "tools/build.sh")], {"tools/build.sh": BUILD % "-DFLAG=1 "}, "main"),
+    # JAMS.md 67: AUTOMAT took the failed fix back and the branch is main's again; the same fix once more is a
+    # step back to that commit, a fix of its own is not
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, {"tools/build.sh": BUILD % "-DFLAG=1 "}],
+     {"tools/build.sh": BUILD % "-DCPU=OFF "}, "earlier"),
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, {"tools/build.sh": BUILD % "-DFLAG=1 "}],
+     {"tools/build.sh": BUILD % "-DCPU=OFF --plat=new "}, ""),
 ])
 def test_an_answer_that_only_takes_the_branch_back_is_never_taken(tmp_path, branch, answer, expected):
     """JAMS.md 45, 49 and 56: what runs on the branch after the answer is compared with main's and with each

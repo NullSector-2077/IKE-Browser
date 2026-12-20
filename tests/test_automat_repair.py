@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from test_merge_and_mail import FULL_CHECKS, REPO, VERIFIED, merge, pr
+from test_merge_and_mail import FULL_CHECKS, REPO, VERIFIED, approved, merge, pr
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "automat-fix.yml"
@@ -25,7 +25,7 @@ def load(name):
     return mod
 
 
-repair = load("automat-repair")
+repair, rv = load("automat-repair"), load("ai-review")
 DOC, CRATES, TEST = "docs/THIRD-PARTY.md", "licenses/RUST-CRATES.txt", "tests/test_licences.py"
 CHECKED = "def test_the_files_follow_the_crates():\n    out = check()\n    assert out == 0\n"
 AI = ('autofix: attempt 1 after a failure of "Tests"\n\nChain: AUTOMAT\'s simple chain (round 1)\n'
@@ -138,13 +138,13 @@ FOUND = load("automat-rules").OWN_FOUND
 PROOF = "Proof: the failed job must pass on this commit: .github/workflows/daily-maintenance.yml, job candidate (x)\n"
 
 
-def fix(n, text, name=FILE, proof="failed"):
+def fix(n, text, name=FILE, proof="failed", author="Groq"):
     """An AI's fix after a failure of the daily candidate, and what GitHub shows of its own proof on its own
     commit ("failed", "passed", "" while nothing says); proof None: its tests judged it, no job had to pass."""
     lines = "" if proof is None else PROOF + "Shown: %s\n" % proof
     lines += FOUND + "\n" if name.startswith("tools/") else ""     # the workflow's line for one of AUTOMAT's tools
     return ('autofix: attempt %d after a failure of "Daily maintenance candidate"\n\n%sChain: AUTOMAT\'s simple '
-            "chain (round 1)\nAuthor: Groq / m\n" % (n, lines), {name: text})
+            "chain (round 1)\nAuthor: %s / m\n" % (n, lines, author), {name: text})
 
 
 def proved(sha, message):
@@ -172,6 +172,13 @@ BACK = {
     "the second fix had undone the first: nothing would change":
         ([UPDATE, fix(1, "a=1\nb=2\nc=1\n"), fix(2, "a=1\nb=1\nc=1\n")], 0),
     "no fix at all": ([UPDATE], 0),
+    # a fix of what GitHub runs (rule 10's workflow, a reserved part's proposal) is never moved by a commit no
+    # reviewer read, which the job's own token could not even push: the walk ends there, as at a fix that passed
+    "only those above a fix of a workflow":
+        ([UPDATE, fix(1, "a=9\nb=1\nc=1\n"), fix(2, "on: push\n", ".github/workflows/x.yml"),
+          fix(3, "A = 9\n", "ike/a.py")], 1),
+    "the newest fix changed a reserved part's proposal":
+        ([UPDATE, fix(1, "a=1\nb=2\nc=1\n"), fix(2, "x\n", ".automat/reserved/x/tools/x.py")], 0),
 }
 
 
@@ -217,23 +224,66 @@ def test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked(world
     assert merge.TAKEN.findall(again) == [later]
 
 
-def test_a_commit_that_only_says_it_takes_fixes_back_is_refused(world, tmp_path, monkeypatch):
-    """The judge's side: such a commit is AI fixes of the pull request undone on its one parent, computed again,
-    or the pull request is not merged; verified, it is left out like a refresh, so the next fix of the same file
-    is judged as any (its files were a stranger's otherwise, for good). What came after a fix stays (main merged
-    in meanwhile), and a fix main brought in is never the branch's."""
-    repo, git, branch, main = world
-    name = "automation/autofix-main"
+NAME = "automation/autofix-main"
+TOOK = "repair: 1 fix(es) whose own proof failed taken back (tools/automat-repair.py, no AI)"
+PROVEN = dict(VERIFIED, runs=dict(VERIFIED["runs"], **{"daily-maintenance.yml": {
+    "id": 2, "status": "completed", "conclusion": "success",
+    "jobs": {"candidate (x)": {"status": "completed", "conclusion": "success", "steps": {}}}}}))
+
+
+def verdict(world, sha, ref=NAME, base="origin/main", taken=None, review=None):
+    """What the verified merge decides of the branch ref at sha: its commits and files as GitHub gives them, each
+    file whole as the judge reads an AI's, and what its own run reads from git (taken: put in its place)."""
+    repo, git, _branch, _main = world
+    commits, files = as_github(git, base, sha)
+    for f in files:
+        f["new_source"] = git("show", "%s:%s" % (sha, f["filename"])) + "\n"
+        if git("ls-tree", "--name-only", base, "--", f["filename"]):
+            f["old_source"] = git("show", "%s:%s" % (base, f["filename"])) + "\n"
+        else:
+            f["status"] = "added"
+    for c in commits:
+        if merge.is_refresh(c["commit"]["message"].split("\n", 1)[0]):
+            c["refresh"] = merge.refresh_problem(c["sha"], ref, repo)
+        if merge.TAKEN.search(c["commit"]["message"]):
+            c["taken"] = merge.taken_problem(c["sha"], repo) if taken is None else taken
+    return merge.judge(REPO, pr(ref), commits, files, FULL_CHECKS, review=review, evidence=PROVEN)
+
+
+@pytest.fixture
+def refreshed(world):
+    """One of AUTOMAT's tools as on #550: an AI's fix of it whose proof failed, and the branch refreshed with a
+    main that went on meanwhile, an AI fix of its own the last commit there: (the fix, main's tip, the branch's).
+    origin/main is still the main the fix left."""
+    repo, git, branch, _main = world
     first = branch(fix(1, "a=1\nb=2\nc=1\n", TOOL), start=branch(("main has the script", {TOOL: "a=1\nb=1\nc=1\n"})))
     git("update-ref", "refs/remotes/origin/main", git("rev-parse", first + "^"))
-    # main goes on, an AI fix of its own the last commit there: the refresh brings it beside the branch's line
     theirs = branch(("Merge pull request #1", {"ike/b.py": "B = 2\n"}), fix(7, "A = 2\n", "ike/a.py"),
                     start=git("rev-parse", first + "^"))
-    head, why = merge.make_refresh(name, first, theirs, repo)
-    assert why == "" and repair.back(head, tmp_path / "stale", proved, repo) == [
+    head, why = merge.make_refresh(NAME, first, theirs, repo)
+    assert why == ""
+    return first, theirs, head
+
+
+@pytest.fixture
+def took(world, refreshed, tmp_path):
+    """The same once main is known and the fix taken back: (the fix, main's tip, the branch's, the take-back)."""
+    repo, git, _branch, _main = world
+    git("update-ref", "refs/remotes/origin/main", refreshed[1])
+    assert len(repair.back(refreshed[2], tmp_path / "found", proved, repo)) == 1
+    return (*refreshed, repair.apply(refreshed[2], tmp_path / "found", repo))
+
+
+def test_only_the_branchs_own_failed_fixes_come_out(world, refreshed, tmp_path, monkeypatch, capsys):
+    """What back walks and what apply trusts: the branch's own line down to the main it knows, each fix's own
+    proof as GitHub's runs show it, and back's list only for the very tree it read. What came after a fix stays
+    (main merged in meanwhile); a failed fix that no longer comes out stays too, and the step's log says so."""
+    repo, git, branch, _main = world
+    first, theirs, head = refreshed
+    assert repair.back(head, tmp_path / "stale", proved, repo) == [
         "%s: an AI's fix whose own proof failed, taken back" % first[:12]]            # main's fix is not walked into
     git("update-ref", "refs/remotes/origin/main", theirs)
-    assert len(repair.back(head, tmp_path / "found", proved, repo)) == 1
+    assert len(repair.back(head, tmp_path / "found", proved, repo)) == 1 and capsys.readouterr().err == ""
     new = repair.apply(head, tmp_path / "found", repo)
     assert merge.taken_problem(new, repo) == ""
     assert git("show", new + ":" + TOOL) == "a=1\nb=1\nc=1" and git("show", new + ":ike/b.py") == "B = 2"
@@ -243,25 +293,39 @@ def test_a_commit_that_only_says_it_takes_fixes_back_is_refused(world, tmp_path,
     monkeypatch.setattr(repair, "_merge", lambda: type("M", (), {"_tool": staticmethod(tools.get)}))
     assert repair._proved(REPO)(first, "its message") == "failed" and seen == [(REPO, first, "its message", 0)]
     monkeypatch.undo()
-
     # apply trusts back's list only for the very tree it read, and only for fixes still on the branch's own line
-    told = json.loads((tmp_path / "found" / repair.FOUND).read_text())
+    told = repair.read(tmp_path / "found")
     other = branch(fix(2, "A = 9\n", "ike/a.py"), start=head)
     assert repair.apply(other, tmp_path / "found", repo) == ""
     (tmp_path / "found" / repair.FOUND).write_text(json.dumps(dict(told, fixes=[theirs])))
     assert repair.apply(head, tmp_path / "found", repo) == ""
+    assert repair.read(tmp_path / "none") == {} and repair.read(None) == {}
     # two fixes that leave the tree as it was (the second had undone the first): no commit for nothing
     flip = branch(fix(1, "a=1\nb=2\nc=1\n", TOOL), fix(2, "a=1\nb=1\nc=1\n", TOOL), start=theirs)
     (tmp_path / "flip").mkdir()
     (tmp_path / "flip" / repair.FOUND).write_text(json.dumps({
         "tree": git("rev-parse", flip + "^{tree}"), "fixes": [flip, git("rev-parse", flip + "^")]}))
     assert repair.apply(flip, tmp_path / "flip", repo) == ""
+    # a later commit changed the lines of a failed fix (on #550: the refresh, where main and the fix both wrote
+    # the changelog): it no longer comes out and stays, with the ones under it; never silently
+    stuck = branch(fix(1, "a=1\nb=2\nc=1\n", TOOL),
+                   ("repair: the licence files written again (tools/automat-repair.py, no AI)", {TOOL: "a=1\nb=3\nc=1\n"}),
+                   fix(2, "A = 9\n", "ike/a.py"), start=theirs)
+    assert repair.back(stuck, tmp_path / "stuck", proved, repo) == [
+        "%s: an AI's fix whose own proof failed, taken back" % stuck[:12]]
+    assert "1 fix(es) whose own proof failed stay" in capsys.readouterr().err
 
-    def said(tree, taken, parents=(head,)):
-        message = "repair: 1 fix(es) whose own proof failed taken back (tools/automat-repair.py, no AI)\n\n%s" % "".join(
-            "Taken back: %s\n" % sha for sha in taken)
+
+def test_a_commit_that_only_says_it_takes_fixes_back_is_refused(world, took, monkeypatch):
+    """The judge's side: such a commit is AI fixes of the pull request undone on its one parent, computed again
+    from git by the judge's own run, or the pull request is not merged. Only a repair's own commit says what was
+    taken back: the same line in any other commit says nothing."""
+    repo, git, branch, _main = world
+    first, theirs, head, new = took
+
+    def said(tree, taken, parents=(head,), what=TOOK):
         return git("commit-tree", git("rev-parse", tree + "^{tree}"), *[x for p in parents for x in ("-p", p)],
-                   "-m", message)
+                   "-m", "%s\n\n%s" % (what, "".join("Taken back: %s\n" % sha for sha in taken)))
     more = branch(("more", {"ike/a.py": "A = 'theirs'\n"}), start=new)
     aside = branch(fix(3, "a=1\nb=2\nc=1\n", TOOL), start=git("rev-parse", first + "^"))   # the same change, on a trial
     for commit, wrong in ((said(more, [first]), "its tree is not the named fixes undone"),
@@ -272,65 +336,76 @@ def test_a_commit_that_only_says_it_takes_fixes_back_is_refused(world, tmp_path,
                           (said(new, ["0" * 40]), "not checked: ")):
         assert wrong in merge.taken_problem(commit, repo), wrong
     # undone in another order than they come out: the first that does not come out cleanly ends them
-    a, b = fix(1, "a=1\nb=2\nc=1\n", TOOL), fix(2, "a=1\nb=3\nc=1\n", TOOL)
-    top = branch(a, b, start=theirs)
+    top = branch(fix(1, "a=1\nb=2\nc=1\n", TOOL), fix(2, "a=1\nb=3\nc=1\n", TOOL), start=theirs)
     older = git("rev-parse", top + "^")
     assert merge.without_fixes(top, [older, top], repo) == (git("rev-parse", top + "^{tree}"), [])
     assert "its tree is not" in merge.taken_problem(said(top, [older, top], (top,)), repo)     # names what stayed
     assert merge.without_fixes(top, [top, older], repo) == (git("rev-parse", older + "^^{tree}"), [top, older])
     with pytest.raises(RuntimeError, match="git merge-tree"):                   # git's error is no conflict
         merge.without_fixes(top, ["0" * 40], repo)
-
-    proven = dict(VERIFIED, runs=dict(VERIFIED["runs"], **{"daily-maintenance.yml": {
-        "id": 2, "status": "completed", "conclusion": "success",
-        "jobs": {"candidate (x)": {"status": "completed", "conclusion": "success", "steps": {}}}}}))
-
-    def verdict(sha, taken=None, ref=name, base=theirs):
-        commits, files = as_github(git, base, sha)
-        for f in files:                                             # an AI's file, whole, as the judge reads it
-            f["new_source"] = git("show", "%s:%s" % (sha, f["filename"])) + "\n"
-            if git("ls-tree", "--name-only", base, "--", f["filename"]):
-                f["old_source"] = git("show", "%s:%s" % (base, f["filename"])) + "\n"
-            else:
-                f["status"] = "added"
-        for c in commits:
-            if merge.is_refresh(c["commit"]["message"].split("\n", 1)[0]):
-                c["refresh"] = merge.refresh_problem(c["sha"], ref, repo)
-            if merge.TAKEN.search(c["commit"]["message"]):
-                c["taken"] = merge.taken_problem(c["sha"], repo) if taken is None else taken
-        return merge.judge(REPO, pr(ref), commits, files, FULL_CHECKS, review=None, evidence=proven)
-    # what the judge's own run reads from git before it decides: computed, never taken on the commit's word
+    # an AI's commit that says it took a fix back, exact as git computes it: it is no repair, and says nothing
+    liar = said(new, [first], what='autofix: attempt 2 after a failure of "Tests"')
+    assert merge.taken_fixes(new, repo) == {first} and merge.taken_fixes(liar, repo) == set()
+    # what the judge's own run reads from git before it decides: computed, never taken on the commit's word, with
+    # a refresh under the take-back or none (this repository has no such commit: fetched, it is "not checked")
+    asked = []
     for fetched, why in ((False, "the commits could not be fetched"), (True, "not checked: ")):
-        monkeypatch.setattr(merge, "fetch_commit", lambda sha, fetched=fetched: fetched)
+        monkeypatch.setattr(merge, "fetch_commit", lambda sha, fetched=fetched: asked.append(sha) or fetched)
         commits = as_github(git, theirs, new)[0]
-        merge.judged_from_git(commits, name, new)                   # (this repository has no such commit)
+        alone = as_github(git, head, new)[0] + as_github(git, head, liar)[0]
+        merge.judged_from_git(commits, NAME, new)
+        merge.judged_from_git(alone, NAME, new)
         assert [c.get("taken", "")[:len(why)] for c in commits] == ["", "", why]
         assert [c.get("refresh") is None for c in commits] == [True, False, True]
-    monkeypatch.undo()
+        assert [c.get("taken", "-")[:len(why)] for c in alone] == [why, "-"]
+    assert asked == [new] * 4
     assert "    judged_from_git(commits, ref, a.sha)\n" in inspect.getsource(merge.main)
-    assert merge.taken_exactly({"taken": ""}) and not merge.taken_exactly({"taken": "its tree is not"}) \
-        and not merge.taken_exactly({})
-    # the round after the take-back: a new fix of the very file, one of AUTOMAT's tools as on #550, is judged as
-    # the first one was, an AI's (its reviewer is waited for). Counted, the take-back was a commit that touches
-    # the tool without saying AUTOMAT found the error there: that file was refused for good
+    # verified, the take-back and the fix it names are left out of what the judge reads; unverified, nothing is
+    for told, left in (("", [head]), ("its tree is not the named fixes undone", [first, head, new]), (None, [first, head, new])):
+        commits = as_github(git, theirs, new)[0]
+        commits[-1].update({} if told is None else {"taken": told})
+        assert [c["sha"] for c in merge.without_taken(commits)] == left
+
+
+def test_after_a_take_back_the_next_fix_is_judged_as_any(world, took, tmp_path):
+    """Verified, the take-back is left out like a refresh: the next fix of the same file is an AI's, judged and
+    reviewed as the first was (counted, the take-back was a commit that touches the file without being an AI's:
+    on #550, one of AUTOMAT's tools, that file was refused for good). Its reviewer is never the author of what is
+    left, and a take-back of a fix that is not the pull request's keeps it for a person."""
+    repo, git, branch, main = world
+    first, theirs, head, new = took
     fixed = branch(fix(2, "a=1\nb=1\nc=2\n", TOOL), start=new)
-    assert verdict(head) == verdict(fixed) == ("wait", merge.NO_REVIEW)
-    assert verdict(fixed, "its tree is not the named fixes undone") == (
+    assert verdict(world, head) == verdict(world, fixed) == ("wait", merge.NO_REVIEW)
+    assert verdict(world, fixed, taken="its tree is not the named fixes undone") == (
         "person", "a repair that is not the fixes it names undone: its tree is not the named fixes undone")
     # a file the fix taken back had made, made again by the next one: an AI's new file, as the first was
     made = branch(fix(1, "N = 1\n", "ike/new.py"), start=theirs)
     assert len(repair.back(made, tmp_path / "made", proved, repo)) == 1
     again = branch(fix(2, "N = 2\n", "ike/new.py"), start=repair.apply(made, tmp_path / "made", repo))
-    assert verdict(made) == verdict(again) == ("wait", merge.NO_REVIEW)
+    assert verdict(world, made) == verdict(world, again) == ("wait", merge.NO_REVIEW)
     # a "take-back" of a fix that is main's, exact as git computes it: never this pull request's to take back
-    fake = said(merge.without_fixes(theirs, [theirs], repo)[0], [theirs], (theirs,))
-    assert merge.taken_problem(fake, repo) == "" and verdict(branch(fix(2, "a=1\nb=1\nc=2\n", TOOL), start=fake)) == (
+    tree = merge.without_fixes(theirs, [theirs], repo)[0]
+    fake = git("commit-tree", tree, "-p", theirs, "-m", "%s\n\nTaken back: %s\n" % (TOOK, theirs))
+    assert merge.taken_problem(fake, repo) == ""
+    assert verdict(world, branch(fix(2, "a=1\nb=1\nc=2\n", TOOL), start=fake)) == (
         "person", "a repair that takes back a fix this pull request does not hold")
     # on an update's branch the judge asks which commits changed a file: the take-back is none of them
     was = branch((SECURITY, dict(LOCK2, **licences("x 2\ny 1\n"))), fix(1, "A = 9\n", "ike/a.py"), start=main)
     assert len(repair.back(was, tmp_path / "update", proved, repo)) == 1
     then = branch(fix(2, "A = 8\n", "ike/a.py"), start=repair.apply(was, tmp_path / "update", repo))
-    assert verdict(was, ref=SEC_BRANCH, base=main) == verdict(then, ref=SEC_BRANCH, base=main) == ("wait", merge.NO_REVIEW)
+    assert verdict(world, was, SEC_BRANCH, main) == verdict(world, then, SEC_BRANCH, main) == ("wait", merge.NO_REVIEW)
+    # who reviews what is left: the fix taken back was the last AI commit, another provider's than the fix under
+    # it. Counted, its author stood for the change, and the author of all that is left was a reviewer that counts
+    kept = branch(fix(1, "N = 1\n", "ike/new.py", proof="passed"), fix(2, "A = 9\n", "ike/a.py", author="Z.AI"),
+                  start=theirs)
+    assert len(repair.back(kept, tmp_path / "kept", proved, repo)) == 1
+    left, judged = repair.apply(kept, tmp_path / "kept", repo), pr()["head"]["sha"]
+    assert rv.authors(as_github(git, theirs, kept)[0]) == ("Z.AI", ["Groq", "Z.AI"])
+    assert rv.authors(as_github(git, theirs, left)[0]) == ("Groq", ["Groq"])
+    assert verdict(world, left, review=approved(judged, "Groq")) == ("merge", "")
+    assert verdict(world, left, review=approved(judged, "Z.AI", ("Groq", "OpenRouter"))) == (
+        "person", "the AI review of this commit does not count: a reviewer is the provider that wrote the fix, or "
+        "the author is not recorded")
 
 
 def test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request(world, tmp_path):
@@ -342,12 +417,10 @@ def test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request(world, tm
     name, commits, _stale, _taken = CASES["the update without its licences, and an AI's test that runs their writer"]
     head = branch(*commits)
 
-    def verdict(sha):
-        return merge.judge(REPO, pr(name), *as_github(git, main, sha), FULL_CHECKS, review=None, evidence=VERIFIED)
-    assert verdict(head) == ("wait", merge.NO_REVIEW)
+    assert verdict(world, head, name, main) == ("wait", merge.NO_REVIEW)
     assert repair.check(head, tmp_path / "found", repo, write=written)
     new = repair.apply(head, tmp_path / "found", repo)
-    assert verdict(new) == ("merge", "")
+    assert verdict(world, new, name, main) == ("merge", "")
     # the same after main moved and the branch was refreshed: the repair of the refreshed tree is pushed with it
     moved = branch(("main goes on", {"ike/a.py": "A = 2\n"}))
     git("update-ref", "refs/remotes/origin/main", moved)
@@ -447,9 +520,14 @@ def test_a_test_taken_back_ends_the_record_of_the_fix_that_changed_it(world, tmp
     path.write_text(json.dumps(data))
     (tmp_path / "back").mkdir()
     (tmp_path / "back" / repair.FOUND).write_text(json.dumps({"tree": "t", "fixes": ["a" * 40]}))
+    (tmp_path / "failure.md").write_text("error: the wheel has too-recent versioned symbols\n")
     fix.main(["record", "--memory", str(path), "--quota", str(tmp_path / "quota.json"), "--component", name,
               "--answers", str(tmp_path / "answers"), "--verdicts", str(tmp_path / "verdicts"), "--names", "[]",
-              "--repair", str(tmp_path / "back"), "--out", str(tmp_path / "round.json")])
+              "--repair", str(tmp_path / "back"), "--failure", str(tmp_path / "failure.md"),
+              "--out", str(tmp_path / "round.json")])
     (ended,) = [r for rows in memory.load(path)["attempts"].values() for r in rows]
     assert (ended["provider"], ended["outcome"]) == ("Groq", "tests-failed")
+    assert memory.signature((tmp_path / "failure.md").read_text()) in ended["detail"]      # the error it left
+    # the round asked nobody on purpose: it is no run "with no free provider" of the quota's watchdog
+    assert not (tmp_path / "quota.json").exists()
     assert memory.tried_hashes(memory.load(path), name, "sig1") == [memory.patch_hash(patch)]
