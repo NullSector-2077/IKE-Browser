@@ -681,6 +681,23 @@ left free (21, the old recipes, 2026-12-07).
   the builds that run only when their component changes (the translator's runtime). To look at with the
   owner; nothing is changed for it here.
 
+### 48. The danger checks read no QML and no page of I.K.E.'s own (2026-12-19, the review of #573)
+
+- **Sign**: not a jam yet: found while reviewing the experimental Qt Quick interface before it reaches `main`.
+  `tools/fix-guard.py danger_problems` judged `.py`, `.sh`, `.js`, `.mjs`, `.rs`, workflows and the protection
+  tables, and answered "nothing dangerous" for every other kind. `ike/` is the AIs' to repair, so a line an AI
+  added to `ike/qml/*.qml` (an `XMLHttpRequest`, a new module, a new host), or to the script inside
+  `ike/resources/*.html`, would have been judged by nothing.
+- **Cause**: the kinds were listed where they were judged, for the files that existed when the checks were
+  written; a new kind of code arrived by a person's pull request, which the checks do not read.
+- **Done**: one table of the kinds of script and what a new line of each may not hold (`SCRIPTS`), judged by
+  one function (`script_problems`): pages are read as the page scripts are, QML with QML's own ways to bring
+  code or a module in or to hand an address to the system (`QML_RISKY`). A new file stays of the kinds of
+  `tools/automat-rules.py NEW_CODE` only.
+- **Guard**: `tests/test_automat_rules.py::test_a_scripts_own_names_are_no_host_but_a_new_address_in_a_string_is`.
+- **Rule**: when a pull request brings a new kind of code into what the AIs may repair, the danger checks learn
+  it in the same days, before the first AI fix can touch it.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
