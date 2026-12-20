@@ -1515,6 +1515,70 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "candidate",
+    "ph": "357299953d7da2fb",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime di traduzione fallisce a causa di definizioni multiple nei kernel AVX di CTranslate2 con il nuovo GCC; ho aggiunto il flag di collegamento per consentire le definizioni multiple. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione."
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF \\; -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\; -DCMAKE_MODULE_LI",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "z-ai/glm-5.3:free",
+    "outcome": "candidate",
+    "ph": "8564fb36e6369331",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": "La costruzione del motore di traduzione falliva al collegamento: con il nuovo compilatore GCC 15 del runner, le funzioni dei kernel AVX di CTranslate2 (che esistono sia nel file generico sia in quelli dedicati al dispatch) non vengono pi\u00f9 unite automaticamente dal linker e vengon"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): it wrote again a patch that had already failed",
+    "files": [],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "0066a86fead4c54f",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], capture_output=True); if result.returncode != 0:; raise SystemExit(f",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "published",
+    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex d2b55b1..4f2fd0e 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,9 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n+    result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], capture_output=True)\n+    if result.returncode != 0:\n+        raise SystemExit(f\"build-translate-runtime.sh failed with exit code {result.returncode}\\n{result.stdout.decode()}\\n{result.stderr.decode()}\")\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "ph": "de4fd887ccead1ce",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il test falliva perch\u00e9 translate-update.py usava subprocess.run con check=True, facendo sollevare un'eccezione quando lo script di build del runtime restituiva errore. Ho cambiato la chiamata a subprocess.run per non usare check=True, catturare l'output e gestire manualmente il c",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@1c8c8ce5c5b72aba": [
@@ -2832,9 +2896,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T21:23:41Z",
+   "at": "2026-12-20T22:42:52Z",
    "date": "2026-12-20",
-   "n": 50,
+   "n": 51,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-20"
   },
