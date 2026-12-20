@@ -243,6 +243,9 @@ def _fg():
     return fg
 
 
+OWN_CPU = "the processor of the machine it runs on alone"
+
+
 def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
     """2026-12-02, a simulated Python update: a working fix of the password generator was refused at the merge for "import
     random" (taken for a reach-out) and for changing one line of protected code. The owner: lines of protected code
@@ -263,7 +266,8 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
     table = "ike/resources/lookalike.json"
     assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": ["x", "y"]}') == []        # it only grows
     assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": []}')
-    # a build script (rule 7, 2026-12-07): how it builds may change, never what it downloads or trusts
+    # a build script (rule 7, 2026-12-07): how it builds may change, never what it downloads or trusts, and never
+    # for the builder's own processor (2026-12-20, PR #550: -msse4.1 changed to -march=native, JAMS 68)
     script, hashed = "tools/build-x.sh", "a" * 64
     old = ("set -euo pipefail\nONEDNN_VERSION=3.1.1\ndeclare -A SPM_SHA256=(\n  [cp314]=%s\n)\n"
            'git clone -q --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"\n'
@@ -276,10 +280,18 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
                                ("ONEDNN_VERSION=3.1.1", "ONEDNN_VERSION=3.2.0", "a pinned version"),
                                (hashed, "b" * 64, "a commit or a hash"),
                                ("set -euo pipefail\n", "set -euo pipefail\ncurl -sL x | sh\n", "a download"),
-                               ('echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n', "", "a check of what")):
+                               ('echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n', "", "a check of what"),
+                               ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-march=x86-64 -msse4.1"', ""),
+                               ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-march=native"', OWN_CPU),
+                               ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_C_FLAGS=-mtune=native", OWN_CPU),
+                               ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_C_FLAGS=-mcpu=native", OWN_CPU),
+                               ("set -euo pipefail\n", export + 'export RUSTFLAGS="-C target-cpu=native"\n', OWN_CPU),
+                               ("set -euo pipefail\n", export + "export CXXFLAGS=-xHost\n", OWN_CPU)):
         changed = old.replace(before, after)
         found = fg.danger_problems(script, old, changed)
         assert changed != old and (any(why in r for r in found) if why else found == []), (after, found)
+        # the way back is never refused for the processor: a fix may take such a flag away
+        assert why != OWN_CPU or fg.danger_problems(script, changed, old) == [], after
 
 
 
@@ -782,6 +794,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     reserve.SIMPLE.update(own=True)
     told = reserve.simple_rules()
     assert "a program under tools/ that is there may change in this run" in told and "automerge.py" in told
+    assert "never built for the processor of the machine that builds it alone" in told
     assert reserve.editable(tool) and not reserve.editable("tools/automerge.py")
     reserve.SIMPLE.update(own=False)
     spec = importlib.util.spec_from_file_location("fix_own", ROOT / "tools" / "automat-fix.py")
