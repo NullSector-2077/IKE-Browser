@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n
 SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major
 CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names
 SPM_VERSION=0.2.3
-PLATFORM=manylinux_2_35_x86_64  # glibc 2.35; compatibile con auditwheel sul builder
+PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer
 declare -A SPM_SHA256=(
   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2
   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612
@@ -56,8 +56,8 @@ for sub in "spdlog v$SPDLOG_VERSION" "cpu_features v$CPU_FEATURES_VERSION"; do
 done
 cmake -S "$work/ct2" -B "$work/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_PREFIX_PATH="$work/prefix" \
-  -DCMAKE_CXX_FLAGS="-msse4.1" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-msse4.1" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
-  -DENABLE_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF
+  -DCMAKE_CXX_FLAGS="-msse4.1" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
+  -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF
 cmake --build "$work/ct2-build" -j "$jobs" --target install
 strip --strip-unneeded "$work"/prefix/lib/libctranslate2.so.*.*.*
 
@@ -71,9 +71,7 @@ for python in "$@"; do
   (cd "$work/ct2/python" && CTRANSLATE2_ROOT="$work/prefix" "$env/bin/pip" wheel -q --no-deps \
     --no-build-isolation -w "$work/raw-$tag" .)
   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH
-  # auditwheel reads the wheel's own symbols to name the manylinux tag it fits; Arch's glibc is never older
-  plat=$(PATH="$env/bin:$PATH" auditwheel show "$work"/raw-$tag/ctranslate2-*.whl | grep -o 'manylinux[0-9_]*x86_64' | head -1)
-  PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "${plat:-$PLATFORM}" \
+  PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "$PLATFORM" \
     -w "$work/fixed-$tag" "$work"/raw-$tag/ctranslate2-*.whl
   "$env/bin/pip" download -q --no-deps --only-binary=:all: -d "$work/spm-$tag" "sentencepiece==$SPM_VERSION"
   spm=$(ls "$work"/spm-$tag/sentencepiece-*.whl)
