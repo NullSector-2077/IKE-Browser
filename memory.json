@@ -678,12 +678,12 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, il builder); Arch Linux's \u00e8 pi\u00f9 recente",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Z.AI / glm-4.5-flash)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.5-flash",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "a4b195a9c1ca4971",
     "proof": "untested",
     "provider": "Z.AI",
@@ -1221,12 +1221,12 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, il builder); Arch Linux's \u00e8 pi\u00f9 recente",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Z.AI / glm-4.5-flash)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.5-flash",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "a4b195a9c1ca4971",
     "proof": "untested",
     "provider": "Z.AI",
@@ -1253,18 +1253,101 @@
     "attempt": 0,
     "change": "plat=$(PATH=\"$env/bin:$PATH\" auditwheel platform | grep -o 'manylinux_[0-9]*_x86_64' | head -1); PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditw",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "z-ai/glm-5.3:free",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex cb38895..55c8259 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -71,7 +71,10 @@ for python in \"$@\"; do\n   (cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pip\" wheel -q --no-deps \\\n     --no-build-isolation -w \"$work/raw-$tag\" .)\n   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH\n-  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\\n+  # the platform tag of the very machine that compiles (auditwheel's own answer): the builder's glibc\n+  # decides which symbols are too recent, and Arch Linux's glibc is never older than the builder's\n+  plat=$(PATH=\"$env/bin:$PATH\" auditwheel platform | grep -o 'manylinux_[0-9]*_x86_64' | head -1)\n+  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"${plat:-$PLATFORM}\" \\\n     -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl\n   \"$env/bin/pip\" download -q --no-deps --only-binary=:all: -d \"$work/spm-$tag\" \"sentencepiece==$SPM_VERSION\"\n   spm=$(ls \"$work\"/spm-$tag/sentencepiece-*.whl)\n",
+    "outcome": "tests-failed",
     "ph": "256861d138498175",
     "proof": "untested",
     "provider": "OpenRouter",
     "sig": "0066a86fead4c54f",
     "summary": "La costruzione del motore di traduzione falliva perch\u00e9 auditwheel rifiutava la libreria: veniva chiesto il marchio manylinux_2_35 (glibc 2.35), ma la macchina che compila \u00e8 ora Ubuntu 26.04, con una glibc molto pi\u00f9 nuova, e la libreria contiene simboli troppo recenti per quel mar",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer; glibc_ver=$(ldd --version | head -1 | grep -o '[0-9]\\+\\.[0-9]\\+'",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "candidate",
+    "ph": "a50dd1195451372a",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "auditwheel non ha il sottocomando 'platform'; auditwheel repair richiede un tag manylinux compatibile con la glibc del sistema builder (Ubuntu 26.04 ha glibc 2.43). Impostando manylinux_2_43_x86_64 come fallback o interrogando direttamente la glibc del sistema, auditwheel pu\u00f2 rip"
+   },
+   {
+    "attempt": 0,
+    "change": ": ${PLATFORM:=manylinux2014_x86_64}",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "7ee2db1d6e6f5a6d",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il test falliva perch\u00e9 la variabile PLATFORM non era definita, facendo fallire auditwheel. Ho aggiunto un valore di default per PLATFORM nello script build-translate-runtime.sh. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "plat=$(PATH=\"$env/bin:$PATH\" auditwheel show \"$work/raw-$tag/ctranslate2-*.whl\" | grep -o 'platform=manylinux_[0-9]*_x86_64' | cut -d= -f2 | head -1)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "8d660144dbe54dc1",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il comando 'auditwheel platform' non \u00e8 valido nella versione di auditwheel usata. Ho sostituito 'auditwheel platform' con 'auditwheel show' per ottenere dinamicamente il tag della piattaforma, che viene poi usato per riparare la wheel. _(Una riserva (Z.AI / glm-4.5-flash) ha prep"
+   },
+   {
+    "attempt": 0,
+    "change": "glibc=$(ldd --version | head -1 | grep -oE '[0-9]+\\.[0-9]+' | head -1); plat=\"manylinux_${glibc%.*}_${glibc#*.}_x86_64\"",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "z-ai/glm-5.3:free",
+    "outcome": "candidate",
+    "ph": "3e94a35143c11433",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": "La costruzione del motore di traduzione falliva perch\u00e9 lo script chiedeva ad auditwheel il comando \"platform\", che la versione installata sul runner non ha (accetta solo show, repair e lddtree). Ho tolto quella chiamata e ricavo l'etichetta della piattaforma direttamente dalla ve"
+   },
+   {
+    "attempt": 0,
+    "change": "plat=$(PATH=\"$env/bin:$PATH\" auditwheel show \"$work\"/raw-$tag/ctranslate2-*.whl | grep -o 'manylinux[0-9_]*x86_64' | head -1)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "hy4-flash-free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 55c8259..cd885cd 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -71,9 +71,8 @@ for python in \"$@\"; do\n   (cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pip\" wheel -q --no-deps \\\n     --no-build-isolation -w \"$work/raw-$tag\" .)\n   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH\n-  # the platform tag of the very machine that compiles (auditwheel's own answer): the builder's glibc\n-  # decides which symbols are too recent, and Arch Linux's glibc is never older than the builder's\n-  plat=$(PATH=\"$env/bin:$PATH\" auditwheel platform | grep -o 'manylinux_[0-9]*_x86_64' | head -1)\n+  # auditwheel reads the wheel's own symbols to name the manylinux tag it fits; Arch's glibc is never older\n+  plat=$(PATH=\"$env/bin:$PATH\" auditwheel show \"$work\"/raw-$tag/ctranslate2-*.whl | grep -o 'manylinux[0-9_]*x86_64' | head -1)\n   PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"${plat:-$PLATFORM}\" \\\n     -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl\n   \"$env/bin/pip\" download -q --no-deps --only-binary=:all: -d \"$work/spm-$tag\" \"sentencepiece==$SPM_VERSION\"\n",
+    "ph": "91fd8aa7fcdc6bfd",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "0066a86fead4c54f",
+    "summary": "La build del runtime di traduzione falliva perch\u00e9 lo script chiamava auditwheel platform , un comando inesistente (auditwheel accetta solo show, repair e lddtree). Ho sostituito quella chiamata con auditwheel show sul wheel appena compilato, che dice il tag manylinux adatto, e ho",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -2585,9 +2668,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T16:24:01Z",
+   "at": "2026-12-20T16:50:34Z",
    "date": "2026-12-20",
-   "n": 44,
+   "n": 45,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-20"
   },
