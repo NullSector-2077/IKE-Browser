@@ -561,7 +561,7 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
         z.writestr("failure.md", log + "\n## Previous automatic fix (the tests above failed after it)\n\nOLD FIX\n")
     message = "autofix: attempt %d after a failure of \"Tests\"\n\n" + rv.SIMPLE_CHAIN + " (round 1)\n" \
         "Run: https://github.com/o/r/actions/runs/%d\nAuthor: Groq / m\n"
-    asked = []
+    asked, more = [], []
 
     def api(path, raw=False):
         asked.append(path)
@@ -569,7 +569,7 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
             return [{"number": 7, "head": {"sha": SHA, "ref": "automation/update/x", "repo": {"full_name": "o/r"}}}]
         if path.endswith("/pulls/7/commits?per_page=100"):
             return [{"sha": "c" * 40, "commit": {"message": message % (1, 11)}},
-                    {"sha": "d" * 40, "commit": {"message": message % (2, 22)}}]
+                    {"sha": "d" * 40, "commit": {"message": message % (2, 22)}}] + more
         if "/artifacts?name=" in path:
             return {"artifacts": [{"id": 5}] if path.endswith("/runs/22/artifacts?name=fix-context") else []}
         if path.endswith("/artifacts/5/zip"):
@@ -594,6 +594,12 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
     assert "OLD FIX" not in shown and len(shown) < rv.FAILURE_SHOWN + 300   # never the plan's notes, within the room
     assert shown in rv.request_text("DIFF", shown, "n" * 24)
     assert rv.failure_shown("", 1, "") == "(not available)"
+    # AUTOMAT took the second attempt back (JAMS.md 67): the failure shown is the one the first left, none kept here
+    more = [{"sha": "e" * 40, "commit": {"message": "repair: 1 fix(es) whose own proof failed taken back "
+                                                    "(tools/automat-repair.py, no AI)\n\nTaken back: %s\n" % ("d" * 40)}}]
+    assert rv.prepare("o/r", SHA, tmp_path / "left", api=api, diff=lambda sha, files: "DIFF")["authors"] == ["Groq"]
+    assert (tmp_path / "left" / "failure.md").read_text() == "(not available)"
+    more = []
     # an AI commit of no simple chain never merges: nobody is asked to review it
     message = message.replace(rv.SIMPLE_CHAIN, "Chain: another")
     assert rv.prepare("o/r", SHA, tmp_path / "other", api=api, diff=lambda sha, files: "DIFF") is None
@@ -719,6 +725,12 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
      "fix"),
     ("a trial", "automation/autofix-main", True, False, "judge"),
     ("a commit the automation did not write (x)", "automation/update/crates", False, False, "judge"),
+    # a take-back git could not compute again is read again; one that is wrong for good is no reason to wait
+    # for ever: it goes on as any refusal (the candidate is made again where the daily maintenance makes it)
+    (merge.NOT_UNDONE + "not checked: git", "automation/autofix-main", True, False, "judge"),
+    (merge.NOT_UNDONE + merge.NOT_FETCHED, "automation/update/crates", False, False, "judge"),
+    (merge.NOT_UNDONE + "its tree is not the named fixes undone", "automation/update/crates", False, False, "rebuild"),
+    ("a repair that takes back a fix this pull request does not hold", "automation/autofix-main", True, False, "fix"),
 ])
 def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, again, step):
     assert merge.next_step(why, ref, has_ai, again) == step

@@ -325,15 +325,26 @@ def newest_fixes(diff):
     return kept[start + 1:] if start >= 0 else kept
 
 
-def previous_fix(branch, repo):
-    """The earlier automatic fixes of a branch and the agent's last summary, for
-    a second attempt: it starts from them instead of exploring again."""
+def earlier_fixes(branch):
+    """What the automatic fixes of a branch changed, the oldest first (git log -p), without those AUTOMAT took
+    back since (tools/automat-repair.py: the code no longer holds them, and "start from this fix" would send the
+    next answer after what is not there, docs/automat/JAMS.md 67); "" when there is none."""
     base = git("merge-base", "origin/main", "origin/" + branch)
     if not base:
         return ""
-    diff = git("log", "--reverse", "--grep", "^autofix:", "-p", "--format=commit %h %s",
+    diff = git("log", "--reverse", "--grep", "^autofix:", "-p", "--format=commit %H %s",
                "%s..origin/%s" % (base, branch),
                "--", ".", ":(exclude)ike/__init__.py", ":(exclude)CHANGELOG.md")   # not the version bump
+    if not diff:
+        return ""
+    gone = _tool("automerge").taken_fixes("origin/" + branch, Path.cwd())
+    return "".join(part for part in re.split(r"(?m)^(?=commit [0-9a-f]{40} )", diff) if part[7:47] not in gone)
+
+
+def previous_fix(branch, repo):
+    """The earlier automatic fixes of a branch and the agent's last summary, for
+    a second attempt: it starts from them instead of exploring again."""
+    diff = earlier_fixes(branch)
     if not diff:
         return ""
     summary = ""
