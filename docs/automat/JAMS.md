@@ -1024,6 +1024,20 @@ left free (21, the old recipes, 2026-12-07).
   and every tool the job runs from the copy is among them.
 - **Rule**: what runs from a copy on GitHub is tested from the same copy.
 
+### 63. An answer refused because I.K.E.'s window was late once (2026-12-20, #550)
+
+- **Sign**: the same round (run 50604311792, GitHub's machines crowded): OpenCode's answer, which changed only
+  `tools/build-translate-runtime.sh`, was refused, "I.K.E. does not start with it:
+  tests/test_startup.py::test_starts_with_new_tab AssertionError: assert False". The seven other answers that
+  changed the same script started on the same code.
+- **Cause**: the judge ran the failing tests once more before a verdict (2026-12-02) but the start only once,
+  and that test waits a fixed time for the window.
+- **Done**: `tools/automat-fix.py run_again`: the failing tests and the start alike are run once more when they
+  fail, never a third time. An answer that really stops I.K.E. fails both runs, and the whole tests on the
+  branch run the same test again.
+- **Guard**: `tests/test_automat_fix.py::test_a_failure_is_run_once_more_before_an_answer_is_judged_on_it`.
+- **Rule**: no verdict on one run that may be the machine's.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

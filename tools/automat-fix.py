@@ -649,6 +649,15 @@ def answer_model(status):
     return str(reserve_status(status).get("model") or "")
 
 
+def run_again(inner, workdir, tests, **how):
+    """(passed, output) of these tests in the copy, run once more when they fail, as GitHub's tests run a failed
+    test again: a verdict never rests on one run that may be the machine's (2026-12-02: an answer judged on a
+    browser that ended with a crash, exit -11; 2026-12-20, JAMS.md 63: an answer that changed one build script
+    refused because I.K.E.'s window was not up in time once, on a crowded machine)."""
+    passed, out = inner.run_tests(workdir, tests, **how)
+    return (passed, out) if passed else inner.run_tests(workdir, tests, **how)
+
+
 def judge(workdir, patch, root=ROOT, status=None, branch=""):
     """(verdict, detail, files) of one AI's answer on the branch's copy: AUTOMAT's simple rules, ruff, the failing
     tests, I.K.E.'s start. No key here. branch: where the fix goes (the weekly proof's own branch: rule 8)."""
@@ -712,11 +721,7 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
                                          list(after.elements())), files
             return "build", inner.last(out), files
     if tests:
-        passed, whole = inner.run_tests(workdir, tests, full=True)
-        if not passed:
-            # once more before a verdict, as GitHub's tests run a failed test again (2026-12-02: an answer was
-            # judged on a browser that ended with a crash, exit -11, which may be the machine's)
-            passed, whole = inner.run_tests(workdir, tests, full=True)
+        passed, whole = run_again(inner, workdir, tests, full=True)
         out = inner.tail(whole)
         if not passed and inner.ran(whole) != "failed":
             return "untested", inner.NOT_RUN % inner.ran(whole), files
@@ -725,7 +730,7 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
             if detail:
                 return "progress", detail, files
             return "tests-new", "%s; %s" % (left_failing(workdir, tests, whole), inner.failed(out)), files
-    passed, out = inner.run_tests(workdir, [STARTUP])
+    passed, out = run_again(inner, workdir, [STARTUP])
     if not passed:
         return "start", "I.K.E. does not start with it: " + inner.failed(out), files
     if not tests:

@@ -1109,12 +1109,25 @@ def test_a_test_that_did_not_run_is_never_a_proof(tmp_path, body, state):
     assert "PASSED test" not in inner.tail("PASSED tests/test_s.py::test_a\n" + whole)
 
 
-def test_the_failing_tests_run_once_more_before_an_answer_is_judged_failed():
+@pytest.mark.parametrize("runs, passed, asked", [([True], True, 1), ([False, True], True, 2),
+                                                 ([False, False], False, 2)])
+def test_a_failure_is_run_once_more_before_an_answer_is_judged_on_it(runs, passed, asked):
     """2026-12-02: an answer was judged on a browser that ended with a crash (exit -11), which may be the
-    machine's. As GitHub's own tests do, a failure is run once more before the verdict."""
-    text = (ROOT / "tools" / "automat-fix.py").read_text()
-    judge = text.split("def judge(", 1)[1].split("\ndef ", 1)[0]
-    assert judge.count("inner.run_tests(workdir, tests, full=True)") == 2
+    machine's. 2026-12-20, PR #550 (docs/automat/JAMS.md 63): an answer that changed one build script was refused,
+    "I.K.E. does not start with it", because the window was not up in time once on a crowded machine; the other
+    eight started on the same code. As GitHub's own tests do, the failing tests and the start alike are run once
+    more before the verdict, and never a third time."""
+    calls = []
+
+    class Inner:
+        def run_tests(self, workdir, tests, full=False):
+            calls.append((workdir, tests, full))
+            return runs[len(calls) - 1], "run %d" % len(calls)
+    assert fix.run_again(Inner(), "w", ["t"], full=True) == (passed, "run %d" % asked)
+    assert calls == [("w", ["t"], True)] * asked
+    judge = (ROOT / "tools" / "automat-fix.py").read_text().split("def judge(", 1)[1].split("\ndef ", 1)[0]
+    assert "inner.run_tests(" not in judge and "run_again(inner, workdir, [STARTUP])" in judge \
+        and "run_again(inner, workdir, tests, full=True)" in judge
 
 
 def test_the_watchs_lines_are_no_errors_of_the_test():
