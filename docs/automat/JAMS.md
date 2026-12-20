@@ -1097,6 +1097,32 @@ left free (21, the old recipes, 2026-12-07).
   (seven cases).
 - **Rule**: a passing error of GitHub's servers is read again before anything is decided on it.
 
+### 67. Every failed fix stayed on the branch, and the next was built on it (2026-12-20, #550)
+
+- **Sign**: after eleven attempts the translator's build script differed from `main` by four lines, each left
+  by a fix whose proof had failed: another platform, an option given twice, the processor's dispatch turned
+  off, and a line that no longer ran (attempt 10), which had become the error itself. In the next round two
+  answers that removed that line were refused ("it only takes the branch back to an earlier commit of its own,
+  where the same job had failed"), and the two answers tried changed something else.
+- **Cause**: an untested fix is pushed for its proof and nothing took it out when the proof failed. The AIs were
+  shown the code with it and told to start from it; an answer had to undo it and repair the first error at
+  once, and whatever passed one day would have carried the leftovers into `main`.
+- **Done**: `tools/automat-repair.py failed_fixes`, AUTOMAT's own repair with no AI, before anyone is asked. The
+  job that had to pass on a fix (its commit's proof lines) is a failed job of the failure the round repairs:
+  the fix comes out, and so do the fixes under it that waited for the same jobs (git's own three-way merge, so
+  what `main` brought meanwhile stays; one that does not come out cleanly stays). A fix its tests judged, or
+  one with another proof, ends them. The commit names each (`Taken back: <commit>`) and holds nothing else; the
+  judge accepts it only when it is exactly those AI fixes undone, computed again from git
+  (`tools/automerge.py taken_problem`, `without_fixes`). The proof then runs on the code as it was and its
+  failure goes to the AIs, who still read in AUTOMAT's memory what was tried.
+- **Guard**: `tests/test_automat_repair.py::test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked`
+  (nine cases) and `::test_a_commit_that_only_says_it_takes_fixes_back_is_refused`.
+- **Rule**: a fix that failed its own proof does not stay: the next one starts from the code as it was.
+- **Still open**: the proof runs once more on the code as it was before the AIs are asked (the failure text of
+  the round belongs to the code with the fix); where that tree is one whose failure is already known, the round
+  could go on at once. A fix that solved half of the error is taken out whole: the next answer has to bring that
+  half again. Fixes pushed before proof lines existed (2026-12-19) are not taken back.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
