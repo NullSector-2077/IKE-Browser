@@ -255,6 +255,38 @@ def test_a_pull_request_of_many_files_is_read_whole(monkeypatch):
     assert len(merge.pages("repos/o/r/pulls/7/files")) == 205
 
 
+@pytest.mark.parametrize("errors, slept", [
+    ([], []),
+    (["gh: HTTP 503"], [5]),                                # 2026-12-20: the judge ended on this one
+    (["gh: HTTP 502", "gh: HTTP 500"], [5, 20]),
+    (["gh: HTTP 503", "gh: HTTP 504", "gh: HTTP 503"], [5, 20]),      # a third one is raised
+    (["gh: HTTP 404"], []),                                 # nothing of GitHub's servers: raised at once
+    (["gh: HTTP 403 rate limit"], []),
+    (["gh: HTTP 5030"], []),
+])
+def test_a_server_error_of_github_is_read_again_before_the_judge_gives_up(monkeypatch, errors, slept):
+    """2026-12-20 (docs/automat/JAMS.md 66): GitHub answered HTTP 503 to the list of open pull requests, twice in
+    three minutes; the judge ended there both times and a candidate whose checks had all passed waited for the
+    hourly pass. A read is tried three times; what is not GitHub's own server error is raised at the first."""
+    left, waits = list(errors), []
+
+    def gh(*args):
+        assert args == ("api", "repos/o/r/pulls?state=open")
+        if left:
+            raise RuntimeError("gh api: %s" % left.pop(0))
+        return "[7]"
+
+    monkeypatch.setattr(merge, "gh", gh)
+    monkeypatch.setattr(merge.time, "sleep", waits.append)
+    raised = len(errors) > 2 or any("HTTP 50" not in e or "5030" in e for e in errors)
+    if raised:
+        with pytest.raises(RuntimeError):
+            merge.api("repos/o/r/pulls?state=open")
+    else:
+        assert merge.api("repos/o/r/pulls?state=open") == [7]
+    assert waits == slept
+
+
 def test_the_workflows_are_wired():
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert 'workflows: ["Tests", "Security", "Arch Linux", "Fingerprinting proof"]' in am     # rule 8: its own fix
