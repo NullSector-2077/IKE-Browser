@@ -106,7 +106,6 @@ waits for the owner's order.
 
 import argparse
 import base64
-import datetime
 import importlib.util
 import json
 import os
@@ -610,38 +609,27 @@ def infra_in_logs(plan, name, failed_jobs, logs, attempt, branch):
     return not_the_code_yet(plan, branch, int(attempt or 1), reason) or plan
 
 
-# a source not read is asked again at once, then no more often than the first; for no longer than the second
-SOURCE_AGAIN, SOURCE_GIVEN = datetime.timedelta(minutes=30), datetime.timedelta(days=1)
-
-
-def _since(stamp, now):
-    """How long ago one of GitHub's times was; no time at all when it cannot be read."""
-    try:
-        return now - datetime.datetime.fromisoformat(str(stamp or "").replace("Z", "+00:00"))
-    except (ValueError, TypeError):
-        return datetime.timedelta(0)
-
-
 def source_not_read(plan, run, failed, logs, now=None):
     """The plan when a fix's proof (the daily maintenance's candidate on a fix branch) stopped because the
     component's source could not be read: tools/check-components.py's own words in every failed job's log (GitHub
     answering "rate limit exceeded" to the runner, 2026-12-20: an AI round was planned for it, docs/automat/JAMS.md
     50). Not known to be the fix's failure and nothing an AI is asked for yet: the failed jobs run once more, at
-    once after the first time, later only when the last try ended SOURCE_AGAIN ago (the merge's hourly pass hands
+    once after the first time, later only when the last try ended half an hour ago (the merge's hourly pass hands
     the run over again, tools/automerge.py failed_proof), so that a source down for hours is not asked in a loop.
-    A run that is SOURCE_GIVEN old keeps its plan: the fix itself may be what stops the source from being read.
-    logs: {job: its log}."""
+    A run that is a day old keeps its plan: the fix itself may be what stops the source from being read (one rule
+    of times with the judge's, tools/automerge.py source_again). logs: {job: its log}."""
     words = _components()
     said = re.compile(r"^%s.*%s" % (re.escape(words.NOTHING_APPLIED), re.escape(words.UNREACHABLE)), re.M)
-    now = now or datetime.datetime.now(datetime.timezone.utc)
     if plan["action"] != "fix" or run["name"] != MAINTENANCE or not failed or not all(
-            said.search(logs.get(job["name"]) or "") for job in failed) or \
-            _since(run.get("created_at"), now) >= SOURCE_GIVEN:
+            said.search(logs.get(job["name"]) or "") for job in failed):
         return plan
-    again = int(run.get("run_attempt") or 1) == 1 or _since(run.get("updated_at"), now) >= SOURCE_AGAIN
-    return dict(plan, action="rerun" if again else "retry", kind="infra", checkout="", push_branch="", attempt="0",
+    again = _tool("automerge").source_again(run, now)
+    if again == "given":
+        return plan
+    return dict(plan, action="rerun" if again == "again" else "retry", kind="infra", checkout="", push_branch="",
+                attempt="0",
                 reason="the component's source could not be read (jobs: %s): not the fix's failure, no AI; %s" % (
-                    ", ".join(job["name"] for job in failed), "its failed jobs once more" if again else
+                    ", ".join(job["name"] for job in failed), "its failed jobs once more" if again == "again" else
                     "asked again when the merge's hourly pass hands the run over"))
 
 

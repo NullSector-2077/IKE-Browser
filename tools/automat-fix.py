@@ -36,6 +36,7 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
                            [--round N] [--keep DIR | --reuse DIR [--shown]]   (once a round: prepared)
     automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
+    automat-fix.py second --verdicts DIR --names JSON --provider NAME   (prints whose answer is tried beside NAME's)
     automat-fix.py same --answers DIR --names JSON --provider NAME   (prints who wrote the same answer before NAME)
     automat-fix.py fill --answers DIR --verdicts DIR --names JSON    (their verdict for the same answers: same)
     automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
@@ -808,17 +809,8 @@ def _drop_test(workdir, patch, test, inner, text):
 PROVEN = ("solved", "progress", "untested")
 
 
-def choose(verdicts, names):
-    """The answer the round takes, by what AUTOMAT's judge proved of it, never by who answered first (2026-12-07,
-    PR #540: five answers, a comment and a half fix among them, were all "untested" and the first provider asked
-    won): a whole fix (solved), else the progress that took most away, else an answer that passed the quick checks
-    of a failure that names no test (untested: the failed job must pass on it before the merge, tools/automerge.py
-    unproven_jobs). Among equals, the answer whose effect more other passing answers wrote on their own (the free
-    models agreeing: one model served by two providers agrees once, tools/ai-providers.py model_identity), then,
-    when nothing proves them (untested), the answer of the provider whose answers the earlier rounds of this failure
-    took least (taken_before: 2026-12-20, the first provider asked was taken six rounds of six, each proof failed,
-    and an answer that named the cause was never tried, docs/automat/JAMS.md 51), then the smaller change, then the
-    order asked. "" when none may be taken (no-effect never)."""
+def _ranked(verdicts, names):
+    """[(name, its verdict)] of the answers a round may take, the best first (choose says by what)."""
     found = []
     for n, name in enumerate(names):
         try:
@@ -836,7 +828,35 @@ def choose(verdicts, names):
                     - {who[name]})
         turns = taken_before(verdicts, name, v) if v["verdict"] == "untested" else 0
         return (-PROVEN.index(v["verdict"]), gain(v.get("detail")), agree, -turns, -int(v.get("size") or 0), -n)
-    return max(found, key=rank)[0] if found else ""
+    return [(name, v) for name, _n, v in sorted(found, key=rank, reverse=True)]
+
+
+def choose(verdicts, names):
+    """The answer the round takes, by what AUTOMAT's judge proved of it, never by who answered first (2026-12-07,
+    PR #540: five answers, a comment and a half fix among them, were all "untested" and the first provider asked
+    won): a whole fix (solved), else the progress that took most away, else an answer that passed the quick checks
+    of a failure that names no test (untested: the failed job must pass on it before the merge, tools/automerge.py
+    unproven_jobs). Among equals, the answer whose effect more other passing answers wrote on their own (the free
+    models agreeing: one model served by two providers agrees once, tools/ai-providers.py model_identity), then,
+    when nothing proves them (untested), the answer of the provider whose answers the earlier rounds of this failure
+    took least (taken_before: 2026-12-20, the first provider asked was taken six rounds of six, each proof failed,
+    and an answer that named the cause was never tried, docs/automat/JAMS.md 51), then the smaller change, then the
+    order asked. "" when none may be taken (no-effect never)."""
+    ranked = _ranked(verdicts, names)
+    return ranked[0][0] if ranked else ""
+
+
+def second(verdicts, names, first):
+    """The answer a round proves beside the one it takes (tools/automat-trial.py): when nothing could test the
+    taken one (untested), the next untested answer in the same order that does something else (another effect).
+    "" when the taken answer was proven by a test, or no other answer differs: then one proof is enough."""
+    ranked = _ranked(verdicts, names)
+    taken = dict(ranked).get(first) or {}
+    if taken.get("verdict") != "untested":
+        return ""
+    # nothing ranks under an untested answer but untested answers (PROVEN's order)
+    return next((name for name, v in ranked if name != first and v.get("effect")
+                 and v.get("effect") != taken.get("effect")), "")
 
 
 def taken_before(verdicts, name, verdict):
@@ -1074,10 +1094,13 @@ def round_part(answer, verdict):
     ROUND_CLASSES): "patch"; "no-patch" (it answered, nothing usable); or, when no answer was read, why: the
     reserve's own result (NOT_ASKED, "error") with the commonest stop of its requests after it ("error:cutoff", the
     status's "stops": checked there, round_class). "" when the reserve had its answer or never ran: AUTOMAT's own
-    step did not finish, which is never counted for or against a provider (the owner, 2026-12-07)."""
+    step did not finish, which is never counted for or against a provider (the owner, 2026-12-07); or the answer
+    is a trial's (tools/automat-trial.py read): nobody was asked for it in this round."""
+    status = reserve_status(Path(answer) / "reserve.json")
+    if status.get("trial"):
+        return ""
     if verdict.get("verdict") != "not-asked":
         return "no-patch" if verdict.get("verdict") == "no-patch" else "patch"
-    status = reserve_status(Path(answer) / "reserve.json")
     result = str(status.get("result") or "")
     if result not in NOT_ASKED + ("error",):
         return ""
@@ -1125,8 +1148,8 @@ def record_round(memory_path, quota_path, component, answers, verdicts, names, r
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "record", "resume", "behind", "same", "fill",
-                                     "found", "others"))
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "second", "record", "resume", "behind", "same",
+                                     "fill", "found", "others"))
     ap.add_argument("--provider", default="")
     ap.add_argument("--checkout", default="")
     ap.add_argument("--branch", default="", help="found: the branch the fix goes to")
@@ -1146,6 +1169,7 @@ def main(argv=None):
     ap.add_argument("--verdicts")
     ap.add_argument("--names", default="[]")
     ap.add_argument("--repair", help="record: the directory of what tools/automat-repair.py found in this round")
+    ap.add_argument("--trial", help="record: the directory of what tools/automat-trial.py read in this round")
     ap.add_argument("--out")
     ap.add_argument("--round", type=int, default=1, help="prepare: this round of the same failure")
     ap.add_argument("--keep", help="prepare: where its result goes for the round's other jobs")
@@ -1182,6 +1206,9 @@ def main(argv=None):
         return 0
     if a.cmd == "choose":
         print(choose(a.verdicts, names))
+        return 0
+    if a.cmd == "second":                       # the answer proven beside the one taken (--provider)
+        print(second(a.verdicts, names, a.provider))
         return 0
     if a.cmd == "found":                        # where AUTOMAT found the error, for the reserves and the rules
         print(" ".join(found_in(a.workdir, a.branch)))
@@ -1227,6 +1254,8 @@ def record(a, names, root):
         _inner(root).run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note",
                           "--memory", str(a.memory), "--component", a.component, "--outcome", "merge-refused",
                           "--detail", refused], Path(a.memory).parent)
+    # the second answer of the round before failed its proof beside the fix: its record ends there
+    _tool("automat-trial", root).remember(a.memory, a.component, a.trial)
     out = record_round(a.memory, a.quota, a.component, a.answers, a.verdicts, names, root, a.failure or "")
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
 

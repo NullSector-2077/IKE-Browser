@@ -910,7 +910,8 @@ def run_info(repo, workflow, api, sha=None, branch=None, completed=False):
     jobs = api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, run["id"])).get("jobs", [])
     return {"id": run["id"], "url": run.get("html_url", ""), "status": run.get("status"),
             "conclusion": run.get("conclusion"), "head_sha": run.get("head_sha", ""),
-            "created_at": run.get("created_at", ""),
+            "created_at": run.get("created_at", ""), "updated_at": run.get("updated_at", ""),
+            "run_attempt": run.get("run_attempt") or 1,
             "jobs": {j["name"]: {"id": j.get("id"), "status": j.get("status"), "conclusion": j.get("conclusion"),
                                  "steps": {s["name"]: s.get("conclusion") or "" for s in j.get("steps", [])}}
                      for j in jobs}}
