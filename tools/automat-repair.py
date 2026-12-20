@@ -124,17 +124,23 @@ def _proved(repo):
     return lambda sha, message: result(repo, sha, message, 0)
 
 
+def _github_runs(merge, sha, cwd):
+    """Whether the fix changed what GitHub runs or a reserved part's proposal (.github/, .automat/): taking it
+    back would move that file in a commit no reviewer read, which the job's own token may not even push."""
+    names = merge._out(cwd, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).splitlines()
+    return any(name.startswith((".github/", ".automat/")) for name in names)
+
+
 def failed_fixes(commit, proved, cwd=ROOT):
-    """The branch's newest AI fixes whose own proof failed (proved(fix, its message) == "failed") and that come
-    out of the commit's tree cleanly, newest first. The first fix whose proof did not fail ends them: it passed
-    (a later failure of the same job is not its own), or nothing says it failed, or its tests judged it."""
+    """The branch's newest AI fixes whose own proof failed (proved(fix, its message) == "failed"), newest first.
+    The first fix whose proof did not fail ends them: it passed (a later failure of the same job is not its own),
+    or nothing says it failed, or its tests judged it; so does a fix of what GitHub runs (_github_runs)."""
     merge, fixes = _merge(), []
     for sha, message in _fixes(merge, commit, cwd):
-        if proved(sha, message) != "failed":
+        if proved(sha, message) != "failed" or _github_runs(merge, sha, cwd):
             break
         fixes.append(sha)
-    tree, undone = merge.without_fixes(commit, fixes, cwd)
-    return undone if tree != merge._out(cwd, "rev-parse", commit + "^{tree}") else []
+    return fixes
 
 
 def _tell(merge, found, commit, cwd, **what):
@@ -145,14 +151,30 @@ def _tell(merge, found, commit, cwd, **what):
                                           indent=1, sort_keys=True) + "\n", "utf-8")
 
 
+def read(found):
+    """What check or back wrote of a round in the directory found (repair.json), {} when nothing."""
+    try:
+        told = json.loads((Path(found) / FOUND).read_text("utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    return told if isinstance(told, dict) else {}
+
+
 def back(commit, found, proved, cwd=ROOT):
     """The command "back": the fixes whose own proof failed, written to the directory found (repair.json); the
     lines that say it, none when none comes out. Their commit is theirs alone: the licence files and the tests
     are read again on the tree without them, by the next round."""
     merge = _merge()
-    fixes = failed_fixes(commit, proved, cwd)
+    failed = failed_fixes(commit, proved, cwd)
+    tree, fixes = merge.without_fixes(commit, failed, cwd)
+    if tree == merge._out(cwd, "rev-parse", commit + "^{tree}"):
+        fixes = []                           # the fixes had undone each other: no commit for nothing
     if fixes:
         _tell(merge, found, commit, cwd, fixes=fixes)
+    if len(fixes) < len(failed):
+        # said in the step's log, never silently: the AIs are then asked on the branch as it is, as before
+        print("%d fix(es) whose own proof failed stay: they no longer come out cleanly (main, or a later commit, "
+              "changed the same lines since)" % (len(failed) - len(fixes)), file=sys.stderr)
     return ["%s: an AI's fix whose own proof failed, taken back" % sha[:12] for sha in fixes]
 
 
@@ -193,11 +215,7 @@ def _commit(merge, tree, commit, message, cwd, env):
 def apply(commit, found, cwd=ROOT):
     """The commit that repairs `commit` (its child, not pushed), or "" when nothing is to repair. The licence files
     are check's, taken only for the very tree it read; the tests are found again here (git and the rules alone)."""
-    merge = _merge()
-    try:
-        told = json.loads((Path(found) / FOUND).read_text("utf-8"))
-    except (OSError, ValueError):
-        told = {}
+    merge, told = _merge(), read(found)
     tree = merge._out(cwd, "rev-parse", commit + "^{tree}")
     own = told.get("tree") == tree
     licences = [n for n in told.get("licences") or () if _licence_file(merge, n)] if own else []

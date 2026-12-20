@@ -301,11 +301,11 @@ def kept_fixes(repo, shown):
     log = _git_log(repo, "--no-merges", "--grep=^autofix: attempt [0-9]* after a failure of ", "-p",
                    "--format=%x00%H An earlier round's fix (%ad):", "--date=short", "origin/main..HEAD", "--", *files)
     # not the fixes AUTOMAT took back since (tools/automat-repair.py): the code no longer holds them
-    gone = _tool("automerge").taken_fixes("HEAD", repo) if files and log.strip("\0\n") else set()
+    gone = _tool("automerge").taken_in(
+        _git_log(repo, "--first-parent", "--format=%B%x00", "origin/main..HEAD").split("\0")) if files else set()
+    kept = [f.strip().split(" ", 1) for f in log.split("\0") if f.strip()] if files else []
     fixes, used = [], 0
-    for sha, fix in (f.strip().split(" ", 1) for f in log.split("\0") if f.strip()) if files else ():
-        if sha in gone:
-            continue
+    for fix in (text for sha, text in kept if sha not in gone):
         fix = "\n".join(ln for ln in fix.splitlines() if not ln.startswith(("diff --git ", "index ")))
         if fixes and used + len(fix) > KEPT_CHARS:
             break

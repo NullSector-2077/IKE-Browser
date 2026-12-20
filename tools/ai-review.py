@@ -176,9 +176,12 @@ def author_of(message):
 
 
 def authors(commits):
-    """(the author of the last AI commit, the authors of all of them); commits: [{"commit": {"message"}}]."""
-    found = [author_of((c.get("commit") or {}).get("message") or "") for c in commits
-             if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or "")]
+    """(the author of the last AI commit, the authors of all of them); commits: [{"sha", "commit": {"message"}}].
+    Without the fixes AUTOMAT took back since (tools/automerge.py taken_in): nothing of theirs is left to review,
+    and counted, the author of all that is left could have been its one reviewer (docs/automat/JAMS.md 67)."""
+    messages = [(c.get("sha"), (c.get("commit") or {}).get("message") or "") for c in commits]
+    gone = _tool("automerge").taken_in(message for _sha, message in messages)
+    found = [author_of(message) for sha, message in messages if AUTOFIX_COMMIT.match(message) and sha not in gone]
     return (found[-1] if found else ""), [a for a in found if a]
 
 

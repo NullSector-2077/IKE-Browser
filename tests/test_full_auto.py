@@ -719,6 +719,9 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
      "fix"),
     ("a trial", "automation/autofix-main", True, False, "judge"),
     ("a commit the automation did not write (x)", "automation/update/crates", False, False, "judge"),
+    # a take-back the judge could not compute again, or not the pull request's: nothing an AI's answer changes
+    ("a repair that is not the fixes it names undone: not checked: git", "automation/autofix-main", True, False,
+     "judge"),
 ])
 def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, again, step):
     assert merge.next_step(why, ref, has_ai, again) == step

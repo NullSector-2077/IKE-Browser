@@ -546,16 +546,19 @@ def back_to(workdir, files, root=ROOT):
     failed in the first place. Three rounds later the answer first in the order took the fourth fix away and
     nothing else: the third fix's code, whose proof had failed. What the branch changes, and its earlier commits,
     are counted from the main it last took in (_last_main): what main changed since is not the branch's, and
-    main's own older commits are no attempt of it. "" when the branch cannot be compared with main, or does not
-    differ from it: then nothing was taken back."""
+    main's own older commits are no attempt of it. "" when the branch cannot be compared with main; a branch that
+    does not differ from it is compared with its own earlier commits alone."""
     main = _git_out(root, "rev-parse", "HEAD").strip()
     base = _last_main(workdir, main)
     ours = _git_out(workdir, "diff", "--name-only", base or "-", "HEAD").split()
-    if not main or not ours:
+    if not main:
         return ""
     now = {path: _runs_in(workdir, path) for path in set(ours) | set(files)}
     earlier = _git_out(workdir, "rev-list", "--first-parent", "-n", str(EARLIER), base + "..HEAD~1").split()
-    return next((name for name, commit in [("main", main), ("main", base)] + [("earlier", c) for c in earlier]
+    # a branch that is main's again after AUTOMAT took its failed fixes back (tools/automat-repair.py) still has
+    # them as earlier commits: the same fix again is a step back to one of them, never "main's again"
+    places = [("main", main), ("main", base)] if ours else []
+    return next((name for name, commit in places + [("earlier", c) for c in earlier]
                  if all(_runs_at(workdir, commit, path) == runs for path, runs in now.items())), "")
 
 
@@ -792,19 +795,10 @@ def refusal(answers):
     return ""
 
 
-def _repaired(found, root=ROOT):
-    """What tools/automat-repair.py wrote of this round (its repair.json), {} when nothing."""
-    try:
-        told = json.loads((Path(found) / _tool("automat-repair", root).FOUND).read_text("utf-8"))
-    except (OSError, ValueError, TypeError):
-        return {}
-    return told if isinstance(told, dict) else {}
-
-
 def taken_back(found, root=ROOT):
     """Why AUTOMAT took an AI's adapted tests back in this round (what tools/automat-repair.py check found), or "":
     the record of the fix that changed them then ends as refused by that rule, never as a solution."""
-    tests = _repaired(found, root).get("tests") or {}
+    tests = _tool("automat-repair", root).read(found).get("tests") or {}
     return " ".join(why[0] for _name, why in sorted(tests.items()) if why)[:400]
 
 
@@ -1290,14 +1284,19 @@ def record(a, names, root):
     # attempt to start from (tools/automat-memory.py). Its own proof failed and AUTOMAT took the fix back: its
     # record ends as failed now, in the round that asks nobody, so the next one's AIs are shown it among the
     # failures and the same answer is not taken twice (docs/automat/JAMS.md 67)
+    repaired = _tool("automat-repair", root).read(a.repair)
     ended = ["--outcome", "merge-refused", "--detail", refused] if refused else \
-        ["--outcome", "tests-failed", "--failure", a.failure or ""] if _repaired(a.repair, root).get("fixes") else []
+        ["--outcome", "tests-failed", "--failure", a.failure or ""] if repaired.get("fixes") else []
     if ended:
         _inner(root).run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note",
                           "--memory", str(a.memory), "--component", a.component] + ended, Path(a.memory).parent)
     # the second answer of the round before failed its proof beside the fix: its record ends there
     _tool("automat-trial", root).remember(a.memory, a.component, a.trial)
-    out = record_round(a.memory, a.quota, a.component, a.answers, a.verdicts, names, root, a.failure or "")
+    # a round AUTOMAT repaired with no AI asked nobody on purpose: it is no run "with no free provider" of the
+    # quota's watchdog (tools/ai-quota.py ran), which the owner's notices read
+    asked_nobody = any(repaired.get(what) for what in ("fixes", "licences", "tests"))
+    out = record_round(a.memory, None if asked_nobody else a.quota, a.component, a.answers, a.verdicts, names, root,
+                       a.failure or "")
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
 
 

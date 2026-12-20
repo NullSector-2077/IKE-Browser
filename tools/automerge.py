@@ -595,16 +595,22 @@ def without_fixes(commit, fixes, cwd=ROOT):
     return _out(cwd, "rev-parse", tip + "^{tree}"), undone
 
 
+def taken_in(messages):
+    """The AI fixes that the repairs among these commit messages say they took back (TAKEN): a repair's own
+    commit alone says so, the same line in any other commit says nothing."""
+    return {sha for message in messages if REPAIR.match(message.lstrip("\n")) for sha in TAKEN.findall(message)}
+
+
 def taken_fixes(tip, cwd=ROOT):
-    """The AI fixes the repairs of this commit's branch took back (TAKEN, in a repair's own commit)."""
-    log = _out(cwd, "log", "--first-parent", "--format=%B%x00", "origin/main..%s" % tip)
-    return {sha for message in log.split("\0") if REPAIR.match(message.lstrip("\n")) for sha in TAKEN.findall(message)}
+    """The AI fixes the repairs of this commit's branch took back, on the branch's own line."""
+    return taken_in(_out(cwd, "log", "--first-parent", "--format=%B%x00", "origin/main..%s" % tip).split("\0"))
 
 
 def taken_problem(sha, cwd=ROOT):
     """"" when the repair's commit is exactly the AI fixes it names (TAKEN) undone on its one parent: each an AI
     fix of that parent's history, and the tree without_fixes computes again; else why. Such a commit only puts
-    back what the branch had before an AI's commit: nothing in it is new."""
+    back what the branch had before an AI's commit: nothing in it is new to the branch (against main it may
+    differ, where main changed the same lines since: the rules and the reviewer still read the whole change)."""
     try:
         named = TAKEN.findall(_out(cwd, "log", "-1", "--format=%B", sha))
         parents = _out(cwd, "rev-list", "--parents", "-n", "1", sha).split()[1:]
@@ -618,7 +624,7 @@ def taken_problem(sha, cwd=ROOT):
         if undone != named or tree != _out(cwd, "rev-parse", sha + "^{tree}"):
             return "its tree is not the named fixes undone"
         return ""
-    except (RuntimeError, IndexError) as e:
+    except (RuntimeError, IndexError, ValueError) as e:
         return "not checked: %s" % str(e)[:120]
 
 
@@ -634,11 +640,15 @@ def judged_from_git(commits, ref, sha):
         c["taken"] = taken_problem(c.get("sha", "")) if fetched else "the commits could not be fetched"
 
 
-def taken_exactly(c):
-    """A repair's commit verified from git as nothing but AI fixes undone (judged_from_git): like a refresh, it
-    brings nothing of its own, so the rules that ask who changed a file leave it out once repair_problem passed
-    (it touches the very files of the fixes: counted, every later fix of those files was a stranger's)."""
-    return c.get("taken") == ""
+def without_taken(commits):
+    """The commits without the repairs verified from git as nothing but AI fixes undone (judged_from_git: "taken"
+    is "") and without the fixes those took back, once repair_problem passed: neither brings anything to the
+    branch any more, so no rule that asks who changed a file, what a fix must prove or who wrote what the
+    reviewer reads counts them (counted, the take-back touched the very files of the fixes, and every later fix
+    of those files was a stranger's; the fix taken back gave its author's name to what another AI had written)."""
+    exact = [c for c in commits if c.get("taken") == ""]
+    gone = taken_in((c.get("commit") or {}).get("message") or "" for c in exact)
+    return [c for c in commits if c not in exact and c.get("sha") not in gone]
 
 
 def repair_problem(commits, files):
@@ -966,7 +976,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     why = _messages_problem(ref, messages) or ("no files" if not files else "") or repair_problem(commits, files)
     if why:
         return "person", why
-    commits = [c for c in commits if not taken_exactly(c)]
+    commits = without_taken(commits)
     # AUTOMAT's simple chain (2026-12-02): its AI's files are judged by the same rules as its quick check
     # (simple_requirements: tools/automat-rules.py, the one list of what an AI may change, and fix-guard's
     # danger_problems), never by a second list here (2026-12-07: it refused a test adapted to an update)
@@ -1224,7 +1234,7 @@ def ai_requirements(pr, commits, files, review):
     simple chain what it asks (simple_requirements); an AI commit of any other kind is a person's ("person", why)."""
     head = pr.get("head") or {}
     ref, sha = head.get("ref", ""), head.get("sha", "")
-    commits = [c for c in commits if not is_refresh(_first(c)) and not taken_exactly(c)]
+    commits = [c for c in without_taken(commits) if not is_refresh(_first(c))]
     if not ai_commits(commits) or not ai_files(ref, commits, files):
         # no AI commit, or nothing of one left: every file an AI changed is main's again (a refused test the repair
         # took back, tools/automat-repair.py), so there is nothing for a reviewer to read and no AI is asked
@@ -1476,7 +1486,7 @@ VERSION_WHY = ("a second version raise", "CHANGELOG.md: a heading of another ver
 RAISE_WHY = "main's version is published already"
 FOREIGN_WHY = ("a trial", "a commit the automation did not write", "a commit the automatic fix did not write",
                "not an open pull request", "not a branch of this repository", "not a pull request of the automation",
-               "no commits", "no files")
+               "no commits", "no files", "a repair that ")       # nothing an AI's answer changes: judged again
 CHECK_WHY = ("not fully verified", "the check ")
 SKIPPED_WHY = "a required test was skipped"          # a rerun does not change it: the AI fix makes it run
 
