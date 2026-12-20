@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- Rust crates of the AdBlock engine: 88 crates -> 88 crates (libc 0.2.191 -> 0.2.192; psl 2.1.281 -> 2.1.282)
+
 ## 1.2.2
 
 - The automation's verified fixes, in a new version after the last signed one (no AI).
