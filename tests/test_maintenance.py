@@ -887,6 +887,41 @@ def test_an_engine_that_does_not_compile_in_the_test_environment_is_the_codes_fa
     assert not plan_tool.env_only("Tests", jobs)
 
 
+def test_a_proof_whose_source_could_not_be_read_asks_no_ai():
+    # GitHub answered "rate limit exceeded" to the runner that proved a fix of the translator, and a round of every
+    # AI was planned for it (2026-12-20, docs/automat/JAMS.md 50): the tool's own words, read in the failed step's log
+    comps = plan_tool._components()
+    said = comps.failed_check(comps.SourceUnreachable("HTTPError: HTTP Error 403: rate limit exceeded"))["error"]
+    log = plan_tool.clean_log("2026-12-20T00:42:46.3914818Z %stranslate-runtime: %s\n2026-12-20T00:42:46.4520821Z "
+                              "##[error]Process completed with exit code 1.\n" % (comps.NOTHING_APPLIED, said))
+    now = dt.datetime(2026, 12, 20, 1, 0, tzinfo=dt.timezone.utc)
+    plan = {"action": "fix", "kind": "main", "push_branch": "automation/autofix-main", "attempt": "5"}
+    job, other = {"name": "candidate (translate-runtime)"}, {"name": "candidate (darkreader)"}
+
+    def planned(attempt=1, ended="2026-12-20T00:43:00Z", born="2026-12-20T00:40:00Z", name=plan_tool.MAINTENANCE,
+                failed=(job,), logs=None, plan=plan):
+        run = {"name": name, "run_attempt": attempt, "updated_at": ended, "created_at": born}
+        return plan_tool.source_not_read(plan, run, list(failed), {job["name"]: log} if logs is None else logs, now)
+
+    first = planned()
+    assert first["action"] == "rerun" and first["kind"] == "infra" and first["push_branch"] == ""
+    assert "candidate (translate-runtime)" in first["reason"]
+    # a source still down: no loop of tries, the next one when the merge's hourly pass hands the run over again
+    assert planned(attempt=2)["action"] == "retry" and planned(attempt=2)["kind"] == "infra"
+    assert planned(attempt=2, ended="?")["action"] == "retry"
+    assert planned(attempt=3, ended="2026-12-20T00:29:00Z")["action"] == "rerun"
+    # the code's, as before: a day of tries (the fix may be what stops the source from being read), a job that
+    # failed for another reason or whose log is missing, a candidate that was not made for another reason,
+    # another workflow, a plan that asked no AI
+    for case in (dict(attempt=9, born="2026-12-19T00:59:00Z"),
+                 dict(failed=(job, other), logs={job["name"]: log, other["name"]: "error: linking failed"}),
+                 dict(failed=(job, other)), dict(failed=()),
+                 dict(logs={job["name"]: "%stranslate-runtime: nothing to update" % comps.NOTHING_APPLIED}),
+                 dict(logs={job["name"]: "the log says %s" % log}),
+                 dict(name="Tests"), dict(plan=dict(plan, action="issue"))):
+        assert planned(**case) == case.get("plan", plan), case
+
+
 def test_a_git_fetch_refused_in_a_bookkeeping_step_is_infrastructure():
     run = {"name": "Tests", "head_branch": "automation/update/darkreader", "conclusion": "failure", "head_sha": "abc",
            "head_repository": {"full_name": "o/r"}, "_repo": "o/r", "_tip": "abc", "_main_tip": "m",

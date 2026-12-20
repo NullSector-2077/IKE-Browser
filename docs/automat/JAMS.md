@@ -718,6 +718,27 @@ left free (21, the old recipes, 2026-12-07).
 - **Still open**: among "untested" answers of the same size the order asked decides, so the first provider's
   answer was taken in five rounds of five. To look at with the owner.
 
+### 50. A proof stopped because its source could not be read, and every AI was asked (2026-12-20, #550)
+
+- **Sign**: the proof of the fifth fix of #550 (run 50560517149) failed in 43 seconds: "nothing applied:
+  translate-runtime: source unreachable: HTTPError: HTTP Error 403: rate limit exceeded". GitHub had refused the
+  runner's reading of the component's releases. The hand-over passed the run to the plan, which answered "fix",
+  and a round was started (run 50561282342). It cost no request only because the branch was behind main and the
+  round brought it up to date instead.
+- **Cause**: on a fix branch the plan took any failed proof as the fix's failure. The daily check itself knows
+  the difference (a source that does not answer is "tried again tomorrow"), but its words were read by no one
+  once the candidate's job had failed.
+- **Done**: `tools/autofix-plan.py source_not_read`, after the logs are read: when every failed job of the
+  daily maintenance's candidate says in the tool's own words that the source could not be read
+  (`tools/check-components.py NOTHING_APPLIED`, `UNREACHABLE`), no AI is asked and the failed jobs run once
+  more: at once the first time, then when the last try ended half an hour ago, as the merge's hourly pass hands
+  the run over again. A run that is a day old keeps its plan (the fix may be what stops the source from being
+  read).
+- **Guard**: `tests/test_maintenance.py::test_a_proof_whose_source_could_not_be_read_asks_no_ai` (the first
+  time, a source still down, eight cases that stay the code's).
+- **Rule**: what a tool of AUTOMAT's already knows not to be the code's is not handed to the AIs by the next
+  tool: the words are shared, not guessed again.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
