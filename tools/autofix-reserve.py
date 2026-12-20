@@ -126,7 +126,8 @@ def simple_rules():
     tools = ("never a tool under tools/" if not SIMPLE["own"] else
              "a program under tools/ that is there may change in this run (the error is there; a build script "
              "tools/*.sh only in how it builds: its options, flags, exports and steps, never what it downloads or "
-             "trusts, an address, a version, a commit, a hash, a download or a check), never %s"
+             "trusts, an address, a version, a commit, a hash, a download or a check, and never built for the "
+             "processor of the machine that builds it alone: what it makes runs on every user's computer), never %s"
              % ", ".join(sorted(n.split("/", 1)[1] for n in r.OWN_NEVER)))
     if SIMPLE["proof"]:
         tools += ("; %s may change in this run, only so that it sees more: the weekly fingerprinting proof found it "
