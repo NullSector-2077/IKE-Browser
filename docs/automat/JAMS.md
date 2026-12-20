@@ -833,6 +833,29 @@ left free (21, the old recipes, 2026-12-07).
   an identifier, one of them cut short; a model's name, a file's, a test's and a commit stay).
 - **Rule**: a public log shows what the provider said about the request, never whose account it was.
 
+### 56. An answer that only took the last fix away was taken, because main had moved (2026-12-20, #550)
+
+- **Sign**: round 50570849204 took an answer of one line that put the build script back as it was before attempt
+  6: the code whose proof had already failed. The check of jam 49 was there and said nothing.
+- **Cause**: `back_to` counted as the branch's own every file that differs from main's last commit. The branch
+  had taken main in, then main got one more merge (AUTOMAT's own tools): those tools counted too, and no earlier
+  commit of the branch has them as they are now, so nothing could match. A branch whose last commit is a refresh
+  is not refreshed again before the AIs are asked, so this is the ordinary state after a merge into main.
+- **Done**: what the branch changes, and which commits are its earlier ones, are counted from the main it last
+  took in (`_last_main`: the main its newest refresh merged, since the check job holds main's last commit alone
+  and cannot tell where the two part; main's last commit when the branch was never refreshed, as before). An
+  answer that takes away all the branch did is "main" also when main changed that file since. The review found
+  that the earlier commits were still counted from main's last commit: in the job's short history the walk went
+  on into main's own old merges, which the narrower comparison could now match, so a new fix that happened to
+  write what main once had would have been refused; they are counted from the same commit now. Tried on the real
+  round: the old tool takes the answer, the new one answers "earlier" with the branch's own commits alone.
+- **Guard**: `tests/test_automat_fix.py::test_an_answer_that_only_takes_the_branch_back_is_never_taken` (seven
+  more cases: main moved after the refresh, two refreshes, a fix after the refresh, main's own old code, main
+  changing the same file; every case also in a checkout as short as the job's).
+- **Still open**: a refresh more than thirty commits back is not in the job's history: main's last commit is
+  used then, as before this entry.
+- **Rule**: what a branch changed is measured from where it left main, never from where main is now.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

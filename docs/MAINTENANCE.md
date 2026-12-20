@@ -293,7 +293,7 @@ and the memory keeps the row of failures per branch and error (for the
 priority of the free quotas). Since 2026-12-07 (docs/automat/JUDGE.md) a round's answers are noted with the
 chosen one last (before, each note closed the one before it as failed, the fix pushed included), each record
 keeps what the judge proved of it (`proof`), the answers that passed and were not chosen are `candidate`, one
-that changes nothing that runs, or only takes the branch back to main's code or to an earlier commit of its own where the same job failed (JAMS.md 45, 49), is `ineffective`, and a provider that could not answer leaves no record. A merged
+that changes nothing that runs, or only takes the branch back to main's code or to an earlier commit of its own where the same job failed (JAMS.md 45, 49; counted from the main the branch last took in, 56), is `ineffective`, and a provider that could not answer leaves no record. A merged
 fix is `verified` proven, pending (its failed job's next run on `main` proves it: `settle`, run by
 `automerge.yml`; a fix of failing tests by its workflow's whole run, as the shards move tests between jobs) or
 failed (the same error came back, on its component or in one of its jobs: its patch is never offered again).

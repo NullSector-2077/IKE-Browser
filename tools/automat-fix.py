@@ -518,27 +518,42 @@ def _runs_at(workdir, commit, path):
 EARLIER = 40                # commits of the branch looked back at: more attempts than a failure has had
 
 
+def _git_out(where, *args):
+    """What git prints for a command in a checkout, "" when it fails."""
+    import subprocess
+    out = subprocess.run(["git", "-C", str(where), *args], capture_output=True, text=True)
+    return "" if out.returncode else out.stdout
+
+
+def _last_main(workdir, main):
+    """The commit of main the branch last took in: the main its newest refresh merged (the check's own checkout
+    holds main's last commit alone, so where the two part cannot be told there), main itself when the branch was
+    never refreshed. 2026-12-20, PR #550: the branch was one merge behind main, so the tools that merge had
+    changed counted as the branch's own, no earlier commit had them as they are now, and an answer that only put
+    the build script back as before its last fix was taken, the eighth proof spent on code that had failed."""
+    merged = _git_out(workdir, "rev-list", "--first-parent", "--merges", "-n", "1", (main or "-") + "..HEAD").strip()
+    return merged and _git_out(workdir, "rev-parse", "--verify", "-q", merged + "^2").strip() or main
+
+
 def back_to(workdir, files, root=ROOT):
     """Where an applied answer only takes the branch back to, over every file the branch or the answer changes:
-    "main" when all run as main's again (root: the run's own commit of main), "earlier" when all run as in an
-    earlier commit of the branch itself, "" otherwise. 2026-12-19, PR #550: the first fix took a flag out of the
-    translator's build script and its proof failed; the next round's chosen answer put the flag back, the pull
-    request was empty and the proof ran on main's own code, where the work had failed in the first place. Three
-    rounds later the answer first in the order took the fourth fix away and nothing else: the third fix's code,
-    whose proof had failed. "" when the branch cannot be compared with main, or does not differ from it: then
-    nothing was taken back."""
-    import subprocess
-
-    def git(*args):
-        out = subprocess.run(["git", "-C", *args], capture_output=True, text=True)
-        return "" if out.returncode else out.stdout
-    main = git(str(root), "rev-parse", "HEAD").strip()
-    ours = git(str(workdir), "diff", "--name-only", main or "-", "HEAD").split()
+    "main" when all run as main's again (root: the run's own commit of main; or the main the branch last took in),
+    "earlier" when all run as in an earlier commit of the branch itself, "" otherwise. 2026-12-19, PR #550: the
+    first fix took a flag out of the translator's build script and its proof failed; the next round's chosen
+    answer put the flag back, the pull request was empty and the proof ran on main's own code, where the work had
+    failed in the first place. Three rounds later the answer first in the order took the fourth fix away and
+    nothing else: the third fix's code, whose proof had failed. What the branch changes, and its earlier commits,
+    are counted from the main it last took in (_last_main): what main changed since is not the branch's, and
+    main's own older commits are no attempt of it. "" when the branch cannot be compared with main, or does not
+    differ from it: then nothing was taken back."""
+    main = _git_out(root, "rev-parse", "HEAD").strip()
+    base = _last_main(workdir, main)
+    ours = _git_out(workdir, "diff", "--name-only", base or "-", "HEAD").split()
     if not main or not ours:
         return ""
     now = {path: _runs_in(workdir, path) for path in set(ours) | set(files)}
-    earlier = git(str(workdir), "rev-list", "--first-parent", "-n", str(EARLIER), main + "..HEAD~1").split()
-    return next((name for name, commit in [("main", main)] + [("earlier", c) for c in earlier]
+    earlier = _git_out(workdir, "rev-list", "--first-parent", "-n", str(EARLIER), base + "..HEAD~1").split()
+    return next((name for name, commit in [("main", main), ("main", base)] + [("earlier", c) for c in earlier]
                  if all(_runs_at(workdir, commit, path) == runs for path, runs in now.items())), "")
 
 
