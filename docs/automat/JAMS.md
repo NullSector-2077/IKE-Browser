@@ -1161,6 +1161,28 @@ left free (21, the old recipes, 2026-12-07).
   and a fix kept on the branch waits for that job too. The review's request and the judge read the first
   hundred commits of a pull request, and every failed attempt now leaves two.
 
+### 68. A fix built the translator for the builder's own processor, and no rule refused it (2026-12-20, #550)
+
+- **Sign**: attempt 21 of #550, the first from the code as it was (jam 67), changed
+  `-DCMAKE_CXX_FLAGS="-msse4.1"` to `"-march=native"` in the translator's build script. The quick check took it
+  and it was pushed; had its proof passed on GitHub's machine, only the reviewing AI stood between it and a
+  runtime that stops with "illegal instruction" on every computer whose processor is not the runner's.
+- **Cause**: a build script may change "how it builds" (rule 7), and the danger checks refused only what it
+  downloads or trusts. The package has its own rule (PKGBUILD builds for every x86_64 processor, never for the
+  machine it is built on), the build scripts had none, and a proof that runs where the build was made cannot
+  see it.
+- **Done**: `tools/fix-guard.py shell_problems` refuses a command a change leaves in a build script, or in a
+  workflow's step, that builds for the builder's own processor (`OWN_CPU`: `-march=native`, `-mtune=native`,
+  `-mcpu=native`, `target-cpu=native`, `-xHost`), at the quick check and at the merge alike; taking such a flag
+  away is never refused. The rules the AIs read say it in one clause (`tools/autofix-reserve.py simple_rules`).
+- **Guard**: `tests/test_automat_rules.py`,
+  `test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line` (the build script's cases) and the
+  rules' text in `test_automats_own_tools_only_where_automat_found_the_error_and_never_what_judges`.
+- **Rule**: what a build makes is proven on the machine that made it; what must hold on every other machine is
+  a rule of the change, never left to the proof.
+- **Still open**: a flag that names one instruction set for the whole build (`-mavx512f`, `-march=x86-64-v4`)
+  is not refused: which processors I.K.E. is built for is the owner's decision, not a danger check's.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
