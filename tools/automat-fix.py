@@ -22,7 +22,8 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the failing
              tests (a skipped test proves nothing: tools/autofix-inner.py ran), I.K.E.'s start (an answer that
              only takes the branch back to main's code: no-effect, never taken; with no test named:
-             nothing that runs changed, else no-effect too; the engine's wrapper compiled; untested, the
+             back to an earlier commit of the branch, or nothing that runs changed, no-effect too; else
+             the engine's wrapper compiled; untested, the
              failed job must then pass on the fix's commit before the merge, tools/automerge.py unproven_jobs); the
              same answer twice is judged once (same)
     choose   by what the judge proved, never by who answered first: solved, else the most progress, else untested;
@@ -506,20 +507,43 @@ def _runs_in(folder, path):
         return ""
 
 
-def back_to_main(workdir, files, root=ROOT):
-    """True when an applied answer only takes back what the branch had changed: every file the branch or the answer
-    changes runs as main's again (root: the run's own commit of main). 2026-12-19, PR #550: the first fix took a
-    flag out of the translator's build script and its proof failed; the next round's chosen answer put the flag
-    back, the pull request was empty, and the proof ran on main's own code, where the work had failed in the first
-    place, while two other answers of that round changed something else. False when the branch cannot be compared
-    with main, or does not differ from it: then nothing was taken back."""
+def _runs_at(workdir, commit, path):
+    """What runs of a file as a commit has it (_what_runs), "" when it is not there."""
     import subprocess
-    main = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True)
-    ours = subprocess.run(["git", "-C", str(workdir), "diff", "--name-only", main.stdout.strip() or "-", "HEAD"],
-                          capture_output=True, text=True)
-    if main.returncode or ours.returncode or not ours.stdout.split():
-        return False
-    return all(_runs_in(workdir, path) == _runs_in(root, path) for path in set(ours.stdout.split()) | set(files))
+    old = subprocess.run(["git", "-C", str(workdir), "show", "%s:%s" % (commit, path)], capture_output=True)
+    return "" if old.returncode else _what_runs(path, old.stdout.decode("utf-8", "replace"))
+
+
+EARLIER = 40                # commits of the branch looked back at: more attempts than a failure has had
+
+
+def back_to(workdir, files, root=ROOT):
+    """Where an applied answer only takes the branch back to, over every file the branch or the answer changes:
+    "main" when all run as main's again (root: the run's own commit of main), "earlier" when all run as in an
+    earlier commit of the branch itself, "" otherwise. 2026-12-19, PR #550: the first fix took a flag out of the
+    translator's build script and its proof failed; the next round's chosen answer put the flag back, the pull
+    request was empty and the proof ran on main's own code, where the work had failed in the first place. Three
+    rounds later the answer first in the order took the fourth fix away and nothing else: the third fix's code,
+    whose proof had failed. "" when the branch cannot be compared with main, or does not differ from it: then
+    nothing was taken back."""
+    import subprocess
+
+    def git(*args):
+        out = subprocess.run(["git", "-C", *args], capture_output=True, text=True)
+        return "" if out.returncode else out.stdout
+    main = git(str(root), "rev-parse", "HEAD").strip()
+    ours = git(str(workdir), "diff", "--name-only", main or "-", "HEAD").split()
+    if not main or not ours:
+        return ""
+    now = {path: _runs_in(workdir, path) for path in set(ours) | set(files)}
+    earlier = git(str(workdir), "rev-list", "--first-parent", "-n", str(EARLIER), main + "..HEAD~1").split()
+    return next((name for name, commit in [("main", main)] + [("earlier", c) for c in earlier]
+                 if all(_runs_at(workdir, commit, path) == runs for path, runs in now.items())), "")
+
+
+BACK = {"main": "it only takes back what the branch changed: the code would be main's again, with nothing fixed or "
+                "integrated",
+        "earlier": "it only takes the branch back to an earlier commit of its own, where the same job had failed"}
 
 
 def effect(text):
@@ -640,10 +664,11 @@ def judge(workdir, patch, root=ROOT, status=None, branch=""):
             print("%s: dropped, the rest of the answer is judged" % why)
         else:
             tests = tests + [added[0]]
-    if back_to_main(workdir, files, root):
-        # whatever a test says of it: main's code is where this work failed, or where the update is not
-        return "no-effect", "it only takes back what the branch changed: the code would be main's again, with " \
-                            "nothing fixed or integrated", files
+    back = back_to(workdir, files, root)
+    if back == "main" or back and not tests:
+        # main's code is where this work failed, or where the update is not, whatever a test says of it; an
+        # earlier commit of the branch is where the failed job failed, when no test judges the answer here
+        return "no-effect", BACK[back], files
     if not tests and no_effect(workdir, files):
         # no test judges it here, and what runs is the branch's own, so the failure is too: never chosen
         return "no-effect", "it changes only comments or documents: nothing that runs", files
