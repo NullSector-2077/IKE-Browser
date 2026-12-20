@@ -1613,20 +1613,20 @@
     "Antigravity": {
      "by": {
       "automation/autofix-main": {
-       "requests": 21,
-       "tokens": 772366
+       "requests": 22,
+       "tokens": 807011
       }
      },
      "classes": {
       "2": {
-       "requests": 21,
-       "tokens": 772366
+       "requests": 22,
+       "tokens": 807011
       }
      },
      "observed": {},
-     "requests": 21,
+     "requests": 22,
      "spent": "",
-     "tokens": 772366
+     "tokens": 807011
     },
     "BeatAPI": {
      "by": {
@@ -1896,189 +1896,189 @@
    }
   },
   "2026-12-20": {
-   "answered": 3,
+   "answered": 4,
    "answered_for": {
-    "automation/autofix-main": 3
+    "automation/autofix-main": 4
    },
    "no_provider": 3,
    "providers": {
     "BeatAPI": {
      "by": {
       "automation/autofix-main": {
-       "requests": 10,
-       "tokens": 225472
+       "requests": 13,
+       "tokens": 310477
       }
      },
      "classes": {
       "2": {
-       "requests": 10,
-       "tokens": 225472
+       "requests": 13,
+       "tokens": 310477
       }
      },
      "observed": {},
-     "requests": 10,
+     "requests": 13,
      "spent": "",
-     "tokens": 225472
+     "tokens": 310477
     },
     "Cloudflare": {
      "by": {
       "automation/autofix-main": {
-       "requests": 1,
-       "tokens": 22864
+       "requests": 2,
+       "tokens": 46024
       }
      },
      "classes": {
       "2": {
-       "requests": 1,
-       "tokens": 22864
+       "requests": 2,
+       "tokens": 46024
       }
      },
      "observed": {},
-     "requests": 1,
+     "requests": 2,
      "spent": "429: the quota of the day (it says so)",
-     "spent_at": 1797726118,
-     "tokens": 22864
+     "spent_at": 1797737325,
+     "tokens": 46024
     },
     "Groq": {
      "by": {
       "automation/autofix-main": {
-       "requests": 10,
-       "tokens": 47782
+       "requests": 13,
+       "tokens": 62598
       }
      },
      "classes": {
       "2": {
-       "requests": 10,
-       "tokens": 47782
+       "requests": 13,
+       "tokens": 62598
       }
      },
      "observed": {
       "requests": {
-       "at": 1797726603,
+       "at": 1797737460,
        "limit": 100,
-       "mark": 10,
-       "model": "qwen/qwen3.8-27b",
-       "remaining": 98,
-       "reset": 1728,
+       "mark": 13,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 99,
+       "reset": 864,
        "window": "day"
       },
       "tokens": {
-       "at": 1797726603,
+       "at": 1797737460,
        "limit": 8000,
-       "mark": 47782,
-       "model": "qwen/qwen3.8-27b",
-       "remaining": 2807,
-       "reset": 39,
+       "mark": 62598,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 3559,
+       "reset": 34,
        "window": "minute"
       }
      },
-     "requests": 10,
+     "requests": 13,
      "spent": "",
-     "tokens": 47782
+     "tokens": 62598
     },
     "Kilo": {
      "by": {
       "automation/autofix-main": {
-       "requests": 10,
-       "tokens": 307670
+       "requests": 15,
+       "tokens": 462297
       }
      },
      "classes": {
       "2": {
-       "requests": 10,
-       "tokens": 307670
+       "requests": 15,
+       "tokens": 462297
       }
      },
      "observed": {},
-     "requests": 10,
+     "requests": 15,
      "spent": "",
-     "tokens": 307670
+     "tokens": 462297
     },
     "OpenCode": {
      "by": {
       "automation/autofix-main": {
-       "requests": 6,
-       "tokens": 168397
+       "requests": 9,
+       "tokens": 322431
       }
      },
      "classes": {
       "2": {
-       "requests": 6,
-       "tokens": 168397
+       "requests": 9,
+       "tokens": 322431
       }
      },
      "observed": {},
-     "requests": 6,
+     "requests": 9,
      "spent": "",
-     "tokens": 168397
+     "tokens": 322431
     },
     "OpenRouter": {
      "account": "free",
      "by": {
       "automation/autofix-main": {
-       "requests": 20,
-       "tokens": 745671
+       "requests": 27,
+       "tokens": 1006258
       }
      },
      "classes": {
       "2": {
-       "requests": 20,
-       "tokens": 745671
+       "requests": 27,
+       "tokens": 1006258
       }
      },
      "observed": {},
-     "requests": 20,
+     "requests": 27,
      "spent": "",
-     "tokens": 745671
+     "tokens": 1006258
     },
     "Routeway": {
      "by": {
       "automation/autofix-main": {
-       "requests": 5,
-       "tokens": 99805
+       "requests": 12,
+       "tokens": 244954
       }
      },
      "classes": {
       "2": {
-       "requests": 5,
-       "tokens": 99805
+       "requests": 12,
+       "tokens": 244954
       }
      },
      "observed": {
       "requests": {
        "at": 1797726330,
        "limit": 200,
-       "mark": 5,
+       "mark": 12,
        "model": "gemma-4-26b-a4b-it-musica:free",
        "remaining": 199,
        "reset": 84877,
        "window": "day"
       }
      },
-     "requests": 5,
+     "requests": 12,
      "spent": "",
-     "tokens": 99805
+     "tokens": 244954
     },
     "Z.AI": {
      "by": {
       "automation/autofix-main": {
-       "requests": 10,
-       "tokens": 122734
+       "requests": 11,
+       "tokens": 140749
       }
      },
      "classes": {
       "2": {
-       "requests": 10,
-       "tokens": 122734
+       "requests": 11,
+       "tokens": 140749
       }
      },
      "observed": {},
-     "requests": 10,
+     "requests": 11,
      "spent": "",
-     "tokens": 122734
+     "tokens": 140749
     }
    },
-   "runs": 6,
+   "runs": 7,
    "unasked": {
     "automation/autofix-main": 3
    }
