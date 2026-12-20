@@ -855,6 +855,34 @@ left free (21, the old recipes, 2026-12-07).
 - **Still open**: a refresh more than thirty commits back is not in the job's history: main's last commit is
   used then, as before this entry.
 - **Rule**: what a branch changed is measured from where it left main, never from where main is now.
+### 57. A provider that never answered looked like any other on the weekly board (2026-12-20, #550)
+
+- **Sign**: in five rounds of #550, 16 of 45 provider-rounds left no trace anywhere, and the weekly board showed
+  requests only: a provider that never answered (BeatAPI: 0 of 5) looked like any other. Nothing told
+  availability from patches, proofs, repairs or machine minutes: the five answers pushed were all "untested",
+  each of their proofs failed, and the rounds' own jobs took about 200 machine minutes while the runs those
+  five pushes started took about 1,200.
+- **Cause**: a round is recorded in AUTOMAT's memory only where an answer reached the judge. Why a provider
+  gave none (its quota, its day spent, an answer cut off, a time-out, a server error) was printed in the job's
+  log and kept nowhere; the board read the quota's requests and nothing of the memory or of GitHub's runs.
+- **Done**: `record_round` records with each round what every provider of it did (`tools/automat-fix.py`
+  `round_part`, `tools/ai-quota.py` `ran --asked`: a patch, an answer with nothing usable, or the reserve's
+  own reason with the commonest stop of its requests, `tools/autofix-reserve.py` `note_stop`; two closed lists).
+  The board (`tools/automat-scoreboard.py`) shows per provider its availability, the patches that reached the
+  judge, those it proved, the repairs merged and proven on `main`, and the machine minutes of its jobs and of
+  the runs its pushed answers started, with the requests and tokens it already showed. Counts only: no score,
+  no order of merit, and nothing that asks or chooses an AI reads it.
+- **Guard**: `tests/test_automat_scoreboard.py::test_the_numbers_of_the_week` (the table, the names that may
+  have a row, the minutes) and `::test_a_part_not_read_hides_nothing_else` (a read that fails is "—", never a
+  zero or a smaller sum), `tests/test_automat_fix.py::test_a_round_records_every_ai_and_starts_the_next_at_once`
+  (what is recorded and what never is), `tests/test_automat_deadlock.py`
+  `::test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again` (the stops) and
+  `::test_the_watchdog_names_work_that_asked_nobody_for_two_days` (the closed lists).
+- **Still open**: a round cancelled before its last job and a provider left out of the round's matrix are not
+  recorded, so the availability counts fewer rounds than were started. The rounds before this record are not
+  counted at all. The minutes are read for the newest rounds and commits of the week only (the board says when
+  there were more), and a run's earlier attempts are not counted.
+- **Rule**: what a provider could not do is recorded where it happens, with what it did; a log is not a record.
 
 ## Prepared responses (what Claude does, in order)
 

@@ -5,8 +5,12 @@ The owner (2026-11-27): "simple, but it must work". Once a week (health.yml) thi
 
 - the automation's pull requests merged in the last 7 days, and how many merged by themselves (fully verified);
 - the automation's pull requests still open, and how many days the oldest has waited;
-- the AI work of the last 7 days from AUTOMAT's memory (automat/memory quota.json): runs, runs in which a free
-  provider answered, runs in which none did, and the requests each provider used;
+- the AI work of the last 7 days: the rounds, those in which a free provider answered and those in which none
+  did, and one table with a row per provider. What each provider did in its rounds and why it gave no answer, its
+  requests and tokens (automat/memory quota.json); its patches that reached AUTOMAT's judge, those the judge
+  proved, those put on a branch, the fixes merged and what main then showed (memory.json); the machine minutes of
+  its jobs in the rounds and of the runs its pushed answers started (GitHub's own runs). Counts only: no score, no
+  ranking, and what was not read is shown as not read, never as zero;
 - the runs of Tests and Arch Linux that passed only when started again (a test that fails only sometimes, or the
   infrastructure), with their jobs;
 - whether the latest Tests and Arch Linux runs of main passed.
@@ -18,10 +22,12 @@ for the owner; never a new issue each week, and nobody is mailed by an edit.
 """
 
 import argparse
-import base64
+import collections
 import datetime as dt
+import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -39,6 +45,15 @@ def gh_api(path):
     if out.returncode:
         raise RuntimeError("gh api %s: %s" % (path, out.stderr.strip()[:200]))
     return json.loads(out.stdout)
+
+
+def _tool(name):
+    """A tool next to this one, loaded by its path (each tool runs alone, `python3 -I`)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    spec = importlib.util.spec_from_file_location("board_" + name.replace("-", "_"), os.path.join(here, name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def _when(text):
@@ -69,20 +84,57 @@ def open_prs(repo, api, now):
     return sorted(rows, key=lambda r: -r[2])
 
 
+def _first_day(now):
+    return (now - dt.timedelta(days=DAYS - 1)).date().isoformat()
+
+
 def ai_week(repo, api, now):
-    """{"runs", "answered", "no_provider", "requests": {provider: n}} of AUTOMAT's memory for the last DAYS days."""
-    data = api("repos/%s/contents/quota.json?ref=automat/memory" % repo)
-    state = json.loads(base64.b64decode(data.get("content", "")).decode("utf-8"))
-    first = (now - dt.timedelta(days=DAYS - 1)).date().isoformat()
-    out = {"runs": 0, "answered": 0, "no_provider": 0, "requests": {}}
+    """{"runs", "answered", "no_provider", "providers": {name: {"requests", "tokens", "rounds": {what: n}}}} of the
+    quota's record (automat/memory quota.json) for the last DAYS days; rounds: what the provider did in each round
+    of the automatic fix (tools/ai-quota.py ran), each key through round_class: nothing but its closed list is
+    read from the record."""
+    quota = _tool("ai-quota")
+    state = quota.read_data(repo, api, "quota.json")
+    out = {"runs": 0, "answered": 0, "no_provider": 0, "providers": {}}
     for day, row in (state.get("days") or {}).items():
-        if day < first or not isinstance(row, dict):
+        if day < _first_day(now) or not isinstance(row, dict):
             continue
         for key in ("runs", "answered", "no_provider"):
             out[key] += int(row.get(key) or 0)
         for name, p in (row.get("providers") or {}).items():
-            if isinstance(p, dict):
-                out["requests"][name] = out["requests"].get(name, 0) + int(p.get("requests") or 0)
+            if not isinstance(p, dict):
+                continue
+            mine = out["providers"].setdefault(name, {"requests": 0, "tokens": 0, "rounds": {}})
+            for key in ("requests", "tokens"):
+                mine[key] += int(p.get(key) or 0)
+            for what, n in (p.get("rounds") if isinstance(p.get("rounds"), dict) else {}).items():
+                part = quota.round_class(what)
+                if part:
+                    mine["rounds"][part] = mine["rounds"].get(part, 0) + int(n or 0)
+    return out
+
+
+# what main showed of a merged fix (tools/automat-memory.py: its record's "verified")
+VERIFIED = ("proven", "pending", "failed")
+
+
+def ai_merit(repo, api, now):
+    """{provider: counts} of AUTOMAT's memory (automat/memory memory.json). Of the answers of the last DAYS days:
+    "patches" (it left a patch), what AUTOMAT's judge proved of each ("solved", "progress", "untested":
+    tools/automat-fix.py PROVEN; "refused" for any other) and "pushed" (proven and chosen: put on the branch). Of
+    the fixes merged in those days: "merged", and what main then showed (VERIFIED)."""
+    memory, proven = _tool("ai-quota").read_data(repo, api, "memory.json"), _tool("automat-fix").PROVEN
+    out = {}
+    for records in (memory.get("attempts") or {}).values():
+        for r in (r for r in records if isinstance(r, dict) and r.get("provider")):
+            counted = []
+            if r.get("ph") and str(r.get("date") or "") >= _first_day(now):
+                proof = r.get("proof") if r.get("proof") in proven else "refused"
+                counted += ["patches", proof] + ["pushed"] * (proof != "refused" and r.get("outcome") != "candidate")
+            if r.get("outcome") == "merged" and str(r.get("merged_at") or r.get("date") or "")[:10] >= _first_day(now):
+                counted += ["merged"] + [v for v in VERIFIED if r.get("verified") == v]
+            if counted:
+                out.setdefault(r["provider"], collections.Counter()).update(counted)
     return out
 
 
@@ -114,8 +166,17 @@ SLOW_LABEL = "automat-tests-slow"
 
 
 def _minutes(job):
-    a, b = _when(job.get("started_at") or ""), _when(job.get("completed_at") or "")
-    return (b - a).total_seconds() / 60.0 if a and b and b > a else None
+    try:
+        a, b = _when(job.get("started_at") or ""), _when(job.get("completed_at") or "")
+    except ValueError:
+        return None                             # not started, or still running
+    return (b - a).total_seconds() / 60.0 if b > a else None
+
+
+def _job_minutes(repo, api, run):
+    """[(minutes, job)] of the jobs of a run that ran, its latest attempt."""
+    jobs = api("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=100" % (repo, run))["jobs"]
+    return [(m, str(j.get("name", ""))) for j, m in ((j, _minutes(j)) for j in jobs) if m is not None]
 
 
 def test_time(repo, api, since):
@@ -128,11 +189,9 @@ def test_time(repo, api, since):
         longest = []
         for run in runs[:8]:
             try:
-                jobs = api("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=100" % (repo, run["id"]))["jobs"]
+                parts = [(m, name) for m, name in _job_minutes(repo, api, run["id"]) if name.startswith(PARTS)]
             except (RuntimeError, KeyError, TypeError):
-                continue
-            parts = [(_minutes(j), j.get("name", "")) for j in jobs if str(j.get("name", "")).startswith(PARTS)]
-            parts = [(m, n) for m, n in parts if m is not None]
+                continue                        # a median: one round not read leaves the others
             if parts:
                 longest.append(max(parts))
         if longest:
@@ -165,6 +224,79 @@ def slow_text(over, owner):
     return "\n".join(lines) + "\n"
 
 
+# the machine minutes the AIs cost: one call per round and per run read, so only the newest are read, and the text
+# says so when there were more
+MAX_ROUNDS, MAX_COMMITS, PAGES = 40, 30, 5
+ASKING = re.compile(r"^(?:ask|check) \((.+)\)$")        # automat-fix.yml's jobs of one provider
+
+
+def _week_runs(repo, api, where, first):
+    """The runs GitHub lists for `where` (a path that ends with a query) from the day `first`, the newest first: at
+    most PAGES pages of a hundred."""
+    found = []
+    for page in range(1, PAGES + 1):
+        runs = api("repos/%s/actions/%s&per_page=100&page=%d&created=%%3E%%3D%s" % (
+            repo, where, page, first)).get("workflow_runs", [])
+        found += runs
+        if len(runs) < 100:
+            break
+    return found
+
+
+def _by_commit(listings):
+    """[(commit, its runs)] of what ran on the fix branches, the newest commit first. A pull request's run GitHub
+    asked a person to start has no job: left out."""
+    by_commit = {}
+    for run in (run for runs in listings for run in runs):
+        if run.get("conclusion") != "action_required":
+            by_commit.setdefault(str(run.get("head_sha") or ""), []).append(run)
+    return sorted(by_commit.items(), key=lambda c: max(str(r.get("created_at") or "") for r in c[1]), reverse=True)
+
+
+def _started(repo, api, commits):
+    """[(provider, minutes, whether the proof's workflow)] of the runs these commits started. The provider is the AI
+    the commit's message names as its author (tools/ai-review.py AUTHOR), "" when none (a refresh from main, the
+    automation's own commit); the proof's workflow is the one whose failed job must pass on that commit
+    (tools/automat-rules.py proof_jobs)."""
+    author, proof_jobs, found = _tool("ai-review").AUTHOR, _tool("automat-rules").proof_jobs, []
+    for commit, runs in commits:
+        message = api("repos/%s/commits/%s" % (repo, commit))["commit"]["message"]
+        wrote = author.search(message)
+        proof = {path for path, _job in proof_jobs(message)}
+        found += [(wrote.group(1) if wrote else "", sum(m for m, _job in _job_minutes(repo, api, run["id"])),
+                   run.get("path") in proof) for run in runs]
+    return found
+
+
+def ai_minutes(repo, api, now):
+    """The machine minutes (the sum of the jobs' own times) the week's rounds of the automatic fix cost, the same
+    days as the quota's and the memory's (_first_day): {"providers": {name: {"asking", "proof", "tests"}}, "others",
+    "rounds": (read, all), "commits": (read, all), "cut"}. asking: the provider's "ask" and "check" jobs of the
+    rounds; proof and tests: the runs its pushed answers started, the proof's workflow and the other tests; others:
+    the runs on the same branches no AI's commit started; cut: how many of GitHub's listings ended at PAGES. A read
+    that fails is never taken for no minutes: the whole part is then not read. A run's earlier attempts are not
+    counted."""
+    title, first = _tool("automat-fix").ROUND_TITLE, _first_day(now)
+    listed = _week_runs(repo, api, "workflows/automat-fix.yml/runs?event=workflow_dispatch", first)
+    rounds = [(run["id"], m.group(1)) for run in listed for m in [title.match(str(run.get("display_title") or ""))]
+              if m]
+    on_branches = [_week_runs(repo, api, "runs?branch=%s" % b, first) for b in sorted({b for _run, b in rounds})]
+    commits = _by_commit(on_branches)
+    out = {"providers": {}, "others": 0.0, "rounds": (min(len(rounds), MAX_ROUNDS), len(rounds)),
+           "commits": (min(len(commits), MAX_COMMITS), len(commits)),
+           "cut": sum(len(runs) >= PAGES * 100 for runs in [listed] + on_branches)}
+    for run, _branch in rounds[:MAX_ROUNDS]:
+        for minutes, job in _job_minutes(repo, api, run):
+            for provider in ASKING.findall(job):
+                out["providers"].setdefault(provider, collections.Counter())["asking"] += minutes
+    for provider, minutes, proof in _started(repo, api, commits[:MAX_COMMITS]):
+        if provider:
+            out["providers"].setdefault(provider, collections.Counter())["proof" if proof else "tests"] += minutes
+        else:
+            out["others"] += minutes
+    return out
+
+
 def main_state(repo, api):
     """{workflow name: conclusion} of the latest completed run of main (a run cancelled by a newer one skipped)."""
     out = {}
@@ -181,7 +313,9 @@ def gather(repo, api=gh_api, now=None):
     since = now - dt.timedelta(days=DAYS)
     info, missing = {"when": now.strftime("%Y-%m-%d")}, []
     for key, read in (("merged", lambda: merged_prs(repo, api, since)), ("open", lambda: open_prs(repo, api, now)),
-                      ("ai", lambda: ai_week(repo, api, now)), ("rerun", lambda: rerun_only(repo, api, since)),
+                      ("ai", lambda: ai_week(repo, api, now)), ("merit", lambda: ai_merit(repo, api, now)),
+                      ("minutes", lambda: ai_minutes(repo, api, now)),
+                      ("rerun", lambda: rerun_only(repo, api, since)),
                       ("main", lambda: main_state(repo, api)), ("times", lambda: test_time(repo, api, since))):
         try:
             info[key] = read()
@@ -190,6 +324,108 @@ def gather(repo, api=gh_api, now=None):
             missing.append("%s (%s)" % (key, type(e).__name__))
     info["missing"] = missing
     return info
+
+
+# why a provider gave no answer in a round, in the owner's words: tools/ai-quota.py ROUND_CLASSES, and after "error"
+# and "quota" the commonest stop of its requests (STOPS; an HTTP status is shown as it is)
+WHY = {"quota": "quota o servizio occupato", "budget": "quota del giorno finita",
+       "nokey": "nessuna chiave o lista dei modelli non letta", "unavailable": "non gratuita o bloccata dall'account",
+       "error": "nessuna risposta"}
+STOP_WORDS = {"cutoff": "risposta troncata dal ragionamento", "timeout": "tempo scaduto", "other": "altro errore"}
+COLUMNS = ("AI", "Disponibilità (risposte / giri)", "Patch arrivate al giudice", "Patch verificate dal giudice",
+           "Riparazioni riuscite",
+           "Minuti macchina (richieste e controlli / prova mirata + altri test avviati)", "Richieste", "Token")
+NOT_READ = "—"
+LEGEND = ("«—»: non letto questa settimana, o niente ancora registrato. La disponibilità conta solo i giri registrati "
+          "da quando esiste questa tabella; una risposta scartata dai controlli prima del giudice vi conta come "
+          "risposta, senza patch. «senza prova»: nessun test poteva giudicarla prima di metterla sul ramo, la sua "
+          "prova gira dopo.")
+
+
+def _availability(rounds):
+    """"answered/rounds" of a provider (an answer with nothing usable is an answer), with the commonest reason of
+    its rounds without one, its count and the commonest stop of that reason; NOT_READ while no round of it is
+    recorded."""
+    if not rounds:
+        return NOT_READ
+    missed, stops = collections.Counter(), collections.defaultdict(collections.Counter)
+    for what, n in rounds.items():
+        base, _, stop = what.partition(":")
+        if base not in ("patch", "no-patch"):
+            missed[base] += n
+            stops[base][stop] += n if stop else 0
+    cell = "%d/%d" % (rounds.get("patch", 0) + rounds.get("no-patch", 0), sum(rounds.values()))
+    if missed:
+        base = max(sorted(missed), key=missed.get)
+        stop = max(sorted(stops[base]), key=stops[base].get) if any(stops[base].values()) else ""
+        cell += " (%s: %d%s)" % (WHY[base], missed[base],
+                                 ", per lo più " + STOP_WORDS.get(stop, "HTTP " + stop) if stop else "")
+    return cell
+
+
+def _judged(merit):
+    """The patches AUTOMAT's judge proved (they solve, or take a part of the failure away), then in words those it
+    could not test, those it refused and those put on the branch."""
+    said = ["%d %s" % (merit[key], word) for key, word in (("solved", "risolve"), ("progress", "migliora"))
+            if merit.get(key)]
+    said += ["%s %d" % (word, merit[key]) for key, word in (("untested", "senza prova"), ("refused", "rifiutate"),
+                                                            ("pushed", "messe sul ramo")) if merit.get(key)]
+    return "%d" % (merit.get("solved", 0) + merit.get("progress", 0)) + (" (%s)" % "; ".join(said) if said else "")
+
+
+def _repaired(merit):
+    """A provider's fixes merged and those main then proved; those main has not judged yet and those whose error
+    came back are said."""
+    return "unite %d / verificate %d" % (merit.get("merged", 0), merit.get("proven", 0)) + "".join(
+        "; %s %d" % (word, merit[key]) for key, word in (("pending", "in attesa"), ("failed", "errore tornato"))
+        if merit.get(key))
+
+
+def _cell(part, show):
+    """A cell of the table: a part that was not read (None) is NOT_READ, never a zero."""
+    return NOT_READ if part is None else show(part)
+
+
+def _of(part, name, inside=None):
+    """One provider's own numbers in a part of the week ({} when it has none there); None when the part was not
+    read."""
+    return None if part is None else (part[inside] if inside else part).get(name, {})
+
+
+def _minutes_notes(minutes):
+    """Under the table: the minutes of the fix branches that are no AI's, and what was not read of the week."""
+    out = ["Altri minuti macchina sui rami delle riparazioni, non di un'AI (riallineamenti con main, commit "
+           "dell'automazione): %.0f." % minutes["others"], ""] if minutes["others"] else []
+    capped = [words % minutes[kind] for kind, words in (("rounds", "%d giri di %d"), ("commits", "%d commit di %d"))
+              if minutes[kind][0] < minutes[kind][1]]
+    capped += ["elenchi di GitHub fermati a %d esecuzioni: %d" % (PAGES * 100, minutes["cut"])] * bool(minutes["cut"])
+    return out + (["Minuti macchina letti solo sui più recenti: %s." % ", ".join(capped), ""] if capped else [])
+
+
+def ai_lines(info):
+    """The AIs' week: the rounds, then one table with a row per provider (counts only: no score, no order of
+    merit) and its legend; the parts that were read fill their columns, whatever the others. A row only for a
+    provider AUTOMAT knows (tools/ai-quota.py NAMES): no other name read from the data reaches the issue."""
+    ai, merit, minutes = info.get("ai"), info.get("merit"), info.get("minutes")
+    out = []
+    if ai is not None:
+        out += ["**Lavoro delle AI (7 giorni):** %d tentativi; in %d ha risposto un'AI gratuita, in %d nessuna."
+                % (ai["runs"], ai["answered"], ai["no_provider"]), ""]
+    names = [name for name in _tool("ai-quota").NAMES
+             if any(name in part for part in ((ai or {}).get("providers"), merit, (minutes or {}).get("providers"))
+                    if part)]
+    if names:
+        out += ["| " + " | ".join(COLUMNS) + " |", "|" + " --- |" * len(COLUMNS)]
+    for name in names:
+        used, mine, spent = _of(ai, name, "providers"), _of(merit, name), _of(minutes, name, "providers")
+        out.append("| " + " | ".join([
+            name, _cell(used, lambda u: _availability(u.get("rounds"))),
+            _cell(mine, lambda m: "%d" % m.get("patches", 0)), _cell(mine, _judged), _cell(mine, _repaired),
+            _cell(spent, lambda s: "%.0f / %.0f + %.0f" % (s.get("asking", 0), s.get("proof", 0), s.get("tests", 0))),
+            _cell(used, lambda u: "%d" % u.get("requests", 0)),
+            _cell(used, lambda u: "{:,}".format(u.get("tokens", 0)).replace(",", "."))]) + " |")
+    out += ["", LEGEND, ""] if names else []
+    return out + (_minutes_notes(minutes) if minutes else [])
 
 
 def text(info):
@@ -211,11 +447,7 @@ def text(info):
         else:
             out.append("**Aggiornamenti in attesa:** nessuno.")
         out.append("")
-    ai = info.get("ai")
-    if ai is not None:
-        used = ", ".join("%s %d" % (n, r) for n, r in sorted(ai["requests"].items()) if r) or "nessuna"
-        out += ["**Lavoro delle AI (7 giorni):** %d tentativi; in %d ha risposto un'AI gratuita, in %d nessuna. "
-                "Richieste usate: %s." % (ai["runs"], ai["answered"], ai["no_provider"], used), ""]
+    out += ai_lines(info)
     rerun = info.get("rerun")
     if rerun is not None:
         if rerun:
@@ -264,7 +496,8 @@ def main(argv=None):
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
-    body = text(gather(a.repo))
+    info = gather(a.repo)
+    body = text(info)
     print(body)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
@@ -272,13 +505,8 @@ def main(argv=None):
             f.write("### %s\n\n%s" % (TITLE, body))
     if not a.dry_run:
         publish(a.repo, body)
-        info_times = None
-        try:
-            info_times = test_time(a.repo, gh_api, dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=DAYS))
-        except Exception:
-            pass
-        if info_times is not None:
-            alarm(a.repo, slow(info_times), os.environ.get("GITHUB_REPOSITORY_OWNER", ""))
+        if info["times"] is not None:
+            alarm(a.repo, slow(info["times"]), os.environ.get("GITHUB_REPOSITORY_OWNER", ""))
     return 0
 
 
