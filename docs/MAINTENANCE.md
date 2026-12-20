@@ -997,7 +997,9 @@ day's four reasons replayed, are `tests/test_automat_deadlock.py`):
   Z.AI its codes 1302 and 1305, matched only as its `"code"`) is waited out and asked again in
   the same run (at most `MINUTE_RETRIES` times, each wait at most `MINUTE_WAIT` seconds). When nothing
   says which, it is a minute: one more request tomorrow costs less than a provider lost for a day. A 503
-  is asked again after 5, 15 and 45 seconds (`BACKOFF`, or its own short `Retry-After`).
+  is asked again after 5, 15 and 45 seconds (`BACKOFF`, or its own short `Retry-After`). A request that
+  took a minute or more to fail (`SLOW_STOP`: a time-out, a 503 after the service's own two minutes) is
+  never asked again of the same model: the next model's turn comes at once.
 - (removed on 2026-12-02 with the reviewers' reserve itself, the owner's decision: ask and believe the
   provider's answer) **The reviewers' reserve has a way forward** (`Budget.way_forward`): when the reserve alone would leave
   every provider unasked, a second pass asks the one whose fix leaves the most reviewers with room today
@@ -2259,7 +2261,12 @@ failure and goes back to the AIs on that branch with the failed step's log
 (`tools/autofix-plan.py _daily_candidates`), like a failed test of it. The
 merge's hourly pass stays behind it (`tools/automerge.py failed_proof`): a
 failed proof nobody acted on, with no round of the fix since, is handed to the
-plan with its run.
+plan with its run. On the commit a fix round pushes, the proof runs first and
+by itself when its workflow is not one of Tests, Security and Arch Linux
+themselves (2026-12-20, `first_runs`): they start there once the proof has
+ended and not badly, and a proof that never started is started by the hourly
+pass (`proof_unstarted`). A refresh from `main` and the daily check still start
+them at once.
 
 ## The automatic fix
 
