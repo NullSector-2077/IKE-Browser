@@ -259,9 +259,9 @@ def test_the_pending_real_work_is_read_from_automats_memory():
 class FakePRs:
     """Open pull requests, the runs of their last commit, and closed ones (GET only)."""
 
-    def __init__(self, open_prs, runs, closed=(), closed_at="2026-11-24T10:00:00Z"):
+    def __init__(self, open_prs, runs, closed=(), closed_at="2026-11-24T10:00:00Z", rounds=(), waiting=()):
         self.open, self.runs, self.closed, self.calls = open_prs, runs, set(closed), []
-        self.closed_at = closed_at
+        self.closed_at, self.rounds, self.waiting = closed_at, rounds, waiting
 
     def __call__(self, path, *a):
         self.calls.append(path)
@@ -279,6 +279,12 @@ class FakePRs:
             assert "sort=created&direction=desc&per_page=1" in path
             ref = path.split("head=o:", 1)[1].split("&", 1)[0]
             return [{"number": 1, "state": "closed", "closed_at": self.closed_at}] if ref in self.closed else []
+        if path.startswith("repos/o/r/actions/workflows/automat-fix.yml/runs?event=workflow_dispatch"):
+            if self.rounds == "error":
+                raise RuntimeError("HTTP 500")
+            return {"workflow_runs": list(self.rounds) if "&page=1&" in path else []}
+        if path.startswith("repos/o/r/actions/runs/") and path.endswith("/artifacts?name=automat-waiting"):
+            return {"artifacts": [{"id": 1}] if int(path.split("/")[5]) in self.waiting else []}
         raise AssertionError(path)
 
 
@@ -609,6 +615,46 @@ def test_the_documents_say_it():
 
 
 # =====================================================================================================
+
+
+def _round(n, ref=REAL, status="completed", conclusion="success", hour=9, title=None):
+    return {"id": n, "display_title": title or "AUTOMAT fix %s round %d" % (ref, n), "status": status,
+            "conclusion": conclusion if status == "completed" else None, "created_at": "%sT%02d:00:00Z" % (TODAY, hour)}
+
+
+@pytest.mark.parametrize("rounds, waiting, over", [
+    ([_round(5, hour=8), _round(6, conclusion="cancelled")], (), True),     # stopped by a person: 2026-12-20
+    ([_round(6, conclusion="cancelled")], (6,), True),                      # what it left waiting is never started
+    ([_round(5, hour=8), _round(6)], (), True),                             # ended, and no next round waits
+    ([_round(5, hour=8), _round(6)], (6,), False),                          # the next round waits
+    ([_round(5, hour=8), _round(6)], (5,), True),                           # only an older one did
+    ([_round(5, hour=8, conclusion="cancelled"), _round(6)], (6,), False),  # the stop is not the newest's
+    ([_round(6), _round(7, status="in_progress", hour=10)], (), False),     # one runs now
+    ([_round(6, ref="automation/update/pyqt6-webengine", conclusion="cancelled")], (), False),  # another branch's
+    ([_round(6, title="AUTOMAT resume (clock)")], (), False),               # no round of it found
+    ([], (), False),
+    ("error", (), False),                                                    # GitHub not read
+])
+def test_a_branch_with_no_pull_request_whose_rounds_ended_holds_nothing_back(rounds, waiting, over):
+    """2026-12-20, PR #550 (docs/automat/JAMS.md 65): the translator's fix, past twenty failed rounds, asks only
+    while no other security fix or update is pending (the owner, 2026-12-07). A security fix's row in AUTOMAT's
+    memory, a day old, counted as pending: its branch never had a pull request, so nothing ever closed it, though
+    its rounds had been stopped by hand and its update was in main. A whole round ran and no AI was asked. A
+    branch with no pull request is retrying only while a round of its fix runs or waits, the hourly resume's own
+    test; with a pull request, or when GitHub cannot be read, as before."""
+    memory = load("automat-memory")
+    m = memory.empty()
+    memory.note(m, REAL, "sig", "tests-failed", provider="Groq", now=at(9))
+    api = FakePRs([], {}, rounds=rounds, waiting=waiting)
+    assert (quota.closed_branches("o/r", api, [REAL], m) == [REAL]) is over
+    assert "created=>=2026-11-23T00:00:00Z" in next(c for c in api.calls if "automat-fix.yml/runs" in c)
+    prs = quota.gather_prs("o/r", api, m, None, at(10), runs=False)
+    assert (quota.pending_all(m, None, at(10), prs) == []) is over
+    # a pull request closed before the last failure: the work goes on, whatever its rounds say
+    old = FakePRs([], {}, closed={REAL}, closed_at="2026-11-24T06:00:00Z", rounds=[_round(6, conclusion="cancelled")])
+    assert quota.closed_branches("o/r", old, [REAL], m) == [] and not any("automat-fix.yml" in c for c in old.calls)
+
+
 # 6. The second review of 2026-11-24
 # =====================================================================================================
 

@@ -924,7 +924,10 @@ order of the work: the daily check starts the work waiting in the ledger by clas
   and whose newest pull request was closed strictly after the row's last failure (full times: the row
   keeps the time of its last failure, `at`) is left out of the priority: `closed` (run by `automerge.yml`
   on each of its runs) only marks the row, never deletes it, so the row of failures
-  stays; a new failure clears the mark. The long-lived branches
+  stays; a new failure clears the mark. The same for a row whose branch never had a pull request, once
+  its fix rounds ended for good (`rounds_ended`: the newest round is over, and was stopped by a person or
+  left no next round waiting, the hourly resume's own test; while a round runs, when none is found or
+  GitHub cannot be read, the row stays pending; 2026-12-20, docs/automat/JAMS.md 65). The long-lived branches
   (`automation/autofix-main`, `automation/audit`) are never closed: a
   broken `main` whose fix is retrying stays pending. The writers of the data branch (the automatic fix's
   record, the merge's) wait in no concurrency group (GitHub cancels a waiting job when a third arrives):
