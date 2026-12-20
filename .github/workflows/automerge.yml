@@ -72,18 +72,25 @@ on:
   # --unjudged)
   schedule:
     - cron: "23 * * * *"
+  # a merge into main that was not the verified merge's own (a person's, a session's): every open pull request of
+  # the automation is judged again at once, as after the verified merge's own, which GitHub starts nothing for
+  # (a push made with a job's token). They waited for the hourly pass, and a fix of AUTOMAT itself reached the
+  # work it was written for up to an hour late (2026-12-20, JAMS.md 61)
+  push:
+    branches: [main]
 
 permissions: {}
 
 # one queue per commit: a later run for another commit never replaces the
-# deciding run of this one (review 2 of 1.1.19, M8)
+# deciding run of this one (review 2 of 1.1.19, M8). The runs with no commit queue by what started them: a push
+# to main never replaces the hourly pass that waits, nor the pass the push's own judging (JAMS.md 61)
 concurrency:
-  group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}
+  group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha || github.event_name }}
   cancel-in-progress: false
 
 jobs:
   unjudged:
-    if: github.event_name == 'schedule' || inputs.schedule
+    if: github.event_name == 'schedule' || github.event_name == 'push' || inputs.schedule
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -98,9 +105,15 @@ jobs:
           ref: main
           persist-credentials: false
       - name: A checked pull request with no verdict is judged
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --unjudged
+      - name: After a merge into main every open pull request of the automation is judged again
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --others
   merge:
     if: >-
       (github.event_name == 'workflow_dispatch' && !inputs.schedule) ||

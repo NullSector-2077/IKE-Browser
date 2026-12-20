@@ -261,7 +261,7 @@ def test_the_workflows_are_wired():
     assert "ref: main" in am and "tools/automerge.py" in am and "persist-credentials: false" in am
     # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
     assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
-    assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}" in am
+    assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha || github.event_name }}" in am
     # H1, H2 (the merge, the release notice, the hand-over on main): .github/actions/automat-dispatch
     tests = (WORKFLOWS / "tests.yml").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()
@@ -1246,7 +1246,9 @@ def test_the_refresh_with_the_owners_token_lets_the_pull_requests_checks_run(tmp
 def test_after_a_merge_the_others_are_judged_again(monkeypatch):
     """(c): the verified merge dispatches automerge.yml for every other open pull request of the
     automation (not a person's, not a stranger's), so the candidates converge one after another; one
-    behind main is refreshed instead of merged."""
+    behind main is refreshed instead of merged. After a merge into main by another hand (a person's, a
+    session's: a push to main) every open one is judged again the same way, at once: they waited for the hourly
+    pass, and a fix of AUTOMAT reached its work 48 minutes late (2026-12-20, docs/automat/JAMS.md 61)."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
@@ -1266,6 +1268,14 @@ def test_after_a_merge_the_others_are_judged_again(monkeypatch):
     assert len(merged) == 1 and again == ["workflow run automerge.yml --repo o/r --ref main -f sha=" + "1" * 40,
                                           "workflow run automerge.yml --repo o/r --ref main -f sha=" + "2" * 40]
     assert merged[0] < flat.index(again[0])
+    del calls[:]
+    assert merge.main(["--repo", "o/r", "--others"]) == 0           # none was merged here: the candidate too
+    assert [" ".join(map(str, c[1:])) for c in calls] == [
+        "workflow run automerge.yml --repo o/r --ref main -f sha=" + s * 40 for s in "c12"]
+    workflow = (WORKFLOWS / "automerge.yml").read_text()
+    pushed, hourly = "if: github.event_name == 'push'\n", "if: github.event_name != 'push'\n"
+    assert "\n  push:\n    branches: [main]\n" in workflow and "github.event_name == 'push' || inputs.schedule" in workflow
+    assert workflow.index(hourly) < workflow.index('}}" --unjudged') < workflow.index(pushed) < workflow.index('}}" --others')
     # behind main: refreshed (its tests start again), not merged and not left to a person
     calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS, behind=1)
     asked = []
