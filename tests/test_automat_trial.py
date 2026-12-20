@@ -126,37 +126,38 @@ def test_the_second_answer_is_one_commit_beside_the_fix_with_the_fixs_own_proof(
 
 def runs(*states, fix=("failure", "failure")):
     """GitHub's answers about the proof's run on the trial's commit, one state for each reading: None (no run), or
-    (the run's conclusion, the job's, or None while it runs); and about the fix's own proof on the branch's commit
-    (api.branch, run 8), which failed unless told otherwise."""
+    (the run's conclusion, the job's, or None while it runs); and about the fix's own proof on the branch's commits
+    (api.at, {commit: state}: on the branch's commit it failed unless told otherwise)."""
     left = list(states)
 
     def api(path):
-        own = "head_sha=%s" % api.branch in path or "/runs/8/" in path
-        state = fix if own else left[0] if "/jobs?" in path or len(left) == 1 else left.pop(0)
+        shas = list(api.at)
+        own = next((n for n, sha in enumerate(shas) if "head_sha=%s" % sha in path or "/runs/%d/" % (100 + n) in path), None)
+        state = api.at[shas[own]] if own is not None else left[0] if "/jobs?" in path or len(left) == 1 else left.pop(0)
         if "/jobs?" in path:
             return {"jobs": [{"id": 1, "name": JOB, "status": "completed" if state[1] else "in_progress",
                               "conclusion": state[1]}] if state and state[1] != "absent" else []}
         if "/annotations" in path:
             return []
-        return {"workflow_runs": [{"id": 8 if own else 7, "head_sha": path.split("head_sha=")[1][:40],
+        return {"workflow_runs": [{"id": 7 if own is None else 100 + own, "head_sha": path.split("head_sha=")[1][:40],
                                    "created_at": "2026-12-20T03:00:00Z",
                                    "status": "completed" if state[0] else "in_progress", "conclusion": state[0]}]
                 if state else []}
-    api.branch = None
+    api.at, api.fix = {}, fix
     return api
 
 
 def reading(monkeypatch, world, api, checkout=None, workflow="Daily maintenance candidate", wait=1, branch=FIX,
-            failed_at=None):
-    """What the next round's prep reads of the trial pushed for the fix's branch (failed_at: the commit the fix's
-    own proof ran on, the branch's unless told)."""
+            at=None):
+    """What the next round's prep reads of the trial pushed for the fix's branch (at: what the fix's own proof
+    showed on which commits, {commit: state}; on the branch's commit it failed unless told)."""
     def tool(name, load=trial._tool):
         found = load(name)
         if name == "automerge":
             found.api = api
         return found
     monkeypatch.setattr(trial, "_tool", tool)
-    api.branch = failed_at or checkout or world["beside"]
+    api.at = at if at is not None else {checkout or world["beside"]: api.fix}
     slept = []
     said = trial.read("o/r", world["repo"], checkout or world["beside"], branch, workflow, world["out"], wait,
                       slept.append, world["out"].with_name("memory.json"))
@@ -235,8 +236,13 @@ def test_a_trial_is_read_only_where_it_still_answers_the_round(monkeypatch, worl
         merged = dict(files) if said else {SCRIPT: "PLATFORM=b\ncmake . -Wdev\n"}
         refreshed = world["commit"](REFRESH % main, merged, world["beside"], main)
         assert reading(monkeypatch, world, passed, checkout=refreshed)[0] == said, files
-        # the round went on at once after the refresh: the fix's proof failed on the fix itself, not yet here
-        assert reading(monkeypatch, world, passed, checkout=refreshed, failed_at=world["beside"])[0] == said, files
+        # the round went on at once after the refresh: the fix's proof failed on the fix itself and has no run, or
+        # has not ended, on the refreshed commit; where it passed there, another job failed and the trial is not read
+        failed = ("failure", "failure")
+        for here, read in ((None, said), ((None, None), said), (("failure", "success"), ""), (failed, said)):
+            at = {refreshed: here, world["beside"]: failed}
+            assert reading(monkeypatch, world, passed, checkout=refreshed, at=at)[0] == read, (files, here)
+        assert reading(monkeypatch, world, passed, checkout=refreshed, at={refreshed: None, world["beside"]: None})[0] == ""
     # a commit that only says it is a refresh, with the fix's own files, and no fix under it
     git("checkout", "-q", "-f", "--detach", world["checkout"])
     apart = world["commit"](REFRESH % mains[0], {SCRIPT: "PLATFORM=b\ncmake .\n", EXTRA: "false\n"})

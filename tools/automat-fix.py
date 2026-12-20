@@ -37,7 +37,7 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
     automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
     automat-fix.py second --verdicts DIR --names JSON --provider NAME   (prints whose answer is tried beside NAME's)
-    automat-fix.py left --github OWNER/NAME --failure FILE     (prints yes: main merged in cannot have repaired it)
+    automat-fix.py left --github OWNER/NAME --failure FILE     (prints yes: main, merged in, has the same failure)
     automat-fix.py same --answers DIR --names JSON --provider NAME   (prints who wrote the same answer before NAME)
     automat-fix.py fill --answers DIR --verdicts DIR --names JSON    (their verdict for the same answers: same)
     automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
@@ -753,20 +753,24 @@ def behind_main(checkout, root=ROOT):
 
 
 def left_by_main(repo, failure, root=ROOT):
-    """Whether bringing the branch up to date with main cannot have repaired this failure (the plan's failure.md):
-    its failed jobs are a slow proof's (a workflow done again on the fix's commit, tools/automat-rules.py
-    proof_lines; never Tests, Security or Arch Linux, which run again by themselves on the refreshed commit and
-    answer within minutes) and each failed in main's newest completed run too (tools/automerge.py
-    still_in_main). The round then goes on at once on the refreshed commit: waiting for the whole tests and the
-    proof to say again what main's own run already says was an hour with no AI asked (2026-12-20, JAMS.md 60).
-    False on any doubt: GitHub not read, no such job, a job main has passed."""
+    """Whether main, just merged into the branch (origin/main), has this same failure (the plan's failure.md), so
+    that bringing the branch up to date most likely repaired nothing: its failed jobs are a slow proof's (a
+    workflow done again on the fix's commit, tools/automat-rules.py proof_lines; never Tests, Security or Arch
+    Linux, which run again by themselves on the refreshed commit and answer within minutes) and each failed at
+    the same step in main's own run of that very commit (tools/automerge.py still_in_main). The round then goes
+    on at once on the refreshed commit: waiting for the whole tests and the proof to say again what main's own
+    run says was an hour with no AI asked (2026-12-20, JAMS.md 60). False on any doubt: GitHub not read, main's
+    run of an older commit, no step named, a job main has passed or failed elsewhere."""
     rules, merge = _tool("automat-rules", root), _tool("automerge", root)
     try:
-        lines = rules.proof_lines(Path(failure).read_text("utf-8", "replace"), Path(root) / ".github" / "workflows")
-        proofs = rules.proof_jobs("\n".join(lines))
-        if not proofs or {Path(path).name for path, _job in proofs} & set(merge.RUNS):
-            return False
-        return merge.still_in_main(repo, proofs)
+        text = Path(failure).read_text("utf-8", "replace")
+        proofs = rules.proof_jobs("\n".join(rules.proof_lines(text, Path(root) / ".github" / "workflows")))
+        names = {Path(path).name for path, _job in proofs}
+        if not proofs or not all(job for _path, job in proofs) or False:
+            return False                        # nothing to compare (no job, the whole run), or the quick checks
+        steps = dict(_tool("maintenance-ledger", root).FAILED_STEP.findall(text))
+        failed = {(path, job): [s for s in steps.get(job, "").split(", ") if s] for path, job in proofs}
+        return merge.still_in_main(repo, merge._out(root, "rev-parse", "origin/main^{commit}"), failed)
     except (OSError,) + merge.PROOF_UNREAD:
         return False
 

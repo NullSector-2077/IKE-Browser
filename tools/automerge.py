@@ -1602,16 +1602,27 @@ def _main_runs(repo, proofs):
     return runs
 
 
-def still_in_main(repo, proofs):
-    """Whether every job a fix must make pass ({(workflow, job)}: tools/automat-rules.py proof_jobs) failed itself
-    in main's newest completed run of its workflow (_main_runs): the failure is main's own, and main merged into a
-    branch cannot have repaired it. False for no job, a run not read, a job that passed there or was not made."""
-    runs = _main_runs(repo, proofs) if proofs else {}
+def own_failure(run, job):
+    """Whether this job of a run (the whole run for "") failed or ran out of time itself: never a run that was
+    cancelled, lost or stopped before the job."""
+    own = ((run.get("jobs") or {}).get(job) or {}) if job else run
+    return own.get("conclusion") in ("failure", "timed_out")
 
-    def failed(run, job):
-        own = ((run.get("jobs") or {}).get(job) or {}) if job else run        # a run that stopped before the job: no
-        return own.get("conclusion") in ("failure", "timed_out")
-    return bool(proofs) and all(failed(runs.get(Path(path).name) or {}, job) for path, job in proofs)
+
+def still_in_main(repo, main, failed):
+    """Whether main at this very commit has the same failure ({(workflow, job): the steps that failed}): for each
+    job, main's newest completed run of its workflow (_main_runs) is of that commit, and the job failed itself
+    there at those steps. Main merged into a branch brings that failure with it. False for a job with no step
+    named, a run of an older main, a run not read, a job that passed there, was not made or failed elsewhere. The
+    caller gives real jobs, at least one (tools/automat-fix.py left_by_main)."""
+    runs = _main_runs(repo, set(failed))
+
+    def same(path, job, steps):
+        run = runs.get(Path(path).name) or {}
+        there = ((run.get("jobs") or {}).get(job) or {}).get("steps") or {}
+        return bool(steps) and run.get("head_sha") == main and own_failure(run, job) \
+            and all(there.get(step) == "failure" for step in steps)
+    return all(same(path, job, steps) for (path, job), steps in failed.items())
 
 
 def gather_evidence(repo, sha, ref="", commits=()):
@@ -1731,7 +1742,8 @@ def refresh_branch(repo, ref, sha, cwd=ROOT, reset=False, reversion=False, raise
 
 def redispatch_others(repo, n):
     """After a merge: every other open pull request of the automation is judged again (its last
-    commit), so the verified ones are refreshed and merged one after another without anyone."""
+    commit), so the verified ones are refreshed and merged one after another without anyone. n: the one just
+    merged, 0 after a merge that was not the verified merge's own (a person's, a session's: --others)."""
     try:
         prs = api("repos/%s/pulls?state=open&per_page=100" % repo)
     except (RuntimeError, ValueError) as e:
@@ -1749,6 +1761,8 @@ def redispatch_others(repo, n):
             asked.append(p.get("number"))
         except RuntimeError as e:
             print("::warning::#%s could not be judged again: %s" % (p.get("number"), str(e)[:200]))
+    if asked:
+        print("judged again: %s" % ", ".join("#%s" % x for x in asked))
     return asked
 
 
@@ -2244,10 +2258,15 @@ def main(argv=None):
     ap.add_argument("--sha", default="")
     ap.add_argument("--daily", action="store_true", help="the daily check: every open pull request again")
     ap.add_argument("--unjudged", action="store_true", help="the hourly pass: a checked pull request with no verdict")
+    ap.add_argument("--others", action="store_true", help="after a merge into main that was not the verified "
+                    "merge's own: every open pull request again")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     if a.daily:
         daily(a.repo, a.dry_run)
+        return 0
+    if a.others:
+        redispatch_others(a.repo, 0)
         return 0
     if a.unjudged:
         unjudged(a.repo, a.dry_run)
@@ -2445,9 +2464,7 @@ def _merged(repo, pr):
         # merge: the work is no longer pending for the priority of the free quotas, tools/ai-quota.py)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write("merged=%s\n" % ref)
-    asked = redispatch_others(repo, n)
-    if asked:
-        print("judged again: %s" % ", ".join("#%s" % x for x in asked))
+    redispatch_others(repo, n)
 
 if __name__ == "__main__":
     sys.exit(main())

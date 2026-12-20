@@ -1311,38 +1311,53 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["base"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
     assert "refresh_branch" in jobs["decide"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
+    # the refresh done: the round ends there, or goes on at once on the refreshed commit when main, merged in, has
+    # the same failure (left_by_main, JAMS.md 60); never both, and never the wait of a round that stopped short
+    step = jobs["decide"].split("if refreshed=$(")[1].split('wait_round "${refreshed:-not brought up to date}"')[0]
+    assert 'left=$(python3 -I tools/automat-fix.py left --github "$GITHUB_REPOSITORY"' in step
+    assert 'if [ -n "$commit" ] && [ "$left" = yes ] && retry gh workflow run automat-fix.yml --ref main' in step
+    for given in ('-f source_run="$SOURCE"', '-f failed_run="$FAILED"', '-f checkout="$commit"', '-f push_tip="$commit"',
+                  '-f round="$ROUND"', '-f attempt="$ATTEMPT"'):
+        assert given in step, given
+    assert step.rstrip().endswith("fi\n              exit 0\n            fi") and "wait_round" not in step
 
 
-def _main_run(conclusion="failure", status="completed", **jobs):
-    return {"status": status, "conclusion": conclusion,
-            "jobs": {name.replace("_", " "): {"status": "completed", "conclusion": ended} for name, ended in jobs.items()}}
-
-
+_MAIN = "a" * 40
 _OWN = "# Failure to fix\n- Workflow: Daily maintenance candidate\n- Branch: main\n\n## Job `candidate (x)` (failed step: Make)\n"
 
 
+def _main_run(job="failure", step="Make", sha=_MAIN, name="candidate (x)", **more):
+    """Main's newest completed run as the judge reads it: one job, failed at one step, and any other job."""
+    jobs = {name: {"conclusion": job, "steps": {"Fetch": "success", step: "failure" if job != "success" else "success"}}}
+    jobs.update({n.replace("_", " "): {"conclusion": c, "steps": {"Make": c}} for n, c in more.items()})
+    return {"status": "completed", "conclusion": "failure", "head_sha": sha, "jobs": jobs if job else {}}
+
+
 @pytest.mark.parametrize("failure, main, left", [
-    (_OWN, _main_run(**{"candidate_(x)": "failure"}), True),
-    (_OWN, _main_run(**{"candidate_(x)": "timed_out"}), True),
-    (_OWN, _main_run("success", **{"candidate_(x)": "success"}), False),             # main has it passed
-    (_OWN, _main_run("success"), False),                                             # main no longer makes it
-    (_OWN, _main_run("failure"), False),                                             # main's run stopped before it
-    (_OWN, _main_run(None, "in_progress"), False),                                   # main's run not over
-    (_OWN, None, False),                                                             # not read, or its source unread
+    (_OWN, _main_run(), True),
+    (_OWN, _main_run("timed_out"), True),
+    (_OWN, _main_run("cancelled"), False),                                   # stopped there, whatever its step says
+    (_OWN, _main_run(sha="b" * 40), False),                                  # the run of an older main
+    (_OWN, _main_run(step="Fetch"), False),                                  # it failed elsewhere there
+    (_OWN.replace(" (failed step: Make)", ""), _main_run(), False),          # no step to compare
+    (_OWN, _main_run("success"), False),                                     # main has it passed
+    (_OWN, _main_run(None), False),                                          # main no longer makes it, or stopped before
+    (_OWN, None, False),                                                     # not read, or its source unread
     (_OWN, RuntimeError("GitHub did not answer"), False),
-    (_OWN + "## Job `candidate (y)`\n", _main_run(**{"candidate_(x)": "failure", "candidate_(y)": "success"}), False),
-    ("- Workflow: Tests\n\n## Job `tests shard 3/8`\n", _main_run(**{"tests_shard_3/8": "failure"}), False),
-    ("- Workflow: Arch Linux\n\nFAILED tests/test_a.py::t - x\n", _main_run(), False),
+    (_OWN + "## Job `candidate (y)` (failed step: Make)\n", _main_run(**{"candidate_(y)": "success"}), False),
+    (_OWN + "## Job `candidate (y)` (failed step: Make)\n", _main_run(**{"candidate_(y)": "failure"}), True),
+    (_OWN.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job"), _main_run(), False),      # the whole run's
+    ("- Workflow: Tests\n\n## Job `tests shard 3/8` (failed step: Make)\n", _main_run(name="tests shard 3/8"), False),
     ("no workflow named\n", _main_run(), False),
 ])
-def test_a_refresh_that_cannot_have_repaired_the_failure_is_followed_by_the_round_at_once(tmp_path, monkeypatch,
-                                                                                         failure, main, left):
+def test_a_refresh_that_brings_the_same_failure_is_followed_by_the_round_at_once(tmp_path, monkeypatch, capsys,
+                                                                                failure, main, left):
     """2026-12-20, PR #550 (docs/automat/JAMS.md 60): the fix's proof failed, the round found the branch behind
     main, brought it up to date and ended; the whole tests and the proof then ran again on the refreshed commit to
-    say what main's own run of that job said already, and the AIs were asked more than an hour later. When each
-    failed job of a slow proof failed in main's newest completed run too, the failure is main's own and the same
-    round goes on at once on the refreshed commit. Tests, Security and Arch Linux run again by themselves there
-    and answer in minutes: they are waited for, as is any doubt."""
+    say what main's own run of that job said already, and the AIs were asked an hour later. When each failed job
+    of a slow proof failed at the same step in main's own run of the very commit merged in, the refresh brought
+    that failure with it and the same round goes on at once on the refreshed commit. Tests, Security and Arch
+    Linux run again by themselves there and answer in minutes: they are waited for, as is any doubt."""
     asked = []
 
     def tool(name, root=ROOT, load=fix._tool):
@@ -1353,20 +1368,17 @@ def test_a_refresh_that_cannot_have_repaired_the_failure_is_followed_by_the_roun
                 if isinstance(main, Exception):
                     raise main
                 return {Path(path).name: main for path, _job in proofs}
-            found._main_runs = runs
+            found._main_runs, found._out = runs, lambda *_a, **_k: _MAIN
         return found
     monkeypatch.setattr(fix, "_tool", tool)
     (tmp_path / "failure.md").write_text(failure)
-    assert fix.left_by_main("o/r", tmp_path / "failure.md") is left
-    assert fix.left_by_main("o/r", tmp_path / "none.md") is False
-    if failure.startswith(_OWN):
-        assert asked[0][0] == "o/r" and asked[0][1][0] == (".github/workflows/daily-maintenance.yml", "candidate (x)")
+    for path, said in ((tmp_path / "failure.md", "yes" * left), (tmp_path / "none.md", "")):
+        fix.main(["left", "--github", "o/r", "--failure", str(path)])       # the command the round's job decide runs
+        assert capsys.readouterr().out.strip() == said
+    if "FAILED tests" in failure or "Daily maintenance" not in failure:
+        assert asked == []                                  # nothing to compare: GitHub is not even asked
     else:
-        assert asked == []                                  # GitHub is not even asked
-    decide = _jobs(WORKFLOW.read_text())["decide"]
-    step = decide.split("if refreshed=$(")[1].split('wait_round "${refreshed:-not brought up to date}"')[0]
-    assert 'automat-fix.py left --github "$GITHUB_REPOSITORY"' in step and '[ "$left" = yes ]' in step
-    assert '-f checkout="$commit"' in step and '-f push_tip="$commit"' in step and '-f round="$ROUND"' in step
+        assert asked[0][0] == "o/r" and asked[0][1][0] == (".github/workflows/daily-maintenance.yml", "candidate (x)")
 
 
 def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):

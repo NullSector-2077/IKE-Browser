@@ -957,25 +957,49 @@ left free (21, the old recipes, 2026-12-07).
 ### 60. An hour of proving again what main already said (2026-12-20, #550)
 
 - **Sign**: #580 merged at 06:21 UTC. The eighth attempt's proof failed at 07:30; the round that followed found
-  the branch behind `main`, brought it up to date at 07:57 and ended. The whole tests and then the proof had to
-  run again on the refreshed commit, more than an hour, before any AI was asked, although main's own run of the
-  same job had failed at 07:10.
+  the branch behind `main`, brought it up to date at 07:57 and ended. The whole tests and the proof had to run
+  again on the refreshed commit before any AI was asked, although main's own run of the same job, on the very
+  commit merged in, had failed at 07:28 at the same step.
 - **Cause**: after a refresh a round always ended and waited for the branch's tests to bring the failure back
   (right for a failing test: the refresh may have repaired it, and the tests answer in minutes). A slow proof
-  comes back only after the whole tests and the judge, and where main's own newest run of that very job failed,
-  main merged in cannot have repaired anything.
+  comes back only after the whole tests and the judge, and where main at the commit merged in fails that very
+  job at that very step, the refresh brought the failure along.
 - **Done**: `tools/automat-fix.py left_by_main` (command `left`): the failure's jobs are a slow proof's (never
-  Tests, Security or Arch Linux) and each failed itself in main's newest completed run
+  Tests, Security or Arch Linux, never the whole run), each with its failed step named, and each failed itself
+  at that step in main's newest completed run, which is of the commit just merged in
   (`tools/automerge.py still_in_main`, on the judge's own reading of main's runs). Then the job decide, after
   the refresh, starts the same round again at once on the refreshed commit, and the AIs are asked there. Any
-  doubt (GitHub not read, a job main has passed or no longer makes, a run not over) waits as before. A trial
-  beside the fix is still read in that round: the fix's proof failed on the fix itself
-  (`tools/automat-trial.py read`).
-- **Guard**: `tests/test_automat_fix.py::test_a_refresh_that_cannot_have_repaired_the_failure_is_followed_by_the_round_at_once`
-  (twelve cases and the workflow's wiring), `tests/test_automat_trial.py` (a trial read after such a refresh).
-- **Still open**: a merge into `main` by a person or a session starts no judging of the open candidates; they
-  wait for the hourly pass, and GitHub drops some of those (47 minutes here).
+  doubt waits as before: GitHub not read, a run of an older main (a merge since may have repaired it), a job
+  main has passed, no longer makes or failed at another step. A trial beside the fix is read in that round
+  when it is the failure's first and nothing but the refresh came since: the fix's proof failed on the fix
+  itself and has not ended on the refreshed commit (`tools/automat-trial.py read`; where it passed there,
+  another job failed and the trial is not read).
+- **Guard**: `tests/test_automat_fix.py::test_a_refresh_that_brings_the_same_failure_is_followed_by_the_round_at_once`
+  (fifteen cases through the command the workflow runs),
+  `tests/test_automat_fix.py::test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked` (the
+  workflow's wiring), `tests/test_automat_trial.py` (a trial read after such a refresh).
+- **Still open**: the same job failing at the same step on the same main is strong evidence, not proof, that
+  the refresh repaired nothing (two causes can stop one step); the cost of being wrong is one round asked for
+  nothing. The rule holds only while main's run is of main's last commit: any merge after the daily run
+  switches it off until the next one. The tests the refresh starts on the refreshed commit decide nothing once
+  the round's fix is pushed on top, and a proof started there can keep the fix's own waiting.
 - **Rule**: a wait is kept only where its answer is not known yet.
+
+### 61. A fix of AUTOMAT reached its work an hour after its merge (2026-12-20, #550)
+
+- **Sign**: #580 (the proof that could not read its source runs once more, jam 58) merged at 06:21 UTC. The
+  candidate it was written for, #550, was judged at 07:10, by the hourly pass that AUTOMAT's clock started in
+  place of the scheduled one GitHub had dropped; the day before the same wait was 47 minutes.
+- **Cause**: after its own merge the verified merge judges every other open pull request of the automation
+  again (`redispatch_others`). A merge by a person or a session did nothing of the kind: the judge started for a
+  candidate only when one of its checks ended, or at the hourly pass.
+- **Done**: `automerge.yml` starts on a push to `main` too, and that run judges every open pull request of the
+  automation again (`tools/automerge.py --others`, the same `redispatch_others`). The verified merge's own
+  push starts nothing (GitHub starts no workflow for a push made with a job's token), so nothing is judged
+  twice; the merge of the workflows' pins, made with the owner's token, is: a second judge of the same commit
+  waits in that commit's queue and finds the first one's verdict.
+- **Guard**: `tests/test_merge_and_mail.py::test_after_a_merge_the_others_are_judged_again`.
+- **Rule**: what a merge unblocks is asked when the merge lands, by whoever merged.
 
 ## Prepared responses (what Claude does, in order)
 
