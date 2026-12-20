@@ -546,16 +546,23 @@ def back_to(workdir, files, root=ROOT):
     failed in the first place. Three rounds later the answer first in the order took the fourth fix away and
     nothing else: the third fix's code, whose proof had failed. What the branch changes, and its earlier commits,
     are counted from the main it last took in (_last_main): what main changed since is not the branch's, and
-    main's own older commits are no attempt of it. "" when the branch cannot be compared with main, or does not
-    differ from it: then nothing was taken back."""
+    main's own older commits are no attempt of it. A file one of the branch's own commits changed counts also when
+    it is main's again (AUTOMAT took the failed fix back, tools/automat-repair.py: the same fix once more is a step
+    back to that commit, and a part of it alone is a state the branch never had). "" when the branch cannot be
+    compared with main."""
     main = _git_out(root, "rev-parse", "HEAD").strip()
     base = _last_main(workdir, main)
     ours = _git_out(workdir, "diff", "--name-only", base or "-", "HEAD").split()
-    if not main or not ours:
+    if not main:
         return ""
-    now = {path: _runs_in(workdir, path) for path in set(ours) | set(files)}
+    # (never a refresh's: what main brought in is not the branch's own)
+    own = _git_out(workdir, "-c", "log.showRoot=false", "log", "--first-parent", "--no-merges", "--name-only",
+                   "--format=", "-n", str(EARLIER), base + "..HEAD").split()
+    now = {path: _runs_in(workdir, path) for path in set(ours) | set(own) | set(files)}
     earlier = _git_out(workdir, "rev-list", "--first-parent", "-n", str(EARLIER), base + "..HEAD~1").split()
-    return next((name for name, commit in [("main", main), ("main", base)] + [("earlier", c) for c in earlier]
+    # a branch that does not differ from main (never fixed yet, or every fix taken back) is not "main's again"
+    places = [("main", main), ("main", base)] if ours else []
+    return next((name for name, commit in places + [("earlier", c) for c in earlier]
                  if all(_runs_at(workdir, commit, path) == runs for path, runs in now.items())), "")
 
 
@@ -795,10 +802,7 @@ def refusal(answers):
 def taken_back(found, root=ROOT):
     """Why AUTOMAT took an AI's adapted tests back in this round (what tools/automat-repair.py check found), or "":
     the record of the fix that changed them then ends as refused by that rule, never as a solution."""
-    try:
-        tests = json.loads((Path(found) / _tool("automat-repair", root).FOUND).read_text("utf-8")).get("tests") or {}
-    except (OSError, ValueError, TypeError):
-        return ""
+    tests = _tool("automat-repair", root).read(found).get("tests") or {}
     return " ".join(why[0] for _name, why in sorted(tests.items()) if why)[:400]
 
 
@@ -1279,13 +1283,17 @@ def main(argv=None):
 def record(a, names, root):
     """The command "record": the round's answers and verdicts into AUTOMAT's memory and quota, written to --out."""
     refused = refusal(a.answers) or taken_back(a.repair, root)
-    if refused:
-        # the branch's last fix was refused at the merge (the plan's "Why earlier fixes were refused") or its tests
-        # taken back by AUTOMAT's own repair: its record ends with that reason, and keeps its patch for the next
-        # attempt to start from (tools/automat-memory.py)
+    # the branch's last fix was refused at the merge (the plan's "Why earlier fixes were refused") or its tests
+    # taken back by AUTOMAT's own repair: its record ends with that reason, and keeps its patch for the next
+    # attempt to start from (tools/automat-memory.py). Its own proof failed and AUTOMAT took the fix back: its
+    # record ends as failed now, in the round that asks nobody, so the next one's AIs are shown it among the
+    # failures and the same answer is not taken twice (docs/automat/JAMS.md 67)
+    repaired = _tool("automat-repair", root).read(a.repair)
+    ended = ["--outcome", "merge-refused", "--detail", refused] if refused else \
+        ["--outcome", "tests-failed", "--failure", a.failure or ""] if repaired.get("fixes") else []
+    if ended:
         _inner(root).run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note",
-                          "--memory", str(a.memory), "--component", a.component, "--outcome", "merge-refused",
-                          "--detail", refused], Path(a.memory).parent)
+                          "--memory", str(a.memory), "--component", a.component] + ended, Path(a.memory).parent)
     # the second answer of the round before failed its proof beside the fix: its record ends there
     _tool("automat-trial", root).remember(a.memory, a.component, a.trial)
     out = record_round(a.memory, a.quota, a.component, a.answers, a.verdicts, names, root, a.failure or "")

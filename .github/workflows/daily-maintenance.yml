@@ -340,7 +340,9 @@ jobs:
           if [ -n "$seen" ] && [ "$BASE" = "main" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
             first=$(git log --reverse --format=%s "origin/main..origin/$BRANCH" | grep -v '^autofix: ' | head -n 1 || true)
             if [ "$first" = "$msg" ]; then
-              for c in $(git rev-list --reverse --grep '^autofix:' "origin/main..origin/$BRANCH"); do
+              # (not the ones AUTOMAT took back since: their own proof had failed, tools/automat-repair.py)
+              kept=$(python3 -I tools/automat-repair.py kept --checkout "origin/$BRANCH")
+              for c in $kept; do
                 git cherry-pick -x "$c" > /dev/null || { git cherry-pick --abort; echo "Not carried over (conflict): $c"; }
               done
             fi
