@@ -628,6 +628,9 @@ def taken_problem(sha, cwd=ROOT):
         return "not checked: %s" % str(e)[:120]
 
 
+NOT_UNDONE, NOT_FETCHED = "a repair that is not the fixes it names undone: ", "the commits could not be fetched"
+
+
 def judged_from_git(commits, ref, sha):
     """The commits judged from git, fetched and computed again from their parents: a refresh ("refresh":
     refresh_problem) and a repair that takes fixes back ("taken": taken_problem); "" on each when it is exact."""
@@ -635,17 +638,27 @@ def judged_from_git(commits, ref, sha):
     taken = [c for c in repairs(commits) if TAKEN.search((c.get("commit") or {}).get("message") or "")]
     fetched = fetch_commit(sha) if refreshes or taken else False
     for c in refreshes:
-        c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
+        c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else NOT_FETCHED
     for c in taken:
-        c["taken"] = taken_problem(c.get("sha", "")) if fetched else "the commits could not be fetched"
+        c["taken"] = taken_problem(c.get("sha", "")) if fetched else NOT_FETCHED
+
+
+def not_taken_back(commits):
+    """These commits without the AI fixes a repair among them says it took back (taken_in), for who reads a pull
+    request's commits as GitHub gives them (the review's request, the signing notice, what happens next): a fix
+    taken back is no AI's change any more. The judge trusts only what it computed again (without_taken)."""
+    gone = taken_in((c.get("commit") or {}).get("message") or "" for c in commits)
+    return [c for c in commits if c.get("sha") not in gone]
 
 
 def without_taken(commits):
     """The commits without the repairs verified from git as nothing but AI fixes undone (judged_from_git: "taken"
     is "") and without the fixes those took back, once repair_problem passed: neither brings anything to the
-    branch any more, so no rule that asks who changed a file, what a fix must prove or who wrote what the
-    reviewer reads counts them (counted, the take-back touched the very files of the fixes, and every later fix
-    of those files was a stranger's; the fix taken back gave its author's name to what another AI had written)."""
+    branch any more, so no rule of the judge that asks who changed a file, what a fix must prove or who wrote
+    what the reviewer reads counts them (counted, the take-back touched the very files of the fixes, and every
+    later fix of those files was a stranger's; the fix taken back gave its author's name to what another AI had
+    written). The judge's own run still starts the proof of each on the take-back's commit (first_runs reads
+    every commit): its failure on the code as it was is what sends the next round to the AIs."""
     exact = [c for c in commits if c.get("taken") == ""]
     gone = taken_in((c.get("commit") or {}).get("message") or "" for c in exact)
     return [c for c in commits if c not in exact and c.get("sha") not in gone]
@@ -661,7 +674,7 @@ def repair_problem(commits, files):
         named = TAKEN.findall((c.get("commit") or {}).get("message") or "")
         if named:
             if c.get("taken") != "":
-                return "a repair that is not the fixes it names undone: %s" % (c.get("taken") or "not checked")
+                return NOT_UNDONE + (c.get("taken") or "not checked")
             if not set(named) <= fixes:
                 return "a repair that takes back a fix this pull request does not hold"
             continue
@@ -1486,7 +1499,8 @@ VERSION_WHY = ("a second version raise", "CHANGELOG.md: a heading of another ver
 RAISE_WHY = "main's version is published already"
 FOREIGN_WHY = ("a trial", "a commit the automation did not write", "a commit the automatic fix did not write",
                "not an open pull request", "not a branch of this repository", "not a pull request of the automation",
-               "no commits", "no files", "a repair that ")       # nothing an AI's answer changes: judged again
+               "no commits", "no files",                         # nothing an AI's answer changes: judged again
+               NOT_UNDONE + "not checked", NOT_UNDONE + NOT_FETCHED)     # git could not be read: read again
 CHECK_WHY = ("not fully verified", "the check ")
 SKIPPED_WHY = "a required test was skipped"          # a rerun does not change it: the AI fix makes it run
 
@@ -2410,7 +2424,7 @@ def main(argv=None):
     if not a.dry_run:
         proof_again(a.repo, a.sha, commits)
         ensure_runs(a.repo, ref, a.sha, first_runs(a.repo, ref, a.sha, commits))
-    has_ai = bool(ai_commits(commits))
+    has_ai = bool(ai_commits(not_taken_back(commits)))
     if not a.dry_run and conflicts_with_main(a.repo, n):
         _refresh_conflicting(a.repo, pr, a.sha)
         return 0

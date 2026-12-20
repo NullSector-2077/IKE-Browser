@@ -101,7 +101,7 @@ def change_of(repo, number, api, tools):
            "merged_at": "", "asked": ""}
     try:
         pr = api("repos/%s/pulls/%d" % (repo, number))
-        commits = api("repos/%s/pulls/%d/commits?per_page=100" % (repo, number))
+        commits = am.not_taken_back(api("repos/%s/pulls/%d/commits?per_page=100" % (repo, number)))
         files = api("repos/%s/pulls/%d/files?per_page=100" % (repo, number))
     except (RuntimeError, ValueError):
         return out

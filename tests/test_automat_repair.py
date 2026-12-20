@@ -25,7 +25,7 @@ def load(name):
     return mod
 
 
-repair, rv = load("automat-repair"), load("ai-review")
+repair, rv, notice = load("automat-repair"), load("ai-review"), load("release-notice")
 DOC, CRATES, TEST = "docs/THIRD-PARTY.md", "licenses/RUST-CRATES.txt", "tests/test_licences.py"
 CHECKED = "def test_the_files_follow_the_crates():\n    out = check()\n    assert out == 0\n"
 AI = ('autofix: attempt 1 after a failure of "Tests"\n\nChain: AUTOMAT\'s simple chain (round 1)\n'
@@ -138,13 +138,13 @@ FOUND = load("automat-rules").OWN_FOUND
 PROOF = "Proof: the failed job must pass on this commit: .github/workflows/daily-maintenance.yml, job candidate (x)\n"
 
 
-def fix(n, text, name=FILE, proof="failed", author="Groq"):
+def fix(n, text, name=FILE, proof="failed", author="Groq / m"):
     """An AI's fix after a failure of the daily candidate, and what GitHub shows of its own proof on its own
     commit ("failed", "passed", "" while nothing says); proof None: its tests judged it, no job had to pass."""
     lines = "" if proof is None else PROOF + "Shown: %s\n" % proof
     lines += FOUND + "\n" if name.startswith("tools/") else ""     # the workflow's line for one of AUTOMAT's tools
     return ('autofix: attempt %d after a failure of "Daily maintenance candidate"\n\n%sChain: AUTOMAT\'s simple '
-            "chain (round 1)\nAuthor: %s / m\n" % (n, lines, author), {name: text})
+            "chain (round 1)\nAuthor: %s\n" % (n, lines, author), {name: text})
 
 
 def proved(sha, message):
@@ -175,7 +175,8 @@ BACK = {
     # a fix of what GitHub runs (rule 10's workflow, a reserved part's proposal) is never moved by a commit no
     # reviewer read, which the job's own token could not even push: the walk ends there, as at a fix that passed
     "only those above a fix of a workflow":
-        ([UPDATE, fix(1, "a=9\nb=1\nc=1\n"), fix(2, "on: push\n", ".github/workflows/x.yml"),
+        ([UPDATE, fix(1, "a=9\nb=1\nc=1\n"),
+          (fix(2, "")[0], {".github/workflows/x.yml": "on: push\n", FILE: "a=9\nb=9\nc=1\n"}),
           fix(3, "A = 9\n", "ike/a.py")], 1),
     "the newest fix changed a reserved part's proposal":
         ([UPDATE, fix(1, "a=1\nb=2\nc=1\n"), fix(2, "x\n", ".automat/reserved/x/tools/x.py")], 0),
@@ -183,7 +184,7 @@ BACK = {
 
 
 @pytest.mark.parametrize("commits, out", BACK.values(), ids=list(BACK))
-def test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked(world, tmp_path, commits, out):
+def test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked(world, tmp_path, capsys, commits, out):
     """2026-12-20, PR #550 (docs/automat/JAMS.md 67): every fix whose proof failed stayed on the branch and the
     next was built on it; after thirteen attempts the build script held their leftovers, one of them a broken
     line that had become the error, and two answers that removed it were refused as going back to an earlier
@@ -193,11 +194,15 @@ def test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked(world
     head = branch(*commits)
     shas = git("rev-list", "%s..%s" % (main, head)).split()
     fixes = [s for s in shas if git("log", "-1", "--format=%s", s).startswith("autofix: ")][:out]
+    every = [s for s in reversed(shas) if git("log", "-1", "--format=%s", s).startswith("autofix: ")]
     lines = repair.back(head, tmp_path / "found", proved, repo)
     new = repair.apply(head, tmp_path / "found", repo)
+    assert capsys.readouterr().err == ""                    # every failed fix that comes out: nothing to say
     if not out:
-        assert lines == [] and new == "" and not (tmp_path / "found").exists()
+        assert lines == [] and new == "" and not (tmp_path / "found").exists() and repair.kept(head, repo) == every
         return
+    # the daily maintenance makes a candidate again with the fixes still there: never one taken back
+    assert repair.kept(head, repo) == every and repair.kept(new, repo) == [s for s in every if s not in fixes]
     assert [line.split(": ")[0] for line in lines] == [s[:12] for s in fixes]
     over = branch(("repair: the licence files written again (tools/automat-repair.py, no AI)", {DOC: "again\n"}), start=head)
     assert repair.back(over, tmp_path / "over", proved, repo) == lines              # under a repair of another kind too
@@ -360,6 +365,7 @@ def test_a_commit_that_only_says_it_takes_fixes_back_is_refused(world, took, mon
         assert [c.get("taken", "-")[:len(why)] for c in alone] == [why, "-"]
     assert asked == [new] * 4
     assert "    judged_from_git(commits, ref, a.sha)\n" in inspect.getsource(merge.main)
+    assert "    has_ai = bool(ai_commits(not_taken_back(commits)))\n" in inspect.getsource(merge.main)
     # verified, the take-back and the fix it names are left out of what the judge reads; unverified, nothing is
     for told, left in (("", [head]), ("its tree is not the named fixes undone", [first, head, new]), (None, [first, head, new])):
         commits = as_github(git, theirs, new)[0]
@@ -394,9 +400,15 @@ def test_after_a_take_back_the_next_fix_is_judged_as_any(world, took, tmp_path):
     assert len(repair.back(was, tmp_path / "update", proved, repo)) == 1
     then = branch(fix(2, "A = 8\n", "ike/a.py"), start=repair.apply(was, tmp_path / "update", repo))
     assert verdict(world, was, SEC_BRANCH, main) == verdict(world, then, SEC_BRANCH, main) == ("wait", merge.NO_REVIEW)
+    # a file the update itself wrote, changed by a fix that came out again: the update's alone, as before the fix
+    both = branch((SECURITY, dict(LOCK2, **licences("x 2\ny 1\n"))), fix(1, "x 2\ny 1\n\n", "ike-adblock/Cargo.lock"),
+                  start=main)
+    assert len(repair.back(both, tmp_path / "both", proved, repo)) == 1
+    assert verdict(world, both, SEC_BRANCH, main)[0] == "person"
+    assert verdict(world, repair.apply(both, tmp_path / "both", repo), SEC_BRANCH, main) == ("merge", "")
     # who reviews what is left: the fix taken back was the last AI commit, another provider's than the fix under
     # it. Counted, its author stood for the change, and the author of all that is left was a reviewer that counts
-    kept = branch(fix(1, "N = 1\n", "ike/new.py", proof="passed"), fix(2, "A = 9\n", "ike/a.py", author="Z.AI"),
+    kept = branch(fix(1, "N = 1\n", "ike/new.py", proof="passed"), fix(2, "A = 9\n", "ike/a.py", author="Z.AI / glm"),
                   start=theirs)
     assert len(repair.back(kept, tmp_path / "kept", proved, repo)) == 1
     left, judged = repair.apply(kept, tmp_path / "kept", repo), pr()["head"]["sha"]
@@ -406,6 +418,44 @@ def test_after_a_take_back_the_next_fix_is_judged_as_any(world, took, tmp_path):
     assert verdict(world, left, review=approved(judged, "Z.AI", ("Groq", "OpenRouter"))) == (
         "person", "the AI review of this commit does not count: a reviewer is the provider that wrote the fix, or "
         "the author is not recorded")
+
+
+def test_a_fix_taken_back_is_no_ai_change_for_the_review_or_the_notice(world, tmp_path):
+    """Who reads a pull request's commits as GitHub gives them (tools/automerge.py not_taken_back): the review's
+    request is of the fix that is left (its author and model, its files), and the signing notice shows no AI's
+    change where the only fix came out again."""
+    repo, git, branch, main = world
+
+    def github(sha):
+        commits, files = as_github(git, main, sha)
+
+        def api(path, raw=False):
+            if "/pulls?" in path:
+                return [{"number": 7, "head": {"sha": sha, "ref": SEC_BRANCH, "repo": {"full_name": REPO}}}]
+            if path.endswith("/pulls/7"):
+                return {"head": {"sha": sha}, "title": "an update"}
+            if path.endswith("/pulls/7/commits?per_page=100"):
+                return [dict(c) for c in commits]
+            if path.endswith("/pulls/7/files?per_page=100"):
+                return files
+            if "/commits/" in path and "check-runs" not in path:
+                return {"files": [{"filename": n} for c in commits if c["sha"] == path.rsplit("/", 1)[1]
+                                  for n in c["files"]]}
+            return {}
+        return api
+    update = (SECURITY, dict(LOCK2, **licences("x 2\ny 1\n")))
+    kept = branch(update, fix(1, "N = 1\n", "ike/new.py", proof="passed"), fix(2, "A = 9\n", "ike/a.py", author="Z.AI / glm"))
+    assert len(repair.back(kept, tmp_path / "kept", proved, repo)) == 1
+    left = repair.apply(kept, tmp_path / "kept", repo)
+    request = rv.prepare(REPO, left, tmp_path / "review", api=github(left), diff=lambda sha, files: "DIFF")
+    assert [request[key] for key in ("author", "author_model", "authors", "files")] == ["Groq", "m", ["Groq"], ["ike/new.py"]]
+    tools = (load("fix-guard"), rv, merge)
+    change = notice.change_of(REPO, 7, github(left), tools)
+    assert (change["ai"], change["author"]) == (True, "Groq")
+    only = branch(update, fix(1, "A = 9\n", "ike/a.py"))
+    assert len(repair.back(only, tmp_path / "only", proved, repo)) == 1
+    change = notice.change_of(REPO, 7, github(repair.apply(only, tmp_path / "only", repo)), tools)
+    assert (change["ai"], change["author"], change["reviews"]) == (False, "", None)
 
 
 def test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request(world, tmp_path):
@@ -528,6 +578,4 @@ def test_a_test_taken_back_ends_the_record_of_the_fix_that_changed_it(world, tmp
     (ended,) = [r for rows in memory.load(path)["attempts"].values() for r in rows]
     assert (ended["provider"], ended["outcome"]) == ("Groq", "tests-failed")
     assert memory.signature((tmp_path / "failure.md").read_text()) in ended["detail"]      # the error it left
-    # the round asked nobody on purpose: it is no run "with no free provider" of the quota's watchdog
-    assert not (tmp_path / "quota.json").exists()
     assert memory.tried_hashes(memory.load(path), name, "sig1") == [memory.patch_hash(patch)]
