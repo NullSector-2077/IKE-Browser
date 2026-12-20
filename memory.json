@@ -1432,6 +1432,90 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\; -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-4-helium",
+    "outcome": "candidate",
+    "ph": "29e5454f2fb00424",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "La compilazione del runtime di traduzione (CTranslate2) fallisce nella fase di collegamento perch\u00e9 le stesse funzioni CPU per l'architettura CpuIsa 2 risultano definite pi\u00f9 volte in kernels.cc.o, kernels_avx.cc.o e kernels_avx2.cc.o. Ho aggiunto l'opzione di collegamento -Wl,--al"
+   },
+   {
+    "attempt": 0,
+    "change": "result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], capture_output=True, text=True); if result.returncode != 0:; raise S",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "729356e0db22883c",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime falliva perch\u00e9 lo script bash veniva lanciato con check=True, provocando un CalledProcessError. Ho cambiato la chiamata in modo da catturare l'output e gestire l'errore manualmente, cos\u00ec il programma pu\u00f2 segnalare il problema senza abortire improvvisamente. _"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -fvisibility=hidden\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "candidate",
+    "ph": "7de1f8bf6dad779f",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build fallisce per conflitto di simboli durante il link di CTranslate2 con ENABLE_CPU_DISPATCH. Ho aggiunto il flag -fvisibility=hidden ai flag CMake per nascondere i simboli non esplicitamente esportati, risolvendo il conflitto tra le implementazioni base e ottimizzate. _(Una"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS_RELEASE=\"-O3 -DNDEBUG -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "iceman-free",
+    "outcome": "candidate",
+    "ph": "9e3a09cfaec0cf73",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "0066a86fead4c54f",
+    "summary": "Cosa non andava: la costruzione del motore di traduzione si fermava perch\u00e9 le stesse funzioni venivano preparate due volte per lo stesso tipo di processore, e alla fine il programma le trovava in doppio. Perch\u00e9: l'opzione che fissava il tipo di processore di base veniva passata i"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-march=native\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7a38780..26f377c 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -56,7 +56,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_CXX_FLAGS=\"-march=native\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "ph": "d0ed48868ce5a800",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il compilatore crea due copie delle stesse funzioni per le istruzioni AVX e AVX2; la causa \u00e8 che CTranslate2 \u00e8 compilato con due set di codice ottimizzato per diverse istruzioni CPU, e il linker trova duplicati. Il fix \u00e8 aggiungere il flag -DCMAKE_CXX_FLAGS=\"-march=native\" per fa",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@1c8c8ce5c5b72aba": [
@@ -2749,7 +2833,7 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T19:38:55Z",
+   "at": "2026-12-20T20:31:31Z",
    "date": "2026-12-20",
    "n": 49,
    "sig": "0066a86fead4c54f",
