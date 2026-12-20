@@ -1908,6 +1908,12 @@ def unreachable(e):
     return isinstance(e, (subprocess.CalledProcessError, OSError)) and bool(NETWORK_WORDS.search(said))
 
 
+# a check's result when its source could not be read, and the line of a candidate that was not made: the automatic
+# fix's plan reads both in a failed proof's log (tools/autofix-plan.py source_not_read)
+UNREACHABLE = "source unreachable"
+NOTHING_APPLIED = "nothing applied: "
+
+
 def failed_check(e):
     """The result of a check that raised: "source unreachable" (tried again tomorrow), or an error of AUTOMAT's own
     tool with its traceback ("tool_error": the daily component check fails on it and the simple chain repairs the
@@ -1915,7 +1921,7 @@ def failed_check(e):
     said = (getattr(e, "stderr", "") or str(e)).strip()[:300]
     info = {"current": "", "latest": "", "update": False, "note": "", "also": ""}
     if unreachable(e):
-        return dict(info, error="source unreachable: %s: %s" % (type(e).__name__, said))
+        return dict(info, error="%s: %s: %s" % (UNREACHABLE, type(e).__name__, said))
     trace = "".join(traceback.format_exception(type(e), e, e.__traceback__))
     if isinstance(e, BrowserRefused):
         # the same path as AUTOMAT's own tool: the daily component check fails, the simple chain fixes main
@@ -2094,7 +2100,7 @@ def main(argv=None):
         try:
             cand = apply_candidate(root, results, args.only)
         except LookupError as e:
-            print("nothing applied: %s" % e)
+            print(NOTHING_APPLIED + str(e))
             return 0
         print("applied: %s %s -> %s" % (cand["id"], cand.get("from", ""), cand.get("to", "")))
         refresh_licences(root)
