@@ -29,11 +29,11 @@ RUST-STD-COPYRIGHT.html). Both licence texts are reproduced below.
 Inventory (62 libraries)
 ------------------------
 
-adblock 0.13.9
+adblock 0.13.10
   licence:    MPL-2.0
   copyright:  not stated in its licence files; authors: Anton Lazarev, Andrius Aucinas
   repository: https://github.com/brave/adblock-rust
-  source:     https://crates.io/api/v1/crates/adblock/0.13.9/download (sha256 7c47865b694e97babb60ad988195b288b4db24810c9ee75891a4759ec15c4d4d)
+  source:     https://crates.io/api/v1/crates/adblock/0.13.10/download (sha256 000657b0a6737091abf8680409a9382b6074bc047c54903cf9aaf1f05c967e76)
   texts:      [1] LICENSE
 
 addr 0.15.6
@@ -197,11 +197,11 @@ itoa 1.0.19
   source:     https://crates.io/api/v1/crates/itoa/1.0.19/download (sha256 3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4)
   texts:      [12] LICENSE-APACHE; [13] LICENSE-MIT
 
-libc 0.2.191
+libc 0.2.192
   licence:    MIT OR Apache-2.0
   copyright:  Copyright (c) The Rust Project Developers
   repository: https://github.com/rust-lang/libc
-  source:     https://crates.io/api/v1/crates/libc/0.2.191/download (sha256 65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a)
+  source:     https://crates.io/api/v1/crates/libc/0.2.192/download (sha256 8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308)
   texts:      [12] LICENSE-APACHE; [20] LICENSE-MIT
 
 litemap 0.8.3
@@ -274,11 +274,11 @@ precomputed-hash 0.1.1
   source:     https://crates.io/api/v1/crates/precomputed-hash/0.1.1/download (sha256 925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c)
   texts:      [23] LICENSE
 
-psl 2.1.281
+psl 2.1.282
   licence:    MIT OR Apache-2.0
   copyright:  Copyright (c) 2016 Rushmore Mushambi
   repository: https://github.com/addr-rs/psl
-  source:     https://crates.io/api/v1/crates/psl/2.1.281/download (sha256 5bcf1e3d8eb325ab08fe8d234ee08fd869b5bee493cc7b8dee8b23554d7fa5db)
+  source:     https://crates.io/api/v1/crates/psl/2.1.282/download (sha256 0bf7811e8f288c4e51712d00e1955e7eae0088155411f0c546bef88d11d00485)
   texts:      [2] LICENSE
 
 psl-types 2.0.11
@@ -469,7 +469,7 @@ Licence and notice texts
 
 ===============================================================================
 [1] MPL-2.0
-Used by: adblock 0.13.9 (LICENSE), ike-adblock 1.0.0 ((standard text of MPL-2.0: the crate's source has none)), selectors 0.32.0 ((standard text of MPL-2.0: the crate's source has none))
+Used by: adblock 0.13.10 (LICENSE), ike-adblock 1.0.0 ((standard text of MPL-2.0: the crate's source has none)), selectors 0.32.0 ((standard text of MPL-2.0: the crate's source has none))
 ===============================================================================
 
 Mozilla Public License Version 2.0
@@ -848,7 +848,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ===============================================================================
 [2] MIT
-Used by: addr 0.15.6 (LICENSE), psl 2.1.281 (LICENSE)
+Used by: addr 0.15.6 (LICENSE), psl 2.1.282 (LICENSE)
 ===============================================================================
 
 MIT License
@@ -1643,7 +1643,7 @@ SOFTWARE.
 
 ===============================================================================
 [12] Apache-2.0
-Used by: dtoa 1.0.11 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.191 (LICENSE-APACHE), rustc-hash 2.1.5 (LICENSE-APACHE), serde 1.0.230 (LICENSE-APACHE), serde_core 1.0.230 (LICENSE-APACHE), serde_json 1.0.157 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE)
+Used by: dtoa 1.0.11 (LICENSE-APACHE), itoa 1.0.19 (LICENSE-APACHE), libc 0.2.192 (LICENSE-APACHE), rustc-hash 2.1.5 (LICENSE-APACHE), serde 1.0.230 (LICENSE-APACHE), serde_core 1.0.230 (LICENSE-APACHE), serde_json 1.0.157 (LICENSE-APACHE), thiserror 1.0.69 (LICENSE-APACHE)
 ===============================================================================
 
                               Apache License
@@ -2586,7 +2586,7 @@ DEALINGS IN THE SOFTWARE.
 
 ===============================================================================
 [20] MIT
-Used by: libc 0.2.191 (LICENSE-MIT)
+Used by: libc 0.2.192 (LICENSE-MIT)
 ===============================================================================
 
 Copyright (c) The Rust Project Developers
