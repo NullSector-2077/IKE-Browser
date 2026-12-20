@@ -457,18 +457,113 @@
     "attempt": 0,
     "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" --only-plat \\",
     "date": "2026-12-19",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.6-flash",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 04540a1..d4cc9af 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -71,7 +71,7 @@ for python in \"$@\"; do\n   (cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pip\" wheel -q --no-deps \\\n     --no-build-isolation -w \"$work/raw-$tag\" .)\n   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH\n-  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\\n+  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" --only-plat \\\n     -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl\n   \"$env/bin/pip\" download -q --no-deps --only-binary=:all: -d \"$work/spm-$tag\" \"sentencepiece==$SPM_VERSION\"\n   spm=$(ls \"$work\"/spm-$tag/sentencepiece-*.whl)\n",
+    "outcome": "tests-failed",
     "ph": "ecbc908efc8086dd",
     "proof": "untested",
     "provider": "Antigravity",
     "sig": "0066a86fead4c54f",
     "summary": "La compilazione del runtime di traduzione falliva durante la riparazione della wheel con auditwheel a causa di simboli glibc/ABI troppo recenti presenti nella libreria. Ho aggiunto la flag --only-plat ad auditwheel in tools/build-translate-runtime.sh per consentire la riparazione",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in tools/build-translate-runtime.sh (must be exactly once, or say its \"line\"; copied without the line numbers); it began with ' -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNT",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_17_x86_64 # glibc 2.17 (Arch Linux)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "candidate",
+    "ph": "a34afe940ef33d6e",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il comando auditwheel fallisce perch\u00e9 la libreria CTranslate2 \u00e8 stata compilata con una versione di glibc troppo recente (2.39) per essere riparata in manylinux_2_39. Ho cambiato la piattaforma target in manylinux_2_17_x86_64, che supporta glibc 2.17 (Arch Linux). _(Una riserva ("
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_28_x86_64 # glibc 2.28: auditwheel pu\u00f2 riparare la wheel di CTranslate2 con i suoi simboli versionati; Arch Linux la esegue",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "candidate",
+    "ph": "ba22fcafd28553c1",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime di traduzione fallisce: auditwheel non pu\u00f2 riparare la wheel di CTranslate2 per manylinux_2_39 perch\u00e9 la libreria contiene simboli versionati troppo recenti per quella piattaforma. Ho cambiato la piattaforma di auditwheel in manylinux_2_28_x86_64 (glibc 2.28,"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64-v2\" -DCMAKE_C_FLAGS=\"-march=x86-64-v2\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "candidate",
+    "ph": "cb6f0326d1efa63e",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 auditwheel rifiuta la wheel di CTranslate2: contiene simboli versionati troppo recenti per manylinux_2_39, prodotti dal compilatore dell'ambiente di build. Il flag -msse4.1 \u00e8 gi\u00e0 stato rimosso e non basta. La causa \u00e8 che CMake, s"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_35_x86_64 # glibc 2.35 (Ubuntu 22.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-musica:free",
+    "outcome": "candidate",
+    "ph": "f3f9b6961124e212",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il fallimento \u00e8 dovuto a auditwheel che non riesce a riparare il wheel di CTranslate2 perch\u00e9 contiene simboli troppo recenti per la piattaforma manylinux_2_39_x86_64. Ho cambiato la piattaforma in manylinux_2_35_x86_64, che \u00e8 pi\u00f9 vecchia e compatibile con i simboli presenti, gara"
+   },
+   {
+    "attempt": 0,
+    "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex d4cc9af..04540a1 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -71,7 +71,7 @@ for python in \"$@\"; do\n   (cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pip\" wheel -q --no-deps \\\n     --no-build-isolation -w \"$work/raw-$tag\" .)\n   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH\n-  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" --only-plat \\\n+  PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\\n     -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl\n   \"$env/bin/pip\" download -q --no-deps --only-binary=:all: -d \"$work/spm-$tag\" \"sentencepiece==$SPM_VERSION\"\n   spm=$(ls \"$work\"/spm-$tag/sentencepiece-*.whl)\n",
+    "ph": "c3dd68caf75e2c7f",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il motore di traduzione fallisce durante la riparazione con auditwheel perch\u00e9 rileva simboli troppo recenti per la piattaforma manylinux specificata; ho aggiornato gli argomenti di auditwheel in tools/build-translate-runtime.sh rimuovendo --only-plat o aggiungendo i flag corretti",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -1211,9 +1306,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-19T23:04:15Z",
-   "date": "2026-12-19",
-   "n": 8,
+   "at": "2026-12-20T00:38:58Z",
+   "date": "2026-12-20",
+   "n": 10,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-07"
   },
