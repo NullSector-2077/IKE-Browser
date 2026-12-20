@@ -255,7 +255,7 @@ idna_adapter v1.2.2 — Apache-2.0 OR MIT — https://github.com/hsivonen/idna_a
 ike-adblock v1.0.0 — MPL-2.0 — the I.K.E. repository, ike-adblock/
 itertools v0.14.0 — MIT OR Apache-2.0 — https://github.com/rust-itertools/itertools
 itoa v1.0.19 — MIT OR Apache-2.0 — https://github.com/dtolnay/itoa
-libc v0.2.191 — MIT OR Apache-2.0 — https://github.com/rust-lang/libc
+libc v0.2.192 — MIT OR Apache-2.0 — https://github.com/rust-lang/libc
 litemap v0.8.3 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 log v0.4.35 — MIT OR Apache-2.0 — https://github.com/rust-lang/log
 memchr v2.8.4 — Unlicense OR MIT — https://github.com/BurntSushi/memchr
@@ -266,7 +266,7 @@ phf v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 phf_shared v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 potential_utf v0.1.6 — Unicode-3.0 — https://github.com/unicode-org/icu4x
 precomputed-hash v0.1.1 — MIT — https://github.com/emilio/precomputed-hash
-psl v2.1.281 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl
+psl v2.1.282 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl
 psl-types v2.0.11 — MIT OR Apache-2.0 — https://github.com/addr-rs/psl-types
 pyo3 v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
 pyo3-ffi v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
