@@ -352,8 +352,9 @@ def test_the_workflows_install_the_pinned_program_and_hand_the_key_to_the_steps_
                 assert re.search(r"^\s*#|\"OPENCODE_API_KEY\"", line), (name, line)
     # one machine for OpenCode, and its program on that machine alone
     assert 'names="$names,OpenCode"' in flows["automat-fix.yml"]
-    assert re.search(r"if: matrix\.provider == 'OpenCode'\n\s+uses: \./\.github/actions/opencode-cli",
-                     flows["automat-fix.yml"])
+    # (not installed where a trial's proven answer is carried and nobody is asked: tools/automat-trial.py)
+    assert re.search(r"if: matrix\.provider == 'OpenCode' && needs\.prep\.outputs\.trial != 'passed'\n"
+                     r"\s+uses: \./\.github/actions/opencode-cli", flows["automat-fix.yml"])
     here = ROOT / ".github" / "actions" / "opencode-cli"
     action = (here / "action.yml").read_text("utf-8")
     assert "npm ci --ignore-scripts" in action and "npm install" not in action.split("runs:")[1]
