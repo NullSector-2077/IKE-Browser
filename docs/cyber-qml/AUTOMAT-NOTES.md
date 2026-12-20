@@ -11,7 +11,8 @@ AUTOMAT conversation (none of AUTOMAT's rules is changed by this work).
   self-update payload carries it like the other resources). They reach the Python side by name
   only through their three objects (`strip.`, `look.`, `rows.`), so `tests/test_code_order.py`
   counts those names, and only those, as used there (a slot named only in QML is not dead code);
-  `requestPixmap` and `intercept`, which Qt Quick calls, are among its `CALLED_BY_OTHERS`.
+  what Qt Quick itself calls on `ike/quickstrip.py` (`requestPixmap`, `intercept`, `create`,
+  `createRequest`) is its `CALLED_BY_QT_QUICK`.
 - `ike/resources/icons/sets/cyber/*.svg`: own icons, under `OWN_RESOURCE_DIRS` like the other sets.
 - `tests/test_cyber_qml.py`: the icons' drawing rules, the strip in a real run driven by real
   events in each shape (offscreen, Qt Quick's software path), the classic default loading no Qt

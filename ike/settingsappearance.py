@@ -70,10 +70,11 @@ class SettingsAppearance:
             self.tab_shape.addItem(words[key], key)
         self.tab_shape.setCurrentIndex(max(0, self.tab_shape.findData(self.cfg["qml_tab_shape"])))
         _row(f, T("Tab shape"), self.tab_shape)
-        # the shape is Cyber QML's own: a classic user has nothing it would change
-        self.tab_shape.setEnabled(self.interface.currentData() == "cyber-qml")
+        # the shape is Cyber QML's own: a classic user is not shown a row that would change nothing
+        shape_row = f.rowCount() - 1
+        f.setRowVisible(shape_row, self.interface.currentData() == "cyber-qml")
         self.interface.currentIndexChanged.connect(
-            lambda _i: self.tab_shape.setEnabled(self.interface.currentData() == "cyber-qml"))
+            lambda _i: f.setRowVisible(shape_row, self.interface.currentData() == "cyber-qml"))
 
     def _engine_said(self, lines, report):
         """The web engine's report (gpustatus.ask) in the lines left to it."""
@@ -157,7 +158,6 @@ class SettingsAppearance:
         scheme_row.addWidget(self.ui_scheme, 1)
         scheme_row.addWidget(custom)
         scheme_row.addWidget(picture)
-        self._interface(f)
         _row(f, T("Interface colours"), scheme_row,
              T("With “Follow the system” colours, icons and fonts are those of your desktop. "
                "A different icon choice is fully applied when I.K.E. is restarted."))
@@ -172,6 +172,7 @@ class SettingsAppearance:
             "The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, "
             "results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. "
             "The results stay as they are."))
+        self._interface(f)                  # the experiment last, after what every user already knew here
         box, g = self._group(T("Toolbars"))
         _row(g, T("Bookmarks bar"), self.bookbar, T("The bar of your bookmarks under the address bar."))
         _row(g, "", self.menubar, T("The classic menus above the toolbar. Everything is also in the ☰ menu."))

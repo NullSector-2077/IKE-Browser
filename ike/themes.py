@@ -82,7 +82,7 @@ def is_dark(theme):
     return QColor(theme["background"]).lightnessF() < 0.5
 
 
-def _mix(a, b, t):
+def mix(a, b, t):
     a, b = QColor(a), QColor(b)
     return QColor(round(a.red() + (b.red() - a.red()) * t),
                   round(a.green() + (b.green() - a.green()) * t),
@@ -107,24 +107,24 @@ def palette(theme, window=None, list_base=False):
     accent = QColor(theme["accent"])
     dark = QColor(theme["background"]).lightnessF() < 0.5
     # text fields: a little lighter than the window on dark themes, near white on light ones
-    base = _mix(theme["background"], theme["text"], 0.09) if dark \
-        else _mix(theme["background"], "#ffffff", 0.6)
+    base = mix(theme["background"], theme["text"], 0.09) if dark \
+        else mix(theme["background"], "#ffffff", 0.6)
     if list_base:
         base = bg
-    button = _mix(bg, text, 0.08)
+    button = mix(bg, text, 0.08)
     pal = QPalette()
     R, G = QPalette.ColorRole, QPalette.ColorGroup
     for group in (G.Active, G.Inactive, G.Disabled):
         dim = group == G.Disabled
-        fg = _mix(text, bg, 0.5) if dim else text
+        fg = mix(text, bg, 0.5) if dim else text
         roles = {
-            R.Window: bg, R.WindowText: fg, R.Base: base, R.AlternateBase: _mix(base, text, 0.04),
+            R.Window: bg, R.WindowText: fg, R.Base: base, R.AlternateBase: mix(base, text, 0.04),
             R.Text: fg, R.Button: button, R.ButtonText: fg, R.BrightText: _on(accent),
-            R.Highlight: _mix(accent, bg, 0.5) if dim else accent, R.HighlightedText: _on(accent),
-            R.ToolTipBase: base, R.ToolTipText: text, R.PlaceholderText: _mix(text, bg, 0.45),
-            R.Link: accent, R.LinkVisited: _mix(accent, text, 0.35),
-            R.Light: _mix(button, "#ffffff", 0.3), R.Midlight: _mix(button, "#ffffff", 0.15),
-            R.Mid: _mix(button, text, 0.25), R.Dark: _mix(button, "#000000", 0.35),
+            R.Highlight: mix(accent, bg, 0.5) if dim else accent, R.HighlightedText: _on(accent),
+            R.ToolTipBase: base, R.ToolTipText: text, R.PlaceholderText: mix(text, bg, 0.45),
+            R.Link: accent, R.LinkVisited: mix(accent, text, 0.35),
+            R.Light: mix(button, "#ffffff", 0.3), R.Midlight: mix(button, "#ffffff", 0.15),
+            R.Mid: mix(button, text, 0.25), R.Dark: mix(button, "#000000", 0.35),
             R.Shadow: QColor("#000000"),
         }
         try:

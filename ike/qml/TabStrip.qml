@@ -23,6 +23,9 @@ FocusScope {
     property real dragSize: 0
     readonly property int dropRow: dragRow < 0 ? -1 : landing()
     property real wheelRest: 0          // a high-resolution wheel's part of a step
+    property bool previewing: false     // a preview card is showing: the next tab's comes at once, as classic
+    // more tabs across than fit at their narrowest: arrows beside "+" scroll them, as the classic bar's
+    readonly property bool crowded: !vertical && rows.shown * (chip ? 52 : 76) > width - plus.width - 10
 
     LayoutMirroring.enabled: mirrored
     LayoutMirroring.childrenInherit: true
@@ -37,7 +40,7 @@ FocusScope {
 
     // across: every tab drawn the same width, between a floor (icon and a few letters) and a ceiling
     readonly property real tabSpan: {
-        const most = chip ? 188 : 232, least = chip ? 52 : 76
+        const most = chip ? 188 : 232, least = chip ? 52 : 76      // least: as in `crowded`
         const room = list.width - (vertical ? 0 : 2)
         return Math.max(least, Math.min(most, room / Math.max(1, rows.shown)))
     }
@@ -65,13 +68,27 @@ FocusScope {
         const p = item.mapToItem(root, x, y)
         return vertical ? p.y : (mirrored ? -p.x : p.x)
     }
+    // the strip's tabs scrolled by a few tabs, toward their end (1) or their start (-1)
+    function scrollBy(way) {
+        const most = list.originX + list.contentWidth - list.width
+        const to = list.contentX + way * root.tabSpan * 3 * (mirrored ? -1 : 1)
+        list.contentX = Math.max(list.originX, Math.min(most, to))
+    }
+    function showCurrent() {
+        if (rows.currentRow >= 0)
+            list.positionViewAtIndex(rows.currentRow, ListView.Contain)
+    }
+    function stopDrag() {
+        dragRow = -1
+        dragShift = 0
+    }
 
     ListView {
         id: list
         anchors.fill: parent
         anchors.leftMargin: vertical ? 0 : 2
         anchors.topMargin: vertical ? 2 : 0
-        anchors.rightMargin: vertical ? 0 : plus.width + 6
+        anchors.rightMargin: vertical ? 0 : plus.width + 6 + (root.crowded ? arrows.width + 4 : 0)
         orientation: vertical ? ListView.Vertical : ListView.Horizontal
         model: root.rows
         clip: true
@@ -80,7 +97,9 @@ FocusScope {
         cacheBuffer: 0
         currentIndex: -1
         header: vertical ? sideHead : null
+        headerPositioning: ListView.OverlayHeader      // "New tab" stays in sight, as the classic button
         delegate: tabDelegate
+        onWidthChanged: Qt.callLater(root.showCurrent)    // once the list has laid its tabs out again
         // the strip's own wheel across: a step for each notch, as the classic bar does
         WheelHandler {
             enabled: !root.vertical
@@ -100,7 +119,11 @@ FocusScope {
         id: plus
         visible: !root.vertical
         width: 30; height: 28
-        readonly property real end: Math.min(list.contentWidth - Math.abs(list.contentX) + 6, root.width - width - 2)
+        // how far the tabs reach from the strip's leading edge: their width less what is scrolled away
+        // (a mirrored list scrolls from its right: contentX runs from -width down)
+        readonly property real scrolled: root.mirrored ? -list.width - list.contentX : list.contentX - list.originX
+        readonly property real end: root.crowded ? root.width - width - 2       // the arrows before it
+                                                 : Math.min(2 + list.contentWidth - scrolled + 6, root.width - width - 2)
         x: root.mirrored ? root.width - width - end : end
         anchors.verticalCenter: parent.verticalCenter
         Shape {
@@ -134,11 +157,48 @@ FocusScope {
         Accessible.name: root.strip.words["New tab"]
     }
 
+    // the arrows of a crowded strip, before "+": toward the start, toward the end
+    Row {
+        id: arrows
+        visible: root.crowded
+        spacing: 0
+        x: root.mirrored ? plus.x + plus.width + 4 : plus.x - width - 4
+        anchors.verticalCenter: parent.verticalCenter
+        Repeater {
+            model: [-1, 1]
+            Item {
+                required property int modelData
+                width: 22; height: 28
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    color: Qt.alpha(root.look.text, arrowArea.containsMouse ? 0.08 : 0)
+                }
+                Image {
+                    anchors.centerIn: parent
+                    width: 14; height: 14
+                    sourceSize: Qt.size(14, 14)
+                    source: "image://ike-icon/" + root.look.serial + "/"
+                            + ((modelData < 0) !== root.mirrored ? "go-previous" : "go-next")
+                }
+                MouseArea {
+                    id: arrowArea
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onClicked: root.scrollBy(parent.modelData)
+                }
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData < 0 ? root.strip.words["Back"] : root.strip.words["Forward"]
+            }
+        }
+    }
+
     // empty room across: a double click opens a new tab, a press moves a window without a frame;
     // tabs of other windows land anywhere on the strip
     function emptyAt(pt) {
         const inPlus = plus.visible && plus.contains(plus.mapFromItem(root, pt.x, pt.y))
-        return !inPlus && list.indexAt(pt.x + list.contentX - list.x, pt.y + list.contentY - list.y) < 0
+        const inArrows = arrows.visible && arrows.contains(arrows.mapFromItem(root, pt.x, pt.y))
+        return !inPlus && !inArrows && list.indexAt(pt.x + list.contentX - list.x, pt.y + list.contentY - list.y) < 0
     }
     TapHandler {
         acceptedButtons: Qt.LeftButton
@@ -150,13 +210,27 @@ FocusScope {
         keys: ["application/x-ike-tab"]
         onDropped: (drop) => { root.strip.take(drop.getDataAsString("application/x-ike-tab")); drop.accept() }
     }
-    HoverHandler { onHoveredChanged: if (hovered) root.strip.entered(); else root.strip.leave() }
+    HoverHandler {
+        onHoveredChanged: {
+            if (hovered) {
+                root.strip.entered()
+            } else {
+                root.previewing = false
+                root.strip.leave()
+            }
+        }
+    }
 
     Component {
         id: sideHead
         Item {
             width: list.width
             height: root.rowHeight
+            z: 3
+            Rectangle {                     // the tabs scroll beneath it
+                anchors.fill: parent
+                color: root.look.ground
+            }
             Rectangle {
                 anchors.fill: parent
                 anchors.margins: 3
@@ -354,22 +428,30 @@ FocusScope {
                 z: -1
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                preventStealing: true           // down the side the list scrolls by the wheel: a drag is the tab's
                 property real start
                 property point pressedAt
                 property bool moving: false
                 property bool torn: false           // pulled out: the rest of this press is the drag's own
+                property bool carded: false         // this tab's preview was asked for since the mouse came
                 onPressed: (m) => {
                     start = root.along(area, m.x, m.y)
                     pressedAt = area.mapToItem(root, m.x, m.y)
                     moving = torn = false
                     preview.stop()
+                    root.previewing = false
                     root.strip.leave()
                     if (m.button === Qt.LeftButton && !tab.current)
                         root.strip.choose(tab.index)
                 }
                 onPositionChanged: (m) => {
                     if (!pressed) {
-                        if (root.dragRow < 0) preview.restart()
+                        if (root.dragRow >= 0 || carded)
+                            return
+                        if (root.previewing)
+                            preview.triggered()
+                        else
+                            preview.restart()
                         return
                     }
                     if (torn || !(m.buttons & Qt.LeftButton))
@@ -389,8 +471,7 @@ FocusScope {
                                                : (now.y < -40 || now.y > root.height + 40)
                     if (away) {
                         const row = tab.index
-                        root.dragRow = -1
-                        root.dragShift = 0
+                        root.stopDrag()
                         moving = false
                         torn = true
                         root.strip.tearOff(row)
@@ -401,14 +482,13 @@ FocusScope {
                 onReleased: (m) => {
                     if (moving && root.dragRow >= 0) {
                         const from = root.dragRow, to = root.dropRow
-                        root.dragRow = -1
-                        root.dragShift = 0
+                        root.stopDrag()
                         if (to !== from)
                             root.strip.move(from, to)
                     }
                     moving = false
                 }
-                onCanceled: { root.dragRow = -1; root.dragShift = 0; moving = false }
+                onCanceled: { root.stopDrag(); moving = false }
                 onClicked: (m) => {
                     const at = area.mapToItem(null, m.x, m.y)
                     if (m.button === Qt.RightButton)
@@ -416,12 +496,13 @@ FocusScope {
                     else if (m.button === Qt.MiddleButton)
                         root.strip.close(tab.index)
                 }
-                onExited: { preview.stop(); root.strip.leave() }
+                onExited: { preview.stop(); carded = false; root.strip.leave() }
                 Timer {
                     id: preview
                     interval: 600
                     onTriggered: {
                         const p = area.mapToItem(null, area.mouseX, area.mouseY)
+                        root.previewing = area.carded = true
                         root.strip.hover(tab.index, p.x, p.y)
                     }
                 }
@@ -429,13 +510,14 @@ FocusScope {
         }
     }
 
-    // the current tab is always in sight (a new tab, a click, a key, a tab of another window)
+    // the current tab is always in sight (a new tab, a click, a key, a tab of another window); a tab
+    // that comes or goes while one is dragged ends the drag (its row would no longer be the same)
     Connections {
         target: root.rows
-        function onChanged() {
-            if (root.rows.currentRow >= 0)
-                list.positionViewAtIndex(root.rows.currentRow, ListView.Contain)
-        }
+        function onChanged() { root.showCurrent() }
+        function onRowsInserted() { root.stopDrag() }
+        function onRowsRemoved() { root.stopDrag() }
+        function onModelReset() { root.stopDrag() }
     }
     // where tab row is drawn, in the strip's pixels (Cyber effects play there); empty when not shown
     function tabRect(row) {

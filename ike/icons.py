@@ -136,7 +136,8 @@ def lines_colour():
 
 def _line_colour(mode):
     """The colour a one-colour icon is painted in, in mode."""
-    if _lines is not None and mode in (QIcon.Mode.Normal, QIcon.Mode.Active):
+    # Normal only: Active is also a menu's highlighted row, over the accent, which a cyan line would melt into
+    if _lines is not None and mode == QIcon.Mode.Normal:
         return QColor(_lines)
     group, role = _GlyphEngine.ROLES.get(mode, _GlyphEngine.ROLES[QIcon.Mode.Normal])
     return QGuiApplication.palette().color(group, role)

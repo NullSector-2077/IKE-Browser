@@ -281,7 +281,7 @@ WATCHED = [("ike", "tune_allocator"), ("ike.app", "parse_args"), ("ike.app", "_w
            ("ike.themes", "apply"), ("ike.icons", "setup"),
            ("ike.app", "_keep_running_after_errors"), ("ike.timezone", "apply"), ("ike.timezone", "restore"),
            ("ike.welcome", "show_first"), ("ike.app", "engine_safety_lines"), ("ike.app", "_quit_on_signals"),
-           ("ike.app", "_gpu_trial_done"), ("ike.background", "let_go"), ("ike.sitedata", "asked"),
+           ("ike.app", "_trials_done"), ("ike.background", "let_go"), ("ike.sitedata", "asked"),
            ("ike.sitedata", "remove"), ("ike.fontallow", "child_env")]
 
 
@@ -429,7 +429,7 @@ def expected(argv, urls, level, language, theme, texts, rtl, private, welcome, e
             [["IkeApp.start", urls, private], ["app.engine_safety_lines", "function"],
              ["app._quit_on_signals", "ike"],
              ["qapp.exec", True, True],                         # the start's objects set aside, the search on
-             ["Blocker.close"], ["app._gpu_trial_done", "PosixPath"], ["background.let_go"]] + end)
+             ["Blocker.close"], ["app._trials_done", "PosixPath"], ["background.let_go"]] + end)
 
 
 def test_a_start_and_its_end(run_ike, tmp_path):
@@ -468,5 +468,5 @@ def test_a_first_start_of_a_profile_started_again(run_ike, tmp_path):
 
 def test_site_data_is_cleared_at_the_end_only_when_chosen(run_ike, tmp_path):
     out, after = start(run_ike, tmp_path, MAIN_BOOT, MAIN_STEPS, [], settings={"clear_on_exit": False}, env={"IKE_TEST_ASKED": "1"})
-    assert after["told"][-3:] == [["Blocker.close"], ["app._gpu_trial_done", "PosixPath"], ["background.let_go"]]
+    assert after["told"][-3:] == [["Blocker.close"], ["app._trials_done", "PosixPath"], ["background.let_go"]]
     assert out["windows"] == [[False, [out["windows"][0][1][0]]]]
