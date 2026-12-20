@@ -792,13 +792,19 @@ def refusal(answers):
     return ""
 
 
+def _repaired(found, root=ROOT):
+    """What tools/automat-repair.py wrote of this round (its repair.json), {} when nothing."""
+    try:
+        told = json.loads((Path(found) / _tool("automat-repair", root).FOUND).read_text("utf-8"))
+    except (OSError, ValueError, TypeError):
+        return {}
+    return told if isinstance(told, dict) else {}
+
+
 def taken_back(found, root=ROOT):
     """Why AUTOMAT took an AI's adapted tests back in this round (what tools/automat-repair.py check found), or "":
     the record of the fix that changed them then ends as refused by that rule, never as a solution."""
-    try:
-        tests = json.loads((Path(found) / _tool("automat-repair", root).FOUND).read_text("utf-8")).get("tests") or {}
-    except (OSError, ValueError, TypeError):
-        return ""
+    tests = _repaired(found, root).get("tests") or {}
     return " ".join(why[0] for _name, why in sorted(tests.items()) if why)[:400]
 
 
@@ -1279,13 +1285,16 @@ def main(argv=None):
 def record(a, names, root):
     """The command "record": the round's answers and verdicts into AUTOMAT's memory and quota, written to --out."""
     refused = refusal(a.answers) or taken_back(a.repair, root)
-    if refused:
-        # the branch's last fix was refused at the merge (the plan's "Why earlier fixes were refused") or its tests
-        # taken back by AUTOMAT's own repair: its record ends with that reason, and keeps its patch for the next
-        # attempt to start from (tools/automat-memory.py)
+    # the branch's last fix was refused at the merge (the plan's "Why earlier fixes were refused") or its tests
+    # taken back by AUTOMAT's own repair: its record ends with that reason, and keeps its patch for the next
+    # attempt to start from (tools/automat-memory.py). Its own proof failed and AUTOMAT took the fix back: its
+    # record ends as failed now, in the round that asks nobody, so the next one's AIs are shown it among the
+    # failures and the same answer is not taken twice (docs/automat/JAMS.md 67)
+    ended = ["--outcome", "merge-refused", "--detail", refused] if refused else \
+        ["--outcome", "tests-failed", "--failure", a.failure or ""] if _repaired(a.repair, root).get("fixes") else []
+    if ended:
         _inner(root).run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note",
-                          "--memory", str(a.memory), "--component", a.component, "--outcome", "merge-refused",
-                          "--detail", refused], Path(a.memory).parent)
+                          "--memory", str(a.memory), "--component", a.component] + ended, Path(a.memory).parent)
     # the second answer of the round before failed its proof beside the fix: its record ends there
     _tool("automat-trial", root).remember(a.memory, a.component, a.trial)
     out = record_round(a.memory, a.quota, a.component, a.answers, a.verdicts, names, root, a.failure or "")

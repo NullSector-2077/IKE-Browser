@@ -582,17 +582,23 @@ def without_fixes(commit, fixes, cwd=ROOT):
     """(tree, undone): the commit's tree with these commits of its branch undone one after the other (git's own
     three-way merge, so what came after a fix stays), and those that were. A fix that no longer comes out
     cleanly stays, with every one after it in the list."""
-    env = dict(os.environ, GIT_AUTHOR_NAME=BOT_NAME, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT_NAME,
-               GIT_COMMITTER_EMAIL=BOT_MAIL)
     tip, undone = commit, []
     for sha in fixes:
         out = _git(cwd, "merge-tree", "--write-tree", "--no-messages", "--merge-base=" + sha, tip, sha + "^",
                    check=False)
-        if out.returncode:
+        if out.returncode == 1 and out.stdout.strip():       # a conflict: git still names the tree it left
             break
-        tip = _out(cwd, "commit-tree", out.stdout.decode().split()[0], "-p", tip, data=b"undone\n", env=env)
+        if out.returncode:                                   # an error of git's own is never "nothing comes out"
+            raise RuntimeError("git merge-tree: %s" % out.stderr.decode("utf-8", "replace").strip()[-200:])
+        tip = _out(cwd, "commit-tree", out.stdout.decode().split()[0], "-p", tip, data=b"undone\n", env=bot_env())
         undone.append(sha)
     return _out(cwd, "rev-parse", tip + "^{tree}"), undone
+
+
+def taken_fixes(tip, cwd=ROOT):
+    """The AI fixes the repairs of this commit's branch took back (TAKEN, in a repair's own commit)."""
+    log = _out(cwd, "log", "--first-parent", "--format=%B%x00", "origin/main..%s" % tip)
+    return {sha for message in log.split("\0") if REPAIR.match(message.lstrip("\n")) for sha in TAKEN.findall(message)}
 
 
 def taken_problem(sha, cwd=ROOT):
@@ -628,15 +634,26 @@ def judged_from_git(commits, ref, sha):
         c["taken"] = taken_problem(c.get("sha", "")) if fetched else "the commits could not be fetched"
 
 
+def taken_exactly(c):
+    """A repair's commit verified from git as nothing but AI fixes undone (judged_from_git): like a refresh, it
+    brings nothing of its own, so the rules that ask who changed a file leave it out once repair_problem passed
+    (it touches the very files of the fixes: counted, every later fix of those files was a stranger's)."""
+    return c.get("taken") == ""
+
+
 def repair_problem(commits, files):
     """Why a repair's commit keeps the pull request for a person, or "": it changes only the licence files and
     tests, and each test it changed is main's again (it is no longer among the pull request's files); or it takes
     AI fixes back, and is exactly that (taken_problem, computed from git before the judge is called)."""
     left = {f.get("filename", "") for f in files}
+    fixes = {c.get("sha") for c in ai_commits(commits)}
     for c in repairs(commits):
-        if TAKEN.search((c.get("commit") or {}).get("message") or ""):
+        named = TAKEN.findall((c.get("commit") or {}).get("message") or "")
+        if named:
             if c.get("taken") != "":
                 return "a repair that is not the fixes it names undone: %s" % (c.get("taken") or "not checked")
+            if not set(named) <= fixes:
+                return "a repair that takes back a fix this pull request does not hold"
             continue
         if c.get("files") is None:
             return "the files of a commit could not be read (%s)" % _first(c)[:60]
@@ -654,6 +671,12 @@ def is_refresh(first_line):
 
 
 BOT_NAME, BOT_MAIL = "github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com"
+
+
+def bot_env(**more):
+    """The environment of a commit AUTOMAT writes by itself: the bot's name and address, never the machine's."""
+    return dict(os.environ, GIT_AUTHOR_NAME=BOT_NAME, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT_NAME,
+                GIT_COMMITTER_EMAIL=BOT_MAIL, **more)
 
 
 def _first(c):
@@ -846,9 +869,8 @@ def make_refresh(ref, head, main_sha, cwd=ROOT, reset=False, reversion=False, ra
                % (main_sha, ref, (", version as main's" if reversion else "") +
                   (", conflicts as main's" if reset else "") + (", version raised" if raised else ""),
                   ", every other file in conflict taken from main" if reset else ""))
-    env = dict(os.environ, GIT_AUTHOR_NAME=BOT_NAME, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT_NAME,
-               GIT_COMMITTER_EMAIL=BOT_MAIL)
-    return _out(cwd, "commit-tree", tree, "-p", head, "-p", main_sha, data=message.encode("utf-8"), env=env), ""
+    return _out(cwd, "commit-tree", tree, "-p", head, "-p", main_sha, data=message.encode("utf-8"),
+                env=bot_env()), ""
 
 
 def refresh_problem(sha, ref, cwd=ROOT, main_ref="origin/main"):
@@ -944,6 +966,7 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     why = _messages_problem(ref, messages) or ("no files" if not files else "") or repair_problem(commits, files)
     if why:
         return "person", why
+    commits = [c for c in commits if not taken_exactly(c)]
     # AUTOMAT's simple chain (2026-12-02): its AI's files are judged by the same rules as its quick check
     # (simple_requirements: tools/automat-rules.py, the one list of what an AI may change, and fix-guard's
     # danger_problems), never by a second list here (2026-12-07: it refused a test adapted to an update)
@@ -1201,7 +1224,7 @@ def ai_requirements(pr, commits, files, review):
     simple chain what it asks (simple_requirements); an AI commit of any other kind is a person's ("person", why)."""
     head = pr.get("head") or {}
     ref, sha = head.get("ref", ""), head.get("sha", "")
-    commits = [c for c in commits if not is_refresh(_first(c))]
+    commits = [c for c in commits if not is_refresh(_first(c)) and not taken_exactly(c)]
     if not ai_commits(commits) or not ai_files(ref, commits, files):
         # no AI commit, or nothing of one left: every file an AI changed is main's again (a refused test the repair
         # took back, tools/automat-repair.py), so there is nothing for a reviewer to read and no AI is asked
