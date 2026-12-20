@@ -890,7 +890,8 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
                      "workflow run daily-maintenance.yml --repo o/r --ref automation/autofix-main",
                      "workflow run autofix.yml --repo o/r --ref main -f run_id=120", judge + "d" * 40, judge + "e" * 40]
     # the judge itself starts what a commit needs first (first_runs: the proof alone, below)
-    assert "ensure_runs(a.repo, ref, a.sha, first_runs(a.repo, ref, a.sha, commits))" in (
+    assert ("proof_again(a.repo, a.sha, commits)\n        "
+            "ensure_runs(a.repo, ref, a.sha, first_runs(a.repo, ref, a.sha, commits))") in (
         ROOT / "tools/automerge.py").read_text()
 
     def unread(path, read=api):                 # the fix's rounds not read: a doubt starts no round
@@ -903,7 +904,7 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
     def down(path):
         raise RuntimeError("HTTP 502")
     monkeypatch.setattr(merge, "api", down)
-    assert not merge.proof_unstarted("o/r", "e" * 40, [proof])
+    assert not merge.proof_owed("o/r", "e" * 40, [proof])
     workflow = (WORKFLOWS / "automerge.yml").read_text()
     assert "schedule:" in workflow and 'tools/automerge.py --repo "${{ github.repository }}" --unjudged' in workflow
 
@@ -913,42 +914,72 @@ def test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour(monkey
 EXPECTED = 'gh api -X PUT repos/o/r/pulls/7/merge: Required status check "tests" is expected. (HTTP 405)'
 
 
-@pytest.mark.parametrize("workflow, run, jobs, alone", [
-    ("daily-maintenance.yml", None, {}, True),                                              # never started
-    ("daily-maintenance.yml", "in_progress", {"plan-candidates": "success", "candidate (x)": None}, True),
-    ("daily-maintenance.yml", "failure", {"candidate (x)": "failure"}, True),
-    ("daily-maintenance.yml", "cancelled", {"candidate (x)": "cancelled"}, True),
-    ("daily-maintenance.yml", "failure", {"plan-candidates": "failure"}, True),            # stopped before the job
-    ("daily-maintenance.yml", "success", {"candidate (x)": "success"}, False),
-    ("daily-maintenance.yml", "in_progress", {"candidate (x)": "success", "merge-ready": None}, False),
-    ("daily-maintenance.yml", "success", {"candidate (x)": "skipped"}, False),             # the merge's rules judge
-    ("daily-maintenance.yml", "success", {"plan-candidates": "success"}, False),           # no such job any more
-    ("daily-maintenance.yml", "unread", {}, False),                                         # GitHub cannot be read
-    ("tests.yml", None, {}, False),                                                         # one of the checks itself
-    ("", None, {}, False),                                                                  # no proof to wait for
+UNREAD = "Translation Engine runtime: source unreachable today, tried again tomorrow (the others go on)"
+PLANNED = {"plan-candidates": "success", "candidate (y)": "success"}
+
+
+@pytest.mark.parametrize("workflow, run, jobs, alone, again", [
+    ("daily-maintenance.yml", None, {}, True, False),                                       # never started
+    ("daily-maintenance.yml", "in_progress", {"plan-candidates": "success", "candidate (x)": None}, True, False),
+    ("daily-maintenance.yml", "failure", {"candidate (x)": "failure"}, True, False),
+    ("daily-maintenance.yml", "cancelled", {"candidate (x)": "cancelled"}, True, False),
+    ("daily-maintenance.yml", "failure", {"plan-candidates": "failure"}, True, False),     # stopped before the job
+    ("daily-maintenance.yml", "success", {"candidate (x)": "success"}, False, False),
+    ("daily-maintenance.yml", "in_progress", {"candidate (x)": "success", "merge-ready": None}, False, False),
+    ("daily-maintenance.yml", "success", {"candidate (x)": "skipped"}, False, False),      # the merge's rules judge
+    ("daily-maintenance.yml", "success", {"plan-candidates": "success"}, False, False),    # no such job any more
+    ("daily-maintenance.yml", "unread", {}, False, False),                                  # GitHub cannot be read
+    ("tests.yml", None, {}, False, False),                                                  # one of the checks itself
+    ("", None, {}, False, False),                                                           # no proof to wait for
+    # docs/automat/JAMS.md 58: the run ended well without the job because a source could not be read
+    ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD]), True, True),       # once more, at once
+    ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD], attempt=2, ended=10), True, False),
+    ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD], attempt=2, ended=40), True, True),
+    ("daily-maintenance.yml", "success", dict(PLANNED, notes=[UNREAD], attempt=9, born=25 * 60), False, False),
+    ("daily-maintenance.yml", "success", dict(PLANNED, notes=["ci-pins failed"]), False, False),   # planned away
+    ("daily-maintenance.yml", "success", {"candidate (x)": "success", "notes": [UNREAD]}, False, False),
 ])
-def test_an_untested_fixs_proof_runs_first_and_by_itself(monkeypatch, workflow, run, jobs, alone):
+def test_an_untested_fixs_proof_runs_first_and_by_itself(monkeypatch, workflow, run, jobs, alone, again):
     """2026-12-20, PR #550 (docs/automat/JAMS.md 52): seven failed attempts each ran Tests and Arch Linux whole,
     about 240 machine minutes that decided nothing, beside the proof that alone decided. The job that failed runs
     first and by itself when its workflow is not one of the checks every commit runs; the others start once it has
     ended and not badly. Whatever else it shows (skipped, no such job, unread), everything starts as before and the
-    merge's own rules judge: a commit is never left with nothing running."""
+    merge's own rules judge: a commit is never left with nothing running. A run that ended well without the job
+    because a component's source could not be read (JAMS.md 58) gave no proof: nothing else starts, and the run
+    goes once more, at once the first time, then half an hour after its last try, for a day."""
     sha, fix = "c" * 40, "automation/autofix-main"
     commits = [{"commit": {"message": 'autofix: attempt 1 after a failure of "Daily maintenance candidate"\n\n'
                            "%s: .github/workflows/%s, job candidate (x)" % (mm.RULES.PROOF_NEEDED, workflow)}}]
+    jobs = dict(jobs)
+    notes, now = jobs.pop("notes", []), dt.datetime.now(dt.timezone.utc)
+    times = {key: (now - dt.timedelta(minutes=jobs.pop(word, 3))).strftime("%Y-%m-%dT%H:%M:%SZ")
+             for key, word in (("created_at", "born"), ("updated_at", "ended"))}
+    attempt = jobs.pop("attempt", 1)
 
     def api(path):
         if run == "unread":
             raise RuntimeError("HTTP 502")
+        if "/annotations" in path:
+            return [{"annotation_level": "notice", "message": n} for n in notes] if "/check-runs/1/" in path else []
         if "/jobs?" in path:
-            return {"jobs": [{"name": name, "status": "completed" if result else "in_progress", "conclusion": result}
-                             for name, result in jobs.items()]}
+            return {"jobs": [{"id": n, "name": name, "status": "completed" if result else "in_progress",
+                              "conclusion": result} for n, (name, result) in enumerate(jobs.items(), 1)]}
         ended = run != "in_progress"
-        return {"workflow_runs": [{"id": 1, "head_sha": sha, "status": "completed" if ended else run,
-                                   "conclusion": run if ended else None}] if run else []}
+        return {"workflow_runs": [dict(times, id=7, head_sha=sha, head_branch="main", run_attempt=attempt,
+                                       status="completed" if ended else run,
+                                       conclusion=run if ended else None)] if run else []}
+    calls = []
     monkeypatch.setattr(merge, "api", api)
+    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(" ".join(map(str, a))) or "")
     everything = merge.RUNS + ((workflow,) if workflow and workflow not in merge.RUNS else ())
     assert merge.first_runs("o/r", fix, sha, commits if workflow else []) == ((workflow,) if alone else everything)
+    assert merge.proof_again("o/r", sha, commits if workflow else []) == ([workflow] if again else [])
+    assert calls == ["api -X POST repos/o/r/actions/runs/7/rerun"] * again
+    assert merge.proof_owed("o/r", sha, commits if workflow else []) == (again or bool(workflow and run is None))
+    # main's own run that could not read the source tells nothing of the job either (gone), however old it is
+    if run == "success":
+        assert (merge._main_run("o/r", workflow, "candidate (x)") is None) == (
+            UNREAD in notes and "candidate (x)" not in jobs)
 
 
 def _verified_world(monkeypatch):

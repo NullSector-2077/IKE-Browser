@@ -249,7 +249,7 @@ looks"; what the update itself may have broken goes to an AI fix, retried every 
 | What failed | What happens (2026-12-07) |
 |---|---|
 | A step of GitHub's or the runner's, Arch's packages, the engine's crates' download, the gate of the tests alone (a part cancelled or out of time, results missing), git not reaching GitHub in the tests' bookkeeping | the run once more (`not_the_code_yet`); on a candidate's branch (`automation/update/*`, `automation/builder/*`) once more again, then an AI fix on that branch, as the update may be what broke pip, pacman or a download; on `main` an informational issue, and its next run tries again |
-| A fix's proof whose candidate was not made because the component's source could not be read (GitHub's rate limit, the network: the daily check's own words in every failed job's log) | no AI: its failed jobs once more, at once the first time, then when the last try ended half an hour ago (the merge's hourly pass hands the run over again); a run a day old goes to the AI fix as before (`source_not_read`, JAMS.md 50) |
+| A fix's proof whose candidate was not made because the component's source could not be read (GitHub's rate limit, the network: the daily check's own words in every failed job's log) | no AI: its failed jobs once more, at once the first time, then when the last try ended half an hour ago (the merge's hourly pass hands the run over again); a run a day old goes to the AI fix as before (`source_not_read`, JAMS.md 50). When the source could not be read already at the plan, the run ends well without the candidate's job: the merge runs it once more by the same times (`tools/automerge.py proof_again`, JAMS.md 58) |
 | A daily workflow's job (a candidate per component not made or published, the maintenance's engine step, the filter lists' check, the components issue) | its next daily run makes it again (`retry`, a newer run counts instead); the same jobs failing in the run before too is an AI fix of `main` where the log shows code to fix: a traceback in one of AUTOMAT's own tools or a script one of them ran (rule 7 of `tools/automat-rules.py`, never `OWN_NEVER`: `own_tools_at_fault`) or the engine's wrapper not compiling (`repeat_fix`) |
 | The failed run's logs cannot be read | read again tomorrow (`retry`: the ledger starts the plan again), never a fix that guesses |
 | A job of "Security" no rule names | the simple chain's AI fix on that branch (on `main` on `automation/update/security-<job>`); only an advisory with no fixed version anywhere stays blocked |
@@ -2298,8 +2298,12 @@ plan with its run. On the commit a fix round pushes, the proof runs first and
 by itself when its workflow is not one of Tests, Security and Arch Linux
 themselves (2026-12-20, `first_runs`): they start there once the proof has
 ended and not badly, and a proof that never started is started by the hourly
-pass (`proof_unstarted`). A refresh from `main` and the daily check still start
-them at once.
+pass (`proof_owed`). A run that ended well without the job because a
+component's source could not be read (the daily check's own notice on the run)
+gave no proof: nothing else starts, and that run goes once more, at once the
+first time, then half an hour after its last try, for a day (`proof_again`,
+JAMS.md 58). A refresh from `main` and the daily check still start them at
+once.
 
 ## The automatic fix
 
