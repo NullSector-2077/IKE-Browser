@@ -773,7 +773,7 @@ left free (21, the old recipes, 2026-12-07).
   has not ended or ended badly (`proof_result`); the others the merge reads start when it has ended otherwise
   (passed, skipped, or without the job: the merge's own rules judge that). The round of `automat-fix.yml` no
   longer starts the whole checks itself on a pull request whose branch carries such a proof line. The hourly
-  pass starts a proof that never started (`proof_unstarted`). What the merge requires on the commit is
+  pass starts a proof that never started (`proof_owed`, first `proof_unstarted`). What the merge requires on the commit is
   unchanged.
 - **Guard**: `tests/test_full_auto.py::test_an_untested_fixs_proof_runs_first_and_by_itself` (twelve cases: never
   started, running, failed, cancelled, stopped before the job, passed, only the hand-over left, skipped, no such
@@ -883,6 +883,30 @@ left free (21, the old recipes, 2026-12-07).
   counted at all. The minutes are read for the newest rounds and commits of the week only (the board says when
   there were more), and a run's earlier attempts are not counted.
 - **Rule**: what a provider could not do is recorded where it happens, with what it did; a log is not a record.
+
+### 58. A proof that could not read its source ended green with nothing proven (2026-12-20, #550)
+
+- **Sign**: the proof of the eighth fix of #550 (run 50576740265) ended "success" in two minutes. Its plan could
+  not read the translator's releases ("HTTP Error 403: rate limit exceeded": the daily check reads GitHub with
+  no token, from an address it shares), so the candidate's job was never made. The merge took the run as ended:
+  Tests, Security and Arch Linux started whole on a fix nothing had proven, and nothing would run the proof
+  again.
+- **Cause**: jam 50 covers the candidate's job failing on an unread source. When the source is unread already at
+  the plan, the job is left out and the run ends well: for the merge, a run that ended well without the job
+  meant "that work is no longer planned" (`gone`), the only reading there was.
+- **Done**: `tools/automerge.py proof_runs` reads the daily check's own notice on the run (`source_unread`,
+  `tools/check-components.py UNREACHABLE`): such a run is "unread". Nothing else starts (`first_runs`), and the
+  run goes once more, at once the first time, then half an hour after its last try, for a day (`proof_again`,
+  the hourly pass by `proof_owed`; one rule of times with the plan's, `source_again`). A run of main that could
+  not read the source tells nothing of the job (`_main_run`): `gone` never lets a fix through on it. Tried on
+  the real run, read only: "unread", to run again, nothing else to start.
+- **Guard**: `tests/test_full_auto.py::test_an_untested_fixs_proof_runs_first_and_by_itself` (six more cases:
+  the first time, a fresh try, a try half an hour old, a day old, a job planned away, a job that passed beside
+  another component's unread source; main's own run), `tests/test_maintenance.py`
+  `::test_a_proof_whose_source_could_not_be_read_asks_no_ai` (the plan, by the same rule of times).
+- **Still open**: the daily check reads GitHub's releases with no token, so the refusal comes back at random; a
+  token there is the owner's decision (that step is kept without credentials on purpose).
+- **Rule**: a run that says it could not look proves nothing, whatever colour it ends.
 
 ## Prepared responses (what Claude does, in order)
 

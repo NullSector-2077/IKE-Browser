@@ -1087,12 +1087,12 @@ NO_ANSWER = "the AI reviewers have not answered yet"
 REVIEW_AGAIN_HOURS = 6
 
 
-def _hours_since(stamp, now=None):
+def _hours_since(stamp, now=None, unread=10 ** 6):
     import datetime
     try:
         then = datetime.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
     except ValueError:
-        return 10 ** 6
+        return unread
     return ((now or datetime.datetime.now(datetime.timezone.utc)) - then).total_seconds() / 3600
 
 
@@ -1586,6 +1586,13 @@ def commit_files(repo, commits):
     return commits
 
 
+def _main_run(repo, workflow, job):
+    """main's newest completed run of a workflow an untested fix must make pass (gone); None when it ended without
+    that job because a source could not be read there: it tells nothing of the job."""
+    run = _tool("maintenance-ledger").run_info(repo, workflow, api, branch="main", completed=True)
+    return None if run and proof_result(run, job) == "absent" and source_unread(repo, run) else run
+
+
 def gather_evidence(repo, sha, ref="", commits=()):
     """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch, a workflow an
     AI repaired: runs_of), with their jobs and steps, and the skipped tests of its Tests and Arch Linux runs
@@ -1594,8 +1601,7 @@ def gather_evidence(repo, sha, ref="", commits=()):
     try:
         runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in runs_of(ref, commits)}
         # main's newest completed run of each workflow an untested fix must make pass (gone)
-        main = {Path(path).name: led.run_info(repo, Path(path).name, led.gh_api, branch="main", completed=True)
-                for path, _job in proof_jobs(commits)}
+        main = {Path(path).name: _main_run(repo, Path(path).name, job) for path, job in proof_jobs(commits)}
     except (RuntimeError, ValueError, KeyError) as e:
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
@@ -2034,7 +2040,7 @@ def proof_result(run, job):
     """What the newest run on a commit shows of the job an untested fix must make pass: "" while there is no run or
     its work is not over (ended); the job's own conclusion; without the job, the run's conclusion when it ended
     badly (it stopped before the job) and "absent" when it ended well (the work the job did is not planned there
-    any more: gone). job "": the whole run's conclusion."""
+    any more: gone; or its source could not be read: proof_runs). job "": the whole run's conclusion."""
     if not run or not ended(run):
         return ""
     jobs = run.get("jobs") or {}
@@ -2044,14 +2050,47 @@ def proof_result(run, job):
     return "absent" if job and whole == "success" else whole
 
 
-def proof_runs(repo, sha, commits):
+# a run that could not read a component's source is run once more at once, then when its last try ended
+# SOURCE_AGAIN_HOURS ago (a source down for hours is not asked in a loop); after SOURCE_GIVEN_HOURS it is taken as
+# it is (the fix itself may be what stops the source from being read)
+SOURCE_AGAIN_HOURS, SOURCE_GIVEN_HOURS = 0.5, 24
+
+
+def source_again(run, now=None):
+    """What to do now with a run that could not read a component's source (GitHub's own run, or
+    tools/maintenance-ledger.py run_info): "again" (run it once more), "wait" (its last try is too fresh) or
+    "given" (a day old: not tried again). A time that cannot be read is no time at all."""
+    if _hours_since(run.get("created_at"), now, unread=0) >= SOURCE_GIVEN_HOURS:
+        return "given"
+    first = int(run.get("run_attempt") or 1) == 1
+    return "again" if first or _hours_since(run.get("updated_at"), now, unread=0) >= SOURCE_AGAIN_HOURS else "wait"
+
+
+def source_unread(repo, run):
+    """Whether a run says that a component's source could not be read: the daily check's own notice on one of its
+    jobs (tools/check-components.py UNREACHABLE, "tried again tomorrow"). No candidate of that component was made
+    there, so a job absent from it tells nothing of the job."""
+    words = _tool("check-components").UNREACHABLE
+    return any(words in str(note.get("message") or "")
+               for job in (run.get("jobs") or {}).values() if job.get("conclusion") == "success"
+               for note in api("repos/%s/check-runs/%s/annotations?per_page=100" % (repo, job.get("id"))) or ())
+
+
+def proof_runs(repo, sha, commits, now=None):
     """[(workflow, its newest run on this commit, the result there of the job an untested fix must make pass)], one
-    per proof job (proof_jobs, proof_result). The run as tools/maintenance-ledger.py reads it, {} when there is
-    none. Raises what reading GitHub raises (PROOF_UNREAD)."""
+    per proof job (proof_jobs, proof_result). "unread" in place of "absent" when the run could not read a source
+    and is not a day old (source_unread, source_again): the proof was not given, and nothing was planned away
+    (2026-12-20, PR #550: GitHub refused the runner's reading of the translator's releases, the run ended well in
+    two minutes without the job, and the whole checks started on a fix nothing had proven: docs/automat/JAMS.md
+    58). The run as tools/maintenance-ledger.py reads it, {} when there is none. Raises what reading GitHub raises
+    (PROOF_UNREAD)."""
     led, found = _tool("maintenance-ledger"), []
     for path, job in sorted(proof_jobs(commits), key=str):
         run = led.run_info(repo, Path(path).name, api, sha=sha) or {}
-        found.append((Path(path).name, run, proof_result(run, job)))
+        result = proof_result(run, job)
+        if result == "absent" and source_again(run, now) != "given" and source_unread(repo, run):
+            result = "unread"
+        found.append((Path(path).name, run, result))
     return found
 
 
@@ -2061,22 +2100,40 @@ def first_runs(repo, ref, sha, commits):
     and the others the merge reads (runs_of) start once it has ended and not badly (2026-12-20, PR #550: each of
     seven failed attempts ran Tests and Arch Linux whole, about 240 machine minutes that decided nothing, beside
     the proof, 20 to 30 minutes, that alone decided: docs/automat/JAMS.md 52). Passed, skipped, or ended without
-    the job: everything starts, and the merge's own rules judge (failed_job_unproven). Unread: everything, as
-    before."""
+    the job: everything starts, and the merge's own rules judge (failed_job_unproven); a proof that could not read
+    its source is still to give (proof_again). Unread: everything, as before."""
     try:
         proofs = proof_runs(repo, sha, commits)
     except PROOF_UNREAD:
         proofs = []
-    alone = {name for name, _run, result in proofs if name not in RUNS and (not result or result in BAD_CONCLUSIONS)}
+    alone = {name for name, _run, result in proofs
+             if name not in RUNS and (not result or result == "unread" or result in BAD_CONCLUSIONS)}
     return tuple(sorted(alone)) or runs_of(ref, commits)
 
 
-def proof_unstarted(repo, sha, commits):
-    """Whether a workflow that must prove an untested fix has no run at all on this commit: the proof runs first
-    and by itself (first_runs), so a lost start would leave the commit with nothing running and nothing to judge.
+def proof_again(repo, sha, commits, now=None):
+    """The proofs of this commit that could not read their source, run once more when it is time (source_again):
+    the workflows whose run started again. Nothing when GitHub cannot be read."""
+    again = []
+    try:
+        for name, run, result in proof_runs(repo, sha, commits, now):
+            if result == "unread" and source_again(run, now) == "again":
+                gh("api", "-X", "POST", "repos/%s/actions/runs/%s/rerun" % (repo, run["id"]))
+                print("%s on %s could not read a component's source: its run %s once more" % (name, sha[:10], run["id"]))
+                again.append(name)
+    except PROOF_UNREAD as e:
+        print("::warning::a proof that could not read its source was not run again: %s" % str(e)[:200])
+    return again
+
+
+def proof_owed(repo, sha, commits, now=None):
+    """Whether a workflow that must prove an untested fix has no run at all on this commit, or one that could not
+    read its source and is to run once more (source_again): the proof runs first and by itself (first_runs), so a
+    lost start, or a proof nobody asked again, would leave the commit with nothing running and nothing to judge.
     False when GitHub cannot be read."""
     try:
-        return any(not run for _name, run, _result in proof_runs(repo, sha, commits))
+        return any(not run or (result == "unread" and source_again(run, now) == "again")
+                   for _name, run, result in proof_runs(repo, sha, commits, now))
     except PROOF_UNREAD:
         return False
 
@@ -2106,7 +2163,7 @@ def unjudged(repo, dry_run=False, now=None):
     commit's checks all ended more than LOST_AFTER_HOURS ago, with no verdict for that commit, is judged now. A judge that
     only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more. Checks that
     were themselves lost (lost_checks) start again first, on the pull request's own branch; a fix's proof that never
-    started is started by the judge (proof_unstarted), and its failed proof nobody acted on goes to the automatic
+    started, or could not read its source, is started by the judge (proof_owed), and its failed proof nobody acted on goes to the automatic
     fix (failed_proof), with or without a verdict."""
     asked = []
     for p, ref, sha, said in _automation_prs(repo):
@@ -2121,10 +2178,10 @@ def unjudged(repo, dry_run=False, now=None):
             for workflow in lost if not dry_run else ():
                 start(repo, workflow, ref)
             continue
-        if proof_unstarted(repo, sha, commits or ()):
+        if proof_owed(repo, sha, commits or (), now):
             asked.append((p["number"], ref))
-            print("#%d (%s): the proof of its fix has no run on this commit: judged now, which starts it" % (
-                p["number"], ref))
+            print("#%d (%s): the proof of its fix has no run on this commit, or could not read its source: judged "
+                  "now, which starts it" % (p["number"], ref))
             if not dry_run:
                 start(repo, "automerge.yml", "main", "sha=" + sha)
             continue
@@ -2187,6 +2244,7 @@ def main(argv=None):
         for c in refreshes:
             c["refresh"] = refresh_problem(c.get("sha", ""), ref) if fetched else "the commits could not be fetched"
     if not a.dry_run:
+        proof_again(a.repo, a.sha, commits)
         ensure_runs(a.repo, ref, a.sha, first_runs(a.repo, ref, a.sha, commits))
     has_ai = bool(ai_commits(commits))
     if not a.dry_run and conflicts_with_main(a.repo, n):
