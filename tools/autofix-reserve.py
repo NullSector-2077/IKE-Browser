@@ -61,8 +61,8 @@ What a model writes reaches the log only through for_log(): one line, and no
 --reserved PATH    a reserved part's own repair branch: that file may change, within the limits
                    no AI passes (rule 11).
 
-The outcome goes to --status (JSON: result, model, message in Italian) and the
-Italian summary to .autofix/summary.md. Keys never reach a file or the log.
+The outcome goes to --status (JSON: result, model, message in Italian, and what stopped the requests, counted:
+"stops") and the Italian summary to .autofix/summary.md. Keys never reach a file or the log.
 
     autofix-reserve.py --workdir DIR --prompt FILE --status FILE --checker tools/automat-rules.py
                        [--simple] [--youtube] [--own] [--proof] [--workflow] [--reserved PATH] [--lint]
@@ -1398,12 +1398,22 @@ def _within_budget(st, budget, provider, base, tokens, deadline):
     return None
 
 
+def note_stop(stops, kind, code, detail):
+    """One stopped request counted by what stopped it (tools/ai-quota.py stop_name: a closed list) in the chain's
+    stops, the status's "stops": the round's record says why a provider gave no answer (tools/automat-fix.py
+    round_part). stops: None when no chain asks (a model asked alone)."""
+    if stops is not None:
+        name = _tool("ai-quota").stop_name(kind, code, detail)
+        stops[name] = stops.get(name, 0) + 1
+
+
 def _after_stop(s, st, url, model, budget, provider, deadline, run):
     """After a request that stopped (Stop): None to ask again (the wait done), or the outcome."""
     kind = s.args[0]
     wait = s.args[2] if len(s.args) > 2 else 0
     code = s.args[3] if len(s.args) > 3 else 0
     print("  stopped: %s (%s)" % (kind, for_log(s.args[1])), flush=True)
+    note_stop(run.get("stops"), kind, code, s.args[1])
     if len(s.args) > 4 and s.args[4] == "model":
         return "quota"             # this model's pool upstream: the next model, no wait
     if kind == "cutoff" and st.reasoning != "off" and reasoning_params(url, model, "off") \
@@ -1697,6 +1707,7 @@ class _Chain:
         # out of quota or not free ends "no provider available" (the work waits:
         # tools/ai-work.py), not a question for the owner
         self.outcomes, self.not_free, self.policy_blocked = [], [], []
+        self.stops = {}                 # what stopped the requests, counted (note_stop)
 
 
 def _ask_provider(ch, entry, asking):
@@ -1705,7 +1716,7 @@ def _ask_provider(ch, entry, asking):
     provider, url, key, model, budget, tokens = entry
     spend, workdir = asking["spend"], asking["workdir"]
     applied = []
-    extra = {"provider": provider, "budget": spend, "loop": asking["loop"], "temperature": 0.1}
+    extra = {"provider": provider, "budget": spend, "loop": asking["loop"], "temperature": 0.1, "stops": ch.stops}
     outcome, said = "refit", ""
     while outcome == "refit":
         user = asking["message"](budget, ch.refused)
@@ -1796,8 +1807,8 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
 
 
 def _final_status(ch, a, keys, spend, auto):
-    """The reserves' status (result, model, message for the owner, quota use), with the summary written for a
-    fix or a "cannot be fixed"."""
+    """The reserves' status (result, model, message for the owner, what stopped the requests, quota use), with the
+    summary written for a fix or a "cannot be fixed"."""
     no_provider = bool(ch.outcomes) and all(o in ("quota", "unavailable", "budget", "policy") for o in ch.outcomes)
     if no_provider and ch.not_free and ch.result != "quota":
         ch.result = "unavailable"
@@ -1820,7 +1831,7 @@ def _final_status(ch, a, keys, spend, auto):
             sorted(set(ch.not_free)))
     status = {"result": result, "model": ch.used, "message": message, "why": LAST["why"],
               "no_provider": no_provider and result not in ("ok", "none"),
-              "not_free": sorted(set(ch.not_free))}
+              "not_free": sorted(set(ch.not_free)), "stops": dict(ch.stops)}
     if spend is not None:
         _quota_status(status, spend, a, bool(ch.outcomes))
     return status

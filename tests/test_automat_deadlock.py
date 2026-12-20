@@ -142,11 +142,12 @@ def test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again
     # (the fake clock does not move while it "sleeps", so the budget's own wait before the next ask is seen too)
     assert out["result"] == "ok" and [h for h, _b in seen] == ["api.z.ai", "api.z.ai"] and slept[0] == 61
     assert "Z.AI" not in json.loads(usage.read_text())["spent"]          # never spent for the day by it
+    assert out["stops"] == {"429": 1}       # what stopped its requests, for the round's record (quota.ran)
     # a 503: asked again after 5, then 15 seconds (BACKOFF), without using up the model's tries
     slept.clear()
     out, seen = run_reserve(reserve, tmp_path / "b", [(503, {}, "busy"), (503, {}, "busy"), p2.GOOD], env,
                             ["--quota-usage", str(usage)])
-    assert out["result"] == "ok" and len(seen) == 3 and slept[:2] == [5, 15]
+    assert out["result"] == "ok" and len(seen) == 3 and slept[:2] == [5, 15] and out["stops"] == {"503": 2}
     # a 503 that came after the service's own two minutes (BeatAPI, 2026-12-20: "The generation took too long and
     # was stopped on our side", 125 s, five times out of five): the same request would take as long, so the next
     # model is asked at once and the provider's ten minutes are not spent on one model
@@ -163,6 +164,12 @@ def test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again
     out, seen = run_reserve(reserve, tmp_path / "c", [(503, {}, "too long"), p2.GOOD],
                             dict(env, AUTOFIX_ZAI_MODELS="z1,z2"), ["--quota-usage", str(usage)])
     assert out["result"] == "ok" and [b["model"] for _h, b in seen] == ["z1", "z2"] and slept == []
+    assert out["stops"] == {"503": 1}
+    # a stop is named from a closed list: a rare status by its hundred, anything unknown "other"
+    for stop, name in ((("cutoff",), "cutoff"), (("timeout", 0, "no answer in 300 s"), "timeout"),
+                       (("temporary", 0, "TimeoutError"), "timeout"), (("temporary", 0, "URLError"), "other"),
+                       (("config", 418), "4xx"), (("temporary", 599), "5xx"), (("quota", "429; x"), "other")):
+        assert quota.stop_name(*stop) == name and name in quota.STOPS
 
 
 # =====================================================================================================
@@ -335,11 +342,23 @@ def test_the_watchdog_names_work_that_asked_nobody_for_two_days(tmp_path):
     quota.ran(state, "no-provider", now=NOW, component="not a branch")
     assert len(state["days"][NOW.strftime("%Y-%m-%d")]["unasked"]) <= quota.MAX_UNASKED
     assert "not a branch" not in json.dumps(state)
-    # the command the workflow runs records the branch
+    # what each provider did in the round is counted on its row (the scoreboard's availability): only known
+    # providers and the closed list of classes, a stop kept only after "error" and "quota" and when it is known
+    asked = [("Groq", "patch"), ("Groq", "patch"), ("BeatAPI", "error:cutoff"), ("BeatAPI", "error:| @someone"),
+             ("Z.AI", "quota:429"), ("Kilo", "budget:503"), ("Nobody", "patch"), ("OpenCode", "merged"), ("Kilo", "")]
+    quota.ran(state, "answered", now=NOW, component=CANDIDATE, asked=asked)
+    rounds = {n: p["rounds"] for n, p in state["days"][NOW.strftime("%Y-%m-%d")]["providers"].items() if "rounds" in p}
+    assert rounds == {"Groq": {"patch": 2}, "BeatAPI": {"error:cutoff": 1, "error": 1}, "Z.AI": {"quota:429": 1},
+                      "Kilo": {"budget": 1}}
+    # the command the workflow runs records the branch, and the round's providers
     path = tmp_path / "quota.json"
     path.write_text(json.dumps(quota.empty_state()))
-    assert quota.main(["ran", "--state", str(path), "--result", "no-provider", "--component", CANDIDATE]) == 0
-    assert json.loads(path.read_text())["days"][quota.day_of()]["unasked"] == {CANDIDATE: 1}
+    assert quota.main(["ran", "--state", str(path), "--result", "no-provider", "--component", CANDIDATE,
+                       "--asked", "Cloudflare=budget", "--asked", "BeatAPI=error:503", "--asked", "junk"]) == 0
+    today = json.loads(path.read_text())["days"][quota.day_of()]
+    assert today["unasked"] == {CANDIDATE: 1}
+    assert {n: p["rounds"] for n, p in today["providers"].items()} == {"Cloudflare": {"budget": 1},
+                                                                       "BeatAPI": {"error:503": 1}}
 
 
 def test_the_watchdog_reaches_the_signing_notice_and_the_reserves_message(tmp_path):

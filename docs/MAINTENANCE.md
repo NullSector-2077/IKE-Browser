@@ -1844,9 +1844,42 @@ cannot be read is "not verified", never "present".
 **The weekly scoreboard** (2026-11-27, the owner: "simple, but it must work"). `health.yml` runs
 `tools/automat-scoreboard.py` (GET calls only) and edits one issue, "AUTOMAT: tabellone settimanale", in
 Italian: the automation's pull requests merged in the last 7 days and how many by themselves, those still
-waiting and for how long, the AI work of the week from AUTOMAT's memory (runs, answered, no provider, requests
-per provider), the runs of Tests and Arch Linux that passed only when started again (flaky tests or the
-infrastructure, with their jobs), and whether `main`'s latest runs passed.
+waiting and for how long, the AI work of the week, the runs of Tests and Arch Linux that passed only when
+started again (flaky tests or the infrastructure, with their jobs), and whether `main`'s latest runs passed.
+
+The AI work is the week's rounds (answered, no provider) and one table with a row per provider, counts only
+(no score, no ranking; the owner, 2026-12-19: the AIs are judged by real maintenance alone):
+
+- **Availability**: the rounds in which it answered out of those recorded for it, then the commonest reason
+  of the others with its count and that reason's commonest stop. `tools/automat-fix.py` `record_round` records
+  what each provider did in a round with the round itself (`round_part`, `tools/ai-quota.py` `ran --asked`:
+  `rounds` on the provider's row of `quota.json`): a patch, an answer with nothing usable (one the reserve's
+  own checks refused before the judge too), or why no answer was read: the reserve's own result (quota or a
+  busy service, the day's quota spent, no key or no list of models, not free or blocked by the account, an
+  error) and, after an error or a quota, the commonest stop of its requests (`tools/autofix-reserve.py`
+  `note_stop`, the status's `stops`: the answer cut off by its reasoning, the time run out, the HTTP status).
+  Both are closed lists (`ROUND_CLASSES`, `STOPS`), checked by the job that writes the data branch and again
+  by the scoreboard when it reads them (`round_class`: any other key is skipped). A provider that could not
+  answer leaves no record in AUTOMAT's memory: until 2026-12-20 only its requests said it had been asked.
+  Still not recorded, so not in the count: a round cancelled before its last job, a provider left out of the
+  round's matrix, and a provider whose check AUTOMAT itself did not finish (never counted for or against it:
+  the owner, 2026-12-07). The count starts with the first round recorded this way.
+- **Patches that reached the judge**, **those it proved** (solves or improves; then in words those it could
+  not test before the push, those it refused and those put on the branch) and **repairs** (merged, proven on
+  `main`, still waiting for `main`'s tests, an error that came back): AUTOMAT's memory (`ai_merit`, the
+  records of `tools/automat-memory.py`).
+- **Machine minutes** (`ai_minutes`, the sum of the jobs' own times, read from GitHub's runs of the same days
+  as the quota's and the memory's): the provider's `ask` and `check` jobs in the week's rounds, and the runs
+  its pushed answers started (the commit names its author), the proof's workflow apart from the other tests.
+  The runs on the same branches that no AI's commit started (a refresh from `main`, the automation's own
+  commit) are one line under the table. One call per round and per run, so only the newest `MAX_ROUNDS`
+  rounds and `MAX_COMMITS` commits are read, and a listing stops at `PAGES` pages; the text says so each
+  time. A read that fails while the minutes are summed leaves the whole column unread, never a smaller sum.
+- **Requests** and **tokens** (`quota.json`).
+
+Only the providers of `tools/ai-quota.py` `NAMES` have a row: no other name found in the data reaches the
+issue. A part that cannot be read leaves "—" in its own columns, never a zero, and hides no other; one line
+under the table says what "—" and "senza prova" mean.
 
 **New models found by AUTOMAT itself** (block 2, 2026-11-27; the owner: AUTOMAT keeps up with the providers and
 updates the models' names by itself). The weekly check also reads each provider's own list of models (Gemini

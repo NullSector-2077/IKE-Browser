@@ -632,13 +632,19 @@ def found_in(workdir, branch=""):
             if any(there(path) for path in first)] + proof
 
 
+def reserve_status(path):
+    """An answer's reserve.json (the reserve's status, tools/autofix-reserve.py); {} when it cannot be read."""
+    try:
+        status = json.loads(Path(path).read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return status if isinstance(status, dict) else {}
+
+
 def answer_model(status):
     """Who wrote an answer, "Provider / model", as its reserve.json says (the judge's verdict.json and the memory's
     record read it here); "" when it is not there."""
-    try:
-        return str(json.loads(Path(status).read_text("utf-8")).get("model") or "")
-    except (OSError, ValueError, AttributeError):
-        return ""
+    return str(reserve_status(status).get("model") or "")
 
 
 def judge(workdir, patch, root=ROOT, status=None, branch=""):
@@ -878,6 +884,8 @@ def fill(answers, verdicts, names):
 # many scheduled runs (2026-12-03: three of the hourly resumes ran in the whole day), still about one round an hour
 MIN_WAIT_MINUTES = 50
 MAX_ROUND = 60
+# a round's run by its title (automat-fix.yml's run-name), with its branch: the resume's own runs have another
+ROUND_TITLE = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+)(?: round \d+)?$")
 
 
 def _when(text):
@@ -890,10 +898,9 @@ def resume(runs, waiting, tips, now):
     came after it or is still running and the branch is where the round left it. Never given up for its age
     (2026-12-05: after 48 hours a round was left to a daily check that never took it). A round of another day, or
     after MAX_ROUND rounds in a row, starts again at round 1."""
-    title = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+)(?: round \d+)?$")
     newest, busy = {}, set()
     for run in sorted(runs, key=lambda r: str(r.get("created_at") or ""), reverse=True):
-        m = title.match(str(run.get("display_title") or ""))
+        m = ROUND_TITLE.match(str(run.get("display_title") or ""))
         if not m:
             continue
         branch = m.group(1)
@@ -1062,12 +1069,29 @@ def _note(memory_path, component, name, answer, verdict, chosen, failure, root):
                                  str(verdict.get("detail") or "")[:200])
 
 
+def round_part(answer, verdict):
+    """What one provider did in the round, for the quota's record of its availability (tools/ai-quota.py ran,
+    ROUND_CLASSES): "patch"; "no-patch" (it answered, nothing usable); or, when no answer was read, why: the
+    reserve's own result (NOT_ASKED, "error") with the commonest stop of its requests after it ("error:cutoff", the
+    status's "stops": checked there, round_class). "" when the reserve had its answer or never ran: AUTOMAT's own
+    step did not finish, which is never counted for or against a provider (the owner, 2026-12-07)."""
+    if verdict.get("verdict") != "not-asked":
+        return "no-patch" if verdict.get("verdict") == "no-patch" else "patch"
+    status = reserve_status(Path(answer) / "reserve.json")
+    result = str(status.get("result") or "")
+    if result not in NOT_ASKED + ("error",):
+        return ""
+    stops = status.get("stops") if isinstance(status.get("stops"), dict) else {}
+    stops = {str(k)[:20]: v for k, v in stops.items() if isinstance(v, int) and not isinstance(v, bool)}
+    return result + (":" + max(sorted(stops), key=stops.get) if stops else "")
+
+
 def record_round(memory_path, quota_path, component, answers, verdicts, names, root=ROOT, failure=""):
-    """Every provider's attempt of this round into AUTOMAT's memory (_note) and its use into the quota
-    (tools/ai-quota.py merge): {"lines", "next"}. next is "again" when somebody was asked (the next round starts at
-    once), "" when nobody could be asked. The chosen answer is "published": its whole tests, the review and the
-    merge decide."""
-    lines, asked, run = [], False, _inner(root).run
+    """Every provider's attempt of this round into AUTOMAT's memory (_note), its use into the quota
+    (tools/ai-quota.py merge) and what each provider did (round_part, with the round itself: ran): {"lines",
+    "next"}. next is "again" when somebody was asked (the next round starts at once), "" when nobody could be
+    asked. The chosen answer is "published": its whole tests, the review and the merge decide."""
+    lines, asked, parts, run = [], False, [], _inner(root).run
     # the round's chosen answer is the one "published", and it is noted last: a note closes the component's earlier
     # published fix, and must never close another answer of the same round (2026-12-07, PR #540: the fix pushed was
     # recorded "tests-failed" by the four answers noted after it, and its patch refused as "already failed")
@@ -1076,6 +1100,9 @@ def record_round(memory_path, quota_path, component, answers, verdicts, names, r
         answer = Path(answers) / (ANSWER + name)
         try:
             verdict = json.loads((Path(verdicts) / ("verdict-" + name) / "verdict.json").read_text("utf-8"))
+            # a provider that was no part of the round (no answer of its job) has nothing recorded
+            part = round_part(answer, verdict) if answer.is_dir() else ""
+            parts += ["--asked", "%s=%s" % (name, part)] if part else []
         except (OSError, ValueError):
             # AUTOMAT's own check did not finish: not the AI's error, never counted against it (the owner, 2026-12-07)
             verdict = {"verdict": "not-asked", "detail": "AUTOMAT's check did not finish"}
@@ -1091,7 +1118,8 @@ def record_round(memory_path, quota_path, component, answers, verdicts, names, r
     # anybody could be asked in this round
     if quota_path:
         run([sys.executable, "-I", str(Path(root) / "tools" / "ai-quota.py"), "ran", "--state", str(quota_path),
-             "--result", "answered" if asked else "no-provider", "--component", component], Path(memory_path).parent)
+             "--result", "answered" if asked else "no-provider", "--component", component] + parts,
+            Path(memory_path).parent)
     return {"lines": lines, "next": "again" if asked else ""}
 
 
