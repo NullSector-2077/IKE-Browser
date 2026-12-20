@@ -1402,12 +1402,12 @@
     "attempt": 0,
     "change": "PLATFORM=linux_x86_64 # nessun limite manylinux: la glibc del builder \u00e8 pi\u00f9 nuova di quelle che auditwheel conosce; PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (OpenCode / hy4-flash-free)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "hy4-flash-free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "7cf154ce7203d411",
     "proof": "untested",
     "provider": "OpenCode",
@@ -1418,13 +1418,12 @@
     "attempt": 0,
     "change": "result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], capture_output=True); if result.returncode != 0:; raise SystemExit(f",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error e2bc2dd6dd0c696d)",
     "files": [
      "tools/translate-update.py"
     ],
     "model": "openai/gpt-oss-120b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex d2b55b1..3cebd50 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,9 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n+    result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], capture_output=True)\n+    if result.returncode != 0:\n+        raise SystemExit(f\"build-translate-runtime failed (exit {result.returncode}): {result.stderr.decode().strip()}\")\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "outcome": "tests-failed",
     "ph": "bda8c64b5393464a",
     "proof": "untested",
     "provider": "Groq",
@@ -2750,9 +2749,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T17:17:41Z",
+   "at": "2026-12-20T19:38:55Z",
    "date": "2026-12-20",
-   "n": 48,
+   "n": 49,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-20"
   },
