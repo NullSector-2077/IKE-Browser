@@ -954,6 +954,29 @@ left free (21, the old recipes, 2026-12-07).
   minutes out.
 - **Rule**: where only a slow proof can judge, a cycle tries two ideas, and what failed is remembered.
 
+### 60. An hour of proving again what main already said (2026-12-20, #550)
+
+- **Sign**: #580 merged at 06:21 UTC. The eighth attempt's proof failed at 07:30; the round that followed found
+  the branch behind `main`, brought it up to date at 07:57 and ended. The whole tests and then the proof had to
+  run again on the refreshed commit, more than an hour, before any AI was asked, although main's own run of the
+  same job had failed at 07:10.
+- **Cause**: after a refresh a round always ended and waited for the branch's tests to bring the failure back
+  (right for a failing test: the refresh may have repaired it, and the tests answer in minutes). A slow proof
+  comes back only after the whole tests and the judge, and where main's own newest run of that very job failed,
+  main merged in cannot have repaired anything.
+- **Done**: `tools/automat-fix.py left_by_main` (command `left`): the failure's jobs are a slow proof's (never
+  Tests, Security or Arch Linux) and each failed itself in main's newest completed run
+  (`tools/automerge.py still_in_main`, on the judge's own reading of main's runs). Then the job decide, after
+  the refresh, starts the same round again at once on the refreshed commit, and the AIs are asked there. Any
+  doubt (GitHub not read, a job main has passed or no longer makes, a run not over) waits as before. A trial
+  beside the fix is still read in that round: the fix's proof failed on the fix itself
+  (`tools/automat-trial.py read`).
+- **Guard**: `tests/test_automat_fix.py::test_a_refresh_that_cannot_have_repaired_the_failure_is_followed_by_the_round_at_once`
+  (twelve cases and the workflow's wiring), `tests/test_automat_trial.py` (a trial read after such a refresh).
+- **Still open**: a merge into `main` by a person or a session starts no judging of the open candidates; they
+  wait for the hourly pass, and GitHub drops some of those (47 minutes here).
+- **Rule**: a wait is kept only where its answer is not known yet.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

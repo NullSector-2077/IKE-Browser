@@ -12,7 +12,8 @@ own, automation/trial/<the fix's branch>:
            The workflow pushes it and starts that proof there (proofs). A trial has no pull request and is
            never merged. None beside a fix that made or removed a file (its trial could not take its place)
     read   the next round's job prep, in the failure's first round (a later one asks the AIs), when the fix's own
-           proof failed on the branch's commit (another job of the same workflow failing is not it): what the
+           proof failed (on the branch's commit, or on the fix when the branch was only brought up to date since;
+           another job of the same workflow failing is not it): what the
            trial's proof showed, waited for while it still runs (WAIT_MINUTES: a trial that outlived the fix's
            failure is the one worth waiting for).
            "passed": the round asks nobody, the trial's change is its one answer (fix.patch, reserve.json in
@@ -190,8 +191,8 @@ def result(repo, tip, message, wait=WAIT_MINUTES, sleep=time.sleep):
 
 def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=time.sleep, memory=None):
     """The command "read": "passed", "failed" or "" (result) for the trial that stands beside this commit of the
-    branch, whose own proof failed there (the trial's proof lines are the fix's: another job of the workflow
-    failing, the fix's proof passed, is no question for the trial). What the round needs of it goes in out:
+    branch, whose own proof failed (the trial's proof lines are the fix's: another job of the workflow failing,
+    the fix's proof passed, is no question for the trial). What the round needs of it goes in out:
     trial.json (who wrote it, its answer's fingerprint); after "passed" fix.patch (the branch's code to the
     trial's, in the trial's files) and reserve.json (the answer's status, marked "trial": nobody was asked for
     it); after "failed" the round's copy of AUTOMAT's memory is told at once (remember)."""
@@ -200,7 +201,11 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
         if not found:
             return ""
         tip, message, files = found
-        shown = result(repo, tip, message, wait, sleep) if result(repo, checkout, message, 0) == "failed" else ""
+        # the fix's own proof: on the branch's commit, or on the fix itself when the branch was only brought up to
+        # date since and the round went on at once (tools/automat-fix.py left_by_main)
+        fixes = dict.fromkeys((checkout, TRIAL_LINE.search(message).group(1)))
+        failed = any(result(repo, sha, message, 0) == "failed" for sha in fixes)
+        shown = result(repo, tip, message, wait, sleep) if failed else ""
         if not shown:
             return ""
         out = Path(out)

@@ -824,6 +824,18 @@ jobs:
           print("brought up to date with main: %s" % commit if commit else "not brought up to date: %s" % why)
           sys.exit(0 if commit else 1)' "$GITHUB_REPOSITORY" "$PUSH_BRANCH" "$CHECKOUT" "$RUNNER_TEMP/context/repair"); then
               echo "$refreshed" | tee -a "$GITHUB_STEP_SUMMARY"
+              # a failure that is main's own (the same job of a slow proof failed in main's newest run): main merged
+              # in cannot have repaired it, and its tests and proof on the refreshed commit would say so again an
+              # hour later with no AI asked (2026-12-20, JAMS.md 60). The same round goes on at once on that commit
+              commit=$(printf '%s' "$refreshed" | sed -n 's/^brought up to date with main: \([0-9a-f]\{40\}\)$/\1/p')
+              left=$(python3 -I tools/automat-fix.py left --github "$GITHUB_REPOSITORY" \
+                  --failure "$RUNNER_TEMP/context/failure.md" || true)
+              if [ -n "$commit" ] && [ "$left" = yes ] && retry gh workflow run automat-fix.yml --ref main \
+                  -f source_run="$SOURCE" -f failed_run="$FAILED" -f checkout="$commit" -f push_branch="$PUSH_BRANCH" \
+                  -f push_tip="$commit" -f workflow="$WORKFLOW" -f kind="$KIND" -f attempt="$ATTEMPT" -f round="$ROUND"; then
+                echo "the failure is main's own, which main merged in cannot have repaired: the round goes on at once" \
+                    | tee -a "$GITHUB_STEP_SUMMARY"
+              fi
               exit 0
             fi
             wait_round "${refreshed:-not brought up to date}"

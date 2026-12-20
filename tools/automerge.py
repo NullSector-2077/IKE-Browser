@@ -1602,6 +1602,18 @@ def _main_runs(repo, proofs):
     return runs
 
 
+def still_in_main(repo, proofs):
+    """Whether every job a fix must make pass ({(workflow, job)}: tools/automat-rules.py proof_jobs) failed itself
+    in main's newest completed run of its workflow (_main_runs): the failure is main's own, and main merged into a
+    branch cannot have repaired it. False for no job, a run not read, a job that passed there or was not made."""
+    runs = _main_runs(repo, proofs) if proofs else {}
+
+    def failed(run, job):
+        own = ((run.get("jobs") or {}).get(job) or {}) if job else run        # a run that stopped before the job: no
+        return own.get("conclusion") in ("failure", "timed_out")
+    return bool(proofs) and all(failed(runs.get(Path(path).name) or {}, job) for path, job in proofs)
+
+
 def gather_evidence(repo, sha, ref="", commits=()):
     """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch, a workflow an
     AI repaired: runs_of), with their jobs and steps, and the skipped tests of its Tests and Arch Linux runs
