@@ -179,7 +179,7 @@ jobs:
       providers: ${{ steps.who.outputs.providers }}
       behind: ${{ steps.behind.outputs.behind }}
       moved: ${{ steps.moved.outputs.moved }}
-      repair: ${{ steps.repair.outputs.repair }}
+      repair: ${{ steps.repair.outputs.repair || steps.back.outputs.repair }}
       trial: ${{ steps.trial.outputs.trial }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -296,10 +296,8 @@ jobs:
           fi
       # what AUTOMAT repairs by itself comes before any AI (the owner, 2026-12-19; JAMS.md 37): licence files out of
       # step with the engine's crates are written again by main's tools/third-party.py, and an AI's test the rules
-      # refuse goes back to main's (tools/automat-repair.py check); an AI's fix whose own proof is this round's
-      # failure comes out again, so the next answers start from the code as it was (JAMS.md 67). Read on the tree
-      # the branch is about to have: with main merged in when it is behind, so the refresh and its repair are one
-      # push and one run of the tests.
+      # refuse goes back to main's (tools/automat-repair.py check). Read on the tree the branch is about to have:
+      # with main merged in when it is behind, so the refresh and its repair are one push and one run of the tests.
       # No token in this step: cargo reads the branch's files here, the job decide only commits what this wrote
       - name: What needs no AI
         id: repair
@@ -323,7 +321,7 @@ jobs:
           if printf '%s' "$target" | grep -Eq '^[0-9a-f]{40}$'; then
             # never longer than this: a cargo that does not answer finds nothing, and the round goes on to the AIs
             found=$(timeout 300 python3 -I tools/automat-repair.py check --checkout "$target" \
-                --found "$RUNNER_TEMP/context/repair" --failure "$RUNNER_TEMP/context/failure.md" || true)
+                --found "$RUNNER_TEMP/context/repair" || true)
           fi
           if [ -n "$found" ]; then
             echo "repair=yes" >> "$GITHUB_OUTPUT"
@@ -353,9 +351,27 @@ jobs:
           esac
           echo "the second answer of the round before $said" | tee -a "$GITHUB_STEP_SUMMARY"
           echo "trial=$trial" >> "$GITHUB_OUTPUT"
+      # an AI's fix whose own proof failed comes out of the branch before any AI is asked again (2026-12-20, PR #550:
+      # thirteen failed attempts kept one on top of the other, each new answer built on what had not worked, and an
+      # answer that took the damage away refused as a step back: docs/automat/JAMS.md 67). After the trial: a second
+      # answer that passed takes the fix's place by itself. On the branch as it is, never on a refresh (its round
+      # goes on as before). The job decide commits what this wrote, as for the step above. GET calls and git only
+      - name: The fixes whose own proof failed
+        id: back
+        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes' && steps.trial.outputs.trial != 'passed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECKOUT: ${{ github.event.inputs.checkout }}
+        run: |
+          found=$(python3 -I tools/automat-repair.py back --repo "$GITHUB_REPOSITORY" --checkout "$CHECKOUT" \
+              --found "$RUNNER_TEMP/context/repair" || true)
+          if [ -n "$found" ]; then
+            echo "repair=yes" >> "$GITHUB_OUTPUT"
+            { echo "taken back with no AI, nobody is asked:"; printf '%s\n' "$found"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Who is asked
         id: who
-        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes'
+        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes' && steps.back.outputs.repair != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
           TRIAL: ${{ steps.trial.outputs.trial }}
@@ -406,7 +422,7 @@ jobs:
       # own runs by main's tools/automerge.py (no AI): they fail now on main's last green commit, where they passed
       # before. Not read: an empty list, so no test is adaptable by it and the AIs fix the code
       - name: The tests GitHub's machines broke
-        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes'
+        if: steps.behind.outputs.behind != 'yes' && steps.moved.outputs.moved != 'yes' && steps.repair.outputs.repair != 'yes' && steps.back.outputs.repair != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -1122,7 +1138,7 @@ jobs:
               echo
               git log -1 --format=%b "$new"
               echo
-              echo "The whole tests run on this branch now; when they are green the verified merge takes it."
+              echo "The checks of this branch run on this commit now; when they are green the verified merge takes it."
             } > "$body"
           elif [ "$KIND" = "security" ]; then
             # WP6: a fix of a security finding on its isolated branch: the report in the candidate's format
