@@ -857,18 +857,145 @@
     "attempt": 0,
     "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "openai/gpt-oss-120b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 04540a1..29a4df1 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -56,7 +56,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "outcome": "tests-failed",
     "ph": "a7cbf98097ad5f43",
     "proof": "untested",
     "provider": "Groq",
     "sig": "0066a86fead4c54f",
     "summary": "Il build script falliva perch\u00e9 mancava il flag CMake richiesto. Ho reinserito -DCMAKE_POLICY_VERSION_MINIMUM=3.5 nella riga di configurazione di CMake. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)_",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_41_x86_64 # glibc 2.41 (Ubuntu 26.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "candidate",
+    "ph": "1fb9ba3c790fde34",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il sistema di build \u00e8 passato ad Ubuntu 26.04 con una versione di glibc pi\u00f9 recente, causando un errore in auditwheel per simboli troppo recenti rispetto a manylinux_2_39; ho aggiornato la piattaforma target a manylinux_2_41 in tools/build-translate-runtime.sh. _(Una riserva (Ant"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "5c353ef322b5f8be",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime falliva per incompatibilit\u00e0 ABI. Il flag -msse4.1 era stato rimosso dal comando cmake, ma \u00e8 necessario per la libreria. Ho ripristinato il flag nel file tools/build-translate-runtime.sh. _(Una riserva (Groq / openai/gpt-oss-120b) ha preparato una correzione.)"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): the checks refused it: an empty patch: nothing to apply",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "0066a86fead4c54f",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "export CC=${CC:-gcc-14}; export CXX=${CXX:-g++-14}",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "candidate",
+    "ph": "53ab7f90cd2d0d97",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il build del runtime di traduzione fallisce: auditwheel rifiuta la ruota di CTranslate2 perch\u00e9 contiene simboli di versione troppo recenti per manylinux_2_39. Il compilatore del builder (Ubuntu 26.04) \u00e8 troppo nuovo. La correzione \u00e8 compilare con un toolchain pi\u00f9 vecchio, imposta"
+   },
+   {
+    "attempt": 0,
+    "change": "if ! PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\; -w \"$work/fixed-$tag\" \"$work\"/raw-$tag/ctranslate2-*.whl; ",
+    "date": "2026-12-20",
+    "detail": "start: I.K.E. does not start with it: AssertionError: assert False; FAILED tests/test_startup.py: :test_starts_with_new_tab - AssertionError: assert False",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "big-pickle",
+    "outcome": "tests-failed",
+    "ph": "d854516247ac89ed",
+    "proof": "start",
+    "provider": "OpenCode",
+    "sig": "0066a86fead4c54f",
+    "summary": "Non riusciva a preparare il pezzo del motore di traduzione. Il computer che lo costruisce ora \u00e8 pi\u00f9 nuovo di prima, quindi il file viene costruito in un modo che non va pi\u00f9 bene per l\u2019obiettivo vecchio che era scritto nel programma; il controllo si fermava con un errore. Ho cambi"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_17_x86_64 # glibc 2.17 (Arch Linux, CentOS 7); PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/zai-org/glm-4.7-flash",
+    "outcome": "candidate",
+    "ph": "2efc19ced972f858",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il comando auditwheel fallisce perch\u00e9 la libreria CTranslate2 \u00e8 stata compilata con una versione di glibc troppo recente per manylinux_2_39. Ho cambiato la piattaforma in manylinux_2_17_x86_64 (glibc 2.17, compatibile con Arch Linux) e rimosso il flag --only-plat che imponeva la "
+   },
+   {
+    "attempt": 0,
+    "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-chimerax:free",
+    "outcome": "candidate",
+    "ph": "db1e2900c65652d0",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il fallimento \u00e8 dovuto ad auditwheel che non riesce a riparare il wheel perch\u00e9 contiene simboli troppo recenti per la piattaforma manylinux_2_39_x86_64. Poich\u00e9 cambiare la piattaforma in manylinux_2_35 ha fallito in precedenza, ho rimosso il flag --plat da auditwheel. In questo m"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_28_x86_64 # glibc 2.28 (Ubuntu 18.04, compatibile con sistemi pi\u00f9 vecchi)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 29a4df1..6a04c4e 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_28_x86_64  # glibc 2.28 (Ubuntu 18.04, compatibile con sistemi pi\u00f9 vecchi)\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "0d1d103d909b6511",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "0066a86fead4c54f",
+    "summary": "Il processo di riparazione della ruota di CTranslate2 con auditwheel fallisce perch\u00e9 i simboli della versione sono troppo recenti per il target manylinux_2_39_x86_64. Ho cambiato il target a manylinux_2_28_x86_64 per compatibilit\u00e0 con sistemi pi\u00f9 vecchi, mantenendo le funzionalit",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -1611,9 +1738,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T03:39:06Z",
+   "at": "2026-12-20T09:12:49Z",
    "date": "2026-12-20",
-   "n": 19,
+   "n": 22,
    "sig": "0066a86fead4c54f",
    "since": "2026-12-07"
   },
