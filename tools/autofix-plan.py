@@ -264,19 +264,19 @@ def autofix_commits(branch):
     return int(out or 0)
 
 
-MERGE_NOTE = "<!-- automerge: left for a person -->"      # tools/automerge.py MARK: its informational comment
-
-
-def refusal_notes(comments):
+def refusal_notes(comments, sha):
     """Why earlier fixes of this pull request were refused, as data for the next attempt: the
     verified merge's reason (its one comment) and every reject of the AI reviewers
-    (tools/ai-review.py). comments: the pull request's, [{"user", "body"}]."""
-    lines = []
+    (tools/ai-review.py). comments: the pull request's, [{"user", "body"}]. sha: the branch's last commit, the
+    fix the next attempt sees: the merge's reason is one only when the judge sent that very commit back to the AI
+    fix (tools/automerge.py recorded_step). Its note of an older commit, or one that waits for checks, a refresh
+    or the daily maintenance, says nothing of this fix (docs/automat/JAMS.md 46)."""
+    lines, judge = [], _tool("automerge")
     for c in comments or []:
         body = c.get("body") or ""
         if (c.get("user") or {}).get("login") != REPORTER:
             continue
-        if MERGE_NOTE in body:
+        if judge.MARK in body and judge.recorded_step([c], sha)[0] == "fix":
             m = re.search(r"entrata in `main`: (.*?)\.\n\nCosa succede", body, re.S)
             if m:
                 lines.append("The verified merge did not take it: %s" % m.group(1).strip()[:600])
@@ -1311,7 +1311,7 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None):
         plan["reason"] = "branch %s is not one the automation fixes, or it has moved" % branch
         return plan
     comments = api("repos/%s/issues/%s/comments?per_page=100" % (repo, prs[0]["number"]))
-    notes = refusal_notes(comments)
+    notes = refusal_notes(comments, sha)
     if not notes:
         plan["reason"] = "no refusal of %s could be read: nothing to start from" % sha[:10]
         return plan
@@ -1706,6 +1706,14 @@ def _run_plan(repo, run_id, run, failed):
     return plan, arch
 
 
+def ran_on(job):
+    """The line that names the machine a failed job ran on (its runs-on labels, as GitHub's jobs give them), ""
+    when GitHub gave none: a failure may be the machine's own, changed since the code was written
+    (docs/automat/JAMS.md 47)."""
+    labels = [label for label in job.get("labels") or [] if re.fullmatch(r"[\w.-]{1,40}", str(label))]
+    return "\nThe machine it ran on: %s\n" % ", ".join(labels) if labels else ""
+
+
 def _failure_text(repo, run, failed, plan, arch):
     """The plan after reading the failed jobs' logs, and the text the fixing AI is given."""
     branch = run.get("head_branch") or ""
@@ -1722,8 +1730,8 @@ def _failure_text(repo, run, failed, plan, arch):
             read += 1
             logs.append(log)
             by_job[job["name"]] = log
-        parts.append("\n## Job `%s` (failed step: %s)\n\nThe failed step's log:\n\n```text\n%s\n```\n"
-                     % (job["name"], ", ".join(steps) or "?", log.replace("```", "'''")))
+        parts.append("\n## Job `%s` (failed step: %s)\n%s\nThe failed step's log:\n\n```text\n%s\n```\n"
+                     % (job["name"], ", ".join(steps) or "?", ran_on(job), log.replace("```", "'''")))
     if failed and not read:
         plan = logs_missing(plan)
     # git failing to reach GitHub in a bookkeeping step is GitHub's, not the code's (2026-11-22)
@@ -1740,7 +1748,7 @@ def _failure_text(repo, run, failed, plan, arch):
     plan["push_tip"] = tip(plan["push_branch"]) if plan["push_branch"] else ""
     if plan["action"] == "fix" and run["_own_branch"] and run["_attempts"]:
         parts.append(previous_fix(branch, repo))
-        parts.append(refusal_notes(pr_comments(repo, branch)))
+        parts.append(refusal_notes(pr_comments(repo, branch), run["_tip"]))
     if plan["security"] == "true" and plan["action"] == "fix":
         parts.insert(1, SECURITY_NOTE)
     if run["name"] == PROOF and plan["action"] == "fix":
