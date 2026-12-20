@@ -1770,6 +1770,7 @@
   },
   "automation/update/security-yanked-serde-core-1.0.229": {
    "at": "2026-12-19T05:41:00Z",
+   "closed": "2026-12-20T11:17:17Z",
    "date": "2026-12-19",
    "n": 46,
    "sig": "f03537f4ade8bd0d",
