@@ -1141,13 +1141,43 @@ ERROR tests/test_lists_recorded.py::test_recorded
 """
 
 
-def test_the_error_signature_is_stable_across_runs():
+BUILD = """# Failure to fix
+- Run: https://github.com/o/r/actions/runs/1
+$ python3 tools/translate-update.py build
+[412/415] Linking CXX shared library libctranslate2.so.4.9.4
+%s
+subprocess.CalledProcessError: Command '['bash', '/home/runner/work/r/tools/build-x.sh']' returned non-zero exit status 1.
+##[error]Process completed with exit code 1.
+"""
+LINK = "collect2: error: ld returned 1 exit status"
+
+
+def test_the_error_signature_is_stable_across_runs(tmp_path, capsys):
     one = memory.signature(FAILURE % {"run": "451", "n": "3", "sha": "abc1234"})
     two = memory.signature(FAILURE % {"run": "999", "n": "8", "sha": "fedcba9876"})
     assert one == two and re.fullmatch(r"[0-9a-f]{16}", one)
     assert memory.signature(FAILURE.replace("test_rule", "test_other") % {"run": "1", "n": "1", "sha": "abc1234"}) != one
     assert memory.signature(FAILURE.replace("E   AssertionError", "E   KeyError") % {"run": "1", "n": "1", "sha": "abc1234"}) != one
     assert memory.signature("") == memory.signature("") and memory.signature("x\n") != memory.signature("y\n")
+    # 2026-12-20, PR #550 (docs/automat/JAMS.md 69): a build that stopped at the link and one that stopped at the
+    # packaging were one error, the wrapper's two last lines. A tool's own error line is read, the first one first
+    link = memory.marks(BUILD % LINK)
+    assert len(link) == 3 and memory.marks(BUILD % LINK.replace("1 exit", "2 exit")) == link
+    for other in ('auditwheel: error: cannot repair "/tmp/tmp.Yy1/raw/x-4.9.4-cp314.whl" to "manylinux_2_39_x86_64"',
+                  "/home/runner/work/r/src/a.cc:12:5: fatal error: a.h: No such file or directory",
+                  "tools/build-x.sh: line 3: syntax error: unexpected end of file",
+                  "CMake Error at CMakeLists.txt:7 (find_package):", "error[E0599]: no method named `x` found"):
+        found = memory.marks(BUILD % other)
+        assert found[1:] == link[1:] and found[0] != link[0], other
+        assert memory.signature(BUILD % other) != memory.signature(BUILD % LINK), other
+    assert memory.marks(BUILD % "ninja: build stopped: subcommand failed.") == link[1:]       # no error of its own
+    assert memory.marks("all is well\n") == []
+    # the line a fix's commit carries: the failure's first error, nothing for a failure that names none
+    for text, said in ((BUILD % LINK, [memory.FIRST % link[0]]), ("all is well\n", [])):
+        (tmp_path / "failure.md").write_text(text + "\n## AUTOMAT's memory of this error\n\nE   KeyError: 'old'\n")
+        assert memory.main(["first", "--failure", str(tmp_path / "failure.md")]) == 0
+        assert capsys.readouterr().out.split() == " ".join(said).split()
+        assert [m.group(1) for m in map(memory.FIRST_LINE.search, said)] == link[:len(said)]
 
 
 def test_the_memory_is_updated_after_failure_refusal_rejection_and_success():
