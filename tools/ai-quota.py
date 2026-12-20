@@ -35,12 +35,17 @@ while they still had quota). The rule is now:
 - **The signing notice** shows the use per provider and which are spent (summary).
 - **The watchdog**: a branch that asked nobody for UNASKED_DAYS days in a row is named in the notices
   (stuck_text); a day when the automatic fix ran and no free provider at all could answer is still counted (ran).
+- **What each provider did in a round** of the automatic fix is counted with the round (ran, "rounds" on the
+  provider's row): a patch, an answer with nothing usable, or why no answer was read (ROUND_CLASSES; after "error"
+  and "quota" the commonest stop of its requests, STOPS). A provider that could not answer leaves no record in
+  AUTOMAT's memory: this is where the weekly scoreboard reads its availability (tools/automat-scoreboard.py).
 - **OpenRouter's free models share one quota** of the account (the provider "OpenRouter", never a model).
   GET /api/v1/key is read (no redirect followed) only for is_free_tier: the signing notice says when the account
   is not on the free tier.
 
     ai-quota.py merge --state quota.json --delta FILE [--delta FILE ...]   (the job that writes the branch)
-    ai-quota.py ran --state quota.json --result answered|no-provider
+    ai-quota.py ran --state quota.json --result answered|no-provider [--component BRANCH]
+                    [--asked PROVIDER=CLASS ...]   (one round: the watchdog, and what each provider did)
     ai-quota.py show --state quota.json [--limits tools/ai-quota.json]
     ai-quota.py gate --state quota.json --provider NAME --tokens N [--purpose fix|review] [--candidate ID]
                      [--available A,B,C] [--memory memory.json] (exit 0: it may be asked)
@@ -91,6 +96,14 @@ UNKNOWN = "unknown"
 # notices ("niente deve rimanere indietro")
 UNASKED_DAYS = 2
 MAX_UNASKED = 40
+# what one provider did in a round of the automatic fix (ran: the weekly scoreboard's availability): it left a patch,
+# it answered with nothing usable, or why it gave no answer (the reserve's own result, tools/autofix-reserve.py; an
+# account's setting ends there as "unavailable"). AUTOMAT's own step that did not finish is no class: never counted
+ROUND_CLASSES = ("patch", "no-patch", "quota", "budget", "nokey", "unavailable", "error")
+# what stopped a request (stop_name): the commonest of a round is kept after the classes of STOPPED ("error:cutoff")
+STOPS = ("cutoff", "timeout", "400", "401", "402", "403", "404", "413", "422", "429", "500", "502", "503", "504",
+         "4xx", "5xx", "other")
+STOPPED = ("error", "quota")
 RESET = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 ZONE = re.compile(r"^[A-Za-z][A-Za-z0-9_+/-]{0,60}$")
 
@@ -1130,9 +1143,34 @@ def merge(state, delta, now=None):
     return bound(state, now)
 
 
-def ran(state, result, day=None, now=None, component=""):
+def stop_name(kind, code=0, detail=""):
+    """What stopped one request, as one of STOPS, from the reserve's own words (tools/autofix-reserve.py Stop): the
+    answer cut off by its reasoning, the time run out, the HTTP status (a rare one by its hundred), or "other" (the
+    network, an answer that cannot be read)."""
+    if kind in ("cutoff", "timeout"):
+        return kind
+    if detail == "TimeoutError":
+        return "timeout"
+    code = code if isinstance(code, int) and not isinstance(code, bool) else 0
+    if str(code) in STOPS:
+        return str(code)
+    return {4: "4xx", 5: "5xx"}.get(code // 100, "other")
+
+
+def round_class(text):
+    """One provider's part in a round as it is recorded, or "" when it is none of ROUND_CLASSES; what follows a class
+    of STOPPED is kept only when it is one of STOPS ("error:cutoff": the commonest stop of its requests)."""
+    base, _, stop = str(text or "").partition(":")
+    if base not in ROUND_CLASSES:
+        return ""
+    return base + (":" + stop if base in STOPPED and stop in STOPS else "")
+
+
+def ran(state, result, day=None, now=None, component="", asked=()):
     """One run of the automatic fix: a provider answered, or none at all was free. component: the branch it worked
-    on, for the watchdog (days_unasked): the branches whose runs asked nobody today, and those that were answered."""
+    on, for the watchdog (days_unasked): the branches whose runs asked nobody today, and those that were answered.
+    asked: [(provider, what it did)] of the round (tools/automat-fix.py round_part), counted per provider in the
+    day's "rounds" (checked: known providers, round_class)."""
     d = _day(state, day or day_of(now))
     d["runs"] += 1
     d["answered" if result == "answered" else "no_provider"] += 1
@@ -1144,6 +1182,11 @@ def ran(state, result, day=None, now=None, component=""):
         while len(row) > MAX_UNASKED:
             del row[sorted(row)[0]]
         d[field] = row
+    for name, what in asked:
+        if name in NAMES and round_class(what):
+            p = _prov(state, day or day_of(now), name)
+            rounds = p["rounds"] = p.get("rounds") if isinstance(p.get("rounds"), dict) else {}
+            rounds[round_class(what)] = _count(rounds.get(round_class(what))) + 1
     return state
 
 
@@ -1252,6 +1295,8 @@ def main(argv=None):
     r.add_argument("--state", required=True)
     r.add_argument("--result", required=True, choices=("answered", "no-provider"))
     r.add_argument("--component", default="", help="the branch the run worked on (the watchdog: days_unasked)")
+    r.add_argument("--asked", action="append", default=[], metavar="PROVIDER=CLASS",
+                   help="what one provider did in the round (ROUND_CLASSES); once per provider")
     s = sub.add_parser("show")
     s.add_argument("--state", required=True)
     s.add_argument("--limits")
@@ -1298,7 +1343,8 @@ def main(argv=None):
         print("the quota's record: %d day(s), %d bytes" % (len(state["days"]), len(json.dumps(state))))
         return 0
     if a.cmd == "ran":
-        state = ran(state, a.result, component=a.component)
+        state = ran(state, a.result, component=a.component,
+                    asked=[tuple(pair.split("=", 1)) for pair in a.asked if "=" in pair])
         Path(a.state).write_text(json.dumps(bound(state), indent=1, sort_keys=True) + "\n", "utf-8")
         if a.component and days_unasked(state, a.component) >= UNASKED_DAYS:
             print("::warning title=AUTOMAT watchdog::%s asked no provider for %d days in a row" % (

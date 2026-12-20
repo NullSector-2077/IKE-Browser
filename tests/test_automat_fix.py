@@ -154,6 +154,12 @@ def test_the_same_answer_is_judged_once_and_its_verdict_is_given_to_each(tmp_pat
 
 
 BUILD = "#!/bin/sh\n# the build\ncmake -S a -B b %s\\\n  -G Ninja\n"
+REFRESH = "the branch takes main in"
+
+
+def on_main(text, path="tools/automat.py"):
+    """A commit main gets while the fix branch is at work (the cases of the test below)."""
+    return ("main", {path: text})
 
 
 @pytest.mark.parametrize("branch, answer, expected", [
@@ -175,32 +181,68 @@ BUILD = "#!/bin/sh\n# the build\ncmake -S a -B b %s\\\n  -G Ninja\n"
      {"tools/build.sh": BUILD % "-DCPU=OFF --plat=new "}, ""),                               # a fix of its own
     ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, {"tools/m.py": "x = 2\n"}],
      {"tools/build.sh": BUILD % "-DCPU=OFF --only "}, ""),                                   # it keeps both
+    # PR #550, 2026-12-20 (JAMS.md 56): the branch took main in, main moved again, and the answer only took the
+    # last fix away; what main changed since is not the branch's own
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, {"tools/build.sh": BUILD % "-DCPU=OFF --only "}, on_main("1\n"),
+      REFRESH, on_main("2\n")], {"tools/build.sh": BUILD % "-DCPU=OFF "}, "earlier"),
+    ([{"tools/build.sh": BUILD % ""}, on_main("1\n"), REFRESH, on_main("2\n")],
+     {"tools/build.sh": BUILD % "-DFLAG=1 "}, "main"),
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, on_main("1\n"), REFRESH, on_main("2\n")],
+     {"tools/build.sh": BUILD % "-DCPU=OFF --plat=new "}, ""),                               # a fix of its own
+    # the newest refresh counts, and a fix made after it: back to the code before the refresh
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, on_main("1\n"), REFRESH, {"tools/build.sh": BUILD % "--only "},
+      on_main("2\n"), REFRESH, on_main("3\n")], {"tools/build.sh": BUILD % "-DCPU=OFF "}, "earlier"),
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, {"tools/build.sh": BUILD % "--only "}, on_main("1\n"), REFRESH,
+      {"tools/build.sh": BUILD % "--plat=new "}, on_main("2\n")], {"tools/build.sh": BUILD % "-DCPU=OFF "},
+     "earlier"),
+    # main's own code of before the branch left it is no earlier attempt of the branch
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, on_main("1\n"), REFRESH, on_main("2\n")],
+     {"tools/build.sh": BUILD % "-DOLD=1 "}, ""),
+    # main changed the script after the refresh, and the answer took away all the branch had done
+    ([{"tools/build.sh": BUILD % "-DCPU=OFF "}, on_main("1\n"), REFRESH,
+      on_main(BUILD % "-DFLAG=2 ", "tools/build.sh")], {"tools/build.sh": BUILD % "-DFLAG=1 "}, "main"),
 ])
 def test_an_answer_that_only_takes_the_branch_back_is_never_taken(tmp_path, branch, answer, expected):
-    """JAMS.md 45 and 49: what runs on the branch after the answer is compared with main's and with each earlier
-    commit of the branch, file by file, over everything the branch and the answer change; a branch that cannot be
-    compared is never refused by this."""
+    """JAMS.md 45, 49 and 56: what runs on the branch after the answer is compared with main's and with each
+    earlier commit of the branch, file by file, over everything the branch and the answer change since the main
+    the branch last took in; the same in the check job's own short history (main's last commit, the branch's last
+    thirty); a branch that cannot be compared is never refused by this."""
     import subprocess
-    root, copy = tmp_path / "main", tmp_path / "copy"
+    root, copy, job = tmp_path / "main", tmp_path / "copy", tmp_path / "job"
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    (root / "tools").mkdir(parents=True)
-    (root / "tools" / "build.sh").write_text(BUILD % "-DFLAG=1 ")
-    (root / "tools" / "m.py").write_text("x = 1\n")
-    subprocess.run(git + ["init", "-q", str(root)], check=True)
-    subprocess.run(git + ["-C", str(root), "add", "-A"], check=True)
-    subprocess.run(git + ["-C", str(root), "commit", "-qm", "main"], check=True)
-    subprocess.run(git + ["-C", str(root), "worktree", "add", "-q", "--detach", str(copy)], check=True)
 
-    def write(files):
+    def commit(where, said):
+        subprocess.run(git + ["-C", str(where), "add", "-A"], check=True)
+        subprocess.run(git + ["-C", str(where), "commit", "-qm", said, "--allow-empty"], check=True)
+
+    def write(where, files):
         for path, text in files.items():
-            (copy / path).write_text(text) if text is not None else (copy / path).unlink()
+            (where / path).write_text(text) if text is not None else (where / path).unlink()
+    (root / "tools").mkdir(parents=True)
+    subprocess.run(git + ["init", "-q", "-b", "main", str(root)], check=True)
+    write(root, {"tools/build.sh": BUILD % "-DOLD=1 ", "tools/m.py": "x = 1\n", "tools/automat.py": "0\n"})
+    commit(root, "main, long before")
+    write(root, {"tools/build.sh": BUILD % "-DFLAG=1 "})
+    commit(root, "main")
+    subprocess.run(git + ["-C", str(root), "worktree", "add", "-q", "-b", "fix", str(copy)], check=True)
     for fixed in branch:
-        write(fixed)
-        subprocess.run(git + ["-C", str(copy), "add", "-A"], check=True)
-        subprocess.run(git + ["-C", str(copy), "commit", "-qm", "an earlier fix", "--allow-empty"], check=True)
-    write(answer)
+        if isinstance(fixed, tuple):
+            write(root, fixed[1])
+            commit(root, "a merge of AUTOMAT's own")
+        elif fixed == REFRESH:
+            subprocess.run(git + ["-C", str(copy), "merge", "-q", "--no-ff", "-m", "refresh: main", "main"], check=True)
+        else:
+            write(copy, fixed)
+            commit(copy, "an earlier fix")
+    write(copy, answer)
     assert fix.back_to(copy, sorted(answer), root) == expected
     assert fix.back_to(copy, sorted(answer), tmp_path) == ""                    # main cannot be read: not refused
+    subprocess.run(git + ["clone", "-q", "--depth", "1", "--branch", "main", root.as_uri(), str(job)], check=True)
+    subprocess.run(git + ["-C", str(job), "fetch", "-q", "--depth", "30", "origin", "fix"], check=True)
+    subprocess.run(git + ["-C", str(job), "worktree", "add", "-q", "--detach", str(job) + "-copy", "FETCH_HEAD"],
+                   check=True)
+    write(Path(str(job) + "-copy"), answer)
+    assert fix.back_to(str(job) + "-copy", sorted(answer), job) == expected
 
 
 def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
@@ -1585,8 +1627,28 @@ def test_a_round_records_every_ai_and_starts_the_next_at_once(tmp_path):
     memory.write_text(json.dumps(mem.empty()))
     answers, verdicts = _answers(tmp_path, [("Groq", "tests-new", {"detail": "AttributeError: still"}, None),
                                             ("Z.AI", "not-asked", {}, None), ("Kilo", None, {}, None)])
-    out = fix.record_round(memory, None, "automation/update/x", answers, verdicts, ["Groq", "Z.AI", "Kilo"])
-    assert out["next"] == "again" and len(out["lines"]) == 3
+    # Z.AI's requests were stopped (the reserve's status): mostly cut off by the model's reasoning
+    (answers / "answer-Z.AI" / "reserve.json").write_text(json.dumps(
+        {"model": "Z.AI / m", "result": "error", "stops": {"cutoff": 3, "503": 2, "| @someone": 9.5, "x": "many"}}))
+    # OpenCode was no part of the round: a verdict and no answer of its job
+    (verdicts / "verdict-OpenCode").mkdir()
+    (verdicts / "verdict-OpenCode" / "verdict.json").write_text(json.dumps({"verdict": "no-patch"}))
+    quota = tmp_path / "quota.json"
+    out = fix.record_round(memory, quota, "automation/update/x", answers, verdicts,
+                           ["Groq", "Z.AI", "Kilo", "OpenCode"])
+    assert out["next"] == "again" and len(out["lines"]) == 4
+    # what each provider did in the round is in the quota's record, with the round itself (the weekly scoreboard's
+    # availability): a patch, why no answer was read; nothing of Kilo, whose check AUTOMAT did not finish, and
+    # nothing of who was no part of the round
+    (day,) = json.loads(quota.read_text())["days"].values()
+    assert (day["runs"], day["answered"]) == (1, 1)
+    assert {n: p["rounds"] for n, p in day["providers"].items()} == {"Groq": {"patch": 1}, "Z.AI": {"error:cutoff": 1}}
+    for status, verdict, part in (
+            ({"result": "quota"}, "not-asked", "quota"), ({"result": "budget"}, "not-asked", "budget"),
+            ({"result": "ok"}, "not-asked", ""), ({"result": "error"}, "no-patch", "no-patch"),
+            (["not a status"], "not-asked", ""), ({"result": "ok"}, "untested", "patch")):
+        (answers / "answer-Z.AI" / "reserve.json").write_text(json.dumps(status))
+        assert fix.round_part(answers / "answer-Z.AI", {"verdict": verdict}) == part
     rows = [r for k, v in json.loads(memory.read_text())["attempts"].items() for r in v]
     # Z.AI was not asked; Kilo's attempt is AUTOMAT's fault, never counted against it (the owner, 2026-12-07)
     assert [(r["provider"], r["outcome"]) for r in rows] == [("Groq", "tests-failed")]

@@ -189,7 +189,12 @@ to the wrong answer, and provider errors were counted as failures. Once this cha
 - **Archive:** the branch's history before that commit holds the original data. It is never read by the judge.
 
 No other part of AUTOMAT reads an evaluation. `tools/ai-quota.py long_retried` reads the rows of real failures. The weekly
-scoreboard counts requests, not merits.
+scoreboard reads no evaluation either: since 2026-12-20 it counts the records of AUTOMAT's memory themselves
+(`tools/automat-scoreboard.py` `ai_merit`: each record's `proof`, `outcome` and `verified`), per provider: the patches
+of the week that reached the judge, those it proved (`solved`, `progress`), those it could not test (`untested`),
+those it refused, those put on a branch, the fixes merged and what `main` then showed. Counts only, next to the
+provider's availability and machine minutes: no score is made of them, and nothing that asks or chooses an AI reads
+the scoreboard.
 
 ## The consolidation of 2026-12-07
 
