@@ -58,6 +58,7 @@ Part 2 of AUTOMAT adds, still written only by the workflow:
     automat-memory.py settle --memory FILE --repo OWNER/NAME    (merged fixes whose failed job passed on main since)
     automat-memory.py closed --memory FILE --closed PENDING.json      (closed pull requests: marked, never deleted)
     automat-memory.py tried --memory FILE --component ID --failure FILE   (the fingerprints already tried)
+    automat-memory.py trial --memory FILE --component ID --hash FINGERPRINT --detail TEXT   (a candidate's failed trial)
     automat-memory.py hash --patch FILE
 """
 
@@ -460,6 +461,18 @@ def failed(record):
     return record.get("outcome") in FAILED or record.get("verified") == "failed"
 
 
+def trial_failed(memory, component, fingerprint, detail):
+    """The answer a round passed and did not take (candidate), tried beside the one it took, failed its proof
+    (tools/automat-trial.py): its records of this component (the answer with this fingerprint) end
+    "tests-failed", so they are among the failures of that error (tried_hashes, taken, what the AIs are shown of
+    it). How many records it ended."""
+    mine = [r for key, records in memory["attempts"].items() if key.split("@", 1)[0] == component for r in records
+            if r.get("outcome") == "candidate" and fingerprint and r.get("ph") == fingerprint]
+    for r in mine:
+        r.update(outcome="tests-failed", detail=clean(detail, 400))
+    return len(mine)
+
+
 def tried_hashes(memory, component, sig):
     """The fingerprints of the patches that already failed for this error of this component."""
     return sorted({r["ph"] for r in memory["attempts"].get(_key(component, sig), []) if failed(r) and r.get("ph")})
@@ -515,7 +528,8 @@ def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("signature", "prompt", "note", "merged", "closed", "tried", "hash", "settle"))
+    ap.add_argument("cmd", choices=("signature", "prompt", "note", "merged", "closed", "tried", "hash", "settle",
+                                     "trial"))
     ap.add_argument("--memory")
     ap.add_argument("--component", default="")
     ap.add_argument("--failure")
@@ -528,6 +542,7 @@ def main(argv=None):
     ap.add_argument("--detail", default="")
     ap.add_argument("--attempt", default="0")
     ap.add_argument("--patch")
+    ap.add_argument("--hash", default="", help="trial: the fingerprint of the answer whose trial failed")
     ap.add_argument("--proof", default="", help="note: what AUTOMAT's judge proved of the answer (its verdict)")
     ap.add_argument("--job", action="append", default=[], help="note: a failed job, workflow.yml|job (repeated)")
     ap.add_argument("--repo", default="", help="settle: OWNER/NAME, whose runs on main are read (GET calls)")
@@ -562,6 +577,8 @@ def main(argv=None):
         note(memory, a.component, sig, a.outcome, a.provider, a.model, [f for f in a.files.split(",") if f],
              text_of(a.summary), a.detail, attempt, patch=text_of(a.patch), proof=a.proof,
              jobs=a.job)
+    elif a.cmd == "trial":
+        print("a failed trial: %d record(s) ended" % trial_failed(memory, a.component, a.hash, a.detail))
     elif a.cmd == "settle":
         jobs = pending_jobs(memory)
         print("merged fixes proven since: %d" % settle(memory, settle_results(a.repo, jobs) if jobs else {}))

@@ -2302,7 +2302,31 @@ pass (`proof_owed`). A run that ended well without the job because a
 component's source could not be read (the daily check's own notice on the run)
 gave no proof: the judge starts nothing else for it, the verdict waits, and
 that run goes once more, at once the first time, then half an hour after its
-last try, for a day (`proof_again`, JAMS.md 58). A refresh from `main` and the daily check still start them at
+last try, for a day (`proof_again`, JAMS.md 58).
+
+**A second answer tried beside the fix** (the owner, 2026-12-20;
+`tools/automat-trial.py`, JAMS.md 59). The proof is the only judge of an
+untested fix and it sees one answer a cycle, so the round that pushes such a
+fix also tries its next untested answer that does something else
+(`tools/automat-fix.py second`): one commit on the fix's own parent, under
+AUTOMAT's rules, pushed to `automation/trial/<the fix's branch>` with the
+job's own token, where the same proof workflow is started (the whole
+rehearsal, as for the fix). A trial has no pull request and is never merged.
+The next round's job `prep` reads it in the failure's first round, when the
+fix's own proof failed on the branch's commit (another job of the same
+workflow failing is not it), and waits up to 45 minutes for a trial's proof
+that still runs: it got further than the fix did. Passed: nobody is asked, the
+trial's change is the round's one answer, and it goes through the judge, the
+commit, its own proof, the review and the merge like any answer. Failed: the
+record AUTOMAT's memory keeps of that answer ends "tests-failed" (found by the
+fingerprint of the answer as its AI wrote it, kept in the trial's commit), so
+it counts among that error's failures, and the AIs are asked as before. A
+trial is not made beside a reserved part's repair, the weekly proof's branch,
+a builder's branch or a workflow's repair, beside a fix that made or removed a
+file, nor when the proof is one of Tests, Security and Arch Linux; a trial a
+week old is deleted by the weekly cleanup. Known limits: a trial's failed
+proof is final, also when the machine and not the answer failed it; the
+weekly board does not show the trials' minutes. A refresh from `main` and the daily check still start them at
 once.
 
 ## The automatic fix
@@ -2816,7 +2840,10 @@ the branch only if it still points at the commit that was judged; never an uncon
   `linux/distro-checks`, `docs/multiplatform-plan`), `experiment/file-workers`, any branch GitHub
   itself protects. A `release/*` branch follows the same rule: it stays until its pull request is merged
   into the default branch, then goes like the others. **A branch with commits that are not in `main` is
-  never deleted**, whatever its age (an open candidate, the archive). At most 100 go in
+  never deleted**, whatever its age (an open candidate, the archive); the one exception is a trial
+  (`automation/trial/<name>` whose tip is the commit `tools/automat-trial.py` made: a round's second answer,
+  with no pull request and never merged), which goes when its tip is older than seven days; a branch that only
+  has the name is judged as any other. At most 100 go in
   one run, and every deletion is listed in the run's summary (with what was kept and why); what went
   wrong is said on the run's page: a sweep that could not run is an `::error` naming why (and the summary
   says it), branches not deleted, or not judged because of an error or because GitHub could not be read, a

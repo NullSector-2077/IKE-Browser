@@ -916,6 +916,44 @@ left free (21, the old recipes, 2026-12-07).
   token there is the owner's decision (that step is kept without credentials on purpose).
 - **Rule**: a run that says it could not look proves nothing, whatever colour it ends.
 
+### 59. One idea a cycle, where only a slow proof can judge (2026-12-20, #550)
+
+- **Sign**: eight attempts at the translator's build on #550, each a cycle of a round and a proof (the failed
+  job done again, 20 to 30 minutes), each proof failed. Every round had three or four different answers that
+  nothing could test; one was taken and the others were thrown away. The round of the eighth attempt took an
+  answer that changed nothing of the cause, while another of the same round worked out the platform from the
+  machine itself and was never tried.
+- **Cause**: where no test names the error every answer is "untested", so the choice among them is blind (jam
+  51 only gives each provider its turn), and the one judge, the proof, saw one answer a cycle.
+- **Done** (the owner's yes, 2026-12-20): the round tries a second answer at the same time
+  (`tools/automat-trial.py`). `tools/automat-fix.py second` names the next untested answer that does something
+  else; after the fix's own push the job decide makes it one commit on the fix's parent, under AUTOMAT's rules
+  (never a workflow, never an adapted test), pushes it to `automation/trial/<the fix's branch>` with the job's
+  own token and starts there the fix's own proof workflow. A trial has no pull request and is never merged.
+  When the fix's own proof has failed on the branch's commit, the next round's prep reads the trial's (`read`),
+  waiting up to 45 minutes while it still runs (the two began together and fail at the same place: a trial
+  that outlived the fix got further): passed, the round asks nobody and the trial's change is its one answer,
+  carried in the AI's place, then judged, committed, proven on its own commit, reviewed and merged by the same
+  rules as any answer; failed, the "candidate" record AUTOMAT's memory keeps of that answer ends "tests-failed"
+  (`tools/automat-memory.py trial_failed`, by the fingerprint of the answer as its AI wrote it, kept in the
+  trial's commit), and the AIs are asked as before. It is read only while it still answers the round: the fix's
+  proof failed (not another job of the workflow), the failure's first round, the branch at the fix it was tried
+  beside or only brought up to date with main since. Not made beside a reserved part's repair, the weekly
+  proof's branch, a builder's branch, a workflow's repair, a fix that made or removed a file, or when the proof
+  is one of Tests, Security and Arch Linux. The weekly sweep deletes a week-old trial, known by the tool's own
+  line in its commit, never by the name alone (`tools/branch-sweep.py`).
+- **Guard**: `tests/test_automat_trial.py` (the commit and where none is made; nine endings of the proof; where
+  a trial still answers the round; the memory and the workflow's wiring),
+  `tests/test_automat_fix.py::test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first`
+  (`second`), `tests/test_branch_sweep.py` (a trial a week old goes).
+- **Still open**: the trial's proven answer is proven once more on its own commit before it merges (the merge
+  rule asks for that very commit), so a passed trial saves the asking and a blind cycle, not that proof. A
+  trial's failed proof is final, also when the machine failed it. The failed answer is among what the AIs are
+  shown only for the same error's signature. Not yet seen on GitHub's machines: whether a trial's push is
+  accepted when the branch's history holds a workflow's change, and the weekly board leaves the trials'
+  minutes out.
+- **Rule**: where only a slow proof can judge, a cycle tries two ideas, and what failed is remembered.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

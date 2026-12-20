@@ -23,7 +23,10 @@ the commit that was judged; a branch that moved in between stays. Each deletion 
 summary.
 
 Never a branch with commits that are not in main: such a branch is somebody's work (the archive of
-the multiplatform branches, an open candidate), and it stays whatever its age.
+the multiplatform branches, an open candidate), and it stays whatever its age. The one exception is a
+trial (automation/trial/<name> whose tip is the commit tools/automat-trial.py made: a second answer of a
+round, never merged and never a pull request): the round after it read it or let it go, so it is
+deleted when its tip is older than MIN_AGE_DAYS days.
 
     branch-sweep.py sweep --repo OWNER/NAME [--dry-run] [--summary FILE] [--now ISO]
     branch-sweep.py protected REF          (exit 0 when it is protected by name: never deleted)
@@ -32,6 +35,8 @@ the multiplatform branches, an open candidate), and it stays whatever its age.
 import argparse
 import base64
 import datetime as dt
+import functools
+import importlib.util
 import json
 import os
 import re
@@ -140,6 +145,48 @@ def _age_days(when, now):
     return (now - t).total_seconds() / 86400.0
 
 
+def _aged(repo, api, sha, now):
+    """(a commit's age in days, "", its message) when it is old enough to go, else (None, why its branch stays,
+    "")."""
+    try:
+        commit = (api("repos/%s/commits/%s" % (repo, sha)).get("commit") or {})
+    except RuntimeError:
+        return None, "its commit's date could not be read", ""
+    age = _age_days((commit.get("committer") or {}).get("date"), now)
+    if age is None or age < MIN_AGE_DAYS:
+        return None, "newer than %d days" % MIN_AGE_DAYS, ""
+    return age, "", str(commit.get("message") or "")
+
+
+@functools.lru_cache(maxsize=1)
+def _trials():
+    """(the prefix of a trial's branch, what its commit's message says): tools/automat-trial.py's own, their one
+    place. None when that tool cannot be read: then no branch is a trial, and none is deleted as one."""
+    try:
+        spec = importlib.util.spec_from_file_location("automat_trial", os.path.join(os.path.dirname(
+            os.path.abspath(__file__)), "automat-trial.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.PREFIX, mod.TRIAL_LINE
+    except (OSError, SyntaxError, AttributeError, ImportError):
+        return None
+
+
+def trial(repo, api, ref, sha, now):
+    """None for a branch that is no trial; else (True, why it goes) for a trial old enough, (False, why it
+    stays) for a newer one. A trial is a branch under the trials' name whose tip is the commit the tool made
+    (its own line in the message): a branch that only has the name is somebody's work, and is judged as any."""
+    known = _trials()
+    if not known or not str(ref or "").startswith(known[0]):
+        return None
+    age, why, message = _aged(repo, api, sha, now)
+    if age is None:
+        return False, why
+    if not known[1].search(message):
+        return None
+    return True, "a trial %d days old: the round after it read it or let it go" % int(age)
+
+
 def merged_pr(repo, api, ref, sha, default):
     """True when a pull request of this branch was merged into the default branch at exactly this commit."""
     prs = api("repos/%s/pulls?state=closed&head=%s:%s&base=%s&per_page=100" % (
@@ -162,6 +209,9 @@ def judge(repo, branch, api, now, open_heads, default, open_bases=()):
         return False, "the base of an open pull request"
     if not SHA.match(sha):
         return False, "its commit could not be read"
+    tried = trial(repo, api, ref, sha, now)
+    if tried:
+        return tried
     try:
         if not merged_pr(repo, api, ref, sha, default):
             return False, ("a release branch whose pull request is not merged" if ref.startswith(RELEASE_PREFIX)
@@ -176,13 +226,9 @@ def judge(repo, branch, api, now, open_heads, default, open_bases=()):
     if not isinstance(ahead, int) or isinstance(ahead, bool) or ahead != 0 or \
             cmp.get("status") not in ("behind", "identical"):
         return False, "%s commit(s) not in main" % (ahead if isinstance(ahead, int) else "unknown")
-    try:
-        commit = api("repos/%s/commits/%s" % (repo, sha))
-    except RuntimeError:
-        return False, "its commit's date could not be read"
-    age = _age_days(((commit.get("commit") or {}).get("committer") or {}).get("date"), now)
-    if age is None or age < MIN_AGE_DAYS:
-        return False, "newer than %d days" % MIN_AGE_DAYS
+    age, why, _message = _aged(repo, api, sha, now)
+    if age is None:
+        return False, why
     return True, "merged into %s, fully in it, no open pull request, %d days old" % (default, int(age))
 
 
