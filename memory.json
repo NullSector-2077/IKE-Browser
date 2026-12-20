@@ -968,12 +968,12 @@
     "attempt": 0,
     "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair \\",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Z.AI / glm-4.5-flash)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemma-4-26b-a4b-it-chimerax:free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "db1e2900c65652d0",
     "proof": "untested",
     "provider": "Routeway",
@@ -1410,12 +1410,12 @@
     "attempt": 0,
     "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair \\",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Z.AI / glm-4.5-flash)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.5-flash",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "db1e2900c65652d0",
     "proof": "untested",
     "provider": "Z.AI",
@@ -1470,18 +1470,129 @@
     "attempt": 0,
     "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
     "date": "2026-12-20",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 62aca4564945b6e7)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "openai/gpt-oss-120b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 29a4df1..87e6083 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -56,7 +56,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "outcome": "tests-failed",
     "ph": "5c353ef322b5f8be",
     "proof": "untested",
     "provider": "Groq",
     "sig": "62aca4564945b6e7",
     "summary": "Il test falliva perch\u00e9 lo script di build del runtime di traduzione non riusciva a compilare senza il flag -msse4.1. Il flag era stato rimosso in un tentativo precedente, facendo fallire CMake. Ho ripristinato il flag -msse4.1 nella chiamata a cmake. _(Una riserva (Groq / openai/",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "candidate",
+    "ph": "80296aa2f730edde",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "62aca4564945b6e7",
+    "summary": "La compilazione del runtime di traduzione fallisce perch\u00e9 lo script bash per CTranslate2 passa argomenti duplicati o non corretti. Ho corretto la riga di cmake in tools/build-translate-runtime.sh rimuovendo le ripetizioni dei flag. _(Una riserva (Antigravity / gemini-3.5-flash-li"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime)], check=True, cwd=Path(root))",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "candidate",
+    "ph": "755b6a4bd8d9a716",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "62aca4564945b6e7",
+    "summary": "Il comando di build del runtime falliva perch\u00e9 lo script era eseguito senza specificare la directory di lavoro. Ho aggiunto l'opzione cwd=root al subprocess.run in translate-update.py, cos\u00ec lo script trova i file corretti e termina con successo. _(Una riserva (Groq / openai/gpt-o"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_35_x86_64 # glibc 2.35 (Ubuntu 24.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "5ccabf1054f55a8f",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "62aca4564945b6e7",
+    "summary": "Il processo di costruzione del runtime della traduzione fallisce perch\u00e9 il comando auditwheel non riconosce il tag della piattaforma manylinux_2_39_x86_64, che non \u00e8 supportato. Ho corretto il tag in manylinux_2_35_x86_64, compatibile con il sistema di build (Ubuntu 24.04 con gli"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-20",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/translate-update.py: the change adds the name shutil (nothing new may reach the network, the system, files or other code) - tools/translate-update.py: the change adds the name",
+    "files": [],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "62aca4564945b6e7",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" --only-plat \\",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "outcome": "candidate",
+    "ph": "ecbc908efc8086dd",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "62aca4564945b6e7",
+    "summary": "La compilazione del runtime della traduzione fallisce a causa di un errore durante la creazione della ruota auditwheel. _(Una riserva (Cloudflare / @cf/meta/llama-4-scout-17b-16e-instruct) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime)] + list(python_versions), check=True)",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "deepseek-v4.1-flash-free",
+    "outcome": "candidate",
+    "ph": "3da633da10d8b3ad",
+    "proof": "untested",
+    "provider": "BeatAPI",
+    "sig": "62aca4564945b6e7",
+    "summary": "Il runtime della traduzione non si costruiva perch\u00e9 lo script veniva avviato senza indicare quale interprete Python usare, e quindi si fermava subito. Ho corretto la chiamata aggiungendo gli interpreti previsti, cos\u00ec la costruzione pu\u00f2 ripartire. _(Una riserva (BeatAPI / deepseek"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_35_x86_64 # glibc 2.35; compatibile con auditwheel sul builder",
+    "date": "2026-12-20",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 87e6083..cb38895 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_35_x86_64  # glibc 2.35; compatibile con auditwheel sul builder\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "ccf6c3cfd9847d9a",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "62aca4564945b6e7",
+    "summary": "The build fails because the runtime build script uses auditwheel with an incorrect platform tag (manylinux_2_39_x86_64) that does not match the builder's glibc version, causing auditwheel to fail. The fix is to change the PLATFORM variable in tools/build-translate-runtime.sh to m",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -2207,9 +2318,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-20T14:29:12Z",
+   "at": "2026-12-20T14:49:40Z",
    "date": "2026-12-20",
-   "n": 38,
+   "n": 40,
    "sig": "62aca4564945b6e7",
    "since": "2026-12-20"
   },
