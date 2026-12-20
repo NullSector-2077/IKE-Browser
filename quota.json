@@ -1900,7 +1900,7 @@
    "answered_for": {
     "automation/autofix-main": 5
    },
-   "no_provider": 7,
+   "no_provider": 8,
    "providers": {
     "Antigravity": {
      "by": {
@@ -1918,7 +1918,7 @@
      "observed": {},
      "requests": 1,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "patch": 1
      },
      "spent": "",
@@ -1940,7 +1940,7 @@
      "observed": {},
      "requests": 16,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "error:cutoff": 1
      },
      "spent": "",
@@ -1962,7 +1962,7 @@
      "observed": {},
      "requests": 4,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "patch": 1
      },
      "spent": "429: the quota of the day (it says so)",
@@ -2004,7 +2004,7 @@
      },
      "requests": 14,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "patch": 1
      },
      "spent": "",
@@ -2026,7 +2026,7 @@
      "observed": {},
      "requests": 19,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "patch": 1
      },
      "spent": "",
@@ -2048,7 +2048,7 @@
      "observed": {},
      "requests": 10,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "patch": 1
      },
      "spent": "",
@@ -2071,7 +2071,7 @@
      "observed": {},
      "requests": 33,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "no-patch": 1
      },
      "spent": "",
@@ -2103,7 +2103,7 @@
      },
      "requests": 14,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "patch": 1
      },
      "spent": "",
@@ -2125,16 +2125,16 @@
      "observed": {},
      "requests": 15,
      "rounds": {
-      "budget": 1,
+      "budget": 2,
       "patch": 1
      },
      "spent": "",
      "tokens": 229531
     }
    },
-   "runs": 12,
+   "runs": 13,
    "unasked": {
-    "automation/autofix-main": 7
+    "automation/autofix-main": 8
    }
   }
  },
