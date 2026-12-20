@@ -773,7 +773,7 @@ left free (21, the old recipes, 2026-12-07).
   has not ended or ended badly (`proof_result`); the others the merge reads start when it has ended otherwise
   (passed, skipped, or without the job: the merge's own rules judge that). The round of `automat-fix.yml` no
   longer starts the whole checks itself on a pull request whose branch carries such a proof line. The hourly
-  pass starts a proof that never started (`proof_unstarted`). What the merge requires on the commit is
+  pass starts a proof that never started (`proof_owed`, first `proof_unstarted`). What the merge requires on the commit is
   unchanged.
 - **Guard**: `tests/test_full_auto.py::test_an_untested_fixs_proof_runs_first_and_by_itself` (twelve cases: never
   started, running, failed, cancelled, stopped before the job, passed, only the hand-over left, skipped, no such
@@ -832,6 +832,127 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_automation.py::test_what_a_model_writes_cannot_command_the_workflow` (seven shapes of
   an identifier, one of them cut short; a model's name, a file's, a test's and a commit stay).
 - **Rule**: a public log shows what the provider said about the request, never whose account it was.
+
+### 56. An answer that only took the last fix away was taken, because main had moved (2026-12-20, #550)
+
+- **Sign**: round 50570849204 took an answer of one line that put the build script back as it was before attempt
+  6: the code whose proof had already failed. The check of jam 49 was there and said nothing.
+- **Cause**: `back_to` counted as the branch's own every file that differs from main's last commit. The branch
+  had taken main in, then main got one more merge (AUTOMAT's own tools): those tools counted too, and no earlier
+  commit of the branch has them as they are now, so nothing could match. A branch whose last commit is a refresh
+  is not refreshed again before the AIs are asked, so this is the ordinary state after a merge into main.
+- **Done**: what the branch changes, and which commits are its earlier ones, are counted from the main it last
+  took in (`_last_main`: the main its newest refresh merged, since the check job holds main's last commit alone
+  and cannot tell where the two part; main's last commit when the branch was never refreshed, as before). An
+  answer that takes away all the branch did is "main" also when main changed that file since. The review found
+  that the earlier commits were still counted from main's last commit: in the job's short history the walk went
+  on into main's own old merges, which the narrower comparison could now match, so a new fix that happened to
+  write what main once had would have been refused; they are counted from the same commit now. Tried on the real
+  round: the old tool takes the answer, the new one answers "earlier" with the branch's own commits alone.
+- **Guard**: `tests/test_automat_fix.py::test_an_answer_that_only_takes_the_branch_back_is_never_taken` (seven
+  more cases: main moved after the refresh, two refreshes, a fix after the refresh, main's own old code, main
+  changing the same file; every case also in a checkout as short as the job's).
+- **Still open**: a refresh more than thirty commits back is not in the job's history: main's last commit is
+  used then, as before this entry.
+- **Rule**: what a branch changed is measured from where it left main, never from where main is now.
+### 57. A provider that never answered looked like any other on the weekly board (2026-12-20, #550)
+
+- **Sign**: in five rounds of #550, 16 of 45 provider-rounds left no trace anywhere, and the weekly board showed
+  requests only: a provider that never answered (BeatAPI: 0 of 5) looked like any other. Nothing told
+  availability from patches, proofs, repairs or machine minutes: the five answers pushed were all "untested",
+  each of their proofs failed, and the rounds' own jobs took about 200 machine minutes while the runs those
+  five pushes started took about 1,200.
+- **Cause**: a round is recorded in AUTOMAT's memory only where an answer reached the judge. Why a provider
+  gave none (its quota, its day spent, an answer cut off, a time-out, a server error) was printed in the job's
+  log and kept nowhere; the board read the quota's requests and nothing of the memory or of GitHub's runs.
+- **Done**: `record_round` records with each round what every provider of it did (`tools/automat-fix.py`
+  `round_part`, `tools/ai-quota.py` `ran --asked`: a patch, an answer with nothing usable, or the reserve's
+  own reason with the commonest stop of its requests, `tools/autofix-reserve.py` `note_stop`; two closed lists).
+  The board (`tools/automat-scoreboard.py`) shows per provider its availability, the patches that reached the
+  judge, those it proved, the repairs merged and proven on `main`, and the machine minutes of its jobs and of
+  the runs its pushed answers started, with the requests and tokens it already showed. Counts only: no score,
+  no order of merit, and nothing that asks or chooses an AI reads it.
+- **Guard**: `tests/test_automat_scoreboard.py::test_the_numbers_of_the_week` (the table, the names that may
+  have a row, the minutes) and `::test_a_part_not_read_hides_nothing_else` (a read that fails is "—", never a
+  zero or a smaller sum), `tests/test_automat_fix.py::test_a_round_records_every_ai_and_starts_the_next_at_once`
+  (what is recorded and what never is), `tests/test_automat_deadlock.py`
+  `::test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again` (the stops) and
+  `::test_the_watchdog_names_work_that_asked_nobody_for_two_days` (the closed lists).
+- **Still open**: a round cancelled before its last job and a provider left out of the round's matrix are not
+  recorded, so the availability counts fewer rounds than were started. The rounds before this record are not
+  counted at all. The minutes are read for the newest rounds and commits of the week only (the board says when
+  there were more), and a run's earlier attempts are not counted.
+- **Rule**: what a provider could not do is recorded where it happens, with what it did; a log is not a record.
+
+### 58. A proof that could not read its source ended green with nothing proven (2026-12-20, #550)
+
+- **Sign**: the proof of the eighth fix of #550 (run 50576740265) ended "success" in two minutes. Its plan could
+  not read the translator's releases ("HTTP Error 403: rate limit exceeded": the daily check reads GitHub with
+  no token, from an address it shares), so the candidate's job was never made. The merge took the run as ended:
+  Tests, Security and Arch Linux started whole on a fix nothing had proven, and nothing would run the proof
+  again.
+- **Cause**: jam 50 covers the candidate's job failing on an unread source. When the source is unread already at
+  the plan, the job is left out and the run ends well: for the merge, a run that ended well without the job
+  meant "that work is no longer planned" (`gone`), the only reading there was.
+- **Done**: `tools/automerge.py proof_runs` reads the daily check's own notice on the run (`source_unread`,
+  `tools/check-components.py UNREACHABLE`): such a run is "unread". The judge starts nothing else for it
+  (`first_runs`), and the run goes once more, at once the first time, then half an hour after its last try, for
+  a day (`proof_again`, the hourly pass by `proof_owed`; one rule of times with the plan's, `source_again`).
+  The verdict knows it too (`gather_evidence` "unread"): the job is not "gone", and while the proof is unread
+  the fix waits (`UNREAD_PROOF`), with no note to a person and no AI round, also when the whole checks already
+  ran on the commit. A run of main that could not read the source, and so lacks one of the workflow's jobs to
+  prove, tells nothing of them (`_main_runs`, one reading for each workflow): `gone` does not answer from it. A
+  run started again keeps the day it was made, so "hanging" is counted from its last start (`_run_lost`).
+  Tried on the real run, read only: "unread", to run again, nothing else to start. An adversarial review found
+  the verdict's part, main's run read per job and the hanging re-run; none let a fix merge with less proof.
+- **Guard**: `tests/test_full_auto.py::test_an_untested_fixs_proof_runs_first_and_by_itself` (six more cases:
+  the first time, a fresh try, a try half an hour old, a day old, a job planned away, a job that passed beside
+  another component's unread source, 23 hours old; what the verdict reads, main's own run with one job or
+  two), `tests/test_merge_and_mail.py::test_it_waits_while_checks_run` (the verdict waits),
+  `tests/test_full_auto.py::test_a_checked_pull_request_with_no_verdict_is_judged_within_the_hour` (a re-run is
+  not hanging), `tests/test_maintenance.py::test_a_proof_whose_source_could_not_be_read_asks_no_ai` (the plan,
+  by the same rule of times).
+- **Still open**: the daily check reads GitHub's releases with no token, so the refusal comes back at random; a
+  token there is the owner's decision (that step is kept without credentials on purpose).
+- **Rule**: a run that says it could not look proves nothing, whatever colour it ends.
+
+### 59. One idea a cycle, where only a slow proof can judge (2026-12-20, #550)
+
+- **Sign**: eight attempts at the translator's build on #550, each a cycle of a round and a proof (the failed
+  job done again, 20 to 30 minutes), each proof failed. Every round had three or four different answers that
+  nothing could test; one was taken and the others were thrown away. The round of the eighth attempt took an
+  answer that changed nothing of the cause, while another of the same round worked out the platform from the
+  machine itself and was never tried.
+- **Cause**: where no test names the error every answer is "untested", so the choice among them is blind (jam
+  51 only gives each provider its turn), and the one judge, the proof, saw one answer a cycle.
+- **Done** (the owner's yes, 2026-12-20): the round tries a second answer at the same time
+  (`tools/automat-trial.py`). `tools/automat-fix.py second` names the next untested answer that does something
+  else; after the fix's own push the job decide makes it one commit on the fix's parent, under AUTOMAT's rules
+  (never a workflow, never an adapted test), pushes it to `automation/trial/<the fix's branch>` with the job's
+  own token and starts there the fix's own proof workflow. A trial has no pull request and is never merged.
+  When the fix's own proof has failed on the branch's commit, the next round's prep reads the trial's (`read`),
+  waiting up to 45 minutes while it still runs (the two began together and fail at the same place: a trial
+  that outlived the fix got further): passed, the round asks nobody and the trial's change is its one answer,
+  carried in the AI's place, then judged, committed, proven on its own commit, reviewed and merged by the same
+  rules as any answer; failed, the "candidate" record AUTOMAT's memory keeps of that answer ends "tests-failed"
+  (`tools/automat-memory.py trial_failed`, by the fingerprint of the answer as its AI wrote it, kept in the
+  trial's commit), and the AIs are asked as before. It is read only while it still answers the round: the fix's
+  proof failed (not another job of the workflow), the failure's first round, the branch at the fix it was tried
+  beside or only brought up to date with main since. Not made beside a reserved part's repair, the weekly
+  proof's branch, a builder's branch, a workflow's repair, a fix that made or removed a file, or when the proof
+  is one of Tests, Security and Arch Linux. The weekly sweep deletes a week-old trial, known by the tool's own
+  line in its commit, never by the name alone (`tools/branch-sweep.py`).
+- **Guard**: `tests/test_automat_trial.py` (the commit and where none is made; nine endings of the proof; where
+  a trial still answers the round; the memory and the workflow's wiring),
+  `tests/test_automat_fix.py::test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first`
+  (`second`), `tests/test_branch_sweep.py` (a trial a week old goes).
+- **Still open**: the trial's proven answer is proven once more on its own commit before it merges (the merge
+  rule asks for that very commit), so a passed trial saves the asking and a blind cycle, not that proof. A
+  trial's failed proof is final, also when the machine failed it. The failed answer is among what the AIs are
+  shown only for the same error's signature. Not yet seen on GitHub's machines: whether a trial's push is
+  accepted when the branch's history holds a workflow's change, and the weekly board leaves the trials'
+  minutes out.
+- **Rule**: where only a slow proof can judge, a cycle tries two ideas, and what failed is remembered.
 
 ## Prepared responses (what Claude does, in order)
 

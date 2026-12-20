@@ -108,6 +108,14 @@ wait for ever. It goes on when main's newest run has the job passed or no longer
 moves to main (see below). While the job still fails on main, a fix that only left the job out proves nothing and
 does not merge.
 
+A run that ended well without the job because a component's source could not be read (GitHub refusing the runner,
+the network: the daily check's notice on the run) is neither: no proof was given and nothing was planned away. On
+the fix's commit it is "unread" (`proof_runs`): the judge starts nothing else for it, the run goes once more, at
+once the first time, then half an hour after its last try (`proof_again`, the hourly pass by `proof_owed`), and
+meanwhile the verdict is "wait" (`UNREAD_PROOF`: the job is not "gone", no person and no AI round is asked); after
+a day it is read as any run without the job. On main such a run tells nothing of the jobs it lacks (`_main_runs`),
+so `gone` does not answer from it (JAMS.md 58).
+
 A commit without such a line is judged as before, so PR #540 is neither blocked nor changed by this.
 
 ### Verification after the merge (`tools/automat-memory.py merged`, `settle`, `automerge.yml`)
@@ -189,7 +197,12 @@ to the wrong answer, and provider errors were counted as failures. Once this cha
 - **Archive:** the branch's history before that commit holds the original data. It is never read by the judge.
 
 No other part of AUTOMAT reads an evaluation. `tools/ai-quota.py long_retried` reads the rows of real failures. The weekly
-scoreboard counts requests, not merits.
+scoreboard reads no evaluation either: since 2026-12-20 it counts the records of AUTOMAT's memory themselves
+(`tools/automat-scoreboard.py` `ai_merit`: each record's `proof`, `outcome` and `verified`), per provider: the patches
+of the week that reached the judge, those it proved (`solved`, `progress`), those it could not test (`untested`),
+those it refused, those put on a branch, the fixes merged and what `main` then showed. Counts only, next to the
+provider's availability and machine minutes: no score is made of them, and nothing that asks or chooses an AI reads
+the scoreboard.
 
 ## The consolidation of 2026-12-07
 

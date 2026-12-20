@@ -47,12 +47,14 @@ class FakeGitHub:
     """A repository's branches, open and merged pull requests, what is in main, and the commits' dates (GET);
     the deletions go through push(), a compare-and-swap like git's lease."""
 
-    def __init__(self, branches, in_main=(), open_prs=(), merged=None, dates=None, ghprotected=(), ahead=None):
+    def __init__(self, branches, in_main=(), open_prs=(), merged=None, dates=None, ghprotected=(), ahead=None,
+                 messages=None):
         self.branches = dict(branches)              # name -> sha
         self.in_main = set(in_main)                 # shas contained in main
         self.open_prs = list(open_prs)              # (head ref, base ref, head repo)
         self.merged = dict(merged or {})            # ref -> [(head sha, base ref)] of its merged pull requests
         self.dates = dates or {}
+        self.messages = messages or {}
         self.ghprotected = set(ghprotected)
         self.ahead = dict(ahead or {})              # sha -> what compare says of ahead_by
         self.deleted, self.calls = [], []
@@ -80,7 +82,8 @@ class FakeGitHub:
             return {"ahead_by": 0 if inside else 3, "status": "behind" if inside else "diverged"}
         m = re.fullmatch(r"repos/o/r/commits/([0-9a-f]{40})", path)
         if m:
-            return {"commit": {"committer": {"date": self.dates.get(m.group(1), "2026-11-01T00:00:00Z")}}}
+            return {"commit": {"committer": {"date": self.dates.get(m.group(1), "2026-11-01T00:00:00Z")},
+                               "message": self.messages.get(m.group(1), "a commit")}}
         raise AssertionError("unexpected call: %s" % path)
 
     def push(self, repo, ref, expected):
@@ -281,28 +284,36 @@ def world():
         "claude/moved-after-merge": sha(23),          # merged at an older commit: stays
         "claude/base-of-open": sha(24),               # merged, but an open pull request is based on it: stays
         "claude/fork-head": sha(25),                  # an open pull request from a fork has this name: stays
+        "automation/trial/update-qt": sha(26),        # a round's second answer, tried a week ago: goes, unmerged
+        "automation/trial/autofix-main": sha(27),     # the same, tried this week: its round may still read it
+        "automation/trial/by-hand": sha(28),          # the name alone, not the tool's commit: somebody's work, stays
+        "automation/trial/open-pr": sha(29),          # a trial somebody opened a pull request of: stays
     }
     in_main = {sha(n) for n in (1, 2, 3, 4, 10, 11, 12, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25)}
     dates = {s: old for s in branches.values()}
-    dates[sha(12)] = new
+    dates[sha(12)] = dates[sha(27)] = new
     merged = merged_at_tip(branches, "claude/old-merged", "automation/update/adblock", "claude/fresh-merged",
                            "release/1.1.23", "claude/base-of-open", "claude/fork-head", "claude/unmerged")
     merged["claude/merged-elsewhere"] = [(sha(22), "develop")]
     merged["claude/moved-after-merge"] = [(sha(99), "main")]
     open_prs = [("claude/open-pr", "main", REPO), ("feature/x", "claude/base-of-open", REPO),
-                ("claude/fork-head", "main", "Someone/R")]
-    return FakeGitHub(branches, in_main=in_main, open_prs=open_prs, merged=merged, dates=dates, ghprotected={"ruled"})
+                ("claude/fork-head", "main", "Someone/R"), ("automation/trial/open-pr", "main", REPO)]
+    tried = 'autofix: attempt 2 after a failure of "Tests"\n\nTrial: tried beside %s on automation/update/qt (' % sha(30)
+    return FakeGitHub(branches, in_main=in_main, open_prs=open_prs, merged=merged, dates=dates, ghprotected={"ruled"},
+                      messages={sha(n): tried for n in (26, 27, 29)})
 
 
 def test_the_sweep_deletes_only_what_was_merged_at_its_tip_is_in_main_old_and_unprotected():
     gh = world()
     result = sweep_tool.sweep(REPO, gh, NOW, push=gh.push)
-    assert sorted(gh.deleted) == ["automation/update/adblock", "claude/old-merged", "release/1.1.23"]
+    assert sorted(gh.deleted) == ["automation/trial/update-qt", "automation/update/adblock", "claude/old-merged",
+                                  "release/1.1.23"]
     assert sorted(r for r, _s, _w in result["deleted"]) == sorted(gh.deleted)
     kept = result["kept"]
     assert kept["claude/unmerged"] == "3 commit(s) not in main"
-    assert kept["claude/fresh-merged"] == "newer than 7 days"
-    assert kept["claude/open-pr"] == "an open pull request"
+    assert kept["claude/fresh-merged"] == kept["automation/trial/autofix-main"] == "newer than 7 days"
+    assert kept["claude/open-pr"] == kept["automation/trial/open-pr"] == "an open pull request"
+    assert kept["automation/trial/by-hand"] == "no pull request merged into main at its tip"
     assert kept["claude/fork-head"] == "an open pull request"            # whatever repository it comes from
     assert kept["claude/base-of-open"] == "the base of an open pull request"
     assert kept["release/1.1.24"] == "a release branch whose pull request is not merged"
@@ -329,7 +340,7 @@ def test_ahead_by_must_be_the_integer_zero(ahead):
 def test_a_dry_run_deletes_nothing_and_a_branch_that_moves_stays():
     gh = world()
     result = sweep_tool.sweep(REPO, gh, NOW, dry_run=True, push=gh.push)
-    assert gh.deleted == [] and len(result["deleted"]) == 3 and "dry run" in sweep_tool.summary(result, True)
+    assert gh.deleted == [] and len(result["deleted"]) == 4 and "dry run" in sweep_tool.summary(result, True)
     gh = world()
 
     def moving(repo, ref, expected):
@@ -355,7 +366,7 @@ def test_errors_never_stop_the_sweep_and_are_reported():
             raise RuntimeError("HTTP 422 protected")
         return gh.push(repo, ref, expected)
     result = sweep_tool.sweep(REPO, api, NOW, push=push)
-    assert [r for r, _s, _w in result["deleted"]] == ["automation/update/adblock"]
+    assert [r for r, _s, _w in result["deleted"]] == ["automation/trial/update-qt", "automation/update/adblock"]
     assert result["kept"]["release/1.1.23"] == "not compared with main"
     assert result["errors"] and "claude/old-merged" in result["errors"][0]
 
@@ -395,8 +406,8 @@ def test_a_sweep_that_fails_says_what_failed_on_the_runs_page(tmp_path, capsys):
     out = capsys.readouterr().out
     assert ("::warning title=Branch cleanup::2 branch(es) not judged because GitHub could not be read: "
             "claude/old-merged (its pull requests could not be read); release/1.1.23 (not compared with main)") in out
-    source = (ROOT / "tools/branch-sweep.py").read_text("utf-8").split("def judge(", 1)[1].split("\ndef ", 1)[0]
-    unread = set(re.findall(r'return False, "([^"%]*(?:could not|not compared)[^"%]*)"', source))
+    source = (ROOT / "tools/branch-sweep.py").read_text("utf-8").split("def _aged(", 1)[1].split("\ndef sweep(", 1)[0]
+    unread = set(re.findall(r'return (?:False|None), "([^"%]*(?:could not|not compared)[^"%]*)"', source))
     assert unread == set(sweep_tool.UNREAD) and len(unread) == 4
     lines = sweep_tool.notices({"deleted": [], "kept": {}, "errors": ["claude/x: refused"]})
     assert lines == ["::warning title=Branch cleanup::1 branch(es) not deleted (refused or moved): claude/x: refused"]

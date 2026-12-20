@@ -152,7 +152,11 @@ decisions, status) and CHANGELOG.md.
   the owner's PC).
 - Automatic maintenance (the owner's decisions of 2026-11-22): AI agents work
   only on isolated branches (`automation/update/*`, `automation/builder/*`
-  and the existing maintenance branches), never on `main`; for the builders of
+  and the existing maintenance branches; since 2026-12-20, the owner's yes,
+  `automation/trial/*` too: a round's second answer tried beside its fix,
+  never merged; the next round reads its proof and, when it passed, takes its
+  change as its one answer, judged again as any, `tools/automat-trial.py`), never on
+  `main`; for the builders of
   Dark Reader and uBlock Origin they may only re-anchor I.K.E.'s existing
   patches, with tests; workflow files only as proposals a person reads; they
   never change their own protections or permissions. A vulnerability starts

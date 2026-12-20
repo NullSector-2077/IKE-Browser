@@ -249,7 +249,7 @@ looks"; what the update itself may have broken goes to an AI fix, retried every 
 | What failed | What happens (2026-12-07) |
 |---|---|
 | A step of GitHub's or the runner's, Arch's packages, the engine's crates' download, the gate of the tests alone (a part cancelled or out of time, results missing), git not reaching GitHub in the tests' bookkeeping | the run once more (`not_the_code_yet`); on a candidate's branch (`automation/update/*`, `automation/builder/*`) once more again, then an AI fix on that branch, as the update may be what broke pip, pacman or a download; on `main` an informational issue, and its next run tries again |
-| A fix's proof whose candidate was not made because the component's source could not be read (GitHub's rate limit, the network: the daily check's own words in every failed job's log) | no AI: its failed jobs once more, at once the first time, then when the last try ended half an hour ago (the merge's hourly pass hands the run over again); a run a day old goes to the AI fix as before (`source_not_read`, JAMS.md 50) |
+| A fix's proof whose candidate was not made because the component's source could not be read (GitHub's rate limit, the network: the daily check's own words in every failed job's log) | no AI: its failed jobs once more, at once the first time, then when the last try ended half an hour ago (the merge's hourly pass hands the run over again); a run a day old goes to the AI fix as before (`source_not_read`, JAMS.md 50). When the source could not be read already at the plan, the run ends well without the candidate's job: the merge runs it once more by the same times (`tools/automerge.py proof_again`, JAMS.md 58) |
 | A daily workflow's job (a candidate per component not made or published, the maintenance's engine step, the filter lists' check, the components issue) | its next daily run makes it again (`retry`, a newer run counts instead); the same jobs failing in the run before too is an AI fix of `main` where the log shows code to fix: a traceback in one of AUTOMAT's own tools or a script one of them ran (rule 7 of `tools/automat-rules.py`, never `OWN_NEVER`: `own_tools_at_fault`) or the engine's wrapper not compiling (`repeat_fix`) |
 | The failed run's logs cannot be read | read again tomorrow (`retry`: the ledger starts the plan again), never a fix that guesses |
 | A job of "Security" no rule names | the simple chain's AI fix on that branch (on `main` on `automation/update/security-<job>`); only an advisory with no fixed version anywhere stays blocked |
@@ -293,7 +293,7 @@ and the memory keeps the row of failures per branch and error (for the
 priority of the free quotas). Since 2026-12-07 (docs/automat/JUDGE.md) a round's answers are noted with the
 chosen one last (before, each note closed the one before it as failed, the fix pushed included), each record
 keeps what the judge proved of it (`proof`), the answers that passed and were not chosen are `candidate`, one
-that changes nothing that runs, or only takes the branch back to main's code or to an earlier commit of its own where the same job failed (JAMS.md 45, 49), is `ineffective`, and a provider that could not answer leaves no record. A merged
+that changes nothing that runs, or only takes the branch back to main's code or to an earlier commit of its own where the same job failed (JAMS.md 45, 49; counted from the main the branch last took in, 56), is `ineffective`, and a provider that could not answer leaves no record. A merged
 fix is `verified` proven, pending (its failed job's next run on `main` proves it: `settle`, run by
 `automerge.yml`; a fix of failing tests by its workflow's whole run, as the shards move tests between jobs) or
 failed (the same error came back, on its component or in one of its jobs: its patch is never offered again).
@@ -1844,9 +1844,42 @@ cannot be read is "not verified", never "present".
 **The weekly scoreboard** (2026-11-27, the owner: "simple, but it must work"). `health.yml` runs
 `tools/automat-scoreboard.py` (GET calls only) and edits one issue, "AUTOMAT: tabellone settimanale", in
 Italian: the automation's pull requests merged in the last 7 days and how many by themselves, those still
-waiting and for how long, the AI work of the week from AUTOMAT's memory (runs, answered, no provider, requests
-per provider), the runs of Tests and Arch Linux that passed only when started again (flaky tests or the
-infrastructure, with their jobs), and whether `main`'s latest runs passed.
+waiting and for how long, the AI work of the week, the runs of Tests and Arch Linux that passed only when
+started again (flaky tests or the infrastructure, with their jobs), and whether `main`'s latest runs passed.
+
+The AI work is the week's rounds (answered, no provider) and one table with a row per provider, counts only
+(no score, no ranking; the owner, 2026-12-19: the AIs are judged by real maintenance alone):
+
+- **Availability**: the rounds in which it answered out of those recorded for it, then the commonest reason
+  of the others with its count and that reason's commonest stop. `tools/automat-fix.py` `record_round` records
+  what each provider did in a round with the round itself (`round_part`, `tools/ai-quota.py` `ran --asked`:
+  `rounds` on the provider's row of `quota.json`): a patch, an answer with nothing usable (one the reserve's
+  own checks refused before the judge too), or why no answer was read: the reserve's own result (quota or a
+  busy service, the day's quota spent, no key or no list of models, not free or blocked by the account, an
+  error) and, after an error or a quota, the commonest stop of its requests (`tools/autofix-reserve.py`
+  `note_stop`, the status's `stops`: the answer cut off by its reasoning, the time run out, the HTTP status).
+  Both are closed lists (`ROUND_CLASSES`, `STOPS`), checked by the job that writes the data branch and again
+  by the scoreboard when it reads them (`round_class`: any other key is skipped). A provider that could not
+  answer leaves no record in AUTOMAT's memory: until 2026-12-20 only its requests said it had been asked.
+  Still not recorded, so not in the count: a round cancelled before its last job, a provider left out of the
+  round's matrix, and a provider whose check AUTOMAT itself did not finish (never counted for or against it:
+  the owner, 2026-12-07). The count starts with the first round recorded this way.
+- **Patches that reached the judge**, **those it proved** (solves or improves; then in words those it could
+  not test before the push, those it refused and those put on the branch) and **repairs** (merged, proven on
+  `main`, still waiting for `main`'s tests, an error that came back): AUTOMAT's memory (`ai_merit`, the
+  records of `tools/automat-memory.py`).
+- **Machine minutes** (`ai_minutes`, the sum of the jobs' own times, read from GitHub's runs of the same days
+  as the quota's and the memory's): the provider's `ask` and `check` jobs in the week's rounds, and the runs
+  its pushed answers started (the commit names its author), the proof's workflow apart from the other tests.
+  The runs on the same branches that no AI's commit started (a refresh from `main`, the automation's own
+  commit) are one line under the table. One call per round and per run, so only the newest `MAX_ROUNDS`
+  rounds and `MAX_COMMITS` commits are read, and a listing stops at `PAGES` pages; the text says so each
+  time. A read that fails while the minutes are summed leaves the whole column unread, never a smaller sum.
+- **Requests** and **tokens** (`quota.json`).
+
+Only the providers of `tools/ai-quota.py` `NAMES` have a row: no other name found in the data reaches the
+issue. A part that cannot be read leaves "—" in its own columns, never a zero, and hides no other; one line
+under the table says what "—" and "senza prova" mean.
 
 **New models found by AUTOMAT itself** (block 2, 2026-11-27; the owner: AUTOMAT keeps up with the providers and
 updates the models' names by itself). The weekly check also reads each provider's own list of models (Gemini
@@ -2265,8 +2298,36 @@ plan with its run. On the commit a fix round pushes, the proof runs first and
 by itself when its workflow is not one of Tests, Security and Arch Linux
 themselves (2026-12-20, `first_runs`): they start there once the proof has
 ended and not badly, and a proof that never started is started by the hourly
-pass (`proof_unstarted`). A refresh from `main` and the daily check still start
-them at once.
+pass (`proof_owed`). A run that ended well without the job because a
+component's source could not be read (the daily check's own notice on the run)
+gave no proof: the judge starts nothing else for it, the verdict waits, and
+that run goes once more, at once the first time, then half an hour after its
+last try, for a day (`proof_again`, JAMS.md 58).
+
+**A second answer tried beside the fix** (the owner, 2026-12-20;
+`tools/automat-trial.py`, JAMS.md 59). The proof is the only judge of an
+untested fix and it sees one answer a cycle, so the round that pushes such a
+fix also tries its next untested answer that does something else
+(`tools/automat-fix.py second`): one commit on the fix's own parent, under
+AUTOMAT's rules, pushed to `automation/trial/<the fix's branch>` with the
+job's own token, where the same proof workflow is started (the whole
+rehearsal, as for the fix). A trial has no pull request and is never merged.
+The next round's job `prep` reads it in the failure's first round, when the
+fix's own proof failed on the branch's commit (another job of the same
+workflow failing is not it), and waits up to 45 minutes for a trial's proof
+that still runs: it got further than the fix did. Passed: nobody is asked, the
+trial's change is the round's one answer, and it goes through the judge, the
+commit, its own proof, the review and the merge like any answer. Failed: the
+record AUTOMAT's memory keeps of that answer ends "tests-failed" (found by the
+fingerprint of the answer as its AI wrote it, kept in the trial's commit), so
+it counts among that error's failures, and the AIs are asked as before. A
+trial is not made beside a reserved part's repair, the weekly proof's branch,
+a builder's branch or a workflow's repair, beside a fix that made or removed a
+file, nor when the proof is one of Tests, Security and Arch Linux; a trial a
+week old is deleted by the weekly cleanup. Known limits: a trial's failed
+proof is final, also when the machine and not the answer failed it; the
+weekly board does not show the trials' minutes. A refresh from `main` and the daily check still start them at
+once.
 
 ## The automatic fix
 
@@ -2779,7 +2840,10 @@ the branch only if it still points at the commit that was judged; never an uncon
   `linux/distro-checks`, `docs/multiplatform-plan`), `experiment/file-workers`, any branch GitHub
   itself protects. A `release/*` branch follows the same rule: it stays until its pull request is merged
   into the default branch, then goes like the others. **A branch with commits that are not in `main` is
-  never deleted**, whatever its age (an open candidate, the archive). At most 100 go in
+  never deleted**, whatever its age (an open candidate, the archive); the one exception is a trial
+  (`automation/trial/<name>` whose tip is the commit `tools/automat-trial.py` made: a round's second answer,
+  with no pull request and never merged), which goes when its tip is older than seven days; a branch that only
+  has the name is judged as any other. At most 100 go in
   one run, and every deletion is listed in the run's summary (with what was kept and why); what went
   wrong is said on the run's page: a sweep that could not run is an `::error` naming why (and the summary
   says it), branches not deleted, or not judged because of an error or because GitHub could not be read, a
