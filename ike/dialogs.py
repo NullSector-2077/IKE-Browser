@@ -546,7 +546,8 @@ def _align_forms(page):
         labels = []
         for r in range(f.rowCount()):
             item = f.itemAt(r, R.LabelRole)
-            if item is not None and item.widget() is not None:
+            # a hidden row (QFormLayout.setRowVisible) has no place on the line: its name is not laid out
+            if item is not None and item.widget() is not None and not item.widget().isHidden():
                 labels.append(item.widget())
         if not labels:
             continue
