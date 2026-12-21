@@ -701,42 +701,46 @@ def test_an_ai_fix_of_protected_code_merges_only_with_everything():
     assert merge.ai_requirements(pr, commits, large, approved) == ("merge", "")
 
 
-@pytest.mark.parametrize("why, ref, has_ai, again, step", [
-    (merge.REJECTED + ": Z.AI: x", "automation/update/lists-2026-11-22", True, False, "fix"),
-    ("AUTOMAT's simple rules refuse the AI's change: x", "automation/autofix-main", True, False, "fix"),
-    ("ike/updater.py: the static guard refuses it: tier B", "automation/update/adblock", True, False, "fix"),
-    ("a second version raise: main's 1.1.23 is not published yet", "automation/update/darkreader", False, False,
+@pytest.mark.parametrize("why, ref, has_ai, past, step", [
+    (merge.REJECTED + ": Z.AI: x", "automation/update/lists-2026-11-22", True, {}, "fix"),
+    ("AUTOMAT's simple rules refuse the AI's change: x", "automation/autofix-main", True, {}, "fix"),
+    ("ike/updater.py: the static guard refuses it: tier B", "automation/update/adblock", True, {}, "fix"),
+    ("a second version raise: main's 1.1.23 is not published yet", "automation/update/darkreader", False, {},
      "refresh"),
-    ("CHANGELOG.md: a heading of another version (1.1.24; main's is 1.1.23)", "automation/autofix-main", True, False,
+    ("CHANGELOG.md: a heading of another version (1.1.24; main's is 1.1.23)", "automation/autofix-main", True, {},
      "refresh"),
-    ("main's version is published already: the version must be raised", "automation/update/darkreader", False, False,
+    ("main's version is published already: the version must be raised", "automation/update/darkreader", False, {},
      "rebuild"),
     # the version is never an AI's: raised by the refresh where the daily maintenance does not make the branch again
-    ("main's version is published already: the version must be raised", "automation/autofix-main", True, False,
+    ("main's version is published already: the version must be raised", "automation/autofix-main", True, {},
      "refresh"),
     # 2026-12-07: one rerun of the checks; the same verdict after it, or a required test skipped: the AI fix
-    ("not fully verified: build failed", "automation/update/crates", False, False, "checks"),
-    ("not fully verified: build failed", "automation/update/crates", False, True, "fix"),
-    ("the check tests did not pass", "automation/update/crates", True, False, "plan"),      # its run: the plan's
-    ("the check tests did not pass", "automation/update/crates", True, True, "fix"),
+    ("not fully verified: build failed", "automation/update/crates", False, {}, "checks"),
+    ("not fully verified: build failed", "automation/update/crates", False, {"again": True}, "fix"),
+    ("the check tests did not pass", "automation/update/crates", True, {}, "plan"),      # its run: the plan's
+    # 2026-12-21: a day later, still the newest failure and no round since: the checks once more; failed again and
+    # given to no AI by the plan (it told, or had nothing to do): the judge's fix; else the plan keeps it
+    ("the check tests did not pass", "automation/update/crates", True, {"stale": True}, "checks"),
+    ("the check tests did not pass", "automation/update/crates", True, {"again": True, "answer": "nobody"}, "fix"),
+    ("the check tests did not pass", "automation/autofix-main", True, {"again": True, "answer": "plan"}, "plan"),
     ("not fully verified: %s: tests/test_x.py::t (no display)" % merge.SKIPPED_WHY, "automation/update/crates", False,
-     False, "fix"),
-    ("ike/x.py: the update's commit may not change it", "automation/update/crates", False, False, "rebuild"),
-    ("ike/x.py: removed outside the update's own files", "automation/update/breeze-icons", False, False, "rebuild"),
+     {}, "fix"),
+    ("ike/x.py: the update's commit may not change it", "automation/update/crates", False, {}, "rebuild"),
+    ("ike/x.py: removed outside the update's own files", "automation/update/breeze-icons", False, {}, "rebuild"),
     # a branch nothing rebuilds (a security update): the AI fix tries from the reason, never the same verdict for ever
-    ("ike/x.py: removed outside the update's own files", "automation/update/security-rustsec-2026-0001", False, False,
+    ("ike/x.py: removed outside the update's own files", "automation/update/security-rustsec-2026-0001", False, {},
      "fix"),
-    ("a trial", "automation/autofix-main", True, False, "judge"),
-    ("a commit the automation did not write (x)", "automation/update/crates", False, False, "judge"),
+    ("a trial", "automation/autofix-main", True, {}, "judge"),
+    ("a commit the automation did not write (x)", "automation/update/crates", False, {}, "judge"),
     # a take-back git could not compute again is read again; one that is wrong for good is no reason to wait
     # for ever: it goes on as any refusal (the candidate is made again where the daily maintenance makes it)
-    (merge.NOT_UNDONE + "not checked: git", "automation/autofix-main", True, False, "judge"),
-    (merge.NOT_UNDONE + merge.NOT_FETCHED, "automation/update/crates", False, False, "judge"),
-    (merge.NOT_UNDONE + "its tree is not the named fixes undone", "automation/update/crates", False, False, "rebuild"),
-    ("a repair that takes back a fix this pull request does not hold", "automation/autofix-main", True, False, "fix"),
+    (merge.NOT_UNDONE + "not checked: git", "automation/autofix-main", True, {}, "judge"),
+    (merge.NOT_UNDONE + merge.NOT_FETCHED, "automation/update/crates", False, {}, "judge"),
+    (merge.NOT_UNDONE + "its tree is not the named fixes undone", "automation/update/crates", False, {}, "rebuild"),
+    ("a repair that takes back a fix this pull request does not hold", "automation/autofix-main", True, {}, "fix"),
 ])
-def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, again, step):
-    assert merge.next_step(why, ref, has_ai, again) == step
+def test_what_is_not_merged_is_never_left_for_a_person(why, ref, has_ai, past, step):
+    assert merge.next_step(why, ref, has_ai, **past) == step
     text = merge.person_text(why, "owner", SHA, step)
     assert merge.NEXT_MARK % step in text
     assert "@owner" not in text and "non serve fare niente" in text and merge.NEXT[step] in text
@@ -802,43 +806,55 @@ AI_COMMIT = {"commit": {"message": 'autofix: attempt 1 after a failure of "Tests
                         "committer": {"date": "2026-12-07T03:00:00Z"}}}
 
 
-@pytest.mark.parametrize("said, started, status, commits, result, judged", [
-    ([], "2026-12-07T04:00:00Z", "completed", [], "judged", (False, "")),                  # first judging
-    ([_note("checks", TODAY)], "2026-12-07T04:00:00Z", "completed", [], "judged today", None),
-    ([_note("checks", TODAY)], "2026-12-07T05:30:00Z", "completed", [], "judged", (True, "2026-12-07T05:00:00Z")),
-    ([_note("plan", TODAY)], "2026-12-07T05:30:00Z", "completed", [], "judged", (True, "2026-12-07T05:00:00Z")),
-    ([_note("fix", TODAY)], "2026-12-07T05:30:00Z", "completed", [], "judged", (False, "2026-12-07T05:00:00Z")),
-    ([_note("checks", YESTERDAY)], "2026-12-06T04:00:00Z", "completed", [], "judged",          # a new day
-     (False, "2026-12-06T05:00:00Z")),
-    ([_note("checks", TODAY, "0" * 40)], "2026-12-07T04:00:00Z", "completed", [], "judged", (False, "")),
-    ([], "2026-12-07T11:00:00Z", "in_progress", [], "a check runs: judged when it ends", None),
-    ([], "2026-12-07T04:00:00Z", "completed", [AI_COMMIT], "its AI review is being written", None),
+FRESH = {"again": False, "stale": False}
+
+
+@pytest.mark.parametrize("said, started, status, commits, main, result, judged", [
+    ([], "2026-12-07T04:00:00Z", "completed", [], "", "judged", (FRESH, "")),                    # first judging
+    ([_note("checks", TODAY)], "2026-12-07T04:00:00Z", "completed", [], "", "judged today", None),
+    # main moved after the note (a merge, JAMS.md 61): read again, as anything the note no longer knows
+    ([_note("checks", TODAY)], "2026-12-07T04:00:00Z", "completed", [], "2026-12-07T06:00:00Z", "judged",
+     (FRESH, "2026-12-07T05:00:00Z")),
+    ([_note("checks", TODAY)], "2026-12-07T05:30:00Z", "completed", [], "", "judged",
+     (dict(FRESH, again=True), "2026-12-07T05:00:00Z")),
+    # the plan ran its failed job once more after the note: not the judge's rerun, no AI fix for it
+    ([_note("plan", TODAY)], "2026-12-07T05:30:00Z", "completed", [], "", "judged", (FRESH, "2026-12-07T05:00:00Z")),
+    ([_note("fix", TODAY)], "2026-12-07T05:30:00Z", "completed", [], "", "judged", (FRESH, "2026-12-07T05:00:00Z")),
+    ([_note("checks", YESTERDAY)], "2026-12-06T04:00:00Z", "completed", [], "", "judged",          # a new day
+     (FRESH, "2026-12-06T05:00:00Z")),
+    # left to the plan yesterday, nothing since: the old daily rerun is due (stale)
+    ([_note("plan", YESTERDAY)], "2026-12-06T04:00:00Z", "completed", [], "", "judged",
+     (dict(FRESH, stale=True), "2026-12-06T05:00:00Z")),
+    ([_note("checks", TODAY, "0" * 40)], "2026-12-07T04:00:00Z", "completed", [], "", "judged", (FRESH, "")),
+    ([], "2026-12-07T11:00:00Z", "in_progress", [], "", "a check runs: judged when it ends", None),
+    ([], "2026-12-07T04:00:00Z", "completed", [AI_COMMIT], "", "its AI review is being written", None),
 ])
 def test_the_pass_judges_a_commit_once_a_day_and_again_when_its_checks_ran(monkeypatch, said, started, status,
-                                                                          commits, result, judged):
+                                                                          commits, main, result, judged):
     """2026-12-21 (the review of AUTOMAT's complexity): every pass looks at every open pull request of the
     automation, so what follows a verdict acts once per commit: a commit judged already today, whose checks did not
-    run since, is not judged again (the daily check's own round of judging is gone: a new day judges it again,
-    counting the fix's rounds from its last judging); checks that started after its note judge it again, and the
-    same verdict after a rerun the note asked for goes to the AI fix (again). While a check runs, or the AI review
-    asked for is being written, nothing is decided: their end wakes the judge."""
+    run since and with no newer main, is not judged again (the daily check's own round of judging is gone: a new
+    day judges it again, counting the fix's rounds from its last judging); checks that started after its note judge
+    it again, and the same verdict after the rerun the judge asked for goes to the AI fix (again). While a check
+    runs, or the AI review asked for is being written, nothing is decided: their end wakes the judge."""
     done = []
-    monkeypatch.setattr(merge, "judge_commit", lambda repo, p, commits, checks, again, since, *a: done.append(
-        (again, since)) or "judged")
+    monkeypatch.setattr(merge, "judge_commit", lambda repo, p, commits, checks, past, since, *a: done.append(
+        (past, since)) or "judged")
     monkeypatch.setattr(merge, "gh", lambda *a: pytest.fail("nothing is started: %s" % (a,)))
 
     def api(path):
         if "/check-runs" in path:
-            return {"check_runs": [{"name": "tests", "status": status, "started_at": started}]}
+            return {"check_runs": [{"name": name, "status": status if name == "tests" else "completed",
+                                    "conclusion": "success", "started_at": started} for name in merge.VERIFIED_CHECKS]}
         if "/workflows/ai-review.yml/runs?created=" in path:
             return {"workflow_runs": [{"display_title": merge.REVIEW_TITLE % ("1" * 40)}]}
         if "/runs?" in path:
             return {"workflow_runs": [{"id": 1, "status": "completed", "conclusion": "success"}]}
-        return commits if "/commits?" in path else []
+        return commits if "/commits?" in path else {"mergeable": True} if path.endswith("/pulls/8") else []
     monkeypatch.setattr(merge, "api", api)
     pr = dict(mm.pr("automation/update/crates"), number=8,
               head={"ref": "automation/update/crates", "sha": "1" * 40, "repo": {"full_name": "o/r"}})
-    assert merge.judge_pr("o/r", pr, said, now=NOW) == result
+    assert merge.judge_pr("o/r", pr, said, now=NOW, main={"at": main, "merged": False}) == result
     assert done == ([judged] if judged else [])
 
 
@@ -846,17 +862,18 @@ def test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_o
     """2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had started, and
     the fix waited for the next daily check. Every pass (each wake and every hour) starts, on each pull request of
     the automation, what its commit's checks owe (owed_runs, docs/automat/JAMS.md 77): checks that were lost (the
-    account's suspension of 2026-12-07 cut #550's short: cancelled, never started, hanging) and, for an untested
-    fix, its proof alone (JAMS.md 52); a real failure is the fix chain's, never started again here, and nothing is
-    started beside a round of the fix that still runs on the branch. What an earlier run of a check left queued
-    does not keep a commit whose checks ran again from its judge. A failure nobody acted on goes to the automatic
-    fix with its run (hand_over, JAMS.md 42 and 79), half an hour after it ended, once an hour; never when a round
-    came since or the rounds cannot be read."""
+    account's suspension of 2026-12-07 cut #550's short: cancelled, never started, hanging), once per commit and
+    workflow, and, for an untested fix, its proof alone (JAMS.md 52); a real failure is the fix chain's, never
+    started again here, and nothing is started beside a round of the fix that still runs on the branch. What an
+    earlier run of a check left queued does not keep a commit whose checks ran again from its judge. A failure
+    nobody acted on goes to the automatic fix with its run (hand_over, JAMS.md 42 and 79), half an hour after it
+    ended; never when the plan already answered it (an issue told stays told: JAMS.md 79), a round came since or
+    the rounds cannot be read. A pull request judged today costs its checks' read and no more."""
     def pr_at(n, sha, ref="automation/autofix-main"):
         return {"number": n, "head": {"ref": ref, "sha": sha * 40, "repo": {"full_name": "o/r"}}}
     refs = {2: "automation/update/qt", 4: "automation/update/x", 5: "fix/a-persons-branch", 9: "automation/update/y",
             11: "automation/update/z"}
-    prs = [pr_at(n, "123456789abcdef"[n - 1], refs.get(n, "automation/autofix-main")) for n in range(1, 16)]
+    prs = [pr_at(n, "123456789abcdef0"[n - 1], refs.get(n, "automation/autofix-main")) for n in range(1, 17)]
     planned = _note("plan", dt.datetime(2026, 12, 7, 19, 30, tzinfo=dt.timezone.utc))
     said = {n: [dict(planned, body=planned["body"].replace("1" * 40, prs[n - 1]["head"]["sha"]))]
             for n in (3, 8, 9, 12, 13, 15)}
@@ -868,34 +885,50 @@ def test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_o
                         "committer": {"date": "2026-12-07T16:00:00Z"}}}
     plain = {"commit": {"message": "x", "committer": {"date": "2026-12-07T16:00:00Z"}}}
 
-    def run(n, sha, conclusion, status="completed", ended="2026-12-07T19:28:35Z"):
+    def run(n, sha, conclusion, status="completed"):
         return {"id": n, "head_sha": sha * 40, "status": status, "conclusion": conclusion,
-                "created_at": "2026-12-07T17:00:00Z", "updated_at": ended}
-    # #1: Tests "failed" with no job of its own failed (cut short), #2: Arch cancelled, #3: Tests really failed,
-    # #4: Security still queued after hours beside a run waiting for a person's approval, and Arch never run;
-    # #12's Tests failed ten minutes ago, #13's failure was handed over already in the last hour
-    runs = {("1", "tests.yml"): [run(10, "1", "failure")], ("2", "arch.yml"): [run(20, "2", "cancelled"),
-                                                                               run(21, "2", "success")],
-            ("3", "tests.yml"): [run(30, "3", "failure")],
+                "created_at": "2026-12-07T17:00:00Z", "updated_at": "2026-12-07T19:28:35Z"}
+    # #1: Tests "failed" with no job of its own failed (cut short), #2: Arch cancelled, #4: Security still queued
+    # after hours beside a run waiting for a person's approval, and Arch never run; #16: Arch lost twice (started
+    # again once already: its verdict says so, never a restart on every pass)
+    runs = {("1", "tests.yml"): [run(10, "1", "failure")], ("2", "arch.yml"): [run(20, "2", "cancelled")],
             ("4", "security.yml"): [run(40, "4", "action_required"), run(41, "4", None, "queued")],
             ("4", "arch.yml"): [], ("7", "daily-maintenance.yml"): [run(70, "7", "cancelled")],
             ("8", "daily-maintenance.yml"): [run(80, "8", "failure")],
             ("9", "daily-maintenance.yml"): [run(90, "9", "failure")], ("a", "daily-maintenance.yml"): [],
-            ("b", "tests.yml"): [], ("c", "tests.yml"): [run(120, "c", "failure", ended="2026-12-07T20:10:00Z")],
-            ("d", "tests.yml"): [run(130, "d", "failure")]}
+            ("b", "tests.yml"): [], ("0", "arch.yml"): [run(161, "0", "cancelled"), run(160, "0", "cancelled")]}
     runs.update({(sha, w): [] for sha in "7a" for w in merge.RUNS})     # nothing beside the proof
     failed = [{"name": "candidate (x)", "status": "completed", "conclusion": "failure"}]
     jobs = {"10": [{"conclusion": "success"}, {"conclusion": None}, {"conclusion": "cancelled"}],
-            "30": [{"conclusion": "failure"}], "70": [dict(failed[0], conclusion="cancelled")], "80": failed,
-            "90": failed, "120": [{"conclusion": "failure"}], "130": [{"conclusion": "failure"}]}
+            "70": [dict(failed[0], conclusion="cancelled")], "80": failed, "90": failed,
+            "500": [{"name": "report", "conclusion": "success",
+                     "steps": [{"name": merge.TELL_STEP, "conclusion": "success"}]}]}
     rounds = [{"display_title": "AUTOMAT fix automation/update/y round 2", "status": "completed"},
               {"display_title": "AUTOMAT fix automation/update/z round 1", "status": "in_progress"}]
+    # the checks that failed on the commits judged today: #3's Tests, #8's and #9's proofs, #12's Tests ten minutes
+    # ago, #13's Tests whose failure the plan answered by telling (run 500)
+    failing = {"3": ("tests", 30, "19:28"), "8": ("candidate (x)", 80, "19:28"), "9": ("candidate (x)", 90, "19:28"),
+               "c": ("tests", 120, "20:10"), "d": ("tests", 130, "19:28")}
+
+    def checks_of(sha):
+        found = [{"name": "tests", "status": "queued", "started_at": "2026-12-07T16:00:00Z"}] + [   # an earlier run's
+            {"name": name, "status": "in_progress" if sha == "6" else "completed", "conclusion": "success",
+             "started_at": "2026-12-07T20:00:00Z" if sha == "6" else "2026-12-07T17:00:00Z"}
+            for name in merge.VERIFIED_CHECKS]
+        if sha in failing:
+            name, run_id, ended = failing[sha]
+            found = [c for c in found if c["name"] != name] + [
+                {"name": name, "status": "completed", "conclusion": "failure", "started_at": "2026-12-07T17:00:00Z",
+                 "completed_at": "2026-12-07T%s:00Z" % ended,
+                 "details_url": "https://github.com/o/r/actions/runs/%d/job/1" % run_id}]
+        return found
 
     def api(path):
         if "/workflows/automat-fix.yml/runs?created=" in path:
             return {"workflow_runs": rounds}
         if "/workflows/autofix.yml/runs?created=" in path:
-            return {"workflow_runs": [{"display_title": merge.PLAN_TITLE % "run/130"}]}
+            return {"workflow_runs": [{"id": 500, "display_title": merge.PLAN_TITLE % "run/130", "status": "completed",
+                                       "conclusion": "success", "created_at": "2026-12-07T19:40:00Z"}]}
         if "/runs?" in path:
             sha, workflow = re.search(r"head_sha=(\w)", path).group(1), path.split("/")[5]
             return {"workflow_runs": runs[(sha, workflow)]} if (sha, workflow) in runs else {
@@ -903,15 +936,12 @@ def test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_o
         if "/jobs?" in path:
             return {"jobs": jobs.get(path.split("/")[5], [])}
         if "/check-runs" in path:
-            sha = path.split("/")[4][0]
-            return {"check_runs": [
-                {"name": "tests", "status": "queued", "started_at": "2026-12-07T16:00:00Z"},      # an earlier run's
-                {"name": "tests", "status": "in_progress" if sha == "6" else "completed",
-                 "conclusion": "failure" if sha in "389cd" else "success",
-                 "started_at": "2026-12-07T20:00:00Z" if sha == "6" else "2026-12-07T17:00:00Z"}]}
+            return {"check_runs": checks_of(path.split("/")[4][0])}
         if "/commits?" in path:
             read.append(path.split("/")[4])
             return [proof] if re.search(r"/pulls/(7|8|9|10)/", path) else [plain]
+        if path.endswith("/commits/main"):
+            return {"commit": {"committer": {"date": "2026-12-07T10:00:00Z"}}}
         return prs if "/pulls?" in path else said.get(int(path.split("/")[4]), [])
     calls, judged, read = [], [], []
     monkeypatch.setattr(merge, "api", api)
@@ -919,8 +949,8 @@ def test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_o
     monkeypatch.setattr(merge, "judge_commit", lambda repo, p, *a: judged.append(p["number"]) or "judged")
     now = dt.datetime(2026, 12, 7, 20, 20, tzinfo=dt.timezone.utc)
     assert merge.judge_all("o/r", now=now) == 0
-    assert judged == [14]                                   # #5 is a person's branch, #6's check still runs
-    assert "15" not in read and "6" not in read             # judged today and nothing failed: one read of its checks
+    assert judged == [14, 16]                               # #5 is a person's branch, #6's check still runs
+    assert not set(read) & {"3", "6", "8", "9", "12", "13", "15"}    # judged today, or a check runs: no more read
     on = "workflow run %s --repo o/r --ref %s"
     assert calls == [on % ("tests.yml", "automation/autofix-main"), on % ("arch.yml", "automation/update/qt"),
                      "workflow run autofix.yml --repo o/r --ref main -f run_id=30",
@@ -944,6 +974,37 @@ def test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_o
     assert "schedule:" in workflow and "--unjudged" not in workflow
     daily_check = (WORKFLOWS / "daily-check.yml").read_text()
     assert "--daily" not in daily_check and "judge-again" not in daily_check
+
+
+@pytest.mark.parametrize("jobs, conclusion, status, answer", [
+    ([], None, None, ""),                                                          # never asked
+    ([], "failure", "completed", ""),                                              # its plan ended badly
+    ([], None, "in_progress", "busy"),
+    ([{"name": "rerun", "conclusion": "success"}], "success", "completed", "rerun"),
+    ([{"name": "simple", "conclusion": "success"}], "success", "completed", "fix"),
+    ([{"name": "report", "conclusion": "success", "steps": [{"name": merge.TELL_STEP, "conclusion": "success"}]}],
+     "success", "completed", "issue"),
+    ([{"name": "report", "conclusion": "success", "steps": [{"name": merge.TELL_STEP, "conclusion": "skipped"}]}],
+     "success", "completed", "retry"),
+    ([{"name": "plan", "conclusion": "success"}], "success", "completed", "skip"),
+])
+def test_the_automatic_fixs_answer_to_a_failure_is_read_from_its_run(monkeypatch, jobs, conclusion, status, answer):
+    """2026-12-21 (JAMS.md 79): the judge reads what the automatic fix answered to a failed run from the jobs of its
+    plan's run (its name says the run it answers), so that a failure is answered once: handed over only when it was
+    never answered, or its answer was "ask again later"; the judge's own fix only after the checks it ran once
+    more failed again and the plan gave that to no AI. The names it reads are autofix.yml's own."""
+    mine = [{"id": 9, "display_title": merge.PLAN_TITLE % "run/41", "status": status, "conclusion": conclusion,
+             "created_at": "2026-12-07T19:40:00Z"}] if status else []
+    other = {"id": 8, "display_title": merge.PLAN_TITLE % "run/42", "status": "completed", "conclusion": "success"}
+    monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": mine + [other]} if "/autofix.yml/" in path
+                        else {"jobs": jobs})
+    assert merge.plan_answer("o/r", "41", "2026-12-07T19:00:00Z")[0] == answer
+    monkeypatch.setattr(merge, "api", lambda path: (_ for _ in ()).throw(RuntimeError("HTTP 502")))
+    assert merge.plan_answer("o/r", "41", "2026-12-07T19:00:00Z") == ("busy", "")       # a doubt starts nothing
+    autofix = (WORKFLOWS / "autofix.yml").read_text()
+    for job in list(merge.PLAN_JOBS) + [merge.REPORT_JOB]:
+        assert "\n  %s:\n" % job in autofix, job
+    assert "- name: %s\n" % merge.TELL_STEP in autofix.split("\n  report:\n", 1)[1]
 
 
 # --- the required check GitHub expects from the pull request itself --------------------------------------
@@ -981,8 +1042,9 @@ def test_an_untested_fixs_proof_runs_first_and_by_itself(monkeypatch, workflow, 
     """2026-12-20, PR #550 (docs/automat/JAMS.md 52): seven failed attempts each ran Tests and Arch Linux whole,
     about 240 machine minutes that decided nothing, beside the proof that alone decided. The job that failed runs
     first and by itself when its workflow is not one of the checks every commit runs; the others start once it has
-    ended and not badly. Whatever else it shows (skipped, no such job, unread), everything starts as before and the
-    merge's own rules judge: a commit is never left with nothing running. A run that ended well without the job
+    ended and not badly. Whatever else it shows (skipped, no such job), everything starts as before and the
+    merge's own rules judge: a commit is never left with nothing running. When GitHub cannot be read, nothing is
+    taken for a proof gone: the commit is judged on a later pass. A run that ended well without the job
     because a component's source could not be read (JAMS.md 58) gave no proof: nothing else starts, and the run
     goes once more, at once the first time, then half an hour after its last try, for a day."""
     sha, fix = "c" * 40, "automation/autofix-main"
@@ -1012,6 +1074,15 @@ def test_an_untested_fixs_proof_runs_first_and_by_itself(monkeypatch, workflow, 
     commits = commits if workflow else []
     everything = merge.RUNS + ((workflow,) if workflow and workflow not in merge.RUNS else ())
     proofs = merge._proofs("o/r", sha, commits, now)
+    if run == "unread":     # never taken for a proof that planned the job away: judged on a later pass, by itself
+        ended = [{"name": name, "status": "completed", "conclusion": "success", "started_at": times["created_at"]}
+                 for name in merge.VERIFIED_CHECKS]
+        monkeypatch.setattr(merge, "api", lambda path: {"check_runs": ended} if "/check-runs?" in path
+                            else commits if "/pulls/5/commits?" in path else api(path))
+        pr = {"number": 5, "head": {"ref": fix, "sha": sha}}
+        assert proofs is None and merge.judge_pr("o/r", pr, [], dry_run=True, now=now).startswith(
+            "the proof of its fix could not be read") and not calls
+        return
     first = merge.first_runs(fix, commits, proofs)
     assert first == ((workflow,) if alone else everything)
     due, owed = merge.owed_runs("o/r", proofs, merge.commit_runs("o/r", fix, sha, commits), first, now)
