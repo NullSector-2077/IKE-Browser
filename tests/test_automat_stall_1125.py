@@ -158,7 +158,7 @@ GEMINI_429 = json.dumps({"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", 
 
 
 def test_one_gemini_models_429_neither_spends_gemini_nor_predicts_its_day(quota):
-    assert quota.learned_quotas(GEMINI_429) == {"day_requests": 250}
+    assert quota.quota_failure_tokens(GEMINI_429) is None                     # a daily value is not read
     budget = quota.Budget(state=quota.empty_state(), candidate=CANDIDATE, now=NOW)
     budget.note("Antigravity", 10, status=429, body=GEMINI_429)
     # the quota is one model's (PerProjectPerModel, 2026-11-28): the provider is not spent, the next model goes on;
@@ -169,9 +169,14 @@ def test_one_gemini_models_429_neither_spends_gemini_nor_predicts_its_day(quota)
     assert quota.Budget(state=state, candidate=CANDIDATE, now=NOW).allows("Antigravity", 100) == (True, "")
 
 
-def test_nothing_is_learned_from_words_without_a_value(quota):
-    assert quota.learned_quotas('{"error": {"message": "quota exceeded PerDay"}}') == {}
-    assert quota.learned_quotas('quotaId: "GenerateRequestsPerDay-FreeTier", quotaValue: "0"') == {}
+def test_only_a_plausible_minute_value_of_the_error_is_learned(quota):
+    minute = 'quotaId: "GenerateContentInputTokensPerModelPerMinute-FreeTier", quotaValue: "%s"'
+    assert quota.quota_failure_tokens('{"error": {"message": "quota exceeded PerMinute tokens"}}') is None
+    assert quota.quota_failure_tokens(minute % "0") is None and quota.quota_failure_tokens(minute % "99") is None
+    # a value it names is learned as the provider's minute, and the next request is fitted to it
+    budget = quota.Budget(state=quota.empty_state(), candidate=CANDIDATE, now=NOW)
+    budget.note("Antigravity", 10, status=429, body=minute % "250000")
+    assert budget.minute_limit("Antigravity", "tokens") == 250000
 
 
 def test_a_failure_of_main_ends_when_mains_tests_are_green_again(quota):

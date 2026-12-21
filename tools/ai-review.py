@@ -457,7 +457,7 @@ def ask_reviewer(provider, always, user, env, opener, reserve, spend=None, avoid
             size, meter = 0, None
             if spend is not None:
                 size = int((len(system) + len(user)) / float(spend.limits.get("chars_per_token") or 3)) + ANSWER_TOKENS
-                ok, why = spend.allows(provider, size, "review")
+                ok, why = spend.allows(provider, size)
                 if not ok:
                     print("%s: not asked (%s)" % (provider, reserve.for_log(why)), flush=True)
                     spend.skipped[provider] = why
@@ -997,8 +997,7 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
             # OpenRouter's free models share one daily cap of the account: read from the account when it can be
             key = (env.get("OPENROUTER_API_KEY") or "").strip()
             if key:
-                spend.account("OpenRouter", quota.read_account(spend.conf("OpenRouter"), key, opener,
-                                                               REGISTRY.OPENROUTER_KEY_INFO))
+                spend.account("OpenRouter", quota.read_account(key, opener, REGISTRY.OPENROUTER_KEY_INFO))
         rules = _tool("automat-rules")
         result = review((folder / "diff.patch").read_text("utf-8", "replace"),
                         (folder / "failure.md").read_text("utf-8", "replace"), request.get("author") or "",
