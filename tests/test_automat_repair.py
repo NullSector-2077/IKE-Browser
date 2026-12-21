@@ -134,14 +134,22 @@ def test_what_needs_no_ai_is_found_and_repaired_in_one_commit(world, tmp_path, r
 
 
 FILE, TOOL = "ike/build.py", "tools/build.sh"
-FOUND = load("automat-rules").OWN_FOUND
+FOUND, memory = load("automat-rules").OWN_FOUND, load("automat-memory")
+LINK, PACK = "collect2: error: ld returned 1 exit status", "auditwheel: error: cannot repair"
+SYNTAX, CMAKE = "tools/build.sh: line 3: syntax error: unexpected end of file", "CMake Error at CMakeLists.txt:7 (x):"
+WRAP = "##[error]Process completed with exit code 1."         # it only says a command failed: no error's mark
+
+
 PROOF = "Proof: the failed job must pass on this commit: .github/workflows/daily-maintenance.yml, job candidate (x)\n"
 
 
-def fix(n, text, name=FILE, proof="failed", author="Groq / m"):
+def fix(n, text, name=FILE, proof="failed", author="Groq / m", asked="", shows=()):
     """An AI's fix after a failure of the daily candidate, and what GitHub shows of its own proof on its own
-    commit ("failed", "passed", "" while nothing says); proof None: its tests judged it, no job had to pass."""
+    commit ("failed", "passed", "" while nothing says); proof None: its tests judged it, no job had to pass.
+    asked: the errors of the failure it answered; shows: the errors its own failed proof shows."""
     lines = "" if proof is None else PROOF + "Shown: %s\n" % proof
+    lines += memory.answered("\n".join(asked)) + "\n" if asked else ""
+    lines += "Errors: %s\n" % ",".join(memory.marks("\n".join(shows))) if shows else ""
     lines += FOUND + "\n" if name.startswith("tools/") else ""     # the workflow's line for one of AUTOMAT's tools
     return ('autofix: attempt %d after a failure of "Daily maintenance candidate"\n\n%sChain: AUTOMAT\'s simple '
             "chain (round 1)\nAuthor: %s\n" % (n, lines, author), {name: text})
@@ -150,6 +158,11 @@ def fix(n, text, name=FILE, proof="failed", author="Groq / m"):
 def proved(sha, message):
     """The stand-in for GitHub's runs: what the fix's own commit says its proof showed."""
     return dict(re.findall(r"^(Shown): (\w*)$", message, re.M)).get("Shown", "")
+
+
+def shown(sha, message):
+    """The stand-in for the failed proof's log: the errors the fix's own commit says it shows."""
+    return [m for m in dict(re.findall(r"^(Errors): ([\w,]*)$", message, re.M)).get("Errors", "").split(",") if m]
 
 
 UPDATE = ("update: x 1 -> 2 (no AI)", {FILE: "a=1\nb=1\nc=1\n"})
@@ -229,6 +242,63 @@ def test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked(world
     assert merge.TAKEN.findall(again) == [later]
 
 
+A, B, C = "a=9\nb=1\nc=1\n", "a=9\nb=9\nc=1\n", "a=9\nb=9\nc=9\n"
+PAST = {
+    # PR #550: the fix repaired the link, the build then stopped at the packaging
+    "it got past the error it answered": ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK, WRAP])], 0, 1),
+    "the error it answered still stands": ([UPDATE, fix(1, A, asked=[LINK], shows=[LINK, WRAP])], 1, None),
+    "the error still stands beside a new one": ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK, LINK])], 1, None),
+    "one of the two errors it answered still stands": ([UPDATE, fix(1, A, asked=[LINK, CMAKE], shows=[CMAKE, PACK])], 1, None),
+    "neither of the two does": ([UPDATE, fix(1, A, asked=[LINK, CMAKE], shows=[PACK])], 0, 1),
+    "the next fix left its own error standing: it alone comes out":
+        ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK]), fix(2, B, asked=[PACK], shows=[PACK, WRAP])], 1, 1),
+    "each got past its own: both stay":
+        ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK]), fix(2, B, asked=[PACK], shows=[SYNTAX])], 0, 2),
+    # the first fix had only hidden the link by failing sooner, or the second brought it back: the branch goes
+    # back to where the link was asked, and nothing is left that a later answer would have to undo
+    "the error a fix under it answered shows again: both come out":
+        ([UPDATE, fix(1, A, asked=[LINK], shows=[SYNTAX]), fix(2, B, asked=[SYNTAX], shows=[LINK, WRAP])], 2, None),
+    "down to the fix that answered it, the one between too, never the one under":
+        ([UPDATE, fix(1, A, asked=[CMAKE], shows=[LINK]), fix(2, B, asked=[LINK], shows=[SYNTAX]),
+          fix(3, C, asked=[SYNTAX], shows=[PACK]), fix(4, "A = 9\n", "ike/a.py", asked=[PACK], shows=[LINK])], 3, 1),
+    "a fix that does not say what it answered comes out as any":
+        ([UPDATE, fix(1, A, shows=[PACK, WRAP])], 1, None),
+    "a failure whose log cannot be read tells nothing": ([UPDATE, fix(1, A, asked=[LINK])], 1, None),
+    # PR #550, attempt 23: a wrong option, the builder printed its usage and stopped before the link
+    "it broke the build sooner, and the log only says a command failed": ([UPDATE, fix(1, A, asked=[LINK], shows=[WRAP])], 1, None),
+    "no effect under a fix that got past: the walk ends at that one":
+        ([UPDATE, fix(1, A, asked=[LINK], shows=[LINK]), fix(2, B, asked=[LINK], shows=[PACK])], 0, 2),
+    "never a fix whose proof passed, whatever a log says":
+        ([UPDATE, fix(1, A, proof="passed", asked=[LINK], shows=[LINK])], 0, None),
+    "never down through a fix whose proof passed":
+        ([UPDATE, fix(1, A, proof="passed", asked=[LINK]), fix(2, B, asked=[PACK], shows=[LINK])], 1, None),
+}
+
+
+@pytest.mark.parametrize("commits, out, past", PAST.values(), ids=list(PAST))
+def test_a_fix_whose_proof_failed_further_on_stays(world, tmp_path, capsys, commits, out, past):
+    """2026-12-20, PR #550 (docs/automat/JAMS.md 69): the translator's build has two errors in a row, the link
+    and then the packaging. An answer that repaired the link failed its proof at the packaging and was taken back
+    as any failed fix (JAMS.md 67), so every round began at the link again and none could ever reach the second
+    error. A fix whose failure no longer shows an error the branch's fixes answered stays, and the step's log
+    says so; one that shows such an error comes out, with every fix down to the one that had answered it."""
+    repo, git, branch, main = world
+    head = branch(*commits)
+    fixes = [s for s in git("rev-list", "%s..%s" % (main, head)).split()
+             if git("log", "-1", "--format=%s", s).startswith("autofix: ")]
+    lines = repair.back(head, tmp_path / "found", proved, repo, shown)
+    assert [line.split(": ")[0] for line in lines] == [s[:12] for s in fixes[:out]]
+    said = capsys.readouterr().err
+    stays = git("log", "-1", "--format=%H", fixes[-past]) if past else ""
+    assert said.startswith(stays[:12] + " stays: ") if past else said == ""
+    # the round's record reads there which fix stays: its record in AUTOMAT's memory is no failure
+    assert repair.read(tmp_path / "found").get("past", "") == (stays if not out else "")      # the newest fix alone
+    new = repair.apply(head, tmp_path / "found", repo)
+    assert bool(new) == bool(out) and (not new or merge.taken_problem(new, repo) == "")
+    # the round after reads the same of what is left: nothing more comes out
+    assert repair.back(new or head, tmp_path / "again", proved, repo, shown) == []
+
+
 NAME = "automation/autofix-main"
 TOOK = "repair: 1 fix(es) whose own proof failed taken back (tools/automat-repair.py, no AI)"
 PROVEN = dict(VERIFIED, runs=dict(VERIFIED["runs"], **{"daily-maintenance.yml": {
@@ -294,9 +364,11 @@ def test_only_the_branchs_own_failed_fixes_come_out(world, refreshed, tmp_path, 
     assert git("show", new + ":" + TOOL) == "a=1\nb=1\nc=1" and git("show", new + ":ike/b.py") == "B = 2"
     # how GitHub's own runs are read: as a trial's proof, on the fix's commit, without waiting
     seen = []
-    tools = {"automat-trial": type("T", (), {"result": staticmethod(lambda *a: seen.append(a) or "failed")})}
+    tools = {"automat-trial": type("T", (), {"result": staticmethod(lambda *a: seen.append(a) or "failed"),
+                                             "shown": staticmethod(lambda *a: seen.append(a) or ["m"])})}
     monkeypatch.setattr(repair, "_merge", lambda: type("M", (), {"_tool": staticmethod(tools.get)}))
-    assert repair._proved(REPO)(first, "its message") == "failed" and seen == [(REPO, first, "its message", 0)]
+    read = [reads(first, "its message") for reads in repair._proofs(REPO)]
+    assert read == ["failed", ["m"]] and seen == [(REPO, first, "its message", 0), (REPO, first, "its message")]
     monkeypatch.undo()
     # apply trusts back's list only for the very tree it read, and only for fixes still on the branch's own line
     told = repair.read(tmp_path / "found")
@@ -504,6 +576,22 @@ def test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request(world, tm
     assert all("needs.base.outputs.ready == 'yes'" in jobs[j].split("runs-on", 1)[0] for j in ("ask", "check"))
     assert "automat-repair.py apply" in jobs["decide"] and "after=lambda c: repair.apply(c, sys.argv[4])" in jobs["decide"]
     assert '--repair "$RUNNER_TEMP/context/repair"' in jobs["decide"]           # the false solution leaves the memory
+    # each fix's commit says the errors of the failure it answers, written by the workflow from the plan's
+    # text and never by an AI: the round after its failed proof reads there whether that error still stands
+    # (a trial's answer: of the failure the round before answered, which its commit carries)
+    assert ('          if [ "$TRIAL" = passed ]; then\n'
+            '            answered=$(python3 -I "$t/automat-trial.py" answered --out "$RUNNER_TEMP/context/trial" || true)\n'
+            "          else\n"
+            '            answered=$(python3 -I "$t/automat-memory.py" answered --failure "$RUNNER_TEMP/context/failure.md" '
+            "|| true)\n"
+            "          fi\n"
+            """          answered=$(printf '%s\\n' "$answered" | grep -Ex 'Errors answered: [0-9a-f]{16}(,[0-9a-f]{16}){0,7}' """
+            "|| true)\n") in jobs["decide"]
+    line = memory.answered("\n".join("a.cc:%d:1: error: x%s" % (n, "y" * n) for n in range(1, 12)))
+    assert memory.ANSWERED_LINE.fullmatch(line) and len(memory.asked(line)) == 8          # what that grep lets through
+    said = jobs["decide"].split("printf 'autofix: attempt %s", 1)[1].split('> "$RUNNER_TEMP/message"', 1)[0]
+    assert said.index('cat "$RUNNER_TEMP/proof"') < said.index("""[ -n "$answered" ] && printf '%s\\n' "$answered\"""") \
+        < said.index("printf 'Run: ")
 
 
 def test_the_refresh_is_pushed_with_what_follows_it(world, tmp_path, monkeypatch):
@@ -579,3 +667,14 @@ def test_a_test_taken_back_ends_the_record_of_the_fix_that_changed_it(world, tmp
     assert (ended["provider"], ended["outcome"]) == ("Groq", "tests-failed")
     assert memory.signature((tmp_path / "failure.md").read_text()) in ended["detail"]      # the error it left
     assert memory.tried_hashes(memory.load(path), name, "sig1") == [memory.patch_hash(patch)]
+    # a fix whose proof failed further on stays (JAMS.md 69): no failure of the error it answered, and the same
+    # patch is not one that "already failed" when the branch comes back to that error
+    path.write_text(json.dumps(data))
+    (tmp_path / "back" / repair.FOUND).write_text(json.dumps({"tree": "t", "fixes": [], "past": "a" * 40}))
+    fix.main(["record", "--memory", str(path), "--quota", str(tmp_path / "quota.json"), "--component", name,
+              "--answers", str(tmp_path / "answers"), "--verdicts", str(tmp_path / "verdicts"), "--names", "[]",
+              "--repair", str(tmp_path / "back"), "--failure", str(tmp_path / "failure.md"),
+              "--out", str(tmp_path / "round.json")])
+    (ended,) = [r for rows in memory.load(path)["attempts"].values() for r in rows]
+    assert (ended["provider"], ended["outcome"]) == ("Groq", "partial")
+    assert memory.tried_hashes(memory.load(path), name, "sig1") == []
