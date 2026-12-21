@@ -162,13 +162,19 @@ def test_every_workflow_that_tells_a_schedule_apart_takes_the_clock():
 
 def test_the_clock_ticks_after_automat_s_runs_and_at_its_own_times_and_starts_on_main():
     """JAMS.md 43: with nothing of AUTOMAT running no run ends, so the clock has times of its own, in every hour,
-    at other minutes than the resume's, whose runs tick it too. JAMS.md 89: so does the end of every scheduled
-    workflow, the few runs GitHub's schedule starts on a bad day."""
+    at other minutes than the resume's, whose runs tick it too. JAMS.md 89: so does every scheduled workflow's run
+    that GitHub's schedule started, the few of a bad day, and only those: "Release ready" ends after nearly every
+    run. A skipped tick never takes the place of one waiting."""
     text = (WORKFLOWS / clock.OWN).read_text()
     listened = re.search(r"workflows: \[(.*?)\]", text, re.S).group(1)
     scheduled = {re.search(r"^name: (.+)$", p.read_text(), re.M).group(1) for p in WORKFLOWS.glob("*.yml")
                  if clock.CRON.search(p.read_text()) and p.name != clock.OWN}
-    assert {"Tests", "Automatic fix", "AUTOMAT fix"} | scheduled == set(re.findall(r'"([^"]+)"', listened))
+    tick = text.split("\n  tick:\n")[1]
+    always = set(re.findall(r'"([^"]+)"', re.search(r"fromJSON\('\[(.*?)\]'\)", tick, re.S).group(1)))
+    assert always == {"Tests", "Security", "Arch Linux", "Automatic fix", "AUTOMAT fix"}
+    assert always | scheduled == set(re.findall(r'"([^"]+)"', listened))
+    assert "github.event.workflow_run.event == 'schedule'" in tick
+    assert "concurrency:" in tick and "concurrency:" not in text.split("\njobs:\n")[0]
     own = [clock.parse(c) for c in clock.CRON.findall(text.split("\njobs:\n")[0])]
     minutes = set().union(*(p[0] for p in own))
     assert len(minutes) >= 4 and all(len(p[1]) == 24 for p in own)

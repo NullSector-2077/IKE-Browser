@@ -1605,12 +1605,30 @@ left free (21, the old recipes, 2026-12-07).
   its workflows, hours late ("Release ready", due at 08:13, at 17:52), and only one of them was the clock's.
 - **Cause**: the clock (JAMS.md 36, 43) ticked when one of AUTOMAT's runs ended or at its own times. The runs of
   the other scheduled workflows that GitHub did start ended with no tick.
-- **Done**: `automat-clock.yml` ticks when any scheduled workflow ends, besides AUTOMAT's runs and its own times.
-  The runs it starts itself send no event (a dispatch with the workflow's token), so no tick starts another.
+- **Done**: `automat-clock.yml` ticks when a run of any scheduled workflow that GitHub's schedule started ends,
+  besides AUTOMAT's runs and its own times. Their other runs tick nothing: in its first twenty minutes every end
+  ticked it, "Release ready" after nearly every run, sixteen ticks of a dozen reads of GitHub's API each. A
+  skipped tick never takes the place of one waiting (the one-at-a-time group is the job's). The runs it starts
+  itself send no event (a dispatch with the workflow's token), so no tick starts another.
 - **Guard**: `tests/test_automat_clock.py`,
   `test_the_clock_ticks_after_automat_s_runs_and_at_its_own_times_and_starts_on_main`: the list is every
-  scheduled workflow's name, read from the files, so a new one cannot be left out.
+  scheduled workflow's name, read from the files, so a new one cannot be left out; only AUTOMAT's own runs tick
+  it whatever started them.
 - **Rule**: every run GitHub does start is a chance for the clock.
+
+### 90. The log named the library that was too new, not the function (2026-12-21, PR #550)
+
+- **Sign**: the first proof with jam 88's report said that libm.so.6 is wanted at GLIBC_2.43, newer than the
+  tag's glibc 2.39, and that nothing else is too new. No line said which function of libm it is, and a fix
+  that keeps the wheel off that version starts from the function.
+- **Cause**: `auditwheel show` names each library with its versions, never the symbols behind a version.
+- **Done**: `tools/build-translate-runtime.sh`: a refused packaging also prints each function that the wheel's
+  libraries and CTranslate2's take from glibc at a version newer than the tag's (`objdump -T`, already on the
+  machine), one line each, with its version.
+- **Guard**: `tests/test_translate_update.py::test_a_refused_packaging_says_which_symbols_are_too_new`: a too
+  new function of the wheel and one of CTranslate2's are named, older ones and the tag's own version are not,
+  nothing when it repairs.
+- **Rule**: a refusal is told down to the line a fix changes, never only the part it is in.
 
 ## Prepared responses (what Claude does, in order)
 
