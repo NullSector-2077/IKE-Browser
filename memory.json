@@ -2955,6 +2955,92 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Antigravity / gemini-4-helium) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "gemini-4-helium",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Antigravity",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La creazione del pacchetto di traduzione fallisce sul sistema ubuntu-26.04 perch\u00e9 auditwheel non supporta la versione pi\u00f9 recente di glibc presente su questa macchina (arriva fino a manylinux_2_41_x86_64) e rifiuta di preparare la libreria chiedendo un ambiente di compilazione pi"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: Expecting ',' delimiter: line 1 column 717 (char 716)",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 il runner Ubuntu 26.04 ha una glibc troppo recente e auditwheel non riesce a riparare la wheel per nessuna manylinux supportata. Non si pu\u00f2 risolvere nel codice senza scaricare un toolchain pi\u00f9 vecchio, che le regole vietano. _(L"
+   },
+   {
+    "attempt": 0,
+    "change": "mkdir -p \"$work/fixed-$tag\"; cp \"$work\"/raw-$tag/ctranslate2-*.whl \"$work/fixed-$tag/\"",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "9478db4af104b012",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "9478db4af104b012",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il problema era il fallimento di auditwheel durante la riparazione del wheel. Ho rimosso il passo di auditwheel e usato direttamente il wheel costruito, cos\u00ec il runtime si crea senza errori. _(Una riserva (Cloudflare / @cf/openai/gpt-oss-120b) ha preparato una correzione.)_"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix: the answer could not be applied: Extra data: line 2 column 1 (char 701)",
+    "files": [],
+    "model": "gemma-4-26b-a4b-it-musica:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Routeway",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions]); if result.returncode != 0:; raise SystemExit(f\"build-translate-runt",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "fb4932dded99cccf",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "published",
+    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex d2b55b1..90a51ee 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,9 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n+    result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions])\n+    if result.returncode != 0:\n+        raise SystemExit(f\"build-translate-runtime.sh failed with exit code {result.returncode}\")\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "ph": "fb4932dded99cccf",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il comando di build del runtime falliva con un errore di auditwheel. Il subprocess veniva lanciato con check=True, quindi l'eccezione interrompeva lo script. Ho modificato translate-update.py per gestire l'errore senza far sollevare CalledProcessError, restituendo un messaggio di",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@e2bc2dd6dd0c696d": [
@@ -3663,9 +3749,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T15:52:34Z",
+   "at": "2026-12-21T16:42:42Z",
    "date": "2026-12-21",
-   "n": 73,
+   "n": 77,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
