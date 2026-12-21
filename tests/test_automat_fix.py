@@ -122,6 +122,26 @@ def test_the_answer_is_chosen_by_what_was_proved_never_by_who_answered_first(tmp
     assert fix.second(tmp_path, names, "Antigravity") == "" and fix.second(tmp_path, names, "Nobody") == ""
 
 
+def test_each_answer_and_verdict_is_read_under_its_providers_name_one_provider_or_many():
+    """JAMS.md 91, 2026-12-21: a round that asked one provider lost its answer. download-artifact puts a single
+    artifact a pattern finds in the folder itself, several each in a folder of its name, and check read only
+    answers/answer-<provider>. Each artifact holds its own folder of that name, and is read merged: the same
+    folders whatever the count."""
+    steps = re.split(r"\n      - ", WORKFLOW.read_text())
+    uploads = downloads = 0
+    for i, step in enumerate(steps):
+        kind = re.search(r"\n          name: (answer|verdict)-\$\{\{ matrix\.provider \}\}\n", step)
+        if step.startswith("uses: actions/upload-artifact") and kind:
+            uploads += 1
+            assert "if: always()" in step and "\n          path: ${{ runner.temp }}/out/\n" in step
+            copy = steps[i - 1]
+            assert "if: always()" in copy and "PROVIDER: ${{ matrix.provider }}" in copy
+            assert 'cp -R "$RUNNER_TEMP/{0}/." "$RUNNER_TEMP/out/{0}-$PROVIDER/"'.format(kind.group(1)) in copy
+        if step.startswith("uses: actions/download-artifact") and re.search(r"pattern: (answer|verdict)-\*", step):
+            downloads += 1
+            assert "\n          merge-multiple: true" in step
+    assert (uploads, downloads) == (2, 3)
+
 def test_the_same_answer_is_judged_once_and_its_verdict_is_given_to_each(tmp_path):
     """2026-12-07, a simulated update of the system's modules: Groq and Cloudflare wrote the same 219 lines, and two machines judged them.
     Byte for byte the same patch on the same copy is judged by the first one asked; decide gives its verdict to the
