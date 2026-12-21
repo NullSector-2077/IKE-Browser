@@ -1439,6 +1439,22 @@ left free (21, the old recipes, 2026-12-07).
   A trial whose proof tells nothing (not started, cut short) leaves its answer a candidate that counts for no
   provider's turn.
 
+### 76. A reserved part's repair ran its checks, and their end went to nobody (2026-12-21, from the review of AUTOMAT's complexity)
+
+- **Sign**: none yet in a real run: the review of AUTOMAT's complexity found it reading the branch lists side by
+  side. A reserved part's repair (rule 11, `automation/reserved/<id>`) is planned and fixed by
+  `tools/autofix-plan.py` and judged by `tools/automerge.py`, but a failed or passed run of Tests, Arch Linux or
+  Security there asked neither the automatic fix nor the judge.
+- **Cause**: two lists of AUTOMAT's branches: the judge's (`verified_branch`) and the hand-over's own `case` in
+  `.github/actions/automat-dispatch/action.yml`, which reads no tool (it checks out only its own folder). Rule 11
+  added its branch to the first alone. Runs started with the job's token send no `workflow_run`, so nothing else
+  hands their end on.
+- **Done**: the hand-over's list holds `automation/reserved/*`; a trial's branch stays out (never merged).
+- **Guard**: `tests/test_automation.py`, `test_every_branch_the_judge_merges_hands_on_its_result`: every kind of
+  branch the judge merges hands a failure to the fix and a pass to the judge, a trial's nothing. The rows of the
+  test before it that checked the same branches one by one are gone.
+- **Rule**: a list that cannot read the one in the tools is held to it by a test.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
