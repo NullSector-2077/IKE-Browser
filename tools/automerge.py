@@ -279,9 +279,8 @@ VERDICT = "<!-- automerge-verdict: %s %s -->"     # read back by tools/maintenan
 
 def verified_branch(ref):
     """A branch of the automation whose fully verified pull request merges by itself (a reserved part's repair:
-    judged the same way, merged only by the owner)."""
-    return ref == FIX_MAIN or proof_fix(ref) or reserved_ref(ref) or (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX)) or \
-        (ref.startswith(BUILDER_PREFIX) and bool(_candidates().id_of_branch(ref)))
+    judged the same way, merged only by the owner): AUTOMAT's own branches, tools/automat-rules.py own_branch."""
+    return _tool("automat-rules").own_branch(ref)
 
 
 def _candidates():

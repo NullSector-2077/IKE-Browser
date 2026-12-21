@@ -130,12 +130,11 @@ def _tool(name):
     return mod
 
 
-FIX_MAIN = "automation/autofix-main"
+FIX_MAIN = _tool("automat-rules").FIX_MAIN
 # the weekly fingerprinting proof (fingerprint-proof.yml): its workflow, its job, and the branch where an AI repairs
 # "Nothing gets worse" when the proof finds it blind (tools/automat-rules.py rule 8)
 PROOF, PROOF_JOB = "Fingerprinting proof", "fingerprinting proof"
 PROOF_FIX = _tool("automat-rules").PROOF_FIX
-FIXABLE_BRANCHES = ("main", FIX_MAIN, PROOF_FIX)
 # 1.1.19, the owner's words: GitHub mails the owner the issue with this title (2026-12-07, the owner: without
 # ChatGPT's name, whose intervention AUTOMAT no longer asks for)
 ISSUE_TITLE = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (%s)"
@@ -168,7 +167,7 @@ HANDLED = ("Tests", MAINTENANCE, "Daily component check", ARCH, ARCH_TESTING)
 MOVED = "the branch has moved since this run: an older failure"
 # WP6 (2026-11-22): security.yml's findings, on isolated branches only
 SECURITY = "Security"
-SECURITY_PREFIX = "automation/update/security-"
+SECURITY_PREFIX = _tool("automat-rules").SECURITY_PREFIX
 ENGINE_LOCK = "ike-adblock/Cargo.lock"            # what cargo-deny reads (security.yml)
 # the branches whose security findings are acted on: main, the automatic fix's branch, and the
 # isolated branches the owner allowed the agents (automation/update/*, automation/builder/*)
@@ -685,12 +684,13 @@ def isolated(branch):
 
 
 def fixable(branch):
-    """A failure of the tests (Tests, Arch Linux) on this branch is fixed: the automation's own branches, the
-    isolated branches of the security fixes (WP6), of the full chain's candidates and of a reserved part's repair
-    (rule 11), whichever of the tests failed (2026-12-07: until then Arch on a security branch was left to a
-    person)."""
-    return branch in FIXABLE_BRANCHES or branch.startswith(SECURITY_PREFIX) or isolated(branch) or \
-        bool(_tool("automat-rules").reserved_part(branch))
+    """A failure of the tests (Tests, Arch Linux) on this branch is fixed: main (on FIX_MAIN) and AUTOMAT's own
+    branches (tools/automat-rules.py own_branch: a reserved part's repair (rule 11) too), but of automation/update/
+    and automation/builder/ only the security fixes' (WP6) and the full chain's candidates (isolated): the work of
+    any other name is not known. Whichever of the tests failed (2026-12-07: until then Arch on a security branch
+    was left to a person)."""
+    return branch == "main" or _tool("automat-rules").own_branch(branch) and (
+        not branch.startswith(ISOLATED_PREFIXES) or branch.startswith(SECURITY_PREFIX) or isolated(branch))
 
 
 def _candidate_advisories(plan, run, branch, findings):
