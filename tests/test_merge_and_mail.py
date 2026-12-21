@@ -748,14 +748,10 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
     sha = "c" * 40
     base = {"sha": sha, "pr": 43, "runs": runs(), "skips": []}
     assert ledger._candidate_verdict({"candidate": base})[0] == "passed"
-    held = dict(base, merge={"sha": sha, "verdict": "person", "why": "not fully verified: build failed"})
+    held = dict(base, merge={"sha": sha, "why": "not fully verified: build failed"})
     state, reason, _url = ledger._candidate_verdict({"candidate": held})
     assert state == "retrying" and "build failed" in reason and "#43" in reason
-    held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"})
-    assert ledger._candidate_verdict({"candidate": held})[0] == "retrying"
-    blocked = dict(base, merge={"sha": sha, "verdict": "security", "why": "x"})
-    assert ledger._candidate_verdict({"candidate": blocked})[0] == "retrying"
-    older = dict(base, merge={"sha": "d" * 40, "verdict": "person", "why": "x"})      # an older commit's verdict
+    older = dict(base, merge={"sha": "d" * 40, "why": "x"})      # an older commit's verdict
     assert ledger._candidate_verdict({"candidate": older})[0] == "passed"
     # read back from the one comment (GET calls only)
     body = merge.person_text("not fully verified: build failed", "o", sha)
@@ -774,7 +770,7 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
             return [{"user": {"login": ledger.BOT}, "body": body}]
         raise RuntimeError("HTTP 404")
     cand_ = ledger.gather("o/r", api)["update_branches"][CAND]
-    assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"}
+    assert cand_["merge"] == {"sha": sha, "why": "not fully verified: build failed"}
 
 
 def test_arch_linux_runs_on_the_candidate(monkeypatch):

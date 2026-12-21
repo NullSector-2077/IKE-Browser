@@ -989,7 +989,9 @@ def _autofix_commits(repo, sha, api):
                if (c.get("commit") or {}).get("message", "").startswith("autofix:"))
 
 
-MERGE_VERDICT = re.compile(r"<!-- automerge-verdict: ([0-9a-f]{40}) (person|security|retrying) -->")
+# the one verdict tools/automerge.py writes on a candidate it holds (its VERDICT; "reserved" is a reserved part's
+# repair, never a candidate's)
+MERGE_VERDICT = re.compile(r"<!-- automerge-verdict: ([0-9a-f]{40}) retrying -->")
 
 
 def _merge_verdict(repo, pr, api):
@@ -1004,7 +1006,7 @@ def _merge_verdict(repo, pr, api):
         m = MERGE_VERDICT.search(c.get("body") or "")
         if m and (c.get("user") or {}).get("login") == BOT:
             why = re.search(r"(?:da sola|entrata in `main`): (.*?)\.\n", c.get("body") or "")
-            out = {"sha": m.group(1), "verdict": m.group(2), "why": why.group(1)[:300] if why else ""}
+            out = {"sha": m.group(1), "why": why.group(1)[:300] if why else ""}
     return out
 
 

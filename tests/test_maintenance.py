@@ -1320,9 +1320,10 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
     assert [(f["id"], f["crate"], f["version"], f["fix"]) for f in found] == [
         ("RUSTSEC-2021-0003", "smallvec", "1.6.0", "1.6.1"), ("RUSTSEC-2099-0001", "itoa", "1.0.0", "")]
     assert security_fix.fixed_version("Upgrade to >=0.6.14, <1.0.0 OR >=1.6.1", "0.6.10") == "0.6.14"
-    plan = plan_tool.decide(security_run(_advisories=found), ADVISORY_JOB, "")
+    sec = security_run(_advisories=found)
+    plan = plan_tool.decide(sec, ADVISORY_JOB, "")
     # a deterministic update first (no AI), on an isolated branch made from main, never main
-    assert plan["action"] == "update" and plan["kind"] == "security" and plan["security"] == "true"
+    assert plan["action"] == "update" and plan["kind"] == "security" and plan_tool.security_rules(sec, plan)
     assert plan["push_branch"] == "automation/update/security-rustsec-2021-0003" and plan["checkout"] == "main1"
     assert json.loads(plan["findings"])[0]["id"] == "RUSTSEC-2021-0003"
     assert "RUSTSEC-2099-0001" in plan["reason"] and "no fixed version upstream" in plan["reason"]
@@ -1347,27 +1348,28 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
         else:
             assert plan["action"] == "update" and json.loads(plan["findings"])[0]["crate"] == expected
     # the update's own tests fail there: the AI fixes that branch, as a security finding
-    tests = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003"),
-                             [failed_job("tests", "Tests of the AdBlock engine")], "")
-    assert (tests["action"], tests["kind"], tests["security"]) == ("fix", "security", "true")
+    on_branch = _tests_run("automation/update/security-rustsec-2021-0003")
+    tests = plan_tool.decide(on_branch, [failed_job("tests", "Tests of the AdBlock engine")], "")
+    assert (tests["action"], tests["kind"]) == ("fix", "security") and plan_tool.security_rules(on_branch, tests)
     assert tests["push_branch"] == "automation/update/security-rustsec-2021-0003" and tests["checkout"] == "abc"
     # no cap a day since 2026-12-03 (the owner): the next attempt at once, under the same security rules
-    again = plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2),
-                             [failed_job("tests", "Lint")], "")
-    assert (again["action"], again["security"], again["attempt"]) == ("fix", "true", "3")
+    on_branch = _tests_run("automation/update/security-rustsec-2021-0003", _attempts=2)
+    again = plan_tool.decide(on_branch, [failed_job("tests", "Lint")], "")
+    assert (again["action"], again["attempt"]) == ("fix", "3") and plan_tool.security_rules(on_branch, again)
     assert plan_tool.decide(_tests_run("automation/update/security-rustsec-2021-0003", _attempts=2,
                                        ), [failed_job("tests", "Lint")], "")["action"] == "fix"
     # since WP5 (the full chain) the other candidates of automation/update/<id> are fixed on their own
     # branch too, never with the security rules; a branch that is no candidate of the chain is not
-    crates = plan_tool.decide(_tests_run("automation/update/crates"), [failed_job("tests", "Lint")], "")
-    assert (crates["action"], crates["kind"], crates["push_branch"], crates["security"]) == (
-        "fix", "update", "automation/update/crates", "false")
+    crates_run = _tests_run("automation/update/crates")
+    crates = plan_tool.decide(crates_run, [failed_job("tests", "Lint")], "")
+    assert (crates["action"], crates["kind"], crates["push_branch"]) == ("fix", "update", "automation/update/crates")
+    assert not plan_tool.security_rules(crates_run, crates)
     assert plan_tool.decide(_tests_run("automation/update/not-a-candidate"), [failed_job("tests", "Lint")],
                             "")["action"] == "skip"
     # a failed sandbox test: the AI on its isolated branch, from main or from the candidate's commit
     plan = plan_tool.decide(security_run(), SANDBOX_JOB, "")
-    assert (plan["action"], plan["push_branch"], plan["checkout"], plan["security"]) == (
-        "fix", "automation/update/security-sandbox", "abc123", "true")
+    assert (plan["action"], plan["push_branch"], plan["checkout"]) == (
+        "fix", "automation/update/security-sandbox", "abc123") and plan_tool.security_rules(security_run(), plan)
     plan = plan_tool.decide(security_run("automation/update/darkreader"), SANDBOX_JOB, "")
     assert plan["push_branch"] == "automation/update/security-sandbox-darkreader" and plan["action"] == "fix"
     waiting = {"automation/update/security-sandbox": "121"}
@@ -1397,7 +1399,7 @@ def test_a_rustsec_finding_plans_an_isolated_security_fix():
             plan = plan_tool.decide(dict(run, _advisories=found), jobs, "")
             assert plan["push_branch"] in ("", run["head_branch"]) or \
                 plan["push_branch"].startswith("automation/update/security-"), plan
-            assert plan["security"] == "true"
+            assert plan_tool.security_rules(run, plan)
     # a candidate that brings an advisory with a fixed version takes it on its own branch (the owner, 2026-12-07:
     # an update found is integrated); with no fixed version anywhere it waits and the owner is told
     cand = plan_tool.decide(security_run("automation/update/darkreader", _advisories=found), ADVISORY_JOB, "")

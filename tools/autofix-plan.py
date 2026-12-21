@@ -5,7 +5,13 @@ Called by .github/workflows/autofix.yml from a checkout of main with all
 branches (no credentials besides a read-only GH_TOKEN for `gh api`). It looks
 at the failed run and writes, as GitHub outputs:
 
-    action          fix | issue | skip
+    action          fix (an AI fix on push_branch) | update (a deterministic
+                    cargo update of a security finding, no AI) | issue (a
+                    report: infra, or a security finding with no fixed
+                    version) | retry (tried again the next day: the work's
+                    outcome goes to the maintenance ledger) | rerun (the
+                    failed run once more: not known to be the code's yet) |
+                    skip (nothing to do)
     reason          one line, shown in the issue or the log
     kind            main | update | builder | arch-testing | security | infra
                     (infra: an issue for a failure of GitHub, the runner or a
@@ -807,7 +813,6 @@ def decide_security(run, failed_jobs, plan, open_issues=()):
     """The plan for a failed run of "Security" (WP6): a fix on an isolated branch, never on main,
     under AUTOMAT's rules; blocked only when there is no fixed version anywhere."""
     branch = run.get("head_branch") or ""
-    plan["security"] = "true"
     if branch not in SECURITY_WATCHED and not branch.startswith(ISOLATED_PREFIXES):
         plan["reason"] = "branch %s is not one the automation fixes (a person's pull request: its checks say it)" \
             % (branch or "?")
@@ -859,7 +864,7 @@ def decide(run, failed_jobs, open_fix_pr, open_issues=()):
     automation/autofix-main's open pull request, or ""; open_issues: the open reports of Security (open_reports)."""
     name, branch = run["name"], run.get("head_branch") or ""
     plan = {"action": "skip", "reason": "", "kind": "", "checkout": "", "push_branch": "",
-            "attempt": "0", "workflow": name, "security": "false", "findings": ""}
+            "attempt": "0", "workflow": name, "findings": ""}
     if run.get("conclusion") != "failure":
         plan["reason"] = "the run did not fail (%s)" % run.get("conclusion")
         if run.get("conclusion") == "cancelled":
@@ -1054,8 +1059,7 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
     elif target.startswith(SECURITY_PREFIX):
         # WP6: the tests of a security fix's isolated branch failed (after its cargo update, or
         # after an earlier fix): fixed there, its failure description saying what a security fix never touches
-        plan.update(kind="security", checkout=run["_tip"], push_branch=target, attempt=str(run["_attempts"] + 1),
-                    security="true")
+        plan.update(kind="security", checkout=run["_tip"], push_branch=target, attempt=str(run["_attempts"] + 1))
     else:
         # the full chain (WP5, WP10, WP11, isolated(target)): the candidate's own branch, fixed there with a fresh
         # context per attempt; a workflows' pin too (2026-12-07: until then it only waited for Claude): the AIs fix
@@ -1316,7 +1320,7 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None):
     attempts_of = attempts_of or autofix_commits
     m = REFUSED_WORK.match(work or "")
     plan = {"action": "skip", "reason": "", "kind": "", "checkout": "", "push_branch": "", "attempt": "0",
-            "workflow": "Review", "security": "false", "findings": "", "head_sha": "", "branch": "", "push_tip": ""}
+            "workflow": "Review", "findings": "", "head_sha": "", "branch": "", "push_tip": ""}
     if not m:
         plan["reason"] = "not a refused fix's work: %s" % (work or "")[:80]
         return plan
@@ -1387,7 +1391,7 @@ def plan_builder(repo, work, run_id, out_dir, api=None, tip_of=None, attempts_of
     attempts_of = attempts_of or autofix_commits
     m = BUILDER_WORK.match(work or "")
     plan = {"action": "skip", "reason": "", "kind": "builder", "checkout": "", "push_branch": "", "attempt": "0",
-            "workflow": "Builder", "security": "false", "findings": "", "head_sha": "", "branch": "", "push_tip": ""}
+            "workflow": "Builder", "findings": "", "head_sha": "", "branch": "", "push_tip": ""}
     builder = (_tool("update-candidates").spec(m.group(1)) or {}).get("builder") if m else None
     if not builder:
         plan["reason"] = "not a builder's work: %s" % (work or "")[:80]
@@ -1432,6 +1436,15 @@ SECURITY_NOTE = (
     "(UNSAFE_SWITCHES, UNSAFE_FEATURES, UNSAFE_ENV, NOTICE_SWITCHES, LNA_FEATURES in ike/app.py), "
     "ENGINE_SAFETY or the functions that decide them, the security tests (the files security.yml runs), "
     "ike-adblock/deny.toml, or anything that names a RustSec advisory. Weakening a protection is never a fix.\n")
+
+
+def security_rules(run, plan):
+    """Whether a fix of this plan gets the security rules (SECURITY_NOTE): any plan of a failed run of Security, and
+    the fix of a security finding's isolated branch (kind "security"). Read from the run and the plan's kind, never
+    from an output of its own (until 2026-12-21 the plan's "security", which no workflow read)."""
+    return run.get("name") == SECURITY or plan.get("kind") == "security"
+
+
 # rule 8: what the AIs repair on the proof's own fix branch, naming the tool so that its code is shown
 # (tools/autofix-context.py files_named; tools/automat-fix.py keeps it when the failing tests run again)
 PROOF_NOTE = (
@@ -1772,7 +1785,7 @@ def _failure_text(repo, run, failed, plan, arch):
     if plan["action"] == "fix" and run["_own_branch"] and run["_attempts"]:
         parts.append(previous_fix(branch))
         parts.append(refusal_notes(pr_comments(repo, branch), run["_tip"]))
-    if plan["security"] == "true" and plan["action"] == "fix":
+    if security_rules(run, plan) and plan["action"] == "fix":
         parts.insert(1, SECURITY_NOTE)
     if run["name"] == PROOF and plan["action"] == "fix":
         parts.insert(1, PROOF_NOTE)
