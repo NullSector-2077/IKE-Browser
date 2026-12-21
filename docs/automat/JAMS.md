@@ -1376,6 +1376,31 @@ left free (21, the old recipes, 2026-12-07).
   is ever not read, the whole run of the rehearsal must be green, other components' candidates included:
   the name is then to be added to `_JOB`.
 
+### 74. A fix got past a build's error by switching off the check that found it (2026-12-21, #550)
+
+- **Sign**: attempts 23 to 26 of #550 told the linker to accept the same symbols defined twice
+  (`--allow-multiple-definition`); attempt 26 passed that step and stayed on the branch as "a part of the
+  failure gone". Attempt 10 had put a copy in the place of the packaging check (`auditwheel repair`). Nothing
+  of AUTOMAT refused either: getting past an error and repairing it were the same to it.
+- **Cause**: the danger checks of a build script (`tools/fix-guard.py shell_problems`) knew what a script
+  downloads or trusts and the builder's own processor (entry 68), nothing of the build's own checks. The
+  proof of an untested fix runs the branch's own script: a script told to look away passes by construction.
+- **Done**: `CHECK_OFF` and `BUILD_CHECK`, read by `shell_problems` (`_checks_off`) for a build script and for
+  a workflow's step alike: a change is refused when it has more than before of a mark that tells the linker,
+  the compiler or the shell to accept what failed, or when it leaves the script without a checking command
+  it had. Taking such a mark away, changing how a check is called and a line that already had its `|| true`
+  are never refused. A reserved workflow's repair (rule 11) may no longer take its tests' step away either.
+  The verified merge reads the whole pull request against main with the same rule, so a
+  branch that already carries such a flag is refused there with the flag named, and the AIs are asked to
+  change what the rule names.
+- **Guard**: `tests/test_automat_rules.py`,
+  `test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line` (the linker's, the compiler's and
+  the shell's marks, a check taken away; a warning no longer an error, a check called another way and the
+  way back pass). The real branch of #550 against main is refused for its flag; attempt 28 alone is not.
+- **Rule**: an error is repaired where it is; the tool that found it is never told to look away.
+- **Still open**: the marks are a list, not a proof: a build can be made to look away in ways it does not
+  name (a build option of the project itself, a Python tool's own call). The AI reviewer reads the rest.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
