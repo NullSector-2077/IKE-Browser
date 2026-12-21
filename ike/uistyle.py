@@ -1048,6 +1048,7 @@ def cut_menus(colour):
     """A Cyber theme's menus (corners cut, outline in colour) from now on, None: back to the others'.
     The menus already made are polished again, so the change shows at their next opening."""
     from PyQt6.QtWidgets import QApplication
+
     from . import polish
     if not polish.set_cut_popups(colour) or not isinstance(QApplication.style(), IkeStyle):
         return
