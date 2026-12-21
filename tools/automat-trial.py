@@ -195,36 +195,44 @@ def result(repo, tip, message, wait=WAIT_MINUTES, sleep=time.sleep):
         sleep(30)
 
 
-def shown(repo, sha, message):
-    """The errors the failed proof on this commit shows: the marks (tools/automat-memory.py marks) of the logs of its
-    jobs that failed themselves, in the logs' order. [] when none failed there or a log cannot be read: nothing
-    is known then, and nothing is concluded from it."""
+def failure(repo, sha, message):
+    """What the failed proof on this commit says: the logs of its jobs that failed themselves, as the plan keeps
+    them (tools/autofix-plan.py job_log). "" when none failed there or a log cannot be read: nothing is known
+    then, and nothing is concluded from it."""
     merge, plan, commits = _tool("automerge"), _tool("autofix-plan"), [{"commit": {"message": message}}]
     try:
         failed = _failed(merge, merge.proof_runs(repo, sha, commits), merge.proof_jobs(commits))
     except merge.PROOF_UNREAD:
-        return []
+        return ""
     logs = []
     for run, job in failed:
         jobs = run.get("jobs") or {}
         for name in [job] if job else sorted(n for n in jobs if merge.own_failure(run, n)):
             with contextlib.redirect_stdout(sys.stderr):          # the plan's warning is no line of a command's answer
                 logs.append(plan.job_log(repo, {"id": (jobs.get(name) or {}).get("id"), "name": name}))
-    return _tool("automat-memory").marks("\n".join(logs)) if logs and None not in logs else []
+    return "\n".join(logs) if logs and None not in logs else ""
 
 
-def further(repo, root, beside, at, tip, message):
-    """Whether the trial, its proof failed as the fix's did, got past where the fix did not: the trial's failure
-    shows errors, none of them one the branch's fixes were written for (tools/automat-repair.py asked_under: the
-    fix's own too), and the fix's failure (on the commit at) does not say the same of the fix (a fix that got
-    past stays on the branch by itself, tools/automat-repair.py failed_fixes). A build stops at its first error:
-    the next one is seen only by the answer that got past (2026-12-20, PR #550: the link repaired, the packaging
-    then failed, and that answer was thrown away as failed while the fix beside it had changed nothing,
-    docs/automat/JAMS.md 69). What the trial stopped at instead is the next round's failure, whatever it is."""
-    if not _tool("automat-memory").asked(message):
+def shown(repo, sha, message):
+    """The errors the failed proof on this commit shows: the marks (tools/automat-memory.py marks) of what it says
+    (failure), in the logs' order."""
+    return _tool("automat-memory").marks(failure(repo, sha, message))
+
+
+def further(root, beside, message, fix_log, trial_log):
+    """Whether the trial, its proof failed as the fix's did, got past where the fix did not (trial_log, fix_log: what
+    the two failed proofs say, failure): the trial's failure shows errors, none of them one the branch's fixes
+    were written for (tools/automat-repair.py asked_under: the fix's own too), and the fix's failure does not say
+    the same of the fix (a fix that got past stays on the branch by itself, tools/automat-repair.py failed_fixes).
+    A build stops at its first error: the next one is seen only by the answer that got past (2026-12-20, PR #550:
+    the link repaired, the packaging then failed, and that answer was thrown away as failed while the fix beside
+    it had changed nothing, docs/automat/JAMS.md 69). What the trial stopped at instead is the next round's
+    failure, whatever it is."""
+    memory = _tool("automat-memory")
+    if not memory.asked(message):
         return False                         # the fix does not say what it answered: nothing to get past
     under = _tool("automat-repair").asked_under(beside, root)
-    its, mine = set(shown(repo, at, message)), set(shown(repo, tip, message))
+    its, mine = set(memory.marks(fix_log)), set(memory.marks(trial_log))
     return bool(mine) and not under & mine and (not its or bool(under & its))
 
 
@@ -233,7 +241,8 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
     branch, whose own proof failed (the trial's proof lines are the fix's: another job of the workflow failing,
     the fix's proof passed, is no question for the trial); "passed" too for a trial that failed further on than
     the fix (further). What the round needs of it goes in out:
-    trial.json (who wrote it, its answer's fingerprint, the errors it answered); after "passed" fix.patch (the branch's code to the
+    trial.json (who wrote it, its answer's fingerprint, the errors it answered, where its failed proof stopped);
+    after "passed" fix.patch (the branch's code to the
     trial's, in the trial's files) and reserve.json (the answer's status, marked "trial": nobody was asked for
     it); after "failed" the round's copy of AUTOMAT's memory is told at once (remember)."""
     try:
@@ -252,11 +261,13 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
         provider, model = AUTHOR.search(message).groups()
-        answer, errors = ANSWER_LINE.search(message), _tool("automat-memory").ANSWERED_LINE.search(message)
+        mem, answer = _tool("automat-memory"), ANSWER_LINE.search(message)
+        errors, mine = mem.ANSWERED_LINE.search(message), failure(repo, tip, message) if said == "failed" else ""
         # a trial that failed further on than the fix is taken as one that passed: its change is the round's answer
-        past = said == "failed" and further(repo, root, beside, at, tip, message)
+        past = bool(mine) and further(root, beside, message, failure(repo, at, message), mine)
         who = {"result": "passed" if past else said, "provider": provider, "model": "%s / %s" % (provider, model),
-               "answer": answer.group(1) if answer else "", "answered": errors.group(0) if errors else ""}
+               "answer": answer.group(1) if answer else "", "answered": errors.group(0) if errors else "",
+               "stopped": mem.stopped_at(mine)}
         (out / "trial.json").write_text(json.dumps(who, indent=1) + "\n", "utf-8")
         if who["result"] == "failed":
             remember(memory, branch, out)
@@ -288,7 +299,9 @@ def remember(memory, component, out):
     if memory and said.get("result") == "failed" and said.get("answer"):
         done = subprocess.run([sys.executable, "-I", str(TOOLS / "automat-memory.py"), "trial", "--memory",
                                str(memory), "--component", component, "--hash", said["answer"], "--detail",
-                               "its proof failed, tried beside the fix a round took (%s)" % said.get("model")],
+                               "its proof %s, tried beside the fix a round took (%s)" % (
+                                   "stopped at: " + said["stopped"] if said.get("stopped") else "failed",
+                                   said.get("model"))],
                               capture_output=True, text=True)
         print((done.stdout or done.stderr).strip()[-200:])
 

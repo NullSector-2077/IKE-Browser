@@ -658,14 +658,18 @@ def test_a_test_taken_back_ends_the_record_of_the_fix_that_changed_it(world, tmp
     path.write_text(json.dumps(data))
     (tmp_path / "back").mkdir()
     (tmp_path / "back" / repair.FOUND).write_text(json.dumps({"tree": "t", "fixes": ["a" * 40]}))
-    (tmp_path / "failure.md").write_text("error: the wheel has too-recent versioned symbols\n")
+    (tmp_path / "failure.md").write_text("$ bash build.sh\nerror: the wheel has too-recent versioned symbols\n"
+                                         "##[error]Process completed with exit code 1.\n")
     fix.main(["record", "--memory", str(path), "--quota", str(tmp_path / "quota.json"), "--component", name,
               "--answers", str(tmp_path / "answers"), "--verdicts", str(tmp_path / "verdicts"), "--names", "[]",
               "--repair", str(tmp_path / "back"), "--failure", str(tmp_path / "failure.md"),
               "--out", str(tmp_path / "round.json")])
     (ended,) = [r for rows in memory.load(path)["attempts"].values() for r in rows]
     assert (ended["provider"], ended["outcome"]) == ("Groq", "tests-failed")
-    assert memory.signature((tmp_path / "failure.md").read_text()) in ended["detail"]      # the error it left
+    # the error it left, in the log's own words first: the AIs asked next read where its proof stopped, not only
+    # that it failed (docs/automat/JAMS.md 70)
+    assert ended["detail"] == "its proof stopped at: error: the wheel has too-recent versioned symbols (error %s)" \
+        % memory.signature((tmp_path / "failure.md").read_text())
     assert memory.tried_hashes(memory.load(path), name, "sig1") == [memory.patch_hash(patch)]
     # a fix whose proof failed further on stays (JAMS.md 69): no failure of the error it answered, and the same
     # patch is not one that "already failed" when the branch comes back to that error
