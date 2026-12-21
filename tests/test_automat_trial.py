@@ -167,7 +167,8 @@ def runs(*states, fix=("failure", "failure")):
         own = next((n for n, sha in enumerate(shas) if "head_sha=%s" % sha in path or "/runs/%d/" % (100 + n) in path), None)
         state = api.at[shas[own]] if own is not None else left[0] if "/jobs?" in path or len(left) == 1 else left.pop(0)
         if "/jobs?" in path:
-            return {"jobs": [{"id": 1, "name": JOB, "status": "completed" if state[1] else "in_progress",
+            run = int(re.search(r"/runs/(\d+)/", path).group(1))            # a job's id is its run's: one log each
+            return {"jobs": [{"id": run, "name": JOB, "status": "completed" if state[1] else "in_progress",
                               "conclusion": state[1]}] if state and state[1] != "absent" else []}
         if "/annotations" in path:
             return []
@@ -180,13 +181,22 @@ def runs(*states, fix=("failure", "failure")):
 
 
 def reading(monkeypatch, world, api, checkout=None, workflow="Daily maintenance candidate", wait=1, branch=FIX,
-            at=None):
+            at=None, logs=None):
     """What the next round's prep reads of the trial pushed for the fix's branch (at: what the fix's own proof
-    showed on which commits, {commit: state}; on the branch's commit it failed unless told)."""
+    showed on which commits, {commit: state}; on the branch's commit it failed unless told). logs: the failed
+    job's log of each run, {7: the trial's, 100: the fix's}; one that is missing cannot be read."""
+    def log(path, raw=False, tries=1):
+        found = (logs or {}).get(int(re.search(r"/jobs/(\d+)/logs", path).group(1)))
+        if found is None:
+            raise RuntimeError("no log")
+        return found
+
     def tool(name, load=trial._tool):
         found = load(name)
         if name == "automerge":
             found.api = api
+        if name == "autofix-plan":
+            found.gh_api, found.time = log, type("Clock", (), {"sleep": staticmethod(lambda seconds: None)})
         return found
     monkeypatch.setattr(trial, "_tool", tool)
     api.at = at if at is not None else {checkout or world["beside"]: api.fix}
@@ -234,6 +244,78 @@ def test_the_next_round_reads_what_the_trials_proof_showed(monkeypatch, world, c
         assert git("diff", "--name-only").split() == [SCRIPT, EXTRA]         # the fix's own other file is taken back
         assert (world["repo"] / SCRIPT).read_text() == "PLATFORM=c\ncmake .\n" and (world["repo"] / EXTRA).read_text() == "true\n"
     assert not (out / "fix.patch").exists() or said == "passed"
+
+
+LOG = "##[group]Run bash tools/build-x.sh\n%s\nsubprocess.CalledProcessError: Command 'x' returned non-zero exit " \
+      "status 1.\n##[error]Process completed with exit code 1.\n"
+LINK, PACK = "collect2: error: ld returned 1 exit status", 'auditwheel: error: cannot repair "x.whl": too-recent symbols'
+OLDER, USAGE = "tools/x.cc:12:5: fatal error: x.h: No such file or directory", "usage: ninja [options] [targets...]"
+
+
+@pytest.mark.parametrize("fixed, tried_, asked, said, on", [
+    (LINK, PACK, LINK, "passed", "the fix"),         # PR #550: the trial repaired the link, the packaging then failed
+    (LINK, LINK, LINK, "failed", "the fix"),         # both stopped at the error they answered
+    (LINK, LINK + "\n" + PACK, LINK, "failed", "the fix"),      # the trial shows that error still, and another
+    (LINK, PACK, LINK + "\n" + PACK, "failed", "the fix"),      # an error of the failure both answered still stands
+    (PACK, PACK, LINK, "failed", "the fix"),         # the fix got past too: it stays on the branch, no trial is needed
+    (PACK, LINK, LINK, "failed", "the fix"),
+    (LINK, OLDER, LINK, "failed", "the fix"),        # the trial brought back the error an earlier fix had taken away
+    (LINK, PACK, "", "failed", "the fix"),           # the fix does not say what it answered
+    (LINK, None, LINK, "failed", "the fix"),         # the trial's log cannot be read
+    (LINK, USAGE, LINK, "failed", "the fix"),        # it only says a command failed: it may have stopped sooner
+    (USAGE, PACK, LINK, "passed", "the fix"),        # PR #550, round 23: the fix stopped sooner (a wrong option)
+    (None, PACK, LINK, "passed", "the fix"),         # the fix's log cannot be read: the trial's own says where it stopped
+    # the branch was brought up to date since: the fix's failure is read where its proof ended, the commit the
+    # round works on or the fix itself, never the other one's log
+    (PACK, PACK, LINK, "failed", "the branch's commit"),
+    (PACK, PACK, LINK, "failed", "the fix, the branch brought up to date since"),
+])
+def test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer(monkeypatch, world, capsys, fixed, tried_,
+                                                                           asked, said, on):
+    """2026-12-20, PR #550 (docs/automat/JAMS.md 69): the translator's build stopped at the link; the round's fix
+    changed nothing of it, its second answer repaired the link and the build then stopped at the packaging. Both
+    proofs had failed, so the second answer was thrown away with the fix and the next round began at the link
+    again. A trial whose failure shows errors, none of them one the branch's fixes answered, is taken as one that
+    passed, unless the fix's failure says the same of the fix; a trial's failure that names no error is a failed
+    trial as before."""
+    git, out = world["git"], world["out"]
+    git("update-ref", "refs/remotes/origin/main", world["checkout"])
+    git("checkout", "-q", "-f", "--detach", world["checkout"])
+    proof = PROOF % "daily-maintenance.yml"
+    earlier = world["commit"](MESSAGE % (proof + "\n" + mem.answered(LOG % OLDER)), {"tools/other.sh": "true\n"})
+    line = mem.answered(LOG % asked) if asked else ""
+    beside = world["commit"](MESSAGE % (proof + ("\n" + line if asked else "")), {SCRIPT: "PLATFORM=b\ncmake .\n"})
+    commit, why = trial.make(world["repo"], earlier, beside, FIX, world["patch"], SECOND, world["answer"])
+    assert commit, why
+    assert ([row for row in git("log", "-1", "--format=%B", commit).splitlines() if row.startswith("Errors answered")]
+            == [line] * bool(asked))
+    git("push", "-q", "origin", "%s:refs/heads/%s" % (commit, trial.trial_branch(FIX)))
+    checkout, at, other = beside, None, None
+    if on != "the fix":
+        git("checkout", "-q", "-f", "--detach", world["checkout"])
+        main = world["commit"]("main goes on", {"README.md": "new\n"})
+        git("checkout", "-q", "-f", "--detach", beside)
+        checkout = world["commit"](REFRESH % main, {"README.md": "new\n"}, beside, main)
+        there = ("failure", "failure") if on == "the branch's commit" else None
+        at, other = {checkout: there, beside: ("failure", "failure")}, LINK
+    ended = 100 if on != "the fix, the branch brought up to date since" else 101
+    logs = {run: LOG % text for run, text in ((7, tried_), (ended, fixed), (201 - ended, other)) if text is not None}
+    got, _slept = reading(monkeypatch, world, runs(("failure", "failure")), checkout=checkout, at=at, logs=logs)
+    assert got == said and trial.told(out) == {
+        "result": said, "provider": "OpenCode", "model": SECOND, "answer": mem.patch_hash(world["answer"].read_text()),
+        "answered": line}
+    # the fix made of a trial's answer says the errors the trial answered, never this round's (the fix's failure)
+    capsys.readouterr()
+    shown = trial.shown("o/r", commit, git("log", "-1", "--format=%B", commit))
+    assert shown == (mem.marks(LOG % tried_) if tried_ else []) and capsys.readouterr().out == ""   # no warning there:
+    assert trial.main(["answered", "--out", str(out)]) == 0         # a command's printed lines are its answer
+    assert capsys.readouterr().out.split("\n") == [line if said == "passed" else "", ""]
+    assert (out / "fix.patch").exists() == (said == "passed")
+    if said == "passed":
+        assert fix.reserve_status(out / "reserve.json") == {"model": SECOND, "result": "patched", "trial": commit}
+        git("checkout", "-q", "-f", "--detach", beside)
+        git("apply", str(out / "fix.patch"))
+        assert (world["repo"] / SCRIPT).read_text() == "PLATFORM=c\ncmake .\n"
 
 
 def test_a_trial_is_read_only_where_it_still_answers_the_round(monkeypatch, world, capsys):

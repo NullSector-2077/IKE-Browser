@@ -11,7 +11,9 @@ Three repairs, each decided by tools that exist already and never by the branch'
 - an AI's fix whose own proof failed (2026-12-20, docs/automat/JAMS.md 67): the job that had to pass on the
   fix's own commit failed there (GitHub's own run of it, read as a trial's is: tools/automat-trial.py result),
   so the fix comes out again, alone in its commit, and the next answers start from the code as it was, never on
-  top of what did not work. Never a fix whose proof passed, did not end or was not read.
+  top of what did not work. Never a fix whose proof passed, did not end or was not read, and never one whose
+  proof failed further on, at an error no fix of the branch answered (JAMS.md 69): it got past the one it was
+  written for, and the next round is asked for the error after it.
 
     automat-repair.py check --checkout SHA --found DIR    what the commit needs, written to DIR (read only)
     automat-repair.py back --checkout SHA --found DIR --repo OWNER/NAME
@@ -117,11 +119,12 @@ def _fixes(merge, commit, cwd):
     return out
 
 
-def _proved(repo):
-    """What GitHub shows of a fix's own proof on its own commit, as a trial's is read (tools/automat-trial.py
-    result, without waiting): "failed" only when the job that had to pass there failed by itself."""
-    result = _merge()._tool("automat-trial").result
-    return lambda sha, message: result(repo, sha, message, 0)
+def _proofs(repo):
+    """(proved, shown): what GitHub shows of a fix's own proof on its own commit, as a trial's is read
+    (tools/automat-trial.py result, without waiting: "failed" only when the job that had to pass there failed by
+    itself; shown: the errors that failure shows)."""
+    trial = _merge()._tool("automat-trial")
+    return lambda sha, message: trial.result(repo, sha, message, 0), lambda sha, message: trial.shown(repo, sha, message)
 
 
 def _github_runs(merge, sha, cwd):
@@ -131,16 +134,39 @@ def _github_runs(merge, sha, cwd):
     return any(name.startswith((".github/", ".automat/")) for name in names)
 
 
-def failed_fixes(commit, proved, cwd=ROOT):
-    """The branch's newest AI fixes whose own proof failed (proved(fix, its message) == "failed"), newest first.
-    The first fix whose proof did not fail ends them: it passed (a later failure of the same job is not its own),
-    or nothing says it failed, or its tests judged it; so does a fix of what GitHub runs (_github_runs)."""
-    merge, fixes = _merge(), []
-    for sha, message in _fixes(merge, commit, cwd):
+def asked_under(commit, cwd=ROOT):
+    """The errors the branch's AI fixes up to this commit were written for (tools/automat-memory.py asked), each
+    one an error some fix of the branch was to take away."""
+    merge = _merge()
+    asked = merge._tool("automat-memory").asked
+    return set().union(*(asked(message) for _sha, message in _fixes(merge, commit, cwd)))
+
+
+def failed_fixes(commit, proved, shown=None, cwd=ROOT):
+    """(the branch's newest AI fixes that come out, newest first; the fix that ends them because it got past, or
+    ""). A fix comes out when its own proof failed (proved(fix, its message) == "failed") and that failure
+    (shown(fix, its message), the errors the proof's log shows) still holds an error it was written for
+    (tools/automat-memory.py asked), or one a fix under it was written for: then every fix down to that one comes out with it, for
+    that error stands again and the branch goes back to where it was asked (a fix may bring back what an earlier
+    one took away, or the earlier one had only hidden it by failing sooner). A fix whose failure shows none of
+    them got past: the build stopped at another error, the fix stays and the next round is asked for that one with
+    it in place (docs/automat/JAMS.md 69); it ends the walk. So does the first fix whose proof did not fail: it
+    passed (a later failure of the same job is not its own), or nothing says it failed, or its tests judged it;
+    and a fix of what GitHub runs (_github_runs). Where nothing says what a fix answered or what its failure
+    shows, it comes out as any failed fix."""
+    merge, out, through = _merge(), [], -1
+    fixes = _fixes(merge, commit, cwd)
+    asked = [merge._tool("automat-memory").asked(message) for _sha, message in fixes]
+    for i, (sha, message) in enumerate(fixes):
         if proved(sha, message) != "failed" or _github_runs(merge, sha, cwd):
             break
-        fixes.append(sha)
-    return fixes
+        after = set(shown(sha, message)) if shown and asked[i] else set()
+        again = [j for j in range(i, len(fixes)) if asked[j] & after]
+        if after and not again and i > through:
+            return out, sha
+        out.append(sha)
+        through = max([through] + again)
+    return out, ""
 
 
 def kept(commit, cwd=ROOT):
@@ -170,12 +196,17 @@ def read(found):
     return told if isinstance(told, dict) else {}
 
 
-def back(commit, found, proved, cwd=ROOT):
-    """The command "back": the fixes whose own proof failed, written to the directory found (repair.json); the
-    lines that say it, none when none comes out. Their commit is theirs alone: the licence files and the tests
-    are read again on the tree without them, by the next round."""
+def back(commit, found, proved, cwd=ROOT, shown=None):
+    """The command "back": the fixes whose own proof failed where the error they answered still stands
+    (failed_fixes), written to the directory found (repair.json); the lines that say it, none when none comes
+    out. Their commit is theirs alone: the licence files and the tests are read again on the tree without them, by
+    the next round."""
     merge = _merge()
-    failed = failed_fixes(commit, proved, cwd)
+    failed, past = failed_fixes(commit, proved, shown, cwd)
+    if past:
+        # said in the step's log: the AIs are asked for the error after it, with this fix in place
+        print("%s stays: its own proof failed further on, at another error than the ones the branch's fixes "
+              "answered" % past[:12], file=sys.stderr)
     tree, fixes = merge.without_fixes(commit, failed, cwd)
     if len(fixes) < len(failed):
         # said in the step's log, never silently: the AIs are then asked on the branch as it is, as before
@@ -183,8 +214,9 @@ def back(commit, found, proved, cwd=ROOT):
               "changed the same lines since)" % (len(failed) - len(fixes)), file=sys.stderr)
     if tree == merge._out(cwd, "rev-parse", commit + "^{tree}"):
         fixes = []                           # the fixes had undone each other: no commit for nothing
-    if fixes:
-        _tell(merge, found, commit, cwd, fixes=fixes)
+    if fixes or (past and not failed):
+        # past, the newest fix alone: the round's record ends that fix as a part done, no failure
+        _tell(merge, found, commit, cwd, fixes=fixes, past="" if failed else past)
     return ["%s: an AI's fix whose own proof failed, taken back" % sha[:12] for sha in fixes]
 
 
@@ -261,7 +293,8 @@ def main(argv=None):
     if a.cmd == "check":
         print("\n".join(check(a.checkout, a.found)))
     elif a.cmd == "back":
-        print("\n".join(back(a.checkout, a.found, _proved(a.repo))))
+        proved, shown = _proofs(a.repo)
+        print("\n".join(back(a.checkout, a.found, proved, shown=shown)))
     elif a.cmd == "kept":
         print("\n".join(kept(a.checkout)))
     else:
