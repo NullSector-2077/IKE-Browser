@@ -21,7 +21,8 @@ the source: edit them by hand, keeping the rules below (tests/test_cyber_qml.py 
     gear's teeth, the full-screen corners.
 - No glow and no colour of their own: states (hover, pressed, disabled, active) are the interface's.
   A theme may give the icons a colour of lines (`lines`, e.g. Cyber graphite's azure); the
-  theme editor offers it as "Icon lines". Without it they are drawn in the text colour.
+  theme editor offers it as "Icon lines". Without it they are drawn in the text colour, and so are
+  they with the desktop's icon theme, whose own icons cannot take it (one colour for every icon).
 - Readable at 16, 18, 20, 24 and 32 px on light, dark and high-contrast themes.
 
 ## Coverage

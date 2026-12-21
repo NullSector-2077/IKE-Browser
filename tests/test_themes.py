@@ -93,7 +93,9 @@ def test_user_theme_saved_restored_and_deleted(run_ike):
 def test_a_theme_s_colour_of_lines_paints_the_icons(run_ike):
     """Cyber graphite (dark grey, the lines in cyber azure): a theme may give the one-colour icons their
     own colour of lines, a user's theme too (the editor's "Icon lines"). Until one is chosen the editor keeps
-    none and shows the text's; choosing the text's own colour again keeps none; a disabled icon stays dimmed."""
+    none and shows the text's; choosing the text's own colour again keeps none; a disabled icon stays dimmed.
+    Only a set shipped with I.K.E. takes the lines: with the desktop's icons every icon keeps the text's colour,
+    none half azure, half white (the owner, 2026-12-21)."""
     out = run_ike("""
         def steps(ike, qapp, out):
             yield 600
@@ -136,7 +138,13 @@ def test_a_theme_s_colour_of_lines_paints_the_icons(run_ike):
             out["round_trip"] = dialogs.ThemeEditor(ike, "user:Mine").theme.get("lines")
             out["checks"] = [themes.lines(t) for t in ({**plain, "lines": plain["text"].upper()},
                                                        {**plain, "lines": "not a colour"}, {**plain, "lines": 5})]
-    """)
+            ike.config["ui_scheme"] = "theme:graphite"
+            ike.config["icon_theme"] = "system"
+            icons.setup(ike.config)
+            themes.apply(ike.config)
+            yield 50
+            out["system_drawn"] = drawn()
+    """, settings={"icon_theme": "set:cyber"})
     lines, text = out["graphite"]
     assert out["graphite_drawn"][0] == [lines] and lines not in out["graphite_drawn"][1]
     assert out["mine_drawn"] == [text]
@@ -146,3 +154,4 @@ def test_a_theme_s_colour_of_lines_paints_the_icons(run_ike):
     assert out["saved"] == lines and out["round_trip"] == lines
     assert out["start_colours"] == [text, lines, text]
     assert out["checks"] == [None, None, None]
+    assert out["system_drawn"] == [text]
