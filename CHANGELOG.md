@@ -11,6 +11,7 @@
   or another theme they stay as they were, and a change of theme shows at once. Only the drawing changes;
   the classic interface is unchanged (docs/cyber-qml/ARCHITECTURE.md).
 - adblock-rust (AdBlock engine): 0.13.10 -> 0.13.11 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
+- uBlock Origin scriptlets: 107ff911f2 (2026-11-27) -> 832faa22c8 (2026-12-20) (5 changed, 1 new, 0 removed)
 
 ## 1.2.3
 
