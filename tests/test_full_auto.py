@@ -1177,12 +1177,29 @@ def test_the_error_signature_is_stable_across_runs(tmp_path, capsys):
                  "error: command '/usr/bin/gcc' failed with exit code 1", "error: the hook exited with status 2"):
         assert memory.marks(BUILD % none) == [], none
         assert memory.signature(BUILD % none) != memory.signature(BUILD % LINK), none
-    # the line a fix's commit carries: the failure's first error, nothing for a failure that names none
-    for text, said in ((BUILD % LINK, [memory.FIRST % link[0]]), (BUILD % "all is well", [])):
-        (tmp_path / "failure.md").write_text(text + "\n## AUTOMAT's memory of this error\n\nE   KeyError: 'old'\n")
-        assert memory.main(["first", "--failure", str(tmp_path / "failure.md")]) == 0
-        assert capsys.readouterr().out.split() == " ".join(said).split()
-        assert [m.group(1) for m in map(memory.FIRST_LINE.search, said)] == link[:len(said)]
+    # the plan's own notes are not the error, whatever they hold; an error said twice is one; the signature reads
+    # eight error lines, and where it finds none, the failure's last lines without those notes
+    notes = "\n## AUTOMAT's memory of this error\n\nE   KeyError: 'old'\nFAILED tests/test_o.py::test_old - x\n"
+    pack = 'auditwheel repair: error: cannot repair "x.whl"'
+    assert memory.marks(BUILD % LINK + notes) == link == memory.marks(BUILD % (LINK + "\n" + LINK))
+    for text in (BUILD % LINK, BUILD % "all is well", "all is well\nnothing more\n"):
+        assert memory.signature(text + notes) == memory.signature(text), text
+    # a program's name may be two words; a line of a patch (+, -) is no line of a log
+    assert len(memory.marks(pack)) == 1 and memory.marks("+tools/x.sh: error: y\n-a.cc:1:2: error: z\n") == []
+    many = ["a.cc:%d:1: error: x%s" % (n, "y" * n) for n in range(1, 11)]
+    assert memory.signature(BUILD % "\n".join(many)) == memory.signature(BUILD % "\n".join(many[:8])) \
+        != memory.signature(BUILD % "\n".join(many[:7]))
+    # the line a fix's commit carries: the errors of the failure it answers (eight at most), nothing for a failure
+    # that names none; read back as the marks a later failure is compared with
+    for text, marks in ((BUILD % (LINK + "\n" + pack), link + memory.marks(pack)), (BUILD % "\n".join(many), None),
+                        (BUILD % "all is well", [])):
+        (tmp_path / "failure.md").write_text(text + notes)
+        assert memory.main(["answered", "--failure", str(tmp_path / "failure.md")]) == 0
+        said = capsys.readouterr().out.strip()
+        assert said == memory.answered(text) and memory.asked("x\n\n%s\nRun: y\n" % said) == set(
+            memory.marks(text)[:8] if marks is None else marks), text
+        assert len(memory.asked(said)) == (8 if marks is None else len(marks))
+    assert memory.asked("Errors answered: %s" % ",".join(["a" * 16] * 9)) == set() == memory.asked("")
 
 
 def test_the_memory_is_updated_after_failure_refusal_rejection_and_success():

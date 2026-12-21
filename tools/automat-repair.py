@@ -134,25 +134,19 @@ def _github_runs(merge, sha, cwd):
     return any(name.startswith((".github/", ".automat/")) for name in names)
 
 
-def _asked(merge, message):
-    """The first error of the failure a fix answered, as its commit says it (tools/automat-memory.py FIRST); "" for
-    a fix that does not say."""
-    said = merge._tool("automat-memory").FIRST_LINE.search(message)
-    return said.group(1) if said else ""
-
-
 def asked_under(commit, cwd=ROOT):
-    """The first errors the branch's AI fixes up to this commit were written for (_asked), each one an error some
-    fix of the branch was to take away."""
+    """The errors the branch's AI fixes up to this commit were written for (tools/automat-memory.py asked), each
+    one an error some fix of the branch was to take away."""
     merge = _merge()
-    return {_asked(merge, message) for _sha, message in _fixes(merge, commit, cwd)} - {""}
+    asked = merge._tool("automat-memory").asked
+    return set().union(*(asked(message) for _sha, message in _fixes(merge, commit, cwd)))
 
 
 def failed_fixes(commit, proved, shown=None, cwd=ROOT):
     """(the branch's newest AI fixes that come out, newest first; the fix that ends them because it got past, or
     ""). A fix comes out when its own proof failed (proved(fix, its message) == "failed") and that failure
-    (shown(fix, its message), the errors the proof's log shows) still holds the first error it was written for
-    (_asked), or the one a fix under it was written for: then every fix down to that one comes out with it, for
+    (shown(fix, its message), the errors the proof's log shows) still holds an error it was written for
+    (tools/automat-memory.py asked), or one a fix under it was written for: then every fix down to that one comes out with it, for
     that error stands again and the branch goes back to where it was asked (a fix may bring back what an earlier
     one took away, or the earlier one had only hidden it by failing sooner). A fix whose failure shows none of
     them got past: the build stopped at another error, the fix stays and the next round is asked for that one with
@@ -162,12 +156,12 @@ def failed_fixes(commit, proved, shown=None, cwd=ROOT):
     shows, it comes out as any failed fix."""
     merge, out, through = _merge(), [], -1
     fixes = _fixes(merge, commit, cwd)
-    asked = [_asked(merge, message) for _sha, message in fixes]
+    asked = [merge._tool("automat-memory").asked(message) for _sha, message in fixes]
     for i, (sha, message) in enumerate(fixes):
         if proved(sha, message) != "failed" or _github_runs(merge, sha, cwd):
             break
         after = set(shown(sha, message)) if shown and asked[i] else set()
-        again = [j for j in range(i, len(fixes)) if asked[j] in after]
+        again = [j for j in range(i, len(fixes)) if asked[j] & after]
         if after and not again and i > through:
             return out, sha
         out.append(sha)
@@ -220,8 +214,8 @@ def back(commit, found, proved, cwd=ROOT, shown=None):
               "changed the same lines since)" % (len(failed) - len(fixes)), file=sys.stderr)
     if tree == merge._out(cwd, "rev-parse", commit + "^{tree}"):
         fixes = []                           # the fixes had undone each other: no commit for nothing
-    if fixes:
-        _tell(merge, found, commit, cwd, fixes=fixes)
+    if fixes or past:                        # past: the round's record ends that fix as a part done, no failure
+        _tell(merge, found, commit, cwd, fixes=fixes, past=past)
     return ["%s: an AI's fix whose own proof failed, taken back" % sha[:12] for sha in fixes]
 
 
