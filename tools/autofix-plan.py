@@ -130,11 +130,12 @@ def _tool(name):
     return mod
 
 
-FIX_MAIN = _tool("automat-rules").FIX_MAIN
+RULES = _tool("automat-rules")         # AUTOMAT's rules and its branches, loaded once
+FIX_MAIN = RULES.FIX_MAIN
 # the weekly fingerprinting proof (fingerprint-proof.yml): its workflow, its job, and the branch where an AI repairs
 # "Nothing gets worse" when the proof finds it blind (tools/automat-rules.py rule 8)
 PROOF, PROOF_JOB = "Fingerprinting proof", "fingerprinting proof"
-PROOF_FIX = _tool("automat-rules").PROOF_FIX
+PROOF_FIX = RULES.PROOF_FIX
 # 1.1.19, the owner's words: GitHub mails the owner the issue with this title (2026-12-07, the owner: without
 # ChatGPT's name, whose intervention AUTOMAT no longer asks for)
 ISSUE_TITLE = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (%s)"
@@ -160,19 +161,19 @@ ARCH_JOB = "Arch Linux"              # the name of arch.yml's gate (its parts: "
 # WP10 (b): arch.yml with Arch's [core-testing] and [extra-testing] once a week (arch-testing.yml);
 # a failure there is fixed on automation/update/arch-testing-<date>, made from main
 ARCH_TESTING = "Arch Linux (testing)"
-ARCH_TESTING_PREFIX = "automation/update/arch-testing-"
-BUILDER_PREFIX = "automation/builder/"
+ARCH_TESTING_PREFIX = RULES.UPDATE_PREFIX + "arch-testing-"
+BUILDER_PREFIX = RULES.BUILDER_PREFIX
 MAINTENANCE = "Daily maintenance candidate"
 HANDLED = ("Tests", MAINTENANCE, "Daily component check", ARCH, ARCH_TESTING)
 MOVED = "the branch has moved since this run: an older failure"
 # WP6 (2026-11-22): security.yml's findings, on isolated branches only
 SECURITY = "Security"
-SECURITY_PREFIX = _tool("automat-rules").SECURITY_PREFIX
+SECURITY_PREFIX = RULES.SECURITY_PREFIX
 ENGINE_LOCK = "ike-adblock/Cargo.lock"            # what cargo-deny reads (security.yml)
 # the branches whose security findings are acted on: main, the automatic fix's branch, and the
 # isolated branches the owner allowed the agents (automation/update/*, automation/builder/*)
 SECURITY_WATCHED = ("main", FIX_MAIN)
-ISOLATED_PREFIXES = ("automation/update/", "automation/builder/")
+ISOLATED_PREFIXES = (RULES.UPDATE_PREFIX, RULES.BUILDER_PREFIX)
 # the job of a workflow that only gathers its parts' results and fails when one of them failed
 # (tools/shard-tests.py verify): tests.yml's "tests" (main's required check), arch.yml's "Arch Linux"
 GATES = {"Tests": "tests", ARCH: ARCH_JOB, ARCH_TESTING: ARCH_JOB}
@@ -689,7 +690,7 @@ def fixable(branch):
     and automation/builder/ only the security fixes' (WP6) and the full chain's candidates (isolated): the work of
     any other name is not known. Whichever of the tests failed (2026-12-07: until then Arch on a security branch
     was left to a person)."""
-    return branch == "main" or _tool("automat-rules").own_branch(branch) and (
+    return branch == "main" or RULES.own_branch(branch) and (
         not branch.startswith(ISOLATED_PREFIXES) or branch.startswith(SECURITY_PREFIX) or isolated(branch))
 
 
@@ -1053,7 +1054,7 @@ def _fix_plan(run, name, branch, target, job_names, plan, open_fix_pr):
         # at once (2026-12-07): no report and no open pull request holds it back; with automation/autofix-main's pull
         # request open the fix goes onto that branch (the simple chain pushes with a lease on the branch's tip)
         plan.update(kind="main", checkout=run["_main_tip"], push_branch=FIX_MAIN, attempt="1")
-    elif target in (FIX_MAIN, PROOF_FIX) or _tool("automat-rules").reserved_part(target):
+    elif target in (FIX_MAIN, PROOF_FIX) or RULES.reserved_part(target):
         plan.update(kind="main", checkout=run["_tip"], push_branch=target,
                     attempt=str(run["_attempts"] + 1))
     elif target.startswith(SECURITY_PREFIX):
@@ -1105,7 +1106,7 @@ def own_tools_at_fault(log, keep=None):
     """AUTOMAT's own programs the log shows at fault, those an AI may repair (rule 7 of tools/automat-rules.py: never
     what judges the AIs; keep: those of OWN_NEVER for rule 11): the script a command ran first, then the tool a
     traceback ends in."""
-    keep = keep or _tool("automat-rules").own_tool
+    keep = keep or RULES.own_tool
     return [p for p in dict.fromkeys((tool_ran(log), _last(log, (TOOL_FRAME,)))) if p and keep(p)]
 
 
@@ -1182,7 +1183,7 @@ def step_at_fault(run, failed_jobs, logs):
 def workflow_at_fault(run, failed_jobs, logs):
     """(the files an AI may repair, the failed workflow, its job) when its own step is at fault (step_at_fault) and
     it is not one of WORKFLOW_NEVER (rule 11 repairs those); else None (rule 10). logs: {job: its log}."""
-    found, own = step_at_fault(run, failed_jobs, logs), _tool("automat-rules").own_workflow
+    found, own = step_at_fault(run, failed_jobs, logs), RULES.own_workflow
     if not found or not own(found[0]):          # a workflow of WORKFLOW_NEVER: rule 11, its actions neither
         return None
     path, jobs = found
@@ -1221,7 +1222,7 @@ def workflow_commit_line(failure):
     """The commit's line of rule 10 for the failure the plan found in a workflow's own steps (automat-fix.yml writes
     it from the plan's failure, never an AI), or ""."""
     found = workflow_found(failure)
-    return _tool("automat-rules").workflow_line(found[1], found[2]) if found else ""
+    return RULES.workflow_line(found[1], found[2]) if found else ""
 
 
 # rule 11 of tools/automat-rules.py (the owner, 2026-12-07): a reserved part at fault, found as rules 7 and 10 find
@@ -1250,14 +1251,13 @@ def reserved_at_fault(run, failed_jobs, logs):
     None (rule 11): a tool of OWN_NEVER a daily workflow's log shows at fault in its run before too (repeat_fix's
     _again, own_tools_at_fault), or a workflow of WORKFLOW_NEVER whose own step failed twice in a row
     (step_at_fault). logs: {job: its log}."""
-    rules = _tool("automat-rules")
     if run.get("head_branch") != "main" or run.get("name") in (SECURITY, PROOF):
         return None
-    tools = [p for log in logs.values() for p in own_tools_at_fault(log, rules.OWN_NEVER.__contains__)]
+    tools = [p for log in logs.values() for p in own_tools_at_fault(log, RULES.OWN_NEVER.__contains__)]
     if run.get("_again") and tools:
         return tools[0], "%s failed again the same way, its log at fault in %s" % (run["name"], tools[0])
     found = step_at_fault(run, failed_jobs, logs)
-    if found and found[0] in rules.WORKFLOW_NEVER:
+    if found and found[0] in RULES.WORKFLOW_NEVER:
         return found[0], "%s failed twice in a row in its own step, job %s" % (run["name"], found[1][0]["name"])
     return None
 
@@ -1267,15 +1267,14 @@ def reserved_fix(plan, run, failed_jobs, logs):
     part at fault (reserved_at_fault) gets the simple chain's fix of main on automation/reserved/<id>, unless its
     pull request is open already (its own runs go on; once ready it waits for the owner's signature); else the plan
     as it is and "". logs: {job: its log}."""
-    rules = _tool("automat-rules")
-    part = rules.reserved_part(plan.get("push_branch") or "")
+    part = RULES.reserved_part(plan.get("push_branch") or "")
     if plan["action"] == "fix" and part:
         return plan, "%s%s (a failure of %s on its own branch)\n" % (RESERVED_LINE, part, run["name"])
     found = reserved_at_fault(run, failed_jobs, logs) if plan["action"] in ("retry", "issue") else None
     if not found:
         return plan, ""
     part, why = found
-    branch = rules.reserved_branch(part)
+    branch = RULES.reserved_branch(part)
     try:
         waiting = open_pr(run["_repo"], branch)
     except RuntimeError:
@@ -1299,10 +1298,9 @@ def reserved_found(failure):
 def reserved_commit_line(failure, branch):
     """The commit's line of rule 11 on a reserved part's own branch (automat-fix.yml writes it with main's plan, never
     an AI): the part the branch is for, and why the plan found the error there; "" on any other branch."""
-    rules = _tool("automat-rules")
-    part, found = rules.reserved_part(branch), reserved_found(failure)
+    part, found = RULES.reserved_part(branch), reserved_found(failure)
     why = found[1] if found and found[0] == part else "its repair goes on on its own branch"
-    return rules.reserved_line(part, why) if part else ""
+    return RULES.reserved_line(part, why) if part else ""
 
 
 
@@ -1438,11 +1436,12 @@ SECURITY_NOTE = (
     "ike-adblock/deny.toml, or anything that names a RustSec advisory. Weakening a protection is never a fix.\n")
 
 
-def security_rules(run, plan):
-    """Whether a fix of this plan gets the security rules (SECURITY_NOTE): any plan of a failed run of Security, and
-    the fix of a security finding's isolated branch (kind "security"). Read from the run and the plan's kind, never
-    from an output of its own (until 2026-12-21 the plan's "security", which no workflow read)."""
-    return run.get("name") == SECURITY or plan.get("kind") == "security"
+def security_rules(run):
+    """Whether a fix planned for this failed run gets the security rules (SECURITY_NOTE): a run of Security, or any
+    run on a security finding's isolated branch, whatever its plan became (a reserved part's repair found there
+    too). Read from the run, never from an output of the plan's own (until 2026-12-21 the plan's "security", which
+    no workflow read)."""
+    return run.get("name") == SECURITY or str(run.get("head_branch") or "").startswith(SECURITY_PREFIX)
 
 
 # rule 8: what the AIs repair on the proof's own fix branch, naming the tool so that its code is shown
@@ -1785,7 +1784,7 @@ def _failure_text(repo, run, failed, plan, arch):
     if plan["action"] == "fix" and run["_own_branch"] and run["_attempts"]:
         parts.append(previous_fix(branch))
         parts.append(refusal_notes(pr_comments(repo, branch), run["_tip"]))
-    if security_rules(run, plan) and plan["action"] == "fix":
+    if security_rules(run) and plan["action"] == "fix":
         parts.insert(1, SECURITY_NOTE)
     if run["name"] == PROOF and plan["action"] == "fix":
         parts.insert(1, PROOF_NOTE)

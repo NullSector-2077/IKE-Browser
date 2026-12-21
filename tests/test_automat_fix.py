@@ -1326,7 +1326,8 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     git("init", "-q")
     (tmp_path / "tools").mkdir()
     (tmp_path / "ike").mkdir()
-    shutil.copy(ROOT / "tools" / "automerge.py", tmp_path / "tools" / "automerge.py")
+    for tool in ("automerge.py", "automat-rules.py", "fix-guard.py"):       # the judge and the rules it reads
+        shutil.copy(ROOT / "tools" / tool, tmp_path / "tools" / tool)
     (tmp_path / "ike" / "__init__.py").write_text('__version__ = "1.0.0"\n')
     (tmp_path / "a.txt").write_text("one\n")
     git("add", "-A")

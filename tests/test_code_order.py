@@ -154,8 +154,9 @@ TWICE_ALLOWED = {
     frozenset({"ike.passwords:", "ike.userscripts:"}),
     # each tool runs alone (`python3 -I tools/x.py`, which imports nothing from tools/): one that uses
     # another loads it by its path, with a loader of its own
-    frozenset({"tools.ai-review:", "tools.ai-work:", "tools.autofix-plan:", "tools.maintenance-ledger:",
-               "tools.provider-check:", "tools.release-notice:", "tools.security-fix:", "tools.upstream-diff:"}),
+    frozenset({"tools.ai-review:", "tools.ai-work:", "tools.autofix-plan:", "tools.automerge:",
+               "tools.maintenance-ledger:", "tools.provider-check:", "tools.release-notice:", "tools.security-fix:",
+               "tools.upstream-diff:"}),
     frozenset({"tools.fix-guard:", "tools.sign-light:"}),
     frozenset({"tools.autofix-context:", "tools.autofix-reserve:"}),
     frozenset({"tools.autofix-plan:", "tools.inventory:"}),

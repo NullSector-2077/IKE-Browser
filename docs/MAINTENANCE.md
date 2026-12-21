@@ -1854,9 +1854,11 @@ version, or gone from the development branch (a warning months ahead), is a line
 cannot be read is "not verified", never "present".
 
 **The weekly scoreboard** (2026-11-27, the owner: "simple, but it must work"). `health.yml` runs
-`tools/automat-scoreboard.py` (GET calls only) and edits one issue, "AUTOMAT: tabellone settimanale", in
+`tools/automat-scoreboard.py` (GET calls only, with the verified merge's reader, which reads GitHub's passing
+server error again: JAMS.md 85) and edits one issue, "AUTOMAT: tabellone settimanale", in
 Italian: the automation's pull requests merged in the last 7 days and how many by themselves, those still
-waiting and for how long, the AI work of the week, the runs of Tests and Arch Linux that passed only when
+waiting and for how long (AUTOMAT's own branches, `tools/automat-rules.py own_branch`, the same the verified merge
+judges: since 2026-12-21 the proof's fix and a reserved part's repair too, JAMS.md 86), the AI work of the week, the runs of Tests and Arch Linux that passed only when
 started again (flaky tests or the infrastructure, with their jobs), and whether `main`'s latest runs passed.
 
 The AI work is the week's rounds (answered, no provider) and one table with a row per provider, counts only

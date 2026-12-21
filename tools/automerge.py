@@ -247,9 +247,17 @@ def wrapper_problem(f):
 
 # --- the verified merge (2026-11-22) ------------------------------------------------
 
-FIX_MAIN = "automation/autofix-main"
-UPDATE_PREFIX = "automation/update/"
-BUILDER_PREFIX = "automation/builder/"
+def _tool(name):
+    """A tool beside this file: also where a round runs main's tools from a copy (automat-fix.yml, JAMS.md 62)."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), Path(__file__).resolve().parent /
+                                                  (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+RULES = _tool("automat-rules")          # AUTOMAT's rules and its branches (own_branch), loaded once
+FIX_MAIN, UPDATE_PREFIX, BUILDER_PREFIX = RULES.FIX_MAIN, RULES.UPDATE_PREFIX, RULES.BUILDER_PREFIX
 ARCH_TESTING_PREFIX = UPDATE_PREFIX + "arch-testing-"
 ARCH_TESTING_CHECK = "Arch Linux (testing)"
 # the owner's words: "tests, sandbox, Security, Arch Linux"
@@ -280,7 +288,7 @@ VERDICT = "<!-- automerge-verdict: %s %s -->"     # read back by tools/maintenan
 def verified_branch(ref):
     """A branch of the automation whose fully verified pull request merges by itself (a reserved part's repair:
     judged the same way, merged only by the owner): AUTOMAT's own branches, tools/automat-rules.py own_branch."""
-    return _tool("automat-rules").own_branch(ref)
+    return RULES.own_branch(ref)
 
 
 def _candidates():
@@ -289,19 +297,12 @@ def _candidates():
 
 def reserved_ref(ref):
     """Whether this is a reserved part's own repair branch (tools/automat-rules.py rule 11)."""
-    return bool(_tool("automat-rules").reserved_part(ref))
+    return bool(RULES.reserved_part(ref))
 
 
 def candidate_id(ref):
     """The full chain's candidate id of the branch (tools/update-candidates.py), or ""."""
     return _candidates().id_of_branch(ref) if ref.startswith((UPDATE_PREFIX, BUILDER_PREFIX)) else ""
-
-
-def _tool(name):
-    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), ROOT / "tools" / (name + ".py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 # rule 8 of tools/automat-rules.py (the owner, 2026-12-07): the weekly fingerprinting proof's own fix branch, where an
@@ -1554,14 +1555,25 @@ def checked_again(repo, sha, step, when):
                for c in runs)
 
 
-def gh(*args, data=None):
-    out = subprocess.run(["gh", *args], capture_output=True, text=True, input=data)
+# a read of GitHub (api) that has not answered in this long is given up and counts as GitHub's own server error
+# (2026-12-21: with no limit a stuck gh held the job until its own time ran out); a write keeps no limit, never cut
+# half done
+API_SECONDS = 60
+NO_ANSWER_IN = "no answer in %d seconds" % API_SECONDS
+
+
+def gh(*args, data=None, timeout=None):
+    try:
+        out = subprocess.run(["gh", *args], capture_output=True, text=True, input=data, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("gh %s: %s" % (" ".join(args[:3]), NO_ANSWER_IN)) from None
     if out.returncode:
         raise RuntimeError("gh %s: %s" % (" ".join(args[:3]), out.stderr.strip()[:300]))
     return out.stdout
 
 
-BUSY = re.compile(r"\bHTTP 50[0234]\b")         # GitHub's own server errors: nothing about what was asked
+# GitHub's own server errors, and no answer at all: nothing about what was asked
+BUSY = re.compile(r"\bHTTP 50[0234]\b|%s" % NO_ANSWER_IN)
 
 
 def api(path):
@@ -1570,7 +1582,7 @@ def api(path):
     green candidate waited for the hourly pass); any other error is raised at once, as a third one is."""
     for wait in (5, 20, None):
         try:
-            return json.loads(gh("api", path))
+            return json.loads(gh("api", path, timeout=API_SECONDS))
         except RuntimeError as e:
             if wait is None or not BUSY.search(str(e)):
                 raise
