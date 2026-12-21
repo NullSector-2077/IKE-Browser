@@ -847,6 +847,9 @@ class IkeStyle(QProxyStyle):
             self._cyber_button(opt, p, widget)
             return
         widget = _real_widget(widget)
+        if element == QStyle.ControlElement.CE_ItemViewItem and widget is not None \
+                and widget.property(cyberstyle.ROWS) and isinstance(opt, QStyleOptionViewItem):
+            opt = cyberstyle.row_option(opt)
         if element == QStyle.ControlElement.CE_MenuItem:
             opt = _menu_option(opt)
         if self._own_menu(widget):
@@ -946,8 +949,15 @@ class IkeStyle(QProxyStyle):
                 and isinstance(widget, QComboBox):
             cyberstyle.paint_separator(p, opt.rect.adjusted(MENU_PAD, 0, -MENU_PAD, 0), opt.palette)
             return
+        if element == QStyle.PrimitiveElement.PE_PanelLineEdit and cyberstyle.on() \
+                and getattr(opt, "lineWidth", 0) > 0:
+            cyberstyle.paint_field(p, opt)
+            return
+        if element == QStyle.PrimitiveElement.PE_FrameFocusRect and widget is not None \
+                and widget.property(cyberstyle.ROWS):
+            return                   # the chosen row's outline is its mark (Fusion filled the text's part again)
         if element == QStyle.PrimitiveElement.PE_PanelItemViewItem and widget is not None \
-                and widget.property(cyberstyle.LIST):
+                and widget.property(cyberstyle.ROWS):
             if opt.state & QStyle.StateFlag.State_Selected:
                 cyberstyle.paint_row(p, opt.rect, opt.palette)
             return

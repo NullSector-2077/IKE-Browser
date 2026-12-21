@@ -147,7 +147,8 @@ def test_menus_lists_and_buttons_take_the_tabs_cut_corners(run_ike, tmp_path):
     """Cyber QML draws Qt's widgets as its tabs (ike/cyberstyle.py): the ☰ menu's panel with its corners cut at
     45 degrees (where a rounded panel is opaque, 3 px in from a corner, it is see-through) and an accent edge,
     a drop-down list beside its box (under it, or over it where the screen ends) on such a panel, its rows as tall as a menu's and their texts in from its
-    edge, and the dialog's default button edged in the accent; only drawing, the same entries and rows."""
+    edge, the dialog's default button edged in the accent, a text field with the keyboard on it too and Settings' chosen
+    page outlined in it; only drawing, the same entries and rows."""
     out = run_ike("""
         from PyQt6.QtCore import QPoint
         from PyQt6.QtWidgets import QComboBox, QPushButton
@@ -183,12 +184,20 @@ def test_menus_lists_and_buttons_take_the_tabs_cut_corners(run_ike, tmp_path):
             pic = ok.grab().toImage()
             out["button"] = [hue(pic.pixelColor(pic.width() // 2, 0)), pic.pixelColor(0, 0) != pic.pixelColor(
                 pic.width() // 2, pic.height() // 2)]
+            dlg.search.setFocus()
+            yield 200
+            field = dlg.search.grab().toImage()
+            nav = dlg.nav.viewport().grab().toImage()
+            row = dlg.nav.visualItemRect(dlg.nav.currentItem())
+            out["field"] = [hue(field.pixelColor(field.width() // 2, 0)), dlg.nav.property("ike_cyber_rows"),
+                            hue(nav.pixelColor(row.center().x(), row.bottom()))]
             dlg.close()
     """, settings={"interface": "cyber-qml", "ui_scheme": "theme:graphite"}, env=screen(tmp_path, 1400, 1000))
     own, corner, edge = out["menu"]
     assert own and edge and corner < 60, out["menu"]
     assert out["list"] == [True, True, True, True, 2], out["list"]
     assert out["button"] == [True, True], out["button"]
+    assert out["field"] == [True, True, True], out["field"]
 
 
 # ----------------------------------------------------------------------

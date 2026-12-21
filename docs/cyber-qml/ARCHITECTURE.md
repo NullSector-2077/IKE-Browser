@@ -120,7 +120,9 @@ on a panel whose corners are cut at 45 degrees and edged in the accent (`polish.
 `polish._rounded_mask`), the row under the pointer an accent outline with cut corners; a drop-down list
 opens beside its box on the same panel, its rows as tall as a menu's (up to `LIST_ROWS` before it
 scrolls); push buttons and drop-down boxes are plates with cut corners whose edge takes the accent
-under the pointer, with the keyboard on them, or for a dialog's default button. `uistyle.IkeStyle`
+under the pointer, with the keyboard on them, or for a dialog's default button; text fields with a
+frame (not the address bar) are such plates too, edged in the accent while the keyboard is on them;
+Settings' chosen page is outlined as a menu's row, its text and icon drawn as the others. `uistyle.IkeStyle`
 asks `cyberstyle.on()` at each of these places, so the classic interface draws exactly as before. Only
 the drawing changes: no entry, row or option is moved, added or removed.
 
