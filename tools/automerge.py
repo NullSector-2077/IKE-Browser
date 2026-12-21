@@ -1707,11 +1707,11 @@ def notes(repo, n):
     return [c for c in said if MARK in (c.get("body") or "")]
 
 
-def tell_person(repo, n, why, owner, sha="", step="judge", main_sha=""):
+def tell_person(repo, n, why, owner, sha="", step="judge", main_sha="", now=None):
     """One comment per pull request (informational; the missing token names the owner); a later reason, or a later
     judging, is written into that same comment, never in a new one: the first of its notes, the one recorded_step
-    reads. main_sha: main's head when it was judged (MAIN_MARK)."""
-    body = person_text(why, owner, sha, step, main_sha=main_sha)
+    reads. main_sha: main's head when it was judged (MAIN_MARK); now: when it was judged (JUDGED_MARK)."""
+    body = person_text(why, owner, sha, step, now, main_sha)
     mine = notes(repo, n)
     if mine:
         if mine[0].get("body") != body:
@@ -2056,8 +2056,11 @@ def follow(repo, pr, sha, why, step, commits=(), dry_run=False, main=None):
             return "refresh"
         if step == "refresh":
             why, step = "%s; the refresh stopped: %s" % (why, bad), "rebuild" if rebuilt_daily(ref) else "judge"
+    import datetime
+    # the note's moment before what it starts: a check started in the same second is read as run since (ran_after)
+    judged = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)
     _start_next(repo, ref, sha, step, commits)
-    tell_person(repo, n, why, owner, sha, step, (main or {}).get("sha", ""))
+    tell_person(repo, n, why, owner, sha, step, (main or {}).get("sha", ""), now=judged)
     return step
 
 
@@ -2077,9 +2080,10 @@ def _start_next(repo, ref, sha, step, commits):
             start(repo, workflow, ref)
 
 
-def round_since(repo, ref, since, unread, running=False):
+def round_since(repo, ref, since, unread, running=False, now=None):
     """Whether a round of AUTOMAT's fix started on this branch since this moment (GitHub's time; automat-fix.yml's
-    runs, GET only), running: and has not ended yet; unread when they cannot be read, False with no moment."""
+    runs, GET only), running: and has not ended yet, started less than STUCK_AFTER_HOURS ago (GitHub has left runs
+    queued for ever: such a round holds nothing); unread when they cannot be read, False with no moment."""
     if not since:
         return False
     try:
@@ -2089,7 +2093,8 @@ def round_since(repo, ref, since, unread, running=False):
         return unread
     title = _tool("automat-fix").ROUND_TITLE                            # automat-fix.yml's run-name
     titles = (title.match(str(r.get("display_title") or "")) for r in (runs or {}).get("workflow_runs") or ()
-              if not running or r.get("status") != "completed")
+              if not running or (r.get("status") != "completed" and _hours_since(
+                  r.get("run_started_at") or r.get("created_at") or "", now, unread=0) < STUCK_AFTER_HOURS))
     return ref in {m.group(1) for m in titles if m}
 
 
@@ -2314,7 +2319,7 @@ def hand_over(repo, ref, proofs, dry_run=False, now=None):
         rid = str(run.get("id") or "")
         if result != "failure" or not rid or _hours_since(run.get("updated_at") or "", now) < LOST_AFTER_HOURS:
             continue
-        if round_since(repo, ref, run.get("created_at") or "", unread=True, running=True) or \
+        if round_since(repo, ref, run.get("created_at") or "", unread=True, running=True, now=now) or \
                 asked_lately(repo, "autofix.yml", PLAN_TITLE % ("run/" + rid), PLAN_AGAIN_HOURS, now):
             continue
         if not dry_run:
@@ -2368,7 +2373,7 @@ def _checks_owed(repo, pr, commits, dry_run=False, now=None, main=None):
         return "its proof failed and nobody acted on it: run %s handed to the automatic fix" % handed
     runs = commit_runs(repo, ref, sha, commits)
     again, owed = owed_runs(repo, proofs, runs, first_runs(ref, commits, proofs), now)
-    if (again or owed) and round_since(repo, ref, _committed(commits), unread=False, running=True):
+    if (again or owed) and round_since(repo, ref, _committed(commits), unread=False, running=True, now=now):
         return "a round of the automatic fix works on this commit: its push wakes the judge"
     if again or owed:
         started = [name for name, _run in again] + owed if dry_run else start_owed(repo, ref, again, owed)
@@ -2386,23 +2391,19 @@ def _checks_owed(repo, pr, commits, dry_run=False, now=None, main=None):
         ", ".join(pending)) if pending else ""
 
 
-def _at_work(repo, ref, commits, failed):
-    """Whether the automatic fix is at work on this commit, so that nothing is started or decided beside it (its
-    push, or its end, wakes the judge): a round started on the branch since the commit was made still runs, or, when
-    one of its checks failed, a plan of autofix.yml made since then has not ended (the failed check's own run wakes
-    that plan and this pass together; its round is still to come: 2026-12-21, about 240 runner minutes started
-    beside it). True when GitHub cannot be read."""
-    since = _committed(commits)
-    if round_since(repo, ref, since, unread=True, running=True):
-        return True
-    if not failed or not since:
-        return False
-    try:
-        runs = api("repos/%s/actions/workflows/autofix.yml/runs?created=%%3E%%3D%s&per_page=100" % (repo, since))
-    except (RuntimeError, ValueError) as e:
-        print("::warning::the automatic fix's plans could not be read: %s" % str(e)[:200])
-        return True
-    return any(r.get("status") != "completed" for r in (runs or {}).get("workflow_runs") or ())
+def _at_work(repo, ref, commits, now=None):
+    """Whether a round of the automatic fix started on the branch since the commit was made still runs, so that
+    nothing is started or decided beside it: its push wakes the judge; a round that ends without one wakes nothing,
+    and the hour's pass judges the commit. True when GitHub cannot be read."""
+    return round_since(repo, ref, _committed(commits), unread=True, running=True, now=now)
+
+
+def failed_lately(failed, now=None):
+    """Whether a check the merge reads failed less than LOST_AFTER_HOURS ago (failed: their newest runs that did not
+    pass): its own run hands it to the automatic fix's plan, whose round has then started (_at_work sees it), so the
+    judge starts nothing beside it until then (2026-12-21: the checks once more, about 240 runner minutes, ran
+    beside the plan's coming round). The hour's pass judges it."""
+    return any(_hours_since(c.get("completed_at") or "", now) < LOST_AFTER_HOURS for c in failed)
 
 
 CHECKS_AGAIN_HOURS = 1  # a note's checks once more that have not started since: started again (a lost dispatch)
@@ -2411,13 +2412,15 @@ CHECKS_AGAIN_HOURS = 1  # a note's checks once more that have not started since:
 def _noted(mine, step, when, rerun, main, full, now=None):
     """Whether this pass reads the commit no further: its note (mine, recorded_step's step and when) was judged
     today (any day when the pass was woken for another commit: full false), its checks did not run since (rerun;
-    checks it started that have not begun CHECKS_AGAIN_HOURS later are started again), and main is the same (its
+    checks it started, or lost runs it started again, that have not begun CHECKS_AGAIN_HOURS later are started
+    again), and main is the same (its
     head in the note, MAIN_MARK; never after this pass's own merge: JAMS.md 61)."""
     if not when or rerun or (main or {}).get("merged"):
         return False
-    if step == "checks" and _hours_since(when, now) >= CHECKS_AGAIN_HOURS:
+    body = mine[0].get("body") or ""
+    if (step == "checks" or LOST_WHY.split("%s")[0] in body) and _hours_since(when, now) >= CHECKS_AGAIN_HOURS:
         return False
-    head = MAIN_RE.search(mine[0].get("body") or "")
+    head = MAIN_RE.search(body)
     return bool(head) and head.group(1) == (main or {}).get("sha") and (when[:10] == stamp(now)[:10] or not full)
 
 
@@ -2427,9 +2430,10 @@ def judge_pr(repo, pr, said, dry_run=False, now=None, main=None, full=True):
     handed over (hand_over), and while a check of it waits, what its checks owe is started (a run lost again, each
     hour). Else: while a check runs or has not run nothing is decided (its end wakes the judge), but a conflict with
     main is refreshed at once (GitHub runs no check of a pull request in conflict); what stops its judging is done
-    (_checks_owed); while a check waits, the automatic fix is at work on it (_at_work) or its AI review is being
-    written, nothing more is read; anything else is judged (judge_commit). said: its comments; main: the pass's
-    view of main (main_now); full: false when the pass was woken for another commit. Returns what was done."""
+    (_checks_owed); while a check waits, one failed within the half hour (failed_lately), a round of the automatic
+    fix is at work on it (_at_work) or its AI review is being written, nothing more is read; anything else is
+    judged (judge_commit). said: its comments; main: the pass's view of main (main_now); full: false when the pass
+    was woken for another commit. Returns what was done."""
     n, ref, sha = pr["number"], pr["head"]["ref"], pr["head"]["sha"]
     mine = [c for c in said if (c.get("user") or {}).get("login") == BOT and MARK in (c.get("body") or "")]
     if any(VERDICT % (sha, "reserved") in (c.get("body") or "") for c in mine):
@@ -2440,7 +2444,7 @@ def judge_pr(repo, pr, said, dry_run=False, now=None, main=None, full=True):
     noted = _noted(mine, step, when, rerun, main, full, now)
     waits, busy = _checks_verdict(checks, ref), running(checks, ref, now)
     waiting = bool(waits) and waits[0] == "wait"
-    failed = any(c.get("conclusion") == "failure" for c in checks)
+    failed = [c for c in newest_checks(checks) if _counted(c, ref) and c.get("conclusion") in BAD_CONCLUSIONS]
     if noted and not waiting:
         proofs = _proofs(repo, sha, pages("repos/%s/pulls/%d/commits" % (repo, n)), now) if failed else None
         handed = hand_over(repo, ref, proofs or (), dry_run, now)
@@ -2453,8 +2457,10 @@ def judge_pr(repo, pr, said, dry_run=False, now=None, main=None, full=True):
     stopped = _checks_owed(repo, pr, commits, dry_run, now, main)
     if stopped or waiting:
         return stopped or "waiting: %s" % waits[1]
-    if _at_work(repo, ref, commits, failed):
-        return "the automatic fix is at work on this commit: judged when it ends"
+    if failed_lately(failed, now):
+        return "a check failed within the half hour: the automatic fix's plan reads it first, judged on a later pass"
+    if _at_work(repo, ref, commits, now):
+        return "a round of the automatic fix is at work on this commit: its push wakes the judge"
     if ai_commits(commits) and review_waits(repo, sha, said, now):
         return "its AI review is being written"
     again = step == "fix" or (step == "checks" and rerun)       # a fix recorded goes on to the fix (the old daily)
