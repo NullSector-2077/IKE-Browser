@@ -70,9 +70,14 @@ for python in "$@"; do
   rm -rf "$work/ct2/python/build"
   (cd "$work/ct2/python" && CTRANSLATE2_ROOT="$work/prefix" "$env/bin/pip" wheel -q --no-deps \
     --no-build-isolation -w "$work/raw-$tag" .)
-  # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH
-  PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "$PLATFORM" \
-    -w "$work/fixed-$tag" "$work"/raw-$tag/ctranslate2-*.whl
+  # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH; refused,
+  # the log says why: which versioned symbols of which library are too new, the tag they hold the wheel to
+  # (its error alone does not name them, and a fix read from the log is a guess without them: JAMS.md 88)
+  if ! PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "$PLATFORM" \
+      -w "$work/fixed-$tag" "$work"/raw-$tag/ctranslate2-*.whl; then
+    PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel show "$work"/raw-$tag/ctranslate2-*.whl >&2
+    exit 1
+  fi
   "$env/bin/pip" download -q --no-deps --only-binary=:all: -d "$work/spm-$tag" "sentencepiece==$SPM_VERSION"
   spm=$(ls "$work"/spm-$tag/sentencepiece-*.whl)
   echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet
