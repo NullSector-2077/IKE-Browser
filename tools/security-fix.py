@@ -30,7 +30,7 @@ ike-adblock/deny.toml, written by a person with its reason (check-ignores).
     security-fix.py verify LOG --ids ID[,ID...]
         exit 1 while cargo-deny's new output still names one of the ids.
     security-fix.py report --out FILE [--findings FILE] [--result FILE] [--branch B]
-                           [--run URL] [--autofix WORKFLOW] [--summary FILE] [--guard FILE] [--commits FILE]
+                           [--run URL] [--autofix WORKFLOW] [--commits FILE]
         the pull request's body, in the candidate report's format (WP13).
     security-fix.py check-ignores [ike-adblock/deny.toml]
         exit 1 when an exception of [advisories] ignore has no reason.
@@ -322,7 +322,7 @@ def check_ignores(text):
 
 # --- the pull request's body (the candidate report's format, WP13) -------------------------------------
 
-def report(findings=(), result=None, branch="", run_url="", autofix_of="", summary="", guard="", commits=""):
+def report(findings=(), result=None, branch="", run_url="", autofix_of="", commits=""):
     """The body of a security fix's pull request: the finding, then the sections of the
     candidate's report (what changes, AutoFix, problems, tests: not verified until they run,
     security checks, licences, limits). autofix_of: the workflow whose failure the automatic
@@ -357,10 +357,6 @@ def report(findings=(), result=None, branch="", run_url="", autofix_of="", summa
             "the owner's signature comes before any user gets it." % (branch or "?"),
             "- An exception to an advisory is never written by the automation: only a person, in "
             "`ike-adblock/deny.toml`, with its reason.", ""]
-    if summary.strip():
-        out += ["### Summary of the agent", "", summary.strip(), ""]
-    if guard.strip():
-        out += ["### Automatic checks", "", guard.strip(), ""]
     body = _tool("maintenance-report").compose({"components": comps}, None, commits, pushed=True)
     return "\n".join(out) + "\n" + body
 
@@ -408,8 +404,6 @@ def main(argv=None):
     r.add_argument("--run", default="")
     r.add_argument("--autofix", default="", help="the workflow whose failure an AI fixed on this branch")
     r.add_argument("--commits", help="the branch's commits, one per line (git log --oneline)")
-    r.add_argument("--summary")
-    r.add_argument("--guard")
     c = sub.add_parser("check-ignores")
     c.add_argument("deny", nargs="?", default="ike-adblock/deny.toml")
     args = ap.parse_args(argv)
@@ -443,7 +437,7 @@ def main(argv=None):
         return 0
     if args.cmd == "report":
         body = report(_read(args.findings) or [], _read(args.result) or {}, args.branch, args.run, args.autofix,
-                      _read(args.summary, False), _read(args.guard, False), _read(args.commits, False))
+                      _read(args.commits, False))
         Path(args.out).write_text(body, "utf-8")
         return 0
     problems = check_ignores(_read(args.deny, False))

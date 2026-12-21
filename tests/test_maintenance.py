@@ -1592,9 +1592,8 @@ def test_the_security_fix_pull_request_carries_the_report():
     # the verified merge takes it (2026-12-07: it said it waited for the owner's order)
     assert "merges it by itself when it is fully verified" in body and "owner's order" not in body
     assert "Until then everything is **not verified**" in body
-    ai = security_fix.report(autofix_of="Security", branch="automation/update/security-sandbox", summary="Fatto.",
-                             guard="Patch accepted")
-    assert "tools/automat-rules.py" in ai and "### Summary of the agent" in ai and "Read its change before merging" in ai
+    ai = security_fix.report(autofix_of="Security", branch="automation/update/security-sandbox")
+    assert "tools/automat-rules.py" in ai and "Read its change before merging" in ai
     assert security_fix.branch_for("RUSTSEC-2021-0003") == "automation/update/security-rustsec-2021-0003"
     assert security_fix.branch_for("sandbox-daily maintenance") == "automation/update/security-sandbox-daily-maintenance"
 
