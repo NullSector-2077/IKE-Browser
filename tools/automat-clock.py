@@ -21,8 +21,8 @@ Usage: automat-clock.py --repo OWNER/NAME     (one line per workflow to start: "
 """
 import argparse
 import datetime as dt
-import importlib.util
 import re
+import runpy
 import sys
 from pathlib import Path
 
@@ -38,15 +38,9 @@ LOOKBACK = dt.timedelta(days=8)         # far enough for the weekly ones
 BOUNDS = ((0, 59), (0, 23), (1, 31), (1, 12), (0, 7))
 
 
-def _same_tree():
-    """tools/same-tree.py, beside this file (main's own copy in the workflows): its gh_api is this tool's too."""
-    spec = importlib.util.spec_from_file_location("same_tree", Path(__file__).with_name("same-tree.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-gh_api = _same_tree().gh_api
+# the read of GitHub (GET) of tools/automerge.py beside this file (main's own copy in the workflows): GitHub's passing
+# server error is read again (JAMS.md 66, 85)
+gh_api = runpy.run_path(str(Path(__file__).with_name("automerge.py")))["api"]
 
 
 def _field(text, low, high):

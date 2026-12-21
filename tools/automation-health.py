@@ -34,6 +34,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -60,8 +61,9 @@ def gh(*args):
     return out.stdout
 
 
-def api(path):
-    return json.loads(gh("api", path))
+# the read of GitHub (GET) of tools/automerge.py beside this file: GitHub's passing server error is read again
+# (JAMS.md 66, 85)
+api = runpy.run_path(str(Path(__file__).with_name("automerge.py")))["api"]
 
 
 def runs(repo, workflow, query):

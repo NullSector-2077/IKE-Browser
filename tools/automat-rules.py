@@ -157,6 +157,17 @@ OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     # the owner's rules on money, privacy, security verdicts and the archive: only free providers, nothing
     # personal, what a security finding blocks, the archive's branches
     "ai-providers", "provider-check", "check-identities", "vulnerabilities", "security-fix", "branch-sweep"))
+# AUTOMAT's own branches (own_branch): the fix of main, the candidates and the security findings' isolated branches;
+# the weekly proof's fix and a reserved part's repair are below (PROOF_FIX, RESERVED_PREFIX). Narrower sets are kept
+# where they are used, each saying how it differs: tools/autofix-plan.py fixable (main too, but only a candidate or
+# a security finding it knows), ADAPT_ON and ENV_ON above (rules 6 and 9: no proof's or reserved part's branch),
+# tools/automat-trial.py BESIDE (where a trial is made), tools/branch-sweep.py AFTER_MERGE_PREFIXES (deleted after
+# the merge), tools/ai-quota.py NEVER_LOW (prefixes, not branches), and the shell's own list of the dispatch action
+# (.github/actions/automat-dispatch: main too, every automation/update/* and automation/builder/*)
+FIX_MAIN = "automation/autofix-main"
+UPDATE_PREFIX = "automation/update/"
+BUILDER_PREFIX = "automation/builder/"
+SECURITY_PREFIX = UPDATE_PREFIX + "security-"
 # rule 8: the one judge an AI may repair, only on the weekly proof's own fix branch (tools/autofix-plan.py sends the
 # proof's failure there) and with the line the workflow writes in the commit (automat-fix.yml, no AI)
 PROOF_TOOL = "tools/no-regression.py"
@@ -227,6 +238,19 @@ def reserved_part(branch):
             path = form % rest[len(kind):]
             return path if reserved_branch(path) == branch else ""
     return ""
+
+
+def own_branch(ref):
+    """One of AUTOMAT's own branches, written once (2026-12-21: nine copies had drifted): the fix of main, the weekly
+    proof's fix, a reserved part's repair, any automation/update/<name> (CLAUDE.md: "automation/update/*") and a
+    builder's branch of a component that has a builder. The verified merge judges its pull request (a reserved
+    part's waits for the owner), the scoreboard counts it; the plan fixes a failure there only on a branch whose
+    work it knows (tools/autofix-plan.py fixable: a known candidate or a security finding's)."""
+    ref = str(ref or "")
+    if ref.startswith(BUILDER_PREFIX):
+        return bool(_tool("update-candidates").id_of_branch(ref))
+    return ref in (FIX_MAIN, PROOF_FIX) or bool(reserved_part(ref)) or \
+        (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX))
 
 
 def reserved_proposal(part):

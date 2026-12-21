@@ -55,7 +55,9 @@ def fake_api(path):
                 {"number": 7, "title": "AUTOMAT: a fix", "merged_at": "2026-11-29T10:00:00Z", "merge_commit_sha": "c",
                  "head": {"ref": "automat/playbook"}},
                 {"number": 8, "title": "Old", "merged_at": "2026-11-01T10:00:00Z", "merge_commit_sha": "d",
-                 "head": {"ref": "automation/update/old"}}]
+                 "head": {"ref": "automation/update/old"}},
+                {"number": 10, "title": "The proof's fix", "merged_at": "2026-11-29T11:00:00Z", "merge_commit_sha": "e",
+                 "head": {"ref": "automation/autofix-proof"}}]
     if path == "repos/o/r/commits/a":
         return {"commit": {"message": "Merge pull request #5 (merged by itself: fully verified)"}}
     if path == "repos/o/r/commits/f1":
@@ -64,7 +66,9 @@ def fake_api(path):
         return {"commit": {"message": "Merge pull request"}}
     if path.startswith("repos/o/r/pulls?state=open"):
         return [{"number": 9, "title": "Update: darkreader", "created_at": "2026-11-27T07:00:00Z",
-                 "head": {"ref": "automation/update/darkreader"}}]
+                 "head": {"ref": "automation/update/darkreader"}},
+                {"number": 11, "title": "A trial", "created_at": "2026-11-20T07:00:00Z",
+                 "head": {"ref": "automation/trial/autofix-main"}}]
     if path.startswith("repos/o/r/contents/quota.json"):
         groq = {"requests": 4, "tokens": 900, "rounds": {"patch": 1, "no-patch": 1, "error:cutoff": 2,
                                                          "check": 9, "error:<b>": 1, "@someone": 5}}
@@ -131,7 +135,8 @@ def test_the_numbers_of_the_week():
     b = board()
     info = b.gather(REPO, fake_api, NOW)
     assert info["missing"] == []
-    assert info["merged"] == [(5, "Update: crates", True), (6, "Update: test-qt", False)]     # not Claude's, not old
+    # not Claude's, not old; the proof's fix is AUTOMAT's own too (tools/automat-rules.py own_branch)
+    assert info["merged"] == [(5, "Update: crates", True), (6, "Update: test-qt", False), (10, "The proof's fix", False)]
     assert info["open"] == [(9, "Update: darkreader", 3)]
     # of the rounds' record only the closed list of tools/ai-quota.py is read: any other key is skipped
     assert info["ai"] == {"runs": 3, "answered": 2, "no_provider": 1, "providers": {
@@ -151,7 +156,7 @@ def test_the_numbers_of_the_week():
     assert info["rerun"] == [("Tests", "main", ["tests shard 4/4"])]
     assert info["main"] == {"Tests": "success", "Arch Linux": "failure"}
     body = b.text(info)
-    assert "**2, di cui **1 da soli**" in body.replace("** 2", "**2") or "2, di cui **1 da soli**" in body
+    assert "**3, di cui **1 da soli**" in body.replace("** 3", "**3") or "3, di cui **1 da soli**" in body
     assert "ROSSO" in body and "tests shard 4/4" in body and "3 tentativi; in 2 ha risposto" in body
     # one table, a row per provider AUTOMAT knows: counts only, each cell what its header says, then the legend
     rows = [line for line in body.splitlines() if line.startswith("| ")]
