@@ -22,10 +22,10 @@ PREFIX = "automation/"
 
 def test_the_merge_job_starts_for_a_dispatch_or_an_automation_branch_only():
     wf = (ROOT / ".github/workflows/automerge.yml").read_text("utf-8")
-    job = wf.split("\njobs:\n", 1)[1].split("\n  merge:\n", 1)[1].split("    runs-on:", 1)[0]
+    job = wf.split("\njobs:\n  merge:\n", 1)[1].split("    runs-on:", 1)[0]
     cond = re.sub(r"\s+", " ", job.split("if: >-", 1)[1]).strip()
-    # a dispatch of AUTOMAT's clock stands in for the hourly pass, never a merge (JAMS.md 36)
-    assert cond == ("(github.event_name == 'workflow_dispatch' && !inputs.schedule) || "
+    # a dispatch, AUTOMAT's clock's included (JAMS.md 36), the hour and a push to main: the one pass (2026-12-21)
+    assert cond == ("github.event_name != 'workflow_run' || "
                     "(github.event.workflow_run.conclusion == 'success' "
                     "&& startsWith(github.event.workflow_run.head_branch, '%s'))" % PREFIX)
 

@@ -17,12 +17,14 @@
 # ChatGPT is only marked ready, and a person's pull request is not touched:
 # both wait for the owner's order (CLAUDE.md).
 #
-# Runs the automation started with its own token send no "workflow_run": the
-# Tests, Security and Arch Linux runs of its branches start this one with a
-# dispatch when they pass (job merge-ready; review 2 of 1.1.19, H1).
-# A "workflow_run" of any other branch (main, a person's pull request) starts no job (2026-12-06): only
-# branches of the automation merge by themselves (tools/automerge.py verified_branch), and 146 of the
-# 150 runs of one day came from other branches and found nothing to merge.
+# One pass (2026-12-21, from the review of AUTOMAT's complexity): every run judges every open pull request of
+# the automation by the same ladder (tools/automerge.py judge_all, judge_pr), and whatever starts it only wakes
+# it: a check that ended, a dispatch, a push to main, the hour. Runs the automation started with its own token
+# send no "workflow_run": the Tests, Security and Arch Linux runs of its branches wake this one with a dispatch
+# when they pass (job merge-ready; review 2 of 1.1.19, H1). A "workflow_run" of any other branch (main, a
+# person's pull request) starts no job (2026-12-06): only branches of the automation merge by themselves
+# (tools/automerge.py verified_branch), and 146 of the 150 runs of one day came from other branches and found
+# nothing to merge.
 #
 # Everything automatic and verified converges into main (2026-11-22, the
 # owner's decision): several verified merges go into the same unpublished
@@ -35,7 +37,7 @@
 # IKE_WORKFLOW_TOKEN when set, else this job's token, never to main) and its
 # Tests, Security and Arch Linux start again (the proof of an untested fix first and alone where it has not
 # passed: tools/automerge.py refreshed_runs); after every merge the other
-# open pull requests of the automation are judged again (a dispatch each).
+# open pull requests of the automation are judged by the same pass.
 #
 # AUTOMAT, the full automation (2026-11-22, the owner's decision: the only human step is the
 # signature): a pull request with a commit an AI wrote also needs AUTOMAT's simple rules
@@ -43,7 +45,8 @@
 # and one AI reviewer of another free provider that approved this very commit (ai-review.yml, started from here once everything else holds; its status
 # "ai-review" and its comment are read back). Nothing waits for a person: what is not merged gets one
 # informational comment and is tried again (the automatic fix with the reason, a rebuild from main,
-# main merged in with the conflicts as main's; the daily check judges every open one again).
+# main merged in with the conflicts as main's); a commit with a note is judged again when its checks ran since,
+# and each new day.
 #
 # The merged head branch is deleted right after the merge (2026-11-24; GitHub's own setting does not
 # fire for a merge by github-actions[bot]): only an isolated candidate (automation/update/<id>,
@@ -61,16 +64,15 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: "last commit of the pull request"
+        description: "the commit whose checks ended (it only wakes the pass, which judges every pull request)"
         required: false
         default: ""
       schedule:
         description: "set by AUTOMAT's clock (tools/automat-clock.py): the scheduled time this run stands in for"
         required: false
         default: ""
-  # a judge's run GitHub lost (2026-12-07: an outage left a fully checked fix with no verdict until the daily
-  # check): every hour, a pull request of the automation checked with no verdict is judged (tools/automerge.py
-  # --unjudged)
+  # a wake GitHub lost (2026-12-07: an outage left a fully checked fix with no verdict until the daily check), a
+  # failure nobody acted on, a new day: the pass every hour
   schedule:
     - cron: "23 * * * *"
   # a merge into main that was not the verified merge's own (a person's, a session's): every open pull request of
@@ -82,50 +84,25 @@ on:
 
 permissions: {}
 
-# one queue per commit: a later run for another commit never replaces the
-# deciding run of this one (review 2 of 1.1.19, M8). The runs with no commit queue by what started them: a push
-# to main never replaces the hourly pass that waits, nor the pass the push's own judging (JAMS.md 61)
+# one queue for every pass (2026-12-21, JAMS.md 78): GitHub keeps one run waiting and replaces it with a newer
+# one, which is a pass over every pull request too, so no wake is lost; and two passes never judge side by side
+# (the queues of each commit let two pull requests pass behind_main together and merge into one main)
 concurrency:
-  group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha || github.event_name }}
+  group: automerge
   cancel-in-progress: false
 
 jobs:
-  unjudged:
-    if: github.event_name == 'schedule' || github.event_name == 'push' || inputs.schedule
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: read      # the open pull requests of the automation
-      issues: read             # their verdicts
-      checks: read             # when their checks ended
-      actions: write           # the judge started for one with no verdict
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-          persist-credentials: false
-      - name: A checked pull request with no verdict is judged
-        if: github.event_name != 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --unjudged
-      - name: After a merge into main every open pull request of the automation is judged again
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --others
   merge:
     if: >-
-      (github.event_name == 'workflow_dispatch' && !inputs.schedule) ||
+      github.event_name != 'workflow_run' ||
       (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'automation/'))
     runs-on: ubuntu-26.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: write          # the merge of a fully verified pull request of the automation; its refresh (its own branch); its head branch deleted after the merge
       pull-requests: write     # ready for review, the one comment
       issues: read             # its own earlier comment
-      actions: write           # the runs and test results of the commit; Arch on it; main's tests after the merge; the others judged again
+      actions: write           # the runs and test results of the commit; what its checks owe; main's tests after the merge; the automatic fix
       checks: read             # the checks of the commit
       statuses: read           # the status "ai-review" of the two independent AI reviewers (ai-review.yml)
     steps:
@@ -134,17 +111,16 @@ jobs:
           ref: main
           fetch-depth: 0           # the refresh merges main into the candidate (git merge-tree)
           persist-credentials: false
-      - name: Merge it when it is fully verified
+      - name: Every open pull request of the automation, judged
         id: merge
         env:
           GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.inputs.sha || github.event.workflow_run.head_sha }}
           # the owner's token, empty when the owner set none: the merge of the CI pins' candidate, already
           # verified line by line (tools/ci-pins.py; GitHub refuses workflow changes to the workflow's own
           # token), and the push of a refresh (its push runs the pull request's own checks, which a push
           # of the workflow's token leaves waiting for an approval)
           IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}
-        run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --sha "$SHA"
+        run: python3 -I tools/automerge.py --repo "${{ github.repository }}"
 
       # AUTOMAT's memory (tools/automat-memory.py, the data branch automat/memory): the fix that was merged
       # solved its error; a later error with the same signature gets it as a hint; a merged fix still to be verified

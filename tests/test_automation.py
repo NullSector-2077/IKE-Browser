@@ -618,7 +618,7 @@ def test_no_workflow_publishes_merges_or_runs_forks():
     maintenance = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert "git add -u" in maintenance                      # Dark Reader files too
     assert 'git checkout -q -B candidate "$start"' in maintenance and "start=origin/main" in maintenance
-    assert 'gh workflow run tests.yml --ref "$BRANCH"' in maintenance
+    assert 'retry gh workflow run automerge.yml --ref main -f sha="$sha"' in maintenance      # the merge starts them
     assert "GH_REPO: ${{ github.repository }}" in (WORKFLOWS / "daily-check.yml").read_text()
 
 
@@ -1855,16 +1855,17 @@ def test_two_failures_close_together_never_write_the_same_branch_twice():
     assert a["push_branch"] == b["push_branch"] == "automation/autofix-main"
 
 
-@pytest.mark.parametrize("push, runs, pushed, dispatched", [
-    ("true", "0", True, True),        # a new candidate: pushed with a lease, tested
-    ("false", "2", False, False),     # the same candidate as yesterday, already tested
-    ("false", "0", False, True),      # audit of #65: pushed yesterday, but its tests never started
+@pytest.mark.parametrize("push, pushed", [
+    ("true", True),         # a new candidate: pushed with a lease, tested
+    ("false", False),       # audit of #65: the same candidate as yesterday, whose tests may never have started
 ])
-def test_a_published_candidate_is_always_tested(tmp_path, push, runs, pushed, dispatched):
+def test_a_published_candidate_is_always_tested(tmp_path, push, pushed):
     """Audit of #65 (M2): the candidate was pushed, the pull request step
     failed, and every later day found the same candidate (push=false): green,
     and its tests never ran. Also L4: the candidate was pushed with --force and
-    no lease, over an automatic fix pushed meanwhile."""
+    no lease, over an automatic fix pushed meanwhile. Since 2026-12-21 only the
+    merge starts a commit's checks (tools/automerge.py start_owed: what never
+    ran on it): it is woken with the candidate's commit, pushed or not."""
     import os
     script = step_script("Push the candidate, open its draft PR and start the tests", "daily-maintenance.yml")
     temp = tmp_path / "runner"
@@ -1874,13 +1875,14 @@ def test_a_published_candidate_is_always_tested(tmp_path, push, runs, pushed, di
     bin_ = tmp_path / "bin"
     bin_.mkdir()
     calls = tmp_path / "calls"
-    (bin_ / "git").write_text('#!/bin/sh\necho "git $*" >> "%s"\nexit 0\n' % calls)
-    (bin_ / "gh").write_text('#!/bin/sh\necho "gh $*" >> "%s"\ncase "$*" in "api "*) echo "$FAKE_RUNS";; '
-                             '"pr list"*) echo 43;; esac\nexit 0\n' % calls)
+    (bin_ / "git").write_text('#!/bin/sh\necho "git $*" >> "%s"\ncase "$1" in rev-parse) echo cand123;; esac\n'
+                              'exit 0\n' % calls)
+    (bin_ / "gh").write_text('#!/bin/sh\necho "gh $*" >> "%s"\ncase "$*" in "pr list"*) echo 43;; esac\nexit 0\n'
+                             % calls)
     for f in ("git", "gh"):
         (bin_ / f).chmod(0o755)
     env = dict(os.environ, RUNNER_TEMP=str(temp), PATH="%s:%s" % (bin_, os.environ["PATH"]), GH_TOKEN="x",
-               WORKFLOW_TOKEN="", ID="crates", FROM="a", TO="b", BRANCH="automation/update/crates", FAKE_RUNS=runs,
+               WORKFLOW_TOKEN="", ID="crates", FROM="a", TO="b", BRANCH="automation/update/crates",
                GITHUB_REPOSITORY="o/r")
     run = subprocess.run(["bash", "-e", "-c", script], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout + run.stderr
@@ -1889,9 +1891,8 @@ def test_a_published_candidate_is_always_tested(tmp_path, push, runs, pushed, di
     if pushed:
         assert "--force-with-lease=refs/heads/automation/update/crates:seen123" in log
         assert "push --force origin" not in log
-    assert ("workflow run tests.yml --ref automation/update/crates" in log) is dispatched, log
-    if push == "false":
-        assert "runs?head_sha=seen123" in log
+    assert "gh workflow run automerge.yml --ref main -f sha=cand123" in log, log
+    assert "workflow run tests.yml" not in log and "workflow run arch.yml" not in log
 
 
 @pytest.mark.parametrize("steps, attempt, event, actor, action", [
@@ -2468,20 +2469,20 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
 
 def test_a_fix_of_an_arch_failure_is_tested_on_arch():
     """Since 2026-12-03 the simple chain pushes every fix (automat-fix.yml): a fix of an Arch failure, of an update
-    or of a builder starts Arch Linux on its branch too, besides the tests and Security. 2026-12-20 (JAMS.md 52):
-    not for an untested fix of a pull request, whose proof the judge starts first and by itself (tools/automerge.py
-    first_runs): the round starts the whole checks only when no commit of the branch asks for a proof."""
+    or of a builder is tested on Arch Linux too, besides the tests and Security. 2026-12-21: with a pull request the
+    merge it wakes starts them (tools/automerge.py start_owed: an untested fix's proof first and by itself, JAMS.md
+    52; Arch Linux always, runs_of); the round starts them itself only where there is no pull request, which the
+    merge cannot read."""
     text = (WORKFLOWS / "automat-fix.yml").read_text()
-    assert ('          if [ -n "$pr${opened:-}" ] && git log --format=%%B "origin/main..$new" | \\\n'
-            "              grep -q '^%s'; then\n" % load("automat-rules").PROOF_NEEDED) in text
-    assert re.search(r'\n          elif \[ "\$WORKFLOW_PUSH" != "yes" \] \|\| \[ -z "\$pr" \]; then\n'
+    assert re.search(r'\n          if \[ -z "\$pr\$\{opened:-\}" \]; then\n'
                      r'            retry gh workflow run tests\.yml --ref "\$PUSH_BRANCH"\n'
                      r'            retry gh workflow run security\.yml --ref "\$PUSH_BRANCH"\n', text)
-    assert text.index("--body-file \"$body\"; then opened=yes; fi") < text.index('if [ -n "$pr${opened:-}" ]') < \
+    assert text.index("--body-file \"$body\"; then opened=yes; fi") < text.index('if [ -z "$pr${opened:-}" ]') < \
         text.index('retry gh workflow run automerge.yml --ref main -f sha="$new"')
     assert ('if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \\\n'
             '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ] || [ "$REPAIR" = "yes" ]; then\n'
             '              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"') in text
+    assert "arch.yml" in load("automerge").RUNS
 
 
 def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_made_again():
