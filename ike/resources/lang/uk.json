@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Забагато завантажень очікують перевірки.",
 "Verify SHA-256 from clipboard": "Перевірити SHA-256 з буфера обміну",
 "Verifying SHA-256": "Перевірка SHA-256",
-"Verifying download": "Перевірка завантаження"
+"Verifying download": "Перевірка завантаження",
+"Interface": "Інтерфейс",
+"Classic": "Класичний",
+"Cyber QML (experimental, after a restart)": "Cyber QML (експериментальний, після перезапуску)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: власні вкладки I.K.E., намальовані Qt Quick. Якщо потім I.K.E. не закриється нормально, класичний інтерфейс повернеться сам.",
+"Tab shape": "Форма вкладок",
+"Facet": "Грань",
+"Line": "Лінія",
+"Chip": "Плашка",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Класичний інтерфейс повернуто: I.K.E. не закрився нормально, поки використовувався Cyber QML.",
+"Cyber graphite": "Кібер-графіт",
+"Icon lines": "Лінії значків"
 }
 }

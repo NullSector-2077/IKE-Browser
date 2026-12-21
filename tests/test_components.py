@@ -435,7 +435,9 @@ ARCH_NOW = {"qt6-webengine": "6.140.0-1", "qt6-base": "6.12.0-5", "qt6-webchanne
             "breeze": "6.5.3-1", "oxygen": "6.5.3-1", "kvantum": "1.1.5-1", "plasma-integration": "6.5.3-1",
             "breeze-icons": "6.20.0-1", "ffmpeg": "2:8.0-3",
             # 1.1.33: the print window
-            "python-pyqt6-pdf": "6.140.1-1"}
+            "python-pyqt6-pdf": "6.140.1-1",
+            # Cyber QML: Qt Quick's modules
+            "qt6-declarative": "6.12.0-1"}
 
 
 def arch_site(versions, down=(), testing=None):
@@ -655,8 +657,8 @@ def test_the_arch_workflows():
     assert "permissions:\n  contents: read\n" in head and "pull_request_target" not in arch
     install = arch.split("- name: Arch's packages", 1)[1].split("- name:", 1)[0]
     # what is recorded is installed (qt6-base comes with python-pyqt6 and qt6-webengine,
-    # fontconfig with qt6-base)
-    brought = {"qt6-base", "fontconfig"}
+    # fontconfig with qt6-base, qt6-declarative with qt6-webengine)
+    brought = {"qt6-base", "fontconfig", "qt6-declarative"}
     # followed since 1.1.22 (the font allowlist, the widget styles and KDE's
     # theme, video); arch.yml installs them on branch fix/1.1.22, which this
     # branch must not touch: until it is merged they are recorded as "not

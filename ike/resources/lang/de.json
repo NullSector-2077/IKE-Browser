@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Zu viele Downloads warten auf eine Prüfung.",
 "Verify SHA-256 from clipboard": "SHA-256 aus der Zwischenablage prüfen",
 "Verifying SHA-256": "SHA-256 wird geprüft",
-"Verifying download": "Download wird geprüft"
+"Verifying download": "Download wird geprüft",
+"Interface": "Oberfläche",
+"Classic": "Klassisch",
+"Cyber QML (experimental, after a restart)": "Cyber QML (experimentell, nach einem Neustart)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: I.K.E.s eigene Tabs, gezeichnet von Qt Quick. Wird I.K.E. danach nicht normal beendet, kehrt die klassische Oberfläche von selbst zurück.",
+"Tab shape": "Tab-Form",
+"Facet": "Facette",
+"Line": "Linie",
+"Chip": "Chip",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Die klassische Oberfläche ist zurück: I.K.E. wurde nicht normal beendet, während Cyber QML verwendet wurde.",
+"Cyber graphite": "Cyber-Graphit",
+"Icon lines": "Symbollinien"
 }
 }

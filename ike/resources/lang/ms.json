@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Terlalu banyak muat turun menunggu pengesahan.",
 "Verify SHA-256 from clipboard": "Sahkan SHA-256 daripada papan klip",
 "Verifying SHA-256": "Mengesahkan SHA-256",
-"Verifying download": "Mengesahkan muat turun"
+"Verifying download": "Mengesahkan muat turun",
+"Interface": "Antara muka",
+"Classic": "Klasik",
+"Cyber QML (experimental, after a restart)": "Cyber QML (percubaan, selepas mula semula)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: tab I.K.E. sendiri yang dilukis oleh Qt Quick. Jika I.K.E. kemudian tidak ditutup secara normal, antara muka klasik akan kembali dengan sendirinya.",
+"Tab shape": "Bentuk tab",
+"Facet": "Faset",
+"Line": "Garis",
+"Chip": "Kepingan",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Antara muka klasik telah kembali: I.K.E. tidak ditutup secara normal semasa Cyber QML digunakan.",
+"Cyber graphite": "Grafit siber",
+"Icon lines": "Garisan ikon"
 }
 }

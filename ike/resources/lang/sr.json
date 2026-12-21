@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Превише преузимања чека на проверу.",
 "Verify SHA-256 from clipboard": "Провери SHA-256 из оставе",
 "Verifying SHA-256": "Провера SHA-256",
-"Verifying download": "Провера преузимања"
+"Verifying download": "Провера преузимања",
+"Interface": "Интерфејс",
+"Classic": "Класични",
+"Cyber QML (experimental, after a restart)": "Cyber QML (експериментално, после поновног покретања)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: сопствене картице I.K.E.-а које црта Qt Quick. Ако се I.K.E. затим не затвори нормално, класични интерфејс се враћа сам.",
+"Tab shape": "Облик картица",
+"Facet": "Фасета",
+"Line": "Линија",
+"Chip": "Плочица",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Класични интерфејс је враћен: I.K.E. се није нормално затворио док се користио Cyber QML.",
+"Cyber graphite": "Сајбер графит",
+"Icon lines": "Линије икона"
 }
 }
