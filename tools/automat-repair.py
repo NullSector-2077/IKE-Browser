@@ -214,8 +214,9 @@ def back(commit, found, proved, cwd=ROOT, shown=None):
               "changed the same lines since)" % (len(failed) - len(fixes)), file=sys.stderr)
     if tree == merge._out(cwd, "rev-parse", commit + "^{tree}"):
         fixes = []                           # the fixes had undone each other: no commit for nothing
-    if fixes or past:                        # past: the round's record ends that fix as a part done, no failure
-        _tell(merge, found, commit, cwd, fixes=fixes, past=past)
+    if fixes or (past and not failed):
+        # past, the newest fix alone: the round's record ends that fix as a part done, no failure
+        _tell(merge, found, commit, cwd, fixes=fixes, past="" if failed else past)
     return ["%s: an AI's fix whose own proof failed, taken back" % sha[:12] for sha in fixes]
 
 

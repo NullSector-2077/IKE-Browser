@@ -1198,7 +1198,8 @@ left free (21, the old recipes, 2026-12-07).
 - **Done**: the signature reads a tool's own error line too (`collect2: error: ...`, `a.cc:12:5: fatal error:
   ...`, `x.sh: line 3: syntax error: ...`, `CMake Error ...`), and `marks` gives each error line of a failure its
   fingerprint, the first one first; a line that only says a command failed (`... returned non-zero exit status
-  1`, `Process completed with exit code 1`) is the same whatever the error under it was and marks none. The
+  1`, `Process completed with exit code 1`) or that GitHub cut the job short (its time limit, a machine taken
+  away) is the same whatever the error under it was and marks none, nor does a warning. The
   round writes the errors of the failure a fix answers in the fix's
   commit (`Errors answered: <mark>,...`, eight at most, from the plan's own text, never by an AI). When that
   fix's proof fails, `tools/automat-repair.py failed_fixes` reads the failed job's log (`tools/automat-trial.py
@@ -1225,7 +1226,8 @@ left free (21, the old recipes, 2026-12-07).
 - **Still open**: a log cannot say whether a new error is further on or sooner. An answer that breaks the build
   with an error line of its own "gets past" and stays (attempt 18 of #550 called a subcommand the packager does
   not have: `auditwheel: error: argument command: invalid choice`); the next rounds are asked for that error
-  with it in place, and it comes out only when a later fix shows the answered error again, with that fix. An
+  with it in place, and it comes out only when a later fix shows the answered error again, with that fix; its
+  record in the memory stays "partial" then, so the same patch may be written and taken again. An
   error line whose text changes at each run (a temporary directory's name at its end) is never seen again and
   reads as gone. Forms no pattern knows (`cp: cannot stat`, `command not found`) name no error: such a failure
   is handled as before this entry. Of a failed job the log's last lines are read (what the plan keeps): an

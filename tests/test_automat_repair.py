@@ -292,7 +292,7 @@ def test_a_fix_whose_proof_failed_further_on_stays(world, tmp_path, capsys, comm
     stays = git("log", "-1", "--format=%H", fixes[-past]) if past else ""
     assert said.startswith(stays[:12] + " stays: ") if past else said == ""
     # the round's record reads there which fix stays: its record in AUTOMAT's memory is no failure
-    assert repair.read(tmp_path / "found").get("past", "") == stays
+    assert repair.read(tmp_path / "found").get("past", "") == (stays if not out else "")      # the newest fix alone
     new = repair.apply(head, tmp_path / "found", repo)
     assert bool(new) == bool(out) and (not new or merge.taken_problem(new, repo) == "")
     # the round after reads the same of what is left: nothing more comes out
@@ -580,9 +580,10 @@ def test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request(world, tm
     # text and never by an AI: the round after its failed proof reads there whether that error still stands
     # (a trial's answer: of the failure the round before answered, which its commit carries)
     assert ('          if [ "$TRIAL" = passed ]; then\n'
-            '            answered=$(python3 -I "$t/automat-trial.py" answered --out "$RUNNER_TEMP/context/trial")\n'
+            '            answered=$(python3 -I "$t/automat-trial.py" answered --out "$RUNNER_TEMP/context/trial" || true)\n'
             "          else\n"
-            '            answered=$(python3 -I "$t/automat-memory.py" answered --failure "$RUNNER_TEMP/context/failure.md")\n'
+            '            answered=$(python3 -I "$t/automat-memory.py" answered --failure "$RUNNER_TEMP/context/failure.md" '
+            "|| true)\n"
             "          fi\n"
             """          answered=$(printf '%s\\n' "$answered" | grep -Ex 'Errors answered: [0-9a-f]{16}(,[0-9a-f]{16}){0,7}' """
             "|| true)\n") in jobs["decide"]

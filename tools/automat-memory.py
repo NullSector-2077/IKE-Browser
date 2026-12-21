@@ -111,9 +111,11 @@ TEST_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\].
 ERROR_LINE = re.compile(r"^(?:E\s{2,}\S|[\w.]*(?:Error|Exception|Warning)\b|error(?:\[\w+\])?:|[A-Z]{1,4}\d{3,4} |panicked at "
                         r"|##\[error\]|[\w./][\w.+/-]*(?: [\w.+-]+)?(?::(?: line)? ?\d+)*: (?:(?:fatal )?error:|syntax error\b)"
                         r"|CMake Error\b)")
-# an error line that only says a command under it failed: the same whatever the error was, so it marks none
+# an error line that only says a command under it failed, or that GitHub cut the job short (its time, a machine
+# taken away): the same whatever the error was, so it marks none. Nor does a warning: it is no error
 RELAYED = re.compile(r"returned non-zero exit status|process completed with exit code"
-                     r"|(?:failed|exited) with (?:exit )?(?:code|status)", re.I)
+                     r"|(?:failed|exited) with (?:exit )?(?:code|status)|the operation was cancell?ed"
+                     r"|exceeded the maximum execution time|shutdown signal|^[\w.]*warning\b", re.I)
 # the errors of the failure a fix answers, in the fix's commit message (written by the workflow from marks): the
 # failure after the fix shows whether one of them still stands (tools/automat-repair.py, tools/automat-trial.py)
 ANSWERED = "Errors answered: %s"
@@ -170,7 +172,7 @@ def signature(failure):
 
 def marks(failure):
     """The fingerprint of each error line of a failure description (error_lines) that names an error itself
-    (not RELAYED), in the log's order. A fix's commit says the ones of the failure it answers (answered). None
+    (not RELAYED: no relayed failure, no job cut short, no warning), in the log's order. A fix's commit says the ones of the failure it answers (answered). None
     where the log only says that a command failed: nothing tells such failures apart."""
     return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in error_lines(failure)
             if not RELAYED.search(line)]
