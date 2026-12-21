@@ -1418,6 +1418,42 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: a list that cannot read the one in the tools is held to it by a test.
 
 
+### 85. Only the judge read GitHub's passing server error again, and no read had a time limit (2026-12-21, from the review of AUTOMAT's complexity)
+
+- **Sign**: none yet in a real run: the review counted sixteen tools with a read of GitHub of their own, and only
+  `tools/automerge.py api` tried again on HTTP 500, 502, 503 or 504 (jam 66); its `gh` had no time limit, where
+  the clock's read (`tools/same-tree.py`) had 60 seconds.
+- **Cause**: each tool wrote its read when it was made; jam 66 fixed the judge's alone. One server error ended
+  AUTOMAT's clock's tick (nothing started until the next), and left a whole section of the weekly scoreboard
+  and of the health check "not read" for a week; a gh that never answered held the judge's job to its end.
+- **Done**: the weekly scoreboard (`tools/automat-scoreboard.py gh_api`), the health check
+  (`tools/automation-health.py api`) and the clock (`tools/automat-clock.py gh_api`) read with the judge's
+  `api`. A read there that has not answered in `API_SECONDS` (60) is given up and read again, as GitHub's
+  server error; a write keeps no limit, so it is never cut half done. The tools that also write, or download a file, keep theirs (most retry every error
+  already: `tools/ai-work.py`, `tools/maintenance-ledger.py`, `tools/autofix-plan.py`); so do the reserved ones
+  (OWN_NEVER) and `tools/check-components.py`, which downloads an artifact.
+- **Guard**: `tests/test_merge_and_mail.py::test_a_server_error_of_github_is_read_again_before_the_judge_gives_up`:
+  a read with no answer is given up and read again, a write is not cut, and the three tools have no reader of
+  their own.
+- **Rule**: a read of GitHub is written once; a tool that only reads takes the one that reads a server error again.
+
+### 86. The weekly scoreboard did not count the proof's fix nor a reserved part's repair (2026-12-21, from the review of AUTOMAT's complexity)
+
+- **Sign**: none yet in a real run: "AUTOMAT's own branch" was written at least nine times, and the
+  scoreboard's list (`automation/update/`, `automation/builder/`, `automation/autofix-main`) had none of the two
+  kinds of branch added since (rule 8's `automation/autofix-proof`, rule 11's `automation/reserved/<id>`): their
+  pull requests, merged or waiting, were left out of the owner's numbers.
+- **Cause**: each tool kept its own list; jam 76 was the same drift in the hand-over's list.
+- **Done**: `tools/automat-rules.py own_branch`, the one list, with the branch names (`FIX_MAIN`, `UPDATE_PREFIX`,
+  `BUILDER_PREFIX`, `SECURITY_PREFIX`) the judge and the plan now take from it: the judge (`verified_branch`),
+  the plan (`fixable`, which adds main and keeps to the work it knows: a known candidate or a security finding's
+  branch) and the scoreboard use it. The lists that really mean another set stay where they are used, and the
+  comment above `own_branch` names each with its difference.
+- **Guard**: `tests/test_automation.py::test_every_branch_the_judge_merges_hands_on_its_result` (the judge's
+  branches are the plan's, the two differences asserted), `tests/test_automat_scoreboard.py` (the proof's fix
+  counted, a trial's branch not).
+- **Rule**: a set of branches is written once; a narrower one says how it differs.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

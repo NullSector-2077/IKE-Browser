@@ -34,6 +34,7 @@ import argparse
 import datetime as dt
 import json
 import os
+import runpy
 import subprocess
 import sys
 from pathlib import Path
@@ -60,17 +61,9 @@ def gh(*args):
     return out.stdout
 
 
-def _reader():
-    """tools/automerge.py, beside this file: its read of GitHub (GET) is this tool's too, GitHub's passing server
-    error read again (JAMS.md 66, 85)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("health_automerge", Path(__file__).with_name("automerge.py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.api
-
-
-api = _reader()
+# the read of GitHub (GET) of tools/automerge.py beside this file: GitHub's passing server error is read again
+# (JAMS.md 66, 85)
+api = runpy.run_path(str(Path(__file__).with_name("automerge.py")))["api"]
 
 
 def runs(repo, workflow, query):

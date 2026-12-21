@@ -456,6 +456,8 @@ def test_a_workflow_or_a_reserved_part_failing_again_is_repaired_by_an_ai(monkey
         assert not plan_tool.workflow_found("# x\n\n## Job\n" + plan_tool.WORKFLOW_LINE + files + " (failed: a, job b)")
     found = plan_tool.reserved_found(text)
     assert (found or ("",))[0] == reserved and (plan_tool.RESERVED_NOTE in text) == bool(reserved), text
+    secure = r["name"] == "Security" or r["head_branch"].startswith(plan_tool.SECURITY_PREFIX)
+    assert (plan_tool.SECURITY_NOTE in text) == (secure and plan["action"] == "fix"), text
     assert not rules.reserved_part(plan["push_branch"]) or reserved, plan
     if reserved:
         assert (plan["action"], plan["kind"], plan["push_branch"], plan["checkout"]) == (
@@ -1376,7 +1378,7 @@ def test_every_branch_the_judge_merges_hands_on_its_result(tmp_path):
     for branch in branches + [merge.UPDATE_PREFIX + "security-sandbox", merge.ARCH_TESTING_PREFIX + "2026-12-21"]:
         # the judge's branches are the plan's (2026-12-21: two lists had drifted; tools/automat-rules.py own_branch)
         assert merge.verified_branch(branch) and plan_tool.fixable(branch), branch
-    for branch in ("automation/trial/autofix-main", "automation/builder/crates", "claude/x"):
+    for branch in ("automation/trial/autofix-main", "claude/x"):
         assert not merge.verified_branch(branch) and not plan_tool.fixable(branch), branch
     # the two differences, named in tools/automat-rules.py: main's fix goes to FIX_MAIN, and the plan fixes no work of
     # a name it does not know, which the judge would still merge when fully verified (CLAUDE.md: automation/update/*)

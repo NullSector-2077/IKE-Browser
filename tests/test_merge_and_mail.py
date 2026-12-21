@@ -10,6 +10,7 @@ wait for the owner's order."""
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -263,31 +264,50 @@ def test_a_pull_request_of_many_files_is_read_whole(monkeypatch):
     (["gh: HTTP 404"], []),                                 # nothing of GitHub's servers: raised at once
     (["gh: HTTP 403 rate limit"], []),
     (["gh: HTTP 5030"], []),
+    (["gh: no answer in 60 seconds"], [5]),                 # 2026-12-21: a stuck gh is given up, and read again
 ])
 def test_a_server_error_of_github_is_read_again_before_the_judge_gives_up(monkeypatch, errors, slept):
     """2026-12-20 (docs/automat/JAMS.md 66): GitHub answered HTTP 503 to the list of open pull requests, twice in
     three minutes; the judge ended there both times and a candidate whose checks had all passed waited for the
     hourly pass. A read is tried three times; what is not GitHub's own server error is raised at the first."""
-    left, waits = list(errors), []
+    left, waits, real_gh = list(errors), [], merge.gh
 
-    def gh(*args):
-        assert args == ("api", "repos/o/r/pulls?state=open")
+    def gh(*args, timeout=None):
+        assert args == ("api", "repos/o/r/pulls?state=open") and timeout == merge.API_SECONDS
         if left:
             raise RuntimeError("gh api: %s" % left.pop(0))
         return "[7]"
 
     monkeypatch.setattr(merge, "gh", gh)
     monkeypatch.setattr(merge.time, "sleep", waits.append)
-    raised = len(errors) > 2 or any("HTTP 50" not in e or "5030" in e for e in errors)
+    raised = len(errors) > 2 or not all(map(merge.BUSY.search, errors))
     if raised:
         with pytest.raises(RuntimeError):
             merge.api("repos/o/r/pulls?state=open")
     else:
         assert merge.api("repos/o/r/pulls?state=open") == [7]
     assert waits == slept
-    # (2026-12-21, JAMS.md 85) the tools that only read GitHub read it with this one reader, its retry included
-    for name, reader in () if errors else (("automat-scoreboard", "gh_api"), ("automation-health", "api"), ("automat-clock", "gh_api")):
-        assert getattr(load(name), reader).__code__.co_code == merge.api.__code__.co_code, name
+    if errors:
+        return
+    # a read that does not answer is given up after API_SECONDS, as that error; a write is never cut half done
+    asked = []
+
+    def stuck(cmd, **kw):
+        asked.append(kw["timeout"])
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+    monkeypatch.setattr(merge.subprocess, "run", stuck)
+    monkeypatch.setattr(merge, "gh", real_gh)
+    with pytest.raises(RuntimeError, match=merge.NO_ANSWER_IN):
+        merge.api("repos/o/r/pulls")
+    assert asked == [merge.API_SECONDS] * 3 and waits == [5, 20]
+    with pytest.raises(RuntimeError):
+        merge.gh("api", "-X", "POST", "repos/o/r/merges")
+    assert asked[-1] is None
+    # (2026-12-21, JAMS.md 85) the tools that only read GitHub have no reader of their own: they read with this one
+    for name, reader in (("automat-scoreboard", "gh_api"), ("automation-health", "api"), ("automat-clock", "gh_api")):
+        function = getattr(load(name), reader)
+        assert (function.__name__, Path(function.__code__.co_filename).name) == ("api", "automerge.py"), name
+        assert '"gh", "api"' not in (ROOT / "tools" / (name + ".py")).read_text(), name
 
 
 def test_the_workflows_are_wired():
