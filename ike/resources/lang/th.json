@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "มีไฟล์ดาวน์โหลดรอการตรวจสอบมากเกินไป",
 "Verify SHA-256 from clipboard": "ตรวจสอบ SHA-256 จากคลิปบอร์ด",
 "Verifying SHA-256": "กำลังตรวจสอบ SHA-256",
-"Verifying download": "กำลังตรวจสอบการดาวน์โหลด"
+"Verifying download": "กำลังตรวจสอบการดาวน์โหลด",
+"Interface": "อินเทอร์เฟซ",
+"Classic": "คลาสสิก",
+"Cyber QML (experimental, after a restart)": "Cyber QML (ทดลอง, หลังรีสตาร์ท)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: แท็บของ I.K.E. เองที่วาดด้วย Qt Quick หากหลังจากนั้น I.K.E. ปิดไม่ปกติ อินเทอร์เฟซคลาสสิกจะกลับมาเอง.",
+"Tab shape": "รูปทรงแท็บ",
+"Facet": "เหลี่ยมเพชร",
+"Line": "เส้น",
+"Chip": "ชิป",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "อินเทอร์เฟซคลาสสิกกลับมาแล้ว: I.K.E. ปิดไม่ปกติขณะใช้ Cyber QML.",
+"Cyber graphite": "ไซเบอร์กราไฟต์",
+"Icon lines": "เส้นของไอคอน"
 }
 }

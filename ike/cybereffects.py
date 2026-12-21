@@ -346,6 +346,9 @@ def _page_middle(window):
 
 def _tab(win, index):
     """(the widget tab index is drawn on, its rectangle there), or (None, None) where no tab shows."""
+    if win.qml_tabs is not None:                 # Cyber QML's strip draws the tabs (qmltabs.py)
+        area = win.qml_tabs.tab_rect(index)
+        return (win.qml_tabs, area.adjusted(2, 1, -2, -1)) if not area.isEmpty() else (None, None)
     if win.vtabs.isVisible():
         item = win.vtabs.item(index)
         if item is not None:

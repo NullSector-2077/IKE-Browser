@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "చాలా డౌన్‌లోడ్‌లు ధృవీకరణ కోసం వేచి ఉన్నాయి.",
 "Verify SHA-256 from clipboard": "క్లిప్‌బోర్డ్ నుంచి SHA-256 ధృవీకరించు",
 "Verifying SHA-256": "SHA-256 ధృవీకరిస్తోంది",
-"Verifying download": "డౌన్‌లోడ్‌ను తనిఖీ చేస్తోంది"
+"Verifying download": "డౌన్‌లోడ్‌ను తనిఖీ చేస్తోంది",
+"Interface": "ఇంటర్‌ఫేస్",
+"Classic": "క్లాసిక్",
+"Cyber QML (experimental, after a restart)": "Cyber QML (ప్రయోగాత్మకం, రీస్టార్ట్ తర్వాత)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: Qt Quick గీసే I.K.E. సొంత ట్యాబ్‌లు. ఆ తర్వాత I.K.E. సాధారణంగా మూసుకోకపోతే, క్లాసిక్ ఇంటర్‌ఫేస్ దానంతట అదే తిరిగి వస్తుంది.",
+"Tab shape": "ట్యాబ్ ఆకారం",
+"Facet": "ఫేసెట్",
+"Line": "గీత",
+"Chip": "చిప్",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "క్లాసిక్ ఇంటర్‌ఫేస్ తిరిగి వచ్చింది: Cyber QML వాడుకలో ఉన్నప్పుడు I.K.E. సాధారణంగా మూసుకోలేదు.",
+"Cyber graphite": "సైబర్ గ్రాఫైట్",
+"Icon lines": "చిహ్నాల గీతలు"
 }
 }

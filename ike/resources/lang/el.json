@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Πάρα πολλές λήψεις περιμένουν επαλήθευση.",
 "Verify SHA-256 from clipboard": "Επαλήθευση SHA-256 από το πρόχειρο",
 "Verifying SHA-256": "Επαλήθευση SHA-256",
-"Verifying download": "Επαλήθευση λήψης"
+"Verifying download": "Επαλήθευση λήψης",
+"Interface": "Διεπαφή",
+"Classic": "Κλασική",
+"Cyber QML (experimental, after a restart)": "Cyber QML (πειραματική, μετά από επανεκκίνηση)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: οι δικές καρτέλες του I.K.E., σχεδιασμένες από το Qt Quick. Αν στη συνέχεια το I.K.E. δεν κλείσει κανονικά, η κλασική διεπαφή επιστρέφει από μόνη της.",
+"Tab shape": "Σχήμα καρτελών",
+"Facet": "Φασέτα",
+"Line": "Γραμμή",
+"Chip": "Πλακίδιο",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Η κλασική διεπαφή επέστρεψε: το I.K.E. δεν έκλεισε κανονικά ενώ χρησιμοποιούνταν το Cyber QML.",
+"Cyber graphite": "Κυβερνο-γραφίτης",
+"Icon lines": "Γραμμές εικονιδίων"
 }
 }

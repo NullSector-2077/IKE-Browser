@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Liiga palju allalaadimisi ootab kontrolli.",
 "Verify SHA-256 from clipboard": "Kontrolli SHA-256 lõikelaualt",
 "Verifying SHA-256": "SHA-256 kontrollimine",
-"Verifying download": "Allalaadimise kontrollimine"
+"Verifying download": "Allalaadimise kontrollimine",
+"Interface": "Liides",
+"Classic": "Klassikaline",
+"Cyber QML (experimental, after a restart)": "Cyber QML (katseline, pärast taaskäivitust)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: I.K.E. enda kaardid, mille joonistab Qt Quick. Kui I.K.E. seejärel tavapäraselt ei sulgu, tuleb klassikaline liides ise tagasi.",
+"Tab shape": "Kaartide kuju",
+"Facet": "Tahk",
+"Line": "Joon",
+"Chip": "Kiip",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Klassikaline liides on tagasi: I.K.E. ei sulgunud tavapäraselt, kui Cyber QML oli kasutusel.",
+"Cyber graphite": "Kübergrafiit",
+"Icon lines": "Ikoonide jooned"
 }
 }

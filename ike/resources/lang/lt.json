@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Per daug atsisiuntimų laukia patikros.",
 "Verify SHA-256 from clipboard": "Patikrinti SHA-256 iš iškarpinės",
 "Verifying SHA-256": "Tikrinamas SHA-256",
-"Verifying download": "Tikrinamas atsisiuntimas"
+"Verifying download": "Tikrinamas atsisiuntimas",
+"Interface": "Sąsaja",
+"Classic": "Klasikinė",
+"Cyber QML (experimental, after a restart)": "Cyber QML (eksperimentinė, po paleidimo iš naujo)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: I.K.E. nuosavi skirtukai, piešiami Qt Quick. Jei vėliau I.K.E. neužsidaro įprastai, klasikinė sąsaja grįžta savaime.",
+"Tab shape": "Skirtukų forma",
+"Facet": "Briauna",
+"Line": "Linija",
+"Chip": "Plokštelė",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Klasikinė sąsaja grąžinta: I.K.E. neužsidarė įprastai, kol buvo naudojama Cyber QML.",
+"Cyber graphite": "Kibernetinis grafitas",
+"Icon lines": "Piktogramų linijos"
 }
 }

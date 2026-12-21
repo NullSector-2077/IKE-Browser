@@ -1498,8 +1498,10 @@ outside I.K.E.'s releases. These are followed as components too
 packages I.K.E.'s features depend on: `fontconfig`, `noto-fonts` and
 `ttf-dejavu` (the font allowlist, `ike/fontallow.py`), `breeze`, `oxygen`,
 `kvantum`, `plasma-integration` and `breeze-icons` (the widget styles, KDE's
-theme and the icon test), `ffmpeg` (video) and `python-pyqt6-pdf` (the print
-window, `ike/printpreview.py`). `arch.yml` installs them; a run that did not
+theme and the icon test), `ffmpeg` (video), `python-pyqt6-pdf` (the print
+window, `ike/printpreview.py`). `arch.yml` installs them; `qt6-declarative`
+(Qt Quick, for Cyber QML: `ike/qmltabs.py`) comes with `qt6-webengine`, which
+needs it, so every run has it without naming it. A run that did not
 install one records it as "not installed": the report says **not
 verified** for it, and Arch's new versions of a package a run did not
 install never start `arch.yml` (a package no run recorded at all still

@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Deskarga gehiegi daude egiaztatzeko zain.",
 "Verify SHA-256 from clipboard": "Egiaztatu SHA-256 arbeletik",
 "Verifying SHA-256": "SHA-256 egiaztatzen",
-"Verifying download": "Deskarga egiaztatzen"
+"Verifying download": "Deskarga egiaztatzen",
+"Interface": "Interfazea",
+"Classic": "Klasikoa",
+"Cyber QML (experimental, after a restart)": "Cyber QML (esperimentala, berrabiarazi ondoren)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: I.K.E.ren fitxa propioak, Qt Quick-ek marraztuak. Gero I.K.E. ez bada normal ixten, interfaze klasikoa berez itzultzen da.",
+"Tab shape": "Fitxen forma",
+"Facet": "Fazeta",
+"Line": "Lerroa",
+"Chip": "Txipa",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Interfaze klasikoa itzuli da: I.K.E. ez zen normal itxi Cyber QML erabiltzen ari zen bitartean.",
+"Cyber graphite": "Grafito zibernetikoa",
+"Icon lines": "Ikonoen marrak"
 }
 }

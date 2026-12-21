@@ -51,6 +51,7 @@ class IkeApp(QObject):
         super().__init__(qapp)
         self.qapp = qapp
         self.config = config
+        self.interface = interface_of_run(config, CONFIG_DIR)     # until a restart (Settings, Appearance)
         self._make_protection(config)
         self._make_own_data(config)
         self._make_services(config)
@@ -434,7 +435,7 @@ class IkeApp(QObject):
         QTimer.singleShot(5000, self._sync_launcher_icons)  # the menu's icon follows this version (1.1.27)
         QTimer.singleShot(20000, self._healthy)
         if cfg["gpu_all"]:
-            QTimer.singleShot(GPU_TRIAL_OK_MS, lambda: _gpu_trial_done(CONFIG_DIR, (GPU_TRIAL,)))
+            QTimer.singleShot(GPU_TRIAL_OK_MS, lambda: _trials_done(CONFIG_DIR, (GPU_TRIAL,)))
 
     def _healthy(self):
         from . import updater
@@ -443,7 +444,9 @@ class IkeApp(QObject):
                                                         "turned off: I.K.E. did not close normally while it was on.")),
                           ("gpu_nvidia_video_fell_back", self._t("“Videos decoded by the NVIDIA card” was turned "
                                                                  "off: I.K.E. did not close normally while the card "
-                                                                 "decoded videos. It can be turned on again in Settings."))):
+                                                                 "decoded videos. It can be turned on again in Settings.")),
+                          ("interface_fell_back", self._t("The classic interface is back: I.K.E. did not close "
+                                                          "normally while Cyber QML was in use."))):
             if self.config[key]:
                 self.config[key] = False
                 self.config.save()
@@ -1719,6 +1722,9 @@ GPU_TRIAL_OK_MS = 30 * 60 * 1000
 # (Qt WebEngine draws with the card there). So this mark is kept for the whole run, not half an hour: still
 # there at a start, only NVIDIA's video decoding goes off, the likeliest cause, and the rest of the switch stays
 NVIDIA_TRIAL = "nvidia-video-trial"
+# the same kind of mark while the experimental Cyber QML interface runs (qmltabs.py), for the whole run:
+# still there at a start, the classic interface comes back, said once (IKE._healthy)
+QML_TRIAL = "cyber-qml-trial"
 # where the kernel shows the graphics cards one can draw with (their render nodes). With none there is
 # no card: the engine's way round its list would put its drawing on OpenGL done by the processor, slower
 # than its own way without a card, so nothing is asked then (IKE_TEST_DRI: the tests' folder)
@@ -1835,6 +1841,31 @@ def _fall_back(config, folder):
     config.save()
 
 
+def interface_of_run(config, folder):
+    """"cyber-qml" when that interface was chosen, Qt Quick is here and the last run with it ended well;
+    "classic" otherwise (a bad end turns the choice back, said once at the next start: IKE._healthy)."""
+    trial = Path(folder) / QML_TRIAL
+    held = _trial_held(trial)
+    if config["interface"] == "cyber-qml" and _bad_end(trial):
+        config["interface"] = "classic"
+        config["interface_fell_back"] = True
+        config.save()
+        trial.unlink(missing_ok=True)
+        sys.stderr.write("I.K.E.: the classic interface is back: I.K.E. did not close normally while Cyber QML "
+                         "was in use\n")
+    want = config["interface"] == "cyber-qml"
+    # the mark before Qt Quick is imported: an import that kills the process (half a Qt upgrade) is a bad end too
+    _keep_mark(trial, want, held)
+    if want:
+        from . import qmltabs
+        if not qmltabs.available():
+            sys.stderr.write("I.K.E.: Cyber QML needs Qt Quick (PyQt6's QtQuick and QtQml): the classic interface "
+                             "is used\n")
+            want = False
+            _keep_mark(trial, want, held)
+    return "cyber-qml" if want else "classic"
+
+
 def _trial_held(trial):
     """The I.K.E. that wrote the trial mark still runs."""
     try:
@@ -1872,9 +1903,10 @@ def _gpu_flags(flags, config, folder):
     return out
 
 
-def _gpu_trial_done(folder, names=(GPU_TRIAL, NVIDIA_TRIAL)):
-    """A good end (both marks), or half an hour without trouble (the switch's only: NVIDIA's video
-    decoding is watched for the whole run): this I.K.E.'s marks go (another's stay)."""
+def _trials_done(folder, names=(GPU_TRIAL, NVIDIA_TRIAL, QML_TRIAL)):
+    """A good end (every mark: the card's and Cyber QML's), or half an hour without trouble (the switch's
+    only: NVIDIA's video decoding and Cyber QML are watched for the whole run): this I.K.E.'s marks go
+    (another's stay)."""
     for name in names:
         trial = Path(folder) / name
         try:
@@ -2523,7 +2555,7 @@ def _engine_notice(ike):
 def _after_the_end(ike, config):
     """What the end of a run leaves done: the filter engine, the graphics trial, downloads, site data."""
     ike.blocker.close()                  # a filter engine still being built finishes first
-    _gpu_trial_done(CONFIG_DIR)            # a normal exit: the graphics card for everything did no harm
+    _trials_done(CONFIG_DIR)               # a normal exit: the graphics card and Cyber QML did no harm
     background.let_go()          # a download still waiting for its server must not be destroyed
     from . import sitedata
     if config["clear_on_exit"] and sitedata.asked() and not getattr(ike, "_restart", False):
