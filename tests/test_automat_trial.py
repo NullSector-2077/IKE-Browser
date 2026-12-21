@@ -265,6 +265,7 @@ USAGE = REFUSED + "\nusage: ninja [options] [targets...]"     # usage: an error 
     (LINK, PACK, "", "failed", "the fix"),           # the fix does not say what it answered
     (LINK, None, LINK, "failed", "the fix"),         # the trial's log cannot be read
     (LINK, USAGE, LINK, "failed", "the fix"),        # PR #550, attempts 23 and 25: a command refused as it was called
+    (LINK, PACK + "\n" + REFUSED, LINK, "failed", "the fix"),              # whatever else the log shows beside it
     (USAGE, PACK, LINK, "passed", "the fix"),        # PR #550, round 23: the fix stopped sooner (a wrong option)
     (None, PACK, LINK, "passed", "the fix"),         # the fix's log cannot be read: the trial's own says where it stopped
     # the branch was brought up to date since: the fix's failure is read where its proof ended, the commit the
@@ -308,8 +309,8 @@ def test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer(monke
         "answered": line, "stopped": (tried_ or "").split("\n")[0]}                       # the first error its log names
     # the fix made of a trial's answer says the errors the trial answered, never this round's (the fix's failure)
     capsys.readouterr()
-    shown = trial.shown("o/r", commit, git("log", "-1", "--format=%B", commit))
-    assert shown == (mem.marks(LOG % tried_) if tried_ else []) and capsys.readouterr().out == ""   # no warning there:
+    shown = trial.failure("o/r", commit, git("log", "-1", "--format=%B", commit))
+    assert mem.marks(shown) == (mem.marks(LOG % tried_) if tried_ else []) and capsys.readouterr().out == ""   # no warning there:
     assert trial.main(["answered", "--out", str(out)]) == 0         # a command's printed lines are its answer
     assert capsys.readouterr().out.split("\n") == [line if said == "passed" else "", ""]
     assert (out / "fix.patch").exists() == (said == "passed")
