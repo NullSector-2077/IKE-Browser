@@ -33,7 +33,8 @@ from .uistyle import contrast
 
 BARS = ("toolbar", "bookmarks", "tabs")
 # which bars each built-in picture is painted in
-KINDS = {"circuit": BARS, "neon": BARS, "carbon": ("toolbar", "tabs"), "aurora": BARS, "dots": ("tabs",)}
+# Carbon in the bookmarks bar too since 2026-12-21 (the owner: it did not take the theme like the toolbar)
+KINDS = {"circuit": BARS, "neon": BARS, "carbon": BARS, "aurora": BARS, "dots": ("tabs",)}
 HEADER = 150             # px: the picture the three bars share (aurora, a user's): they take about 116 of it
 STEP = 6                 # px between two circuit lanes
 TILE = 640               # px: the width of a circuit tile, repeated without a seam
