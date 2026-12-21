@@ -1633,6 +1633,23 @@ left free (21, the old recipes, 2026-12-07).
   nothing when it repairs, nothing for a tag with no glibc version.
 - **Rule**: a refusal is told down to the line a fix changes, never only the part it is in.
 
+### 91. A round that asked one provider lost its answer (2026-12-21, PR #550)
+
+- **Sign**: at 21:45 UTC the round took the answer a trial had proved further (30 lines, Antigravity's) and
+  asked nobody. Its check said "not-asked (no free provider could be asked now)" and decide "Antigravity not
+  asked now (AUTOMAT's check did not finish)": the round waited with an answer in its artifacts. The same for the
+  rounds where one provider alone had quota left (17:01 UTC, Cloudflare).
+- **Cause**: download-artifact puts a single artifact a pattern finds in the folder itself ("Starting download
+  of artifact to: .../answers"), several each in a folder of its name. check and decide read only
+  `answers/answer-<provider>` and `verdicts/verdict-<provider>`.
+- **Done**: `automat-fix.yml`: each answer and each verdict is uploaded inside a folder of its artifact's name,
+  and every download of them by pattern is merged (`merge-multiple: true`): the same folders for one provider as
+  for many.
+- **Guard**: `tests/test_automat_fix.py`,
+  `test_each_answer_and_verdict_is_read_under_its_providers_name_one_provider_or_many`: both uploads hold their
+  folder, after a copy that runs whatever happened before, and the three downloads are merged.
+- **Rule**: a reader never depends on how many of a thing there were.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
