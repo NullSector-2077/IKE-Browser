@@ -23,10 +23,10 @@ for a person). After RETRY_NOTE_TRIES such tries the owner gets one informationa
 note (a comment naming the owner on the ledger issue); the work goes on.
 
 What each run of autofix.yml did comes back as a small artifact
-(``ai-work-outcome-<job>``: work, outcome, url): published (a branch and a
-pull request: "testing"), deferred (no provider) and person (the AI could
-not, or a guard refused): "retrying", skipped (nothing to do any more:
-"passed").
+(``ai-work-outcome-<job>``: work, outcome, url): person (no free provider,
+the AI could not, or a guard refused): "retrying", skipped (nothing to do any
+more: "passed"). The job plan writes ai-work-outcome-plan, the job report
+ai-work-outcome-report.
 
     ai-work.py gather --repo OWNER/NAME --out work.json [--lists lists.json]
         GET calls only: the outcomes of the last days' autofix runs, and today's lists report
@@ -52,9 +52,8 @@ import zipfile
 from pathlib import Path
 
 WORK_KINDS = ("filter-list", "ai-work")
-OUTCOMES = ("published", "deferred", "person", "skipped")
-OUTCOME_ARTIFACTS = ("ai-work-outcome-plan", "ai-work-outcome-fix", "ai-work-outcome-publish",
-                     "ai-work-outcome-report")
+OUTCOMES = ("person", "skipped")
+OUTCOME_ARTIFACTS = ("ai-work-outcome-plan", "ai-work-outcome-report")
 OUTCOME_DAYS = 3               # autofix runs looked at
 STUCK_HOURS = 30               # a started work that never reported back is started again (counts as a try)
 SEEN_DAYS = 14                 # a finding not reported for this long is forgotten (it may come back as new)
@@ -145,7 +144,7 @@ def merge(ledger, work, now, set_state, note_after=None):
     """Today's AI work into the ledger (returns it). Pure: no network.
 
     work: {"lists": the lists report or None, "outcomes": [{"work", "outcome", "url",
-    "created", "run", "reason", "pr"}]}. Writes
+    "created", "run", "reason", "branch"}]}. Writes
     ledger["dispatch"] (work to start today) and ledger["notify"] (keys the
     owner is told about today)."""
     note_after = REGISTRY.RETRY_NOTE_TRIES if note_after is None else note_after
@@ -183,7 +182,7 @@ def _merge_outcomes(entries, done, outcomes, now, set_state, note_after, notify)
         done[mark] = stamp(now)[:10]
         key = "ai-work/%s@retry" % wid.split("/", 1)[1]
         e = entries.get(key)
-        if e is None and what in ("deferred", "person"):
+        if e is None and what == "person":
             e = entries[key] = _entry(key, "Automatic fix of \"%s\" (run %s)" % (
                 out.get("workflow") or "?", wid.split("/", 1)[1]), "ai-work", now, out.get("url", ""))
             e["work"] = {"branch": out.get("branch", ""), "retries": 0, "started": "", "id": wid}
@@ -193,16 +192,9 @@ def _merge_outcomes(entries, done, outcomes, now, set_state, note_after, notify)
         if out.get("url"):
             e["last_run"] = out["url"]
         reason = str(out.get("reason") or "")[:160]
-        if what == "deferred":
-            _defer(e, now, set_state, reason or "every provider busy, out of quota or not free", note_after,
-                   notify)
-        elif what == "published":
-            _work(e)["branch"] = out.get("branch") or _work(e).get("branch", "")
-            set_state(e, "passed", "the AI's change is on %s%s: its tests decide, then the owner" % (
-                          out.get("branch") or "its branch", " (PR #%s)" % out["pr"] if out.get("pr") else ""), now)
-        elif what == "person":
+        if what == "person":
             _defer(e, now, set_state, reason or "see its run", note_after, notify,
-                   what="the AI could not do it today, or the checks refused its change")
+                   what="no free provider answered, the AI could not do it today, or the checks refused its change")
         else:
             set_state(e, "passed", "nothing to do any more: %s" % (reason or "the plan skipped it"), now)
 

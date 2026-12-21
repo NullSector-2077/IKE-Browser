@@ -18,6 +18,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import textwrap
@@ -456,15 +457,15 @@ def _empty():
 
 
 def test_no_provider_waits_then_resumes_then_the_owner_is_told():
-    deferred = {"work": "run/4242", "outcome": "deferred", "workflow": "Tests", "url": "r1", "run": "1",
+    waiting = {"work": "run/4242", "outcome": "person", "workflow": "Tests", "url": "r1", "run": "1",
                 "created": "2026-11-22T04:00:00Z", "artifact": "ai-work-outcome-report"}
-    led = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "9", "outcomes": [deferred]})
+    led = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "9", "outcomes": [waiting]})
     e = led["entries"]["ai-work/4242@retry"]
     assert e["state"] == "retrying" and e["work"]["retries"] == 1 and e["attempts"] == 1
     assert e["next_retry"] == "2026-11-23T05:30:00Z" and led["dispatch"] == [] and led["notify"] == []
     # the same outcome read again changes nothing
     led = ledger_tool.update(led, _empty(), now=NOW + dt.timedelta(hours=1), work={"run_id": "9",
-                                                                                  "outcomes": [deferred]})
+                                                                                  "outcomes": [waiting]})
     assert led["entries"]["ai-work/4242@retry"]["work"]["retries"] == 1
     now = NOW
     for n in range(2, registry.RETRY_NOTE_TRIES + 1):
@@ -474,7 +475,7 @@ def test_no_provider_waits_then_resumes_then_the_owner_is_told():
         # resumed: the same failed run again, its attempts kept
         assert led["dispatch"] == [{"key": e["key"], "run_id": "4242", "work": "run/4242"}]
         assert e["state"] == "fixing" and e["attempts"] == 1 and led["notify"] == []
-        again = dict(deferred, run=str(n), created=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        again = dict(waiting, run=str(n), created=now.strftime("%Y-%m-%dT%H:%M:%SZ"))
         led = ledger_tool.update(led, _empty(), now=now + dt.timedelta(minutes=30),
                                  work={"run_id": "9", "outcomes": [again]})
         e = led["entries"]["ai-work/4242@retry"]
@@ -488,8 +489,8 @@ def test_no_provider_waits_then_resumes_then_the_owner_is_told():
     led = ledger_tool.update(led, _empty(), now=now + dt.timedelta(days=2), work={"run_id": "9", "outcomes": []})
     assert led["notify"] == [] and led["dispatch"] == [{"key": e["key"], "run_id": "4242", "work": "run/4242"}]
     # the cap is one number, in one place
-    one = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "9", "outcomes": [deferred]})
-    one = work_tool.merge(one, {"outcomes": [dict(deferred, run="x")]}, NOW, ledger_tool.set_state, note_after=2)
+    one = ledger_tool.update(None, _empty(), now=NOW, work={"run_id": "9", "outcomes": [waiting]})
+    one = work_tool.merge(one, {"outcomes": [dict(waiting, run="x")]}, NOW, ledger_tool.set_state, note_after=2)
     assert one["entries"]["ai-work/4242@retry"]["state"] == "retrying" and one["notify"]
 
 
@@ -558,23 +559,26 @@ def test_the_outcomes_are_read_from_the_runs_artifacts():
     import zipfile
     blob = io.BytesIO()
     with zipfile.ZipFile(blob, "w") as z:
-        z.writestr("outcome.json", json.dumps({"work": "run/7", "outcome": "deferred"}))
+        z.writestr("outcome.json", json.dumps({"work": "run/7", "outcome": "person"}))
     calls = []
 
     def api(path, raw=False):
         calls.append(path)
         if raw:
             return blob.getvalue()
-        if "name=ai-work-outcome-fix" in path:
+        if "name=ai-work-outcome-plan" in path:
             return {"artifacts": [], "total_count": 0}
         if "name=ai-work-outcome-report" in path:
             return {"artifacts": [{"id": 1, "created_at": "2026-11-22T04:00:00Z", "workflow_run": {"id": 55}},
                                   {"id": 2, "created_at": "2026-11-10T04:00:00Z", "workflow_run": {"id": 44}}]}
         return {"artifacts": []}
     found = work_tool.gather("o/r", api=api, now=NOW)
-    assert found == [{"work": "run/7", "outcome": "deferred", "run": "55", "created": "2026-11-22T04:00:00Z",
+    assert found == [{"work": "run/7", "outcome": "person", "run": "55", "created": "2026-11-22T04:00:00Z",
                       "artifact": "ai-work-outcome-report"}]
     assert len(calls) == len(work_tool.OUTCOME_ARTIFACTS) + 1     # one listing each, one download
+    # the artifacts read are the ones autofix.yml writes, no more (2026-12-21: two names nothing wrote were read)
+    written = re.findall(r"name: (ai-work-outcome-[a-z]+)", (WORKFLOWS / "autofix.yml").read_text())
+    assert sorted(work_tool.OUTCOME_ARTIFACTS) == sorted(written)
 
 
 def test_five_thousand_findings_fit_in_the_ledger_issue():
