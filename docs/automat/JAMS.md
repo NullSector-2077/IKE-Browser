@@ -1248,23 +1248,38 @@ left free (21, the old recipes, 2026-12-07).
   the same patch. The same for a second answer tried beside the fix: "its proof failed".
 - **Done**: `tools/automat-memory.py stopped_at` reads where a failure stops in its log's own words, its first
   error line that is no relayed failure, as one short line of data (`clean`: nothing that reads as an
-  instruction is passed on). The record of a fix that failed ends "its proof stopped at: <that line> (error
-  <signature>)" (`note`), and a failed trial's "its proof stopped at: <that line>, tried beside ..."
-  (`tools/automat-trial.py read` keeps it in trial.json, `remember` writes it): the line the next AIs read of
-  that attempt. A command refused as it was called (getopt's and argparse's words, a compiler's for a flag:
-  `MISCALLED`) is now an error line: told there, in the signature, and never a step forward (`marks` leaves it
-  out, jam 69), for the command did no work.
+  instruction is passed on, however it is spaced; only the logs are read, `_logged`: what the plan shows after
+  them of earlier fixes, their code and their authors' words, is no line of a log, for `marks` too). The
+  record of a fix closed by a later failure ends "the failure after it stopped at: <that line> (error
+  <signature>)" (`note`: whichever job or test that failure is), and a failed trial's "its proof stopped at:
+  <that line>, tried beside ..." (`tools/automat-trial.py read` keeps it in trial.json, `remember` writes it):
+  the line the next AIs read of that attempt. A command refused as it was called (the program's name, then
+  getopt's or argparse's words, or a compiler's for a flag: `MISCALLED`) is now an error line as any: told
+  there, in the signature, with a mark of its own, so a fix may answer it. But that command did no work: a
+  failed proof whose logs show one is never a step past an earlier error, whatever else they show. The rule
+  is one function, `tools/automat-memory.py past`, read by both sides of jam 69 (`tools/automat-repair.py
+  failed_fixes`, `tools/automat-trial.py further`).
 - **Guard**: `tests/test_full_auto.py`, `test_the_error_signature_is_stable_across_runs` (eight refused command
-  lines: no mark, told as where the failure stops; a relayed failure tells nothing; an instruction-like line is
-  not passed on); `tests/test_automat_repair.py`, the record of a fix taken back; `tests/test_automat_trial.py`,
-  the trial's record and trial.json. On the real logs: attempts 23 and 25 read "/usr/local/bin/ninja: invalid
+  lines: one mark each, told as where the failure stops, never a step past, alone or beside another error;
+  seven errors of commands that ran, a compiler's about an argument and a program's own exception among them,
+  are none of those; a relayed failure tells nothing; an instruction-like line is not passed on, with two
+  spaces or a hidden character in it either; the plan's sections after the logs are not read);
+  `tests/test_automat_repair.py`, the record of a fix taken back and four cases of the walk (a refused
+  command alone, beside a new error, answered and shown again, answered and gone);
+  `tests/test_automat_trial.py`, the trial's record, trial.json and a trial whose log shows a refused command
+  beside a new error. On the real logs: attempts 23 and 25 read "/usr/local/bin/ninja: invalid
   option -- ...", and of the thirteen failed attempts 8 to 20 none stays for a wrong reason any more (attempt
   18, a subcommand the packager does not have, now comes out).
 - **Rule**: what AUTOMAT remembers of a failed attempt is where it stopped, in the log's words: "failed" alone
   teaches nothing, and an AI that is not told why repeats it.
 - **Still open**: the line an AI reads of an attempt is short (`LINE_WORDS`), so a long error line is cut. A
   failure whose log names no error line (`cp: cannot stat`, `command not found`) is still told as "its tests
-  failed after it". The records written before this entry keep their old words.
+  failed after it". The records written before this entry keep their old words. A log whose lines are newly
+  read as errors (a refused command's) has another signature than before this entry: what the memory held
+  under the old one is shown as another error's attempts, as after jam 69. A fix that answered an error named
+  only in the plan's sections after the logs (no longer read) says nothing of it and comes out as any failed
+  fix. A refused command the code under the fixes already showed keeps a fix that got past another error from
+  staying: it comes out, as before jam 69.
 
 ## Prepared responses (what Claude does, in order)
 

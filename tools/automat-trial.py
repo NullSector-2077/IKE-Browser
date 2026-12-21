@@ -213,16 +213,11 @@ def failure(repo, sha, message):
     return "\n".join(logs) if logs and None not in logs else ""
 
 
-def shown(repo, sha, message):
-    """The errors the failed proof on this commit shows: the marks (tools/automat-memory.py marks) of what it says
-    (failure), in the logs' order."""
-    return _tool("automat-memory").marks(failure(repo, sha, message))
-
-
 def further(root, beside, message, fix_log, trial_log):
     """Whether the trial, its proof failed as the fix's did, got past where the fix did not (trial_log, fix_log: what
     the two failed proofs say, failure): the trial's failure shows errors, none of them one the branch's fixes
-    were written for (tools/automat-repair.py asked_under: the fix's own too), and the fix's failure does not say
+    were written for (tools/automat-repair.py asked_under: the fix's own too) and no command refused as it was
+    called (tools/automat-memory.py past), and the fix's failure does not say
     the same of the fix (a fix that got past stays on the branch by itself, tools/automat-repair.py failed_fixes).
     A build stops at its first error: the next one is seen only by the answer that got past (2026-12-20, PR #550:
     the link repaired, the packaging then failed, and that answer was thrown away as failed while the fix beside
@@ -232,8 +227,7 @@ def further(root, beside, message, fix_log, trial_log):
     if not memory.asked(message):
         return False                         # the fix does not say what it answered: nothing to get past
     under = _tool("automat-repair").asked_under(beside, root)
-    its, mine = set(memory.marks(fix_log)), set(memory.marks(trial_log))
-    return bool(mine) and not under & mine and (not its or bool(under & its))
+    return memory.past(trial_log, under) and not memory.past(fix_log, under)
 
 
 def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=time.sleep, memory=None):

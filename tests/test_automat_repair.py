@@ -138,6 +138,7 @@ FOUND, memory = load("automat-rules").OWN_FOUND, load("automat-memory")
 LINK, PACK = "collect2: error: ld returned 1 exit status", "auditwheel: error: cannot repair"
 SYNTAX, CMAKE = "tools/build.sh: line 3: syntax error: unexpected end of file", "CMake Error at CMakeLists.txt:7 (x):"
 WRAP = "##[error]Process completed with exit code 1."         # it only says a command failed: no error's mark
+REFUSED = "/usr/local/bin/ninja: invalid option -- 'W'"       # the builder refused its command line
 
 
 PROOF = "Proof: the failed job must pass on this commit: .github/workflows/daily-maintenance.yml, job candidate (x)\n"
@@ -146,10 +147,10 @@ PROOF = "Proof: the failed job must pass on this commit: .github/workflows/daily
 def fix(n, text, name=FILE, proof="failed", author="Groq / m", asked="", shows=()):
     """An AI's fix after a failure of the daily candidate, and what GitHub shows of its own proof on its own
     commit ("failed", "passed", "" while nothing says); proof None: its tests judged it, no job had to pass.
-    asked: the errors of the failure it answered; shows: the errors its own failed proof shows."""
+    asked: the errors of the failure it answered; shows: the error lines of its own failed proof's log."""
     lines = "" if proof is None else PROOF + "Shown: %s\n" % proof
     lines += memory.answered("\n".join(asked)) + "\n" if asked else ""
-    lines += "Errors: %s\n" % ",".join(memory.marks("\n".join(shows))) if shows else ""
+    lines += "Log: %s\n" % json.dumps(list(shows)) if shows else ""
     lines += FOUND + "\n" if name.startswith("tools/") else ""     # the workflow's line for one of AUTOMAT's tools
     return ('autofix: attempt %d after a failure of "Daily maintenance candidate"\n\n%sChain: AUTOMAT\'s simple '
             "chain (round 1)\nAuthor: %s\n" % (n, lines, author), {name: text})
@@ -161,8 +162,8 @@ def proved(sha, message):
 
 
 def shown(sha, message):
-    """The stand-in for the failed proof's log: the errors the fix's own commit says it shows."""
-    return [m for m in dict(re.findall(r"^(Errors): ([\w,]*)$", message, re.M)).get("Errors", "").split(",") if m]
+    """The stand-in for the failed proof's log: the lines the fix's own commit says it shows."""
+    return "\n".join(json.loads(dict(re.findall(r"^(Log): (.*)$", message, re.M)).get("Log", "[]")))
 
 
 UPDATE = ("update: x 1 -> 2 (no AI)", {FILE: "a=1\nb=1\nc=1\n"})
@@ -266,6 +267,14 @@ PAST = {
     "a failure whose log cannot be read tells nothing": ([UPDATE, fix(1, A, asked=[LINK])], 1, None),
     # PR #550, attempt 23: a wrong option, the builder printed its usage and stopped before the link
     "it broke the build sooner, and the log only says a command failed": ([UPDATE, fix(1, A, asked=[LINK], shows=[WRAP])], 1, None),
+    # attempts 23 and 25: the builder said which option it refused. A command refused as it was called did no
+    # work: never a step forward, whatever else the log shows (docs/automat/JAMS.md 70)
+    "the log shows a refused command": ([UPDATE, fix(1, A, asked=[LINK], shows=[REFUSED, WRAP])], 1, None),
+    "a refused command beside a new error": ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK, REFUSED])], 1, None),
+    "a refused command it answered, and another error than the one it answered":
+        ([UPDATE, fix(1, A, asked=[REFUSED, LINK], shows=[REFUSED, PACK])], 1, None),
+    "a refused command is an error to answer as any: past it, the fix stays":
+        ([UPDATE, fix(1, A, asked=[REFUSED], shows=[PACK, WRAP])], 0, 1),
     "no effect under a fix that got past: the walk ends at that one":
         ([UPDATE, fix(1, A, asked=[LINK], shows=[LINK]), fix(2, B, asked=[LINK], shows=[PACK])], 0, 2),
     "never a fix whose proof passed, whatever a log says":
@@ -365,10 +374,10 @@ def test_only_the_branchs_own_failed_fixes_come_out(world, refreshed, tmp_path, 
     # how GitHub's own runs are read: as a trial's proof, on the fix's commit, without waiting
     seen = []
     tools = {"automat-trial": type("T", (), {"result": staticmethod(lambda *a: seen.append(a) or "failed"),
-                                             "shown": staticmethod(lambda *a: seen.append(a) or ["m"])})}
+                                             "failure": staticmethod(lambda *a: seen.append(a) or "a log")})}
     monkeypatch.setattr(repair, "_merge", lambda: type("M", (), {"_tool": staticmethod(tools.get)}))
     read = [reads(first, "its message") for reads in repair._proofs(REPO)]
-    assert read == ["failed", ["m"]] and seen == [(REPO, first, "its message", 0), (REPO, first, "its message")]
+    assert read == ["failed", "a log"] and seen == [(REPO, first, "its message", 0), (REPO, first, "its message")]
     monkeypatch.undo()
     # apply trusts back's list only for the very tree it read, and only for fixes still on the branch's own line
     told = repair.read(tmp_path / "found")
@@ -668,7 +677,7 @@ def test_a_test_taken_back_ends_the_record_of_the_fix_that_changed_it(world, tmp
     assert (ended["provider"], ended["outcome"]) == ("Groq", "tests-failed")
     # the error it left, in the log's own words first: the AIs asked next read where its proof stopped, not only
     # that it failed (docs/automat/JAMS.md 70)
-    assert ended["detail"] == "its proof stopped at: error: the wheel has too-recent versioned symbols (error %s)" \
+    assert ended["detail"] == "the failure after it stopped at: error: the wheel has too-recent versioned symbols (error %s)" \
         % memory.signature((tmp_path / "failure.md").read_text())
     assert memory.tried_hashes(memory.load(path), name, "sig1") == [memory.patch_hash(patch)]
     # a fix whose proof failed further on stays (JAMS.md 69): no failure of the error it answered, and the same

@@ -110,17 +110,19 @@ TEST_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\].
 # docs/automat/JAMS.md 69)
 ERROR_LINE = re.compile(r"^(?:E\s{2,}\S|[\w.]*(?:Error|Exception|Warning)\b|error(?:\[\w+\])?:|[A-Z]{1,4}\d{3,4} |panicked at "
                         r"|##\[error\]|[\w./][\w.+/-]*(?: [\w.+-]+)?(?::(?: line)? ?\d+)*: (?:(?:fatal )?error:|syntax error\b)"
-                        r"|CMake Error\b|[\w./][\w.+/-]*: (?:(?:invalid|unrecogni[sz]ed|unknown) (?:option|argument)"
-                        r"|option requires an argument)\b)")
+                        r"|CMake Error\b|[\w./][\w.+/-]*: (?:(?:invalid|unrecogni[sz]ed|unknown) option"
+                        r"|(?:unrecogni[sz]ed|unknown) arguments?|option requires an argument)\b)")
 # an error line that only says a command under it failed, or that GitHub cut the job short (its time, a machine
 # taken away): the same whatever the error was, so it marks none. Nor does a warning: it is no error
 RELAYED = re.compile(r"returned non-zero exit status|process completed with exit code"
                      r"|(?:failed|exited) with (?:exit )?(?:code|status)|the operation was cancell?ed"
                      r"|exceeded the maximum execution time|shutdown signal|^[\w.]*warning\b", re.I)
-# an error line of a command refused as it was called (getopt's and argparse's words, a compiler's for a flag): the
-# command did no work, so it is an error to tell (stopped_at) and never a step forward (marks)
-MISCALLED = re.compile(r": (?:invalid|unrecogni[sz]ed|unknown) (?:command[- ]line )?(?:option|argument|choice)s?\b"
-                       r"|: option requires an argument\b|: error: argument ", re.I)
+# an error line of a command refused as it was called: the program's name, then getopt's or argparse's words, or a
+# compiler's for a flag (never a file's line, a program's own exception or the system's "Invalid argument": those
+# are errors of a command that ran). The command did no work: a failure that shows one is no step forward (past)
+MISCALLED = re.compile(r"^(?![\w.]*(?:error|exception):)[\w./+-]+: (?:error: )?(?:(?:invalid|unrecogni[sz]ed|unknown) (?:command[- ]line )?option\b"
+                       r"|(?:unrecogni[sz]ed|unknown) arguments?\b|option requires an argument\b|argument [^ ]+: )",
+                       re.I)
 # the errors of the failure a fix answers, in the fix's commit message (written by the workflow from marks): the
 # failure after the fix shows whether one of them still stands (tools/automat-repair.py, tools/automat-trial.py)
 ANSWERED = "Errors answered: %s"
@@ -147,6 +149,12 @@ def _own(failure):
     """A failure description without the notes the plan itself adds to it: they are not the error."""
     return re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
                     r"|The fix of this attempt's last round)", failure or "")[0]
+
+
+def _logged(failure):
+    """A failure description down to the end of its logs: without the plan's notes (_own) and without what it
+    shows of the earlier fixes, their code and their authors' words, which are no line of a log."""
+    return re.split(r"\n## (?:Previous automatic fix|Why earlier fixes were refused)", _own(failure))[0]
 
 
 def error_lines(failure):
@@ -177,18 +185,28 @@ def signature(failure):
 
 def marks(failure):
     """The fingerprint of each error line of a failure description (error_lines) that names an error itself
-    (not RELAYED: no relayed failure, no job cut short, no warning) and that a command which ran gave (not
-    MISCALLED), in the log's order. A fix's commit says the ones of the failure it answers (answered). None where
-    the log only says that a command failed or was refused: nothing there tells a step forward."""
-    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in error_lines(failure)
-            if not RELAYED.search(line) and not MISCALLED.search(line)]
+    (not RELAYED: no relayed failure, no job cut short, no warning), in its logs' order. A fix's commit says
+    the ones of the failure it answers (answered). None where the log only says that a command failed: nothing
+    tells such failures apart."""
+    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in error_lines(_logged(failure))
+            if not RELAYED.search(line)]
+
+
+def past(failure, under):
+    """Whether a failed proof got past the errors the fixes under it were written for (under: their marks): its
+    logs show errors, none of them one of those, and no command refused as it was called (MISCALLED: whatever
+    else they show, that command did no work, so nothing says the build went further). The one rule of
+    tools/automat-repair.py failed_fixes and tools/automat-trial.py further."""
+    shows = set(marks(failure))
+    refused = any(MISCALLED.search(line) for line in error_lines(_logged(failure)))
+    return bool(shows) and not shows & set(under) and not refused
 
 
 def stopped_at(failure):
     """Where a failure stops, in its log's own words: its first error line that is no relayed failure (RELAYED;
     a command refused as it was called is the most telling of all), as one short line of data; "" when it names
-    none. What AUTOMAT's memory keeps of a fix whose proof failed: the AIs asked next read why, not only that."""
-    lines = (raw.strip() for raw in _own(failure).splitlines())
+    none. What AUTOMAT's memory keeps of the failure after a fix: the AIs asked next read why, not only that."""
+    lines = (raw.strip() for raw in _logged(failure).splitlines())
     return next((clean(line, 200) for line in lines if ERROR_LINE.match(line) and not RELAYED.search(line)), "")
 
 
@@ -238,7 +256,9 @@ def load(path):
 
 def clean(text, limit=SUMMARY_CHARS):
     """Someone's words as one short line of data: no instruction-like line, no markup that ends a fence."""
-    lines = [ln for ln in re.split(r"[\r\n]+", str(text or "")) if ln.strip() and not INJECTION.search(ln)]
+    lines = [re.sub(r"\s+", " ", re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", ln))       # as it will be read
+             for ln in re.split(r"[\r\n]+", str(text or ""))]
+    lines = [ln for ln in lines if ln.strip() and not INJECTION.search(ln)]
     text = re.sub(r"[\x00-\x1f\x7f`<>]+", " ", " ".join(lines))
     return re.sub(r"\s+", " ", re.sub(r":(?=:)", ": ", text)).strip()[:limit]
 
@@ -343,7 +363,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
          now=None, patch="", proof="", jobs=(), stopped=""):
     """One attempt's record. An earlier record of the component still "published" (its tests were to
     decide) is closed first: a new failure after it means its tests failed (with this signature; stopped: where
-    that failure stops, in its log's words), a refusal that it was refused; a round's own answers are noted with the chosen one last
+    that failure stops, in its log's words, whichever job or test it is), a refusal that it was refused; a round's own answers are noted with the chosen one last
     (tools/automat-fix.py record_round), so none of them closes another. patch: the attempt's patch (its
     fingerprint is kept; the patch itself while the attempt is "published", and after a refusal by a rule for the
     next attempt to start from). proof: what AUTOMAT's judge proved of it (tools/automat-fix.py judge: solved,
@@ -373,7 +393,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
             elif r.get("outcome") == "published":
                 r["outcome"] = outcome if outcome in ("review-rejected", "merge-refused") else "tests-failed"
                 r["detail"] = clean(detail, 400) if outcome in ("review-rejected", "merge-refused") else \
-                    "its proof stopped at: %s (error %s)" % (stopped, sig) if stopped else \
+                    "the failure after it stopped at: %s (error %s)" % (stopped, sig) if stopped else \
                     "its tests failed after it (error %s)" % sig
                 if r["outcome"] in REFUSED and r.get("patch"):
                     r["patch"] = r["patch"][:REFUSED_CHARS]   # it passed its tests: the next attempt keeps it
