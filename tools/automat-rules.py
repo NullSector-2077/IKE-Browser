@@ -338,8 +338,8 @@ def failed_jobs(failure, workflows=Path(".github/workflows")):
     """[(the workflow's file, its failed job)] the plan's failure names, the workflow found by its name; [] when
     none (the jobs a fix's verification waits for, tools/automat-memory.py settle). A failure that names failing
     tests is the whole run's, job "": the job that runs a test is not the same from run to run (Tests' shards are
-    balanced by their durations, tools/shard-tests.py). So is one whose jobs are not read here (a name _JOB does
-    not know): the whole run is still to pass, never nothing."""
+    balanced by their durations, tools/shard-tests.py). So is one with a failed job not read here (a name _JOB
+    does not know): the whole run is still to pass, never less."""
     head = _NOTES.split(failure or "", 1)[0]
     name = re.search(r"^- Workflow: (.{1,120})$", head, re.M)
     if not name:
@@ -349,7 +349,8 @@ def failed_jobs(failure, workflows=Path(".github/workflows")):
         if own and own.group(1).strip() == name.group(1).strip():
             if _tool("autofix-inner").failing_tests(head):
                 return [(path.name, "")]
-            return [(path.name, job) for job in dict.fromkeys(_JOB.findall(head)) or [""]]
+            jobs = _JOB.findall(head)
+            return [(path.name, job) for job in (dict.fromkeys(jobs) if len(jobs) == head.count("\n## Job ") else [""])]
     return []
 
 
