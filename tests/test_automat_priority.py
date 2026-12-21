@@ -565,6 +565,9 @@ def test_the_runs_that_hold_the_key_read_the_account_and_pass_the_pending_work()
     merge = (ROOT / ".github/workflows/automerge.yml").read_text("utf-8")
     step = merge.split("- name: AUTOMAT's memory of the fix that was merged", 1)[1]
     assert "if: always()" in step.split("run: |", 1)[0] and " closed --memory memory.json --closed " in step
+    # after a merge, and on the hour's pass for the rest: never on each wake that merged nothing (2026-12-21)
+    assert "(steps.merge.outputs.merged || github.event_name == 'schedule' || inputs.schedule)" in \
+        step.split("run: |", 1)[0]
     assert "pending --repo" in step and "--no-runs" in step
     am = (ROOT / "tools/automerge.py").read_text("utf-8")
     assert 'if os.environ.get("GITHUB_OUTPUT") and ref.startswith("automation/"):' in am      # every merge
@@ -859,9 +862,9 @@ def test_a_memory_branch_that_cannot_be_read_is_tried_again_and_then_a_warning(t
 
 def test_no_writer_of_the_memory_waits_in_a_concurrency_group_and_each_retries():
     merge = workflow_jobs("automerge.yml")
-    # the merge's record is a step of the job `merge` (its rights stay the least needed: one contents: write; the
-    # hourly pass of 2026-12-07 writes nothing); neither writer waits in a concurrency group
-    assert list(merge) == ["unjudged", "merge"] and MEMORY_STEP not in merge["unjudged"]
+    # the merge's record is a step of its one job `merge` (the pass over every pull request since 2026-12-21);
+    # neither writer waits in a job's concurrency group
+    assert list(merge) == ["merge"]
     assert not re.search(r"^    concurrency:", merge["merge"], re.M)
     step = merge["merge"].split("- name: %s\n" % MEMORY_STEP, 1)[1].split("run: |", 1)[0]
     assert "if: always()" in step and "COMPONENT: ${{ steps.merge.outputs.merged }}" in step

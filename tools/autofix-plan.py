@@ -617,8 +617,9 @@ def source_not_read(plan, run, failed, logs, now=None):
     component's source could not be read: tools/check-components.py's own words in every failed job's log (GitHub
     answering "rate limit exceeded" to the runner, 2026-12-20: an AI round was planned for it, docs/automat/JAMS.md
     50). Not known to be the fix's failure and nothing an AI is asked for yet: the failed jobs run once more, at
-    once after the first time, later only when the last try ended half an hour ago (the merge's hourly pass hands
-    the run over again, tools/automerge.py failed_proof), so that a source down for hours is not asked in a loop.
+    once after the first time, later only when the last try ended half an hour ago (the merge's pass hands the
+    run over again, at most once an hour: tools/automerge.py hand_over), so that a source down for hours is not
+    asked in a loop.
     A run that is a day old keeps its plan: the fix itself may be what stops the source from being read (one rule
     of times with the judge's, tools/automerge.py source_again). logs: {job: its log}."""
     words = _components()
@@ -633,7 +634,7 @@ def source_not_read(plan, run, failed, logs, now=None):
                 attempt="0",
                 reason="the component's source could not be read (jobs: %s): not the fix's failure, no AI; %s" % (
                     ", ".join(job["name"] for job in failed), "its failed jobs once more" if again == "again" else
-                    "asked again when the merge's hourly pass hands the run over"))
+                    "asked again when the merge's pass hands the run over"))
 
 
 def logs_missing(plan):
@@ -1025,7 +1026,7 @@ def _daily_candidates(run, branch, failed_jobs, job_names, plan):
     the combined candidate is gone since 2026-12-07). On main: never main's code failing a test, so its next daily
     run makes it again (_daily_retry). On another branch it is a rehearsal (the candidates built from that branch,
     nothing pushed): on a branch the automation fixes, the proof of that branch's untested fix (tools/automerge.py
-    ensure_runs starts it, tools/automat-rules.py PROOF_NEEDED), whose failure is the fix's own and goes back to
+    start_owed starts it, tools/automat-rules.py PROOF_NEEDED), whose failure is the fix's own and goes back to
     the AIs at once, there, like a failed test of it (2026-12-19: until then it only waited for the merge's hourly
     pass and then for the daily check); on a person's branch the person reads it (rehearsal_reason). The branch
     to fix, or None: the plan is made."""

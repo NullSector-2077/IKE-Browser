@@ -445,8 +445,8 @@ def test_a_commit_that_only_says_it_takes_fixes_back_is_refused(world, took, mon
         assert [c.get("refresh") is None for c in commits] == [True, False, True]
         assert [c.get("taken", "-")[:len(why)] for c in alone] == [why, "-"]
     assert asked == [new] * 4
-    assert "    judged_from_git(commits, ref, a.sha)\n" in inspect.getsource(merge.main)
-    assert "    has_ai = bool(ai_commits(not_taken_back(commits)))\n" in inspect.getsource(merge.main)
+    assert "    judged_from_git(commits, ref, sha)\n" in inspect.getsource(merge.judge_commit)
+    assert "    has_ai = bool(ai_commits(not_taken_back(commits)))\n" in inspect.getsource(merge.judge_commit)
     # verified, the take-back and the fix it names are left out of what the judge reads; unverified, nothing is
     for told, left in (("", [head]), ("its tree is not the named fixes undone", [first, head, new]), (None, [first, head, new])):
         commits = as_github(git, theirs, new)[0]

@@ -82,10 +82,14 @@ def test_a_plain_workflow_is_started_when_its_time_went_by_with_no_run(tmp_path,
     ([_run("workflow_dispatch", "2026-12-19T06:25:00Z", title="Merge green fixes")], [("hourly.yml", "23 * * * *")]),
     ([_run("workflow_dispatch", "2026-12-19T06:25:00Z", title="Merge green fixes (clock)")], []),
     ([_run("schedule", "2026-12-19T06:24:00Z")], []),
+    # a waiting pass a newer run replaced in automerge.yml's one queue did nothing (2026-12-21)
+    ([dict(_run("schedule", "2026-12-19T06:24:00Z"), conclusion="cancelled")], [("hourly.yml", "23 * * * *")]),
+    ([dict(_run("workflow_dispatch", "2026-12-19T06:25:00Z", title="Merge green fixes (clock)"),
+           conclusion="cancelled")], [("hourly.yml", "23 * * * *")]),
 ])
 def test_a_workflow_that_tells_a_schedule_apart_counts_only_its_scheduled_work(tmp_path, runs, expected):
-    """automerge.yml's dispatches judge one commit each: only a run the clock named stands in for its hourly
-    pass, and the clock passes the time it stands in for."""
+    """Only a run the clock named stands in for automerge.yml's hourly pass (its other dispatches only wake it),
+    and the clock passes the time it stands in for; a cancelled run never counts."""
     assert _due(tmp_path, {"hourly.yml": MARKED}, {"hourly.yml": runs}) == expected
 
 

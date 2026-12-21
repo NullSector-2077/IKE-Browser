@@ -1417,6 +1417,117 @@ left free (21, the old recipes, 2026-12-07).
   test before it that checked the same branches one by one are gone.
 - **Rule**: a list that cannot read the one in the tools is held to it by a test.
 
+### 77. A commit whose judge was never woken had its checks started only by the daily check (2026-12-21, from the review of AUTOMAT's complexity)
+
+- **Sign**: none seen in a real run yet: the review of AUTOMAT's complexity found it reading the three judges side
+  by side. A commit pushed with the job's token starts no run by itself; its checks were started by the judge of
+  that one commit (`automerge.yml -f sha=`, `ensure_runs`). When that dispatch was lost (an outage of GitHub's,
+  2026-12-07), the commit had no run, so no check ended to wake anything, and the hourly pass left it alone (it
+  restarted only runs that existed and were lost, and judged only commits whose checks had all ended). The daily
+  check's round judged it at last: up to a day of nothing.
+- **Cause**: three judges, each with its own idea of what a commit's checks owe: the judge of one commit
+  (`ensure_runs`), the hourly pass (`lost_checks`, `proof_owed`) and the daily check (`daily`, which started
+  Tests, Security and Arch Linux by its own list, not the branch's `runs_of`).
+- **Done**: one pass (`judge_all`): every run of `automerge.yml` (a check that ended, a dispatch, a push to `main`,
+  every hour) takes every open pull request of the automation through the same ladder (`judge_pr`), and what a
+  commit's checks owe is decided in one place (`owed_runs`: a workflow the merge reads that never ran there, one
+  whose run was lost, a proof due to run once more) and started in one (`start_owed`). The workflows that pushed a
+  commit no longer start its checks: they wake the judge, which does (only the merge starts a commit's checks; a
+  round of the fix with no pull request still starts its own, which the judge cannot read). The daily check's job
+  `judge-again` is gone: a new day judges a commit again in the same pass. A lost run is started again once on a
+  commit, with no AI; lost again (`LOST_TRIES` runs), its verdict follows, the ladder below (the checks once more,
+  then the fix, once a day), and a check its runs never made is waited for no more: a job cancelled by its own time
+  limit is a hang, and a hang stays a failure (a version that restarted it each hour would never have reached an
+  AI). While a run has not ended the commit gets no verdict (`_checks_owed`), and a start GitHub refused holds
+  none: the next pass starts it again. A pass costs few requests: a pull request whose note was judged today on the
+  same `main` (its head in the note, `MAIN_MARK`; never after the pass's own merge: entry 61), whose checks did not
+  run since (a note's "checks" read again after an hour, `CHECKS_AGAIN_HOURS`: a lost dispatch is started again),
+  is read no further than its comments and check runs (its commits only when a check failed, for `hand_over`; a
+  conflict refreshed at most once a day); a pass woken for one commit (`--sha`) reads the others' notes of earlier
+  days no further either, and leaves a new day to the hour's pass; one whose check runs or waits, no further than
+  its proof (`_checks_owed`); a proof whose state GitHub could not give waits for a later pass (`_proofs` None:
+  never read as a job gone, entry 58). The comments are read page by page, and AUTOMAT's memory step runs only
+  after a merge and on the hour's pass. A check of the automation's own whose end wakes nothing (merge-ready wakes
+  the pass before its run ends) is read by the hour's pass.
+- **Guard**: `tests/test_full_auto.py`,
+  `test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_on` (lost, hanging, never started,
+  lost twice, a start refused, a proof alone first, nothing beside a running round of the fix, what each kind of
+  pull request costs),
+  `test_the_pass_judges_a_commit_once_a_day_and_again_when_its_checks_ran` (when `main` moved, after a merge, a
+  pass woken for another commit) and `test_an_untested_fixs_proof_runs_first_and_by_itself` (the proof unread:
+  judged on a later pass); `tests/test_merge_and_mail.py`, `test_arch_linux_runs_on_the_candidate` (a lost run:
+  once, then its verdict).
+- **Rule**: what a commit owes is decided in one place and every wake reaches it.
+
+### 78. Two passes of the judge could merge two pull requests into one main side by side (2026-12-21, from the review of AUTOMAT's complexity)
+
+- **Sign**: none seen in a real run yet: found by the review. `automerge.yml` had a queue per commit
+  (`automerge-<sha>`), so the judges of two pull requests ran at the same time. Each read `main` as it was, each
+  found its commit not behind it (`behind_main`), and both merged: the second went into a `main` its checks never
+  ran on.
+- **Cause**: the queue was cut per commit so that one dispatch would not replace another's (GitHub keeps one run
+  waiting per group and replaces it with a newer one): a run judged one commit, so a replaced run was a lost
+  judgment.
+- **Done**: one queue for the whole workflow (`concurrency: automerge`): every run is a pass over every pull
+  request (entry 77), so a waiting run replaced by a newer one loses nothing, and two passes never judge side by
+  side. That holds only when every run made is a pass: the runs that end on other branches make no run at all
+  (`workflow_run` with `branches: automation/**`, no job left skipped, which had replaced the waiting pass), and
+  AUTOMAT's clock counts no cancelled run as its hour's pass (`tools/automat-clock.py counts`). One merge a
+  pass: after it the others are judged against the new `main` (its version read from GitHub, not the checkout)
+  and refreshed, so AUTOMAT's memory records each merge (`merged=`, one a run) and `main`'s checks start once.
+- **Guard**: `tests/test_merge_and_mail.py`, `test_the_workflows_are_wired` (one group, the woken commit read
+  from the environment, one job) and `test_after_a_merge_the_others_are_judged_again` (the order, one merge a
+  pass, a pass woken for one commit, and one pull request that
+  cannot be judged stops none of the others: the run ends red); `tests/test_automerge_trigger.py` (the branches,
+  no skipping condition); `tests/test_automat_clock.py` (a cancelled pass is no pass).
+- **Rule**: what decides against `main` runs one at a time.
+
+### 79. A failed check waited for the daily check, and one rule was written in four places (2026-12-21, from the review of AUTOMAT's complexity)
+
+- **Sign**: none seen in a real run yet: found by the review. A verdict "the check tests did not pass" was left
+  for the next day: only the daily check started Tests, Security and Arch Linux again, and only its next round
+  sent the same verdict to the AI fix. The AI reviewers' rejection also started the fix from `ai-review.yml`
+  itself, beside the judge's own follow-up of the same verdict, and a failed proof nobody acted on was handed over
+  by the hourly pass alone (`failed_proof`, entry 42).
+- **Cause**: the same rule, "it needs a fix and no round came since", written in four places (`failed_proof`,
+  the daily check's step, `ai-review.yml`'s dispatch, the judge's follow-up), each with its own clock.
+- **Done**: the ladder of 2026-12-07 inside the one pass (entry 77): a failed check is "checks" (the commit's
+  first checks once more, `first_runs`: an untested fix whose proof failed reruns its proof alone, entry 52), and
+  the same verdict once they ran again, or a note that recorded "fix", is "fix", whatever the check's conclusion
+  (failure, timed out, skipped); the pass reads a commit again at once when its checks ran since its note, and on
+  each new day. A check the merge reads (its newest run) that failed within the half hour is left to the plan its
+  own run woke (`failed_lately`, `LOST_AFTER_HOURS`): the pass notes nothing, and the hour's pass judges it. By
+  then the plan's round has started, and nothing is started or decided while a round started since the commit
+  still runs (`_at_work`; a round queued or running for `STUCK_AFTER_HOURS` holds nothing: GitHub has left runs
+  queued for ever; the old daily rerun skipped such branches, `fixing_branches`). The fix is asked at most once an
+  hour for a commit (`PLAN_TITLE` with `refused/<sha>`), and the note's moment is taken before what it starts, so
+  a check started in the same second counts as run since. The note `tell_person` writes is the one
+  `recorded_step` reads (the first). `ai-review.yml` only wakes the judge
+  with its verdict, and the judge asks a review again after six hours without an answer (`REVIEW_TITLE`). A failed
+  proof nobody acted on is handed over by the same pass (`hand_over`): ended half an hour ago, no round since its
+  run was made, not handed in the last hour (autofix.yml's run name, `PLAN_TITLE`); after a round that pushed
+  nothing the ladder above goes on instead (the proof once more, then the fix, once a day: a version that handed
+  it over again each hour asked the AIs all day). The way a failed run reaches
+  the plan (each workflow's own hand-over, `autofix.yml`'s `workflow_run`) is unchanged.
+- **Taken out again**: a first version left a failed check to the plan alone and read the plan's answer from its
+  run's jobs. Its review found stalls: a conclusion other than "failure" was never answered, older answers fell
+  off the one page read, a plan started by `workflow_run` had no name to find it by, a blocked security update
+  read as "fix", and a plan that kept failing was handed over every hour. Reading another workflow's answer was a
+  second judge of its own; the ladder above needs none.
+- **Guard**: `tests/test_merge_and_mail.py`, `test_a_candidate_whose_own_security_check_failed_is_not_merged`
+  (checks once more, nothing beside a round at work, then the fix, for a failure and a time-out),
+  `tests/test_full_auto.py`, `test_what_is_not_merged_is_never_left_for_a_person` (the ladder),
+  `test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh` (the proof alone, the fix asked once
+  an hour, a round at work and its age limit, a check failed within the half hour, the note's moment),
+  `test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_on` (a failed proof handed over once
+  an hour, never after a round came; a check failed within the half hour waits, one the merge does not read
+  holds nothing) and
+  `test_the_review_workflow_keeps_keys_and_token_apart`.
+- **Rule**: one rule in one place; the judge reads its own notes, never another workflow's answer.
+- **Still open**: a failed check whose own workflow handed it to the plan can still get the judge's answer too
+  when that plan started no round within the half hour, or its round ended without a push (the checks once more,
+  then the fix with the reason); never beside a round that runs. A round that ends without a push wakes nothing:
+  the hour's pass judges the commit.
 
 ### 85. Only the judge read GitHub's passing server error again, and no read had a time limit (2026-12-21, from the review of AUTOMAT's complexity)
 
@@ -1453,6 +1564,7 @@ left free (21, the old recipes, 2026-12-07).
   branches are the plan's, the two differences asserted), `tests/test_automat_scoreboard.py` (the proof's fix
   counted, a trial's branch not).
 - **Rule**: a set of branches is written once; a narrower one says how it differs.
+
 
 ## Prepared responses (what Claude does, in order)
 
