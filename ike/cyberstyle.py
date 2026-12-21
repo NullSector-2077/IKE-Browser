@@ -1,6 +1,6 @@
 """Cyber QML's look for what Qt Widgets draw (the experimental interface, docs/cyber-qml/ARCHITECTURE.md):
-menus, the panels that open as menus, the address bar's suggestions, drop-down lists and their boxes, and push
-buttons take the geometry of the QML tabs, corners cut at 45 degrees and thin lines in the accent colour (Cyber
+menus, the panels that open as menus, the address bar's suggestions, drop-down lists and their boxes, push
+buttons, text fields and the chosen page of Settings take the geometry of the QML tabs, corners cut at 45 degrees and thin lines in the accent colour (Cyber
 graphite's cyber azure), instead of the classic interface's rounded panels.
 
 Only the drawing changes: no menu, list or option is moved, added or removed. A Cyber QML run turns it on once,
@@ -10,8 +10,8 @@ off, so the classic interface is untouched. Only edges and fills, no glow, as th
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter, QPen, QPolygonF, QRegion
-from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFrame, QStyle, QStyleOptionButton
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPolygonF, QRegion
+from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFrame, QStyle, QStyleOptionButton, QStyleOptionViewItem
 
 PANEL_CUT = 8.0          # px: a panel's corner, between the facet tab's (9) and the chip's (5)
 CONTROL_CUT = 5.0        # a button's or a drop-down box's corner, as the chip tab's
@@ -20,6 +20,7 @@ EDGE = 0.6               # the accent's strength on a panel's edge (the facet ta
 LIST_ROOM = 3            # px between a drop-down list's edge and its rows
 LIST_ROWS = 20           # rows a drop-down list shows before it scrolls
 LIST = "ike_cyber_list"  # the property of a drop-down list's view drawn here
+ROWS = "ike_cyber_rows"  # the property of a list whose chosen row is drawn by paint_row (LIST's, Settings' pages)
 
 _on = False
 _lists = {}              # each drop-down list's window dressed here (its address) -> its _ListPanel
@@ -161,9 +162,11 @@ class _ListPanel(QObject):
 def dress(widget):
     """What a widget needs besides the style's drawing (uistyle.IkeStyle.polish): a drop-down box shows up to
     LIST_ROWS rows before it scrolls (the classic styles' menu-like lists showed them all), a drop-down list's
-    window its panel."""
+    window its panel, Settings' list of pages its chosen row as a menu's."""
     if isinstance(widget, QComboBox) and widget.maxVisibleItems() < LIST_ROWS:
         widget.setMaxVisibleItems(LIST_ROWS)
+    elif widget.objectName() == "settingsNav":
+        widget.setProperty(ROWS, True)
     elif widget.inherits("QComboBoxPrivateContainer"):
         dress_list(widget)
 
@@ -184,6 +187,34 @@ def dress_list(box):
     view.viewport().setAutoFillBackground(False)
     view.setAutoFillBackground(False)
     view.setProperty(LIST, True)
-    pal = view.palette()
-    pal.setColor(pal.ColorRole.HighlightedText, pal.color(pal.ColorRole.Text))   # on the light fill, not on the accent
-    view.setPalette(pal)
+    view.setProperty(ROWS, True)
+
+
+def row_option(opt):
+    """A copy of a row's option of a ROWS list whose chosen text and icon are drawn as the others: on paint_row's
+    light fill, not on the accent."""
+    row = QStyleOptionViewItem(opt)
+    row.palette.setColor(row.palette.ColorRole.HighlightedText, row.palette.color(row.palette.ColorRole.Text))
+    if opt.state & QStyle.StateFlag.State_Selected and not opt.icon.isNull():
+        normal = opt.icon.pixmap(opt.decorationSize, QIcon.Mode.Normal)
+        row.icon = QIcon()
+        for mode in (QIcon.Mode.Normal, QIcon.Mode.Selected):     # never one tinted for the accent
+            row.icon.addPixmap(normal, mode)
+    return row
+
+
+def paint_field(p, opt):
+    """A text field's frame (not the address bar's, which has none): a plate in the field's colour with cut
+    corners, its edge in the accent while the keyboard is on it."""
+    S = QStyle.StateFlag
+    pal = opt.palette
+    focus = bool(opt.state & S.State_HasFocus)
+    edge = accent(pal, 0.9) if focus else QColor(pal.color(pal.ColorRole.Text))
+    if not focus:
+        edge.setAlphaF(0.3 if opt.state & S.State_Enabled else 0.15)
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(QPen(edge, 1))
+    p.setBrush(pal.color(pal.ColorRole.Base))
+    p.drawPolygon(cut_polygon(QRectF(opt.rect).adjusted(0.5, 0.5, -0.5, -0.5), CONTROL_CUT))
+    p.restore()
