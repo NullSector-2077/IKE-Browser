@@ -89,6 +89,10 @@ BUDGET_WORDS = 1500
 # of what an attempt changed and of how it ended, in the line an AI reads (2026-12-05, the owner: shorter
 # lines, so that about forty attempts fit in BUDGET_WORDS, eight rounds, where twenty did)
 LINE_WORDS = 14
+# of an ending that says where a failure stopped (stopped_at), the error in the log's own words whole: cut to
+# LINE_WORDS, "invalid choice: 'manylinux_2_43_x86_64' (choose from ..." lost the choices (JAMS.md 87)
+STOPPED = "stopped at: "
+STOPPED_WORDS = 60
 SUMMARY_CHARS = 280
 CHANGE_CHARS = 160
 PATCH_CHARS = 6000            # a published fix's patch, kept until it ends: a refusal keeps it (REFUSED_CHARS)
@@ -336,7 +340,8 @@ def _line(r):
     was not kept) and how it ended. A rule's reason is whole: the next attempt changes what it names. An answer
     that changed nothing has no approach: its ending, why it was not usable, gets those words too; when it had
     one, that approach was never tested, and the line says so (NOT APPLIED: 2026-12-05, a simulated Qt update, where the
-    right idea, discarded for a file that was not shown, was read by the next rounds as one that had failed)."""
+    right idea, discarded for a file that was not shown, was read by the next rounds as one that had failed). Where
+    a failure after it stopped is told whole (STOPPED_WORDS): the next attempt's best lead."""
     refused = r.get("outcome") in REFUSED
     approach = "; added: " + _short(r["change"]) if r.get("change") else \
         "; approach: " + _short(r["summary"]) if r.get("summary") else ""
@@ -345,7 +350,7 @@ def _line(r):
         "REFUSED BY A RULE" if refused else "FAILED" if r.get("files") or not approach else "NOT APPLIED",
         r.get("provider") or "?",
         ", ".join(r.get("files") or []) or "nothing", approach,
-        ended if refused else _short(ended, LINE_WORDS * (1 if approach else 2)))
+        ended if refused else _short(ended, STOPPED_WORDS if STOPPED in ended else LINE_WORDS * (1 + (not approach))))
 
 
 def _key(component, sig):

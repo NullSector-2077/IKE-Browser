@@ -1566,6 +1566,23 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: a set of branches is written once; a narrower one says how it differs.
 
 
+### 87. The AIs read that an attempt stopped, not the choices its error listed (2026-12-21, PR #550, attempts 29 and 30)
+
+- **Sign**: attempt 29 set the translator's wheel to `manylinux_2_43`; its proof stopped at "auditwheel repair:
+  error: argument --plat: invalid choice: 'manylinux_2_43_x86_64' (choose from 'manylinux_2_41_x86_64', ...)",
+  and the memory kept that line. The next round's AIs read it cut to fourteen words, "... invalid choice:
+  'manylinux_2_43_x86_64' ...", and attempt 30 tried `manylinux_2_42`, a choice the cut-off list did not hold.
+- **Cause**: an attempt's ending was cut to `LINE_WORDS` for every ending (2026-12-05: shorter lines, more
+  attempts in the budget); where the failure after it stopped (entry 70) is the one ending whose words lead the
+  next attempt, and it lost them.
+- **Done**: `tools/automat-memory.py _line` tells an ending that says where a failure stopped (`STOPPED`) up to
+  `STOPPED_WORDS` (that line is at most 200 characters, `stopped_at`); every other ending stays short. The
+  budget still bounds the section (#550's memory: 446 words, now 495).
+- **Guard**: `tests/test_full_auto.py::test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructions`
+  (the stop of a fix and of a trial whole, any other ending cut).
+- **Rule**: what a failure said is cut last: the words an AI needs to go further are the ones kept.
+
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
