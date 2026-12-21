@@ -3288,13 +3288,13 @@
     "attempt": 0,
     "change": "-DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_CXX_FLAGS=\"-fno-math-errno\" \\; -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof stopped at: RuntimeError: the model did not run: gs.folder, args.source, args.target, args.token or None))), tried beside the fix a round took (OpenRouter / z-ai/glm-5.3:free)",
     "did": "0be02ac3cbd69973",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "z-ai/glm-5.3:free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "0be02ac3cbd69973",
     "proof": "untested",
     "provider": "OpenRouter",
@@ -3339,19 +3339,143 @@
     "attempt": 0,
     "change": "-DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-fno-math-errno\" \\; -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -DWITH_M",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "a part of the failure gone; the next round went on (error ccff25ca41b3b2f8)",
     "did": "a7bdebfa03b2fcf9",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "reflection/beam-contributor",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 75346d8..e06c2ee 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -41,6 +41,7 @@ mkdir -p \"$out\"\n git clone -q --depth 1 --branch \"v$ONEDNN_VERSION\" https://github.com/oneapi-src/oneDNN.git \"$work/onednn\"\n cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \\\n+  -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-fno-math-errno\" \\\n   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \\\n   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE=\"CONVOLUTION;REORDER\" \\\n   -DONEDNN_BUILD_GRAPH=OFF\n@@ -56,7 +57,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "outcome": "partial",
     "ph": "a7bdebfa03b2fcf9",
     "proof": "untested",
     "provider": "Kilo",
     "sig": "c23ef6f2776c8ef9",
     "summary": "Il build del runtime di traduzione falliva perch\u00e9 il wheel conteneva il simbolo sqrtf legato a glibc 2.43, incompatibile con manylinux 2.39. Ho aggiunto il flag del compilatore -fno-math-errno alle build di oneDNN e CTranslate2, cos\u00ec GCC usa l'istruzione hardware per la radice qu",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   }
+  ],
+  "automation/autofix-main@ccff25ca41b3b2f8": [
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\; -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF ",
+    "date": "2026-12-21",
+    "detail": "no-effect: it only takes back what the branch changed: the code would be main's again, with nothing fixed or integrated",
+    "did": "7e134e195d7dcaf5",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "ineffective",
+    "ph": "7e134e195d7dcaf5",
+    "proof": "no-effect",
+    "provider": "Antigravity",
+    "sig": "ccff25ca41b3b2f8",
+    "summary": "La compilazione del runtime di traduzione falliva per un simbolo non definito relativo ai template CPU dispatch in CTranslate2. \u00c8 stato rimosso la flag CMAKE_SHARED_LINKER_FLAGS non corretta e sono state rimosse le opzioni -fno-math-errno in modo da ripristinare il corretto linki"
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DCT2_CPU_DISPATCH=SSE4_1 -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "2ce9c34f9836c6e4",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "2ce9c34f9836c6e4",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "ccff25ca41b3b2f8",
+    "summary": "La costruzione del runtime di traduzione falliva perch\u00e9 mancava un simbolo per l'operazione di moltiplicazione con l'ISA base (SSE4.1) nella libreria condivisa. Ho aggiunto l'opzione CMake -DCT2_CPU_DISPATCH=SSE4_1 per forzare la compilazione del codice per l'ISA base, risolvendo"
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "a82df97fafe35cc9",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "candidate",
+    "ph": "a82df97fafe35cc9",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "ccff25ca41b3b2f8",
+    "summary": "Il modello non \u00e8 stato avviato perch\u00e9 la libreria CTranslate2 mancava un simbolo CPU-specifico dovuto all'attivazione del dispatch CPU; disabilitando il dispatch CPU il simbolo scompare e l'import succeeda. _(Una riserva (OpenRouter / openrouter/free) ha preparato una correzione."
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "f773b3e8abfd18bd",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "candidate",
+    "ph": "f773b3e8abfd18bd",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "ccff25ca41b3b2f8",
+    "summary": "La costruzione del runtime falliva perch\u00e9 il linker scartava il simbolo della variante generica (SSE4.1) di ctranslate2: :cpu: :mul, a causa del flag --allow-multiple-definition aggiunto in precedenza per mascherare simboli duplicati. Ho rimosso quel flag dal comando cmake, cos\u00ec "
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\; -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CX",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "06b542aebd27fe75",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "iceman-free",
+    "outcome": "candidate",
+    "ph": "06b542aebd27fe75",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "ccff25ca41b3b2f8",
+    "summary": "La costruzione del runtime di traduzione (CTranslate2) andava a buon fine, ma quando poi si provava a caricarlo per misurarlo falliva con un errore: mancava una funzione interna della libreria (mul, versione generica). Il problema veniva da due correzioni automatiche precedenti c"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno -std=c++17\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "2aa5796175ff98c2",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/qwen/qwen2.5-coder-32b-instruct",
+    "outcome": "candidate",
+    "ph": "2aa5796175ff98c2",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "ccff25ca41b3b2f8",
+    "summary": "Il modello non si \u00e8 eseguito correttamente a causa di un simbolo non definito in libctranslate2. Ho aggiunto -DCMAKE_CXX_STANDARD=17 al comando cmake per assicurarmi che il codice sia compilato con lo standard C++17. _(Una riserva (Cloudflare / @cf/qwen/qwen2.5-coder-32b-instruct"
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "f773b3e8abfd18bd",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex e06c2ee..8a1f5ad 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -55,7 +55,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n   git -C \"$work/ct2/third_party/$name\" fetch -q --depth 1 origin tag \"$tag\"\n   git -C \"$work/ct2/third_party/$name\" checkout -q \"$tag\"\n done\n-cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\\n+cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n",
+    "ph": "f773b3e8abfd18bd",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "ccff25ca41b3b2f8",
+    "summary": "Il runtime di traduzione non partiva: la libreria ctranslate2 aveva un simbolo non definito, un errore di costruzione. Le prove precedenti avevano forzato il linker a ignorare i simboli duplicati, ma non risolveva. Ho corretto la costruzione: ho tolto l'opzione che forzava il lin",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -4063,10 +4187,10 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T23:27:40Z",
+   "at": "2026-12-21T23:53:58Z",
    "date": "2026-12-21",
-   "n": 87,
-   "sig": "c23ef6f2776c8ef9",
+   "n": 88,
+   "sig": "ccff25ca41b3b2f8",
    "since": "2026-12-21"
   },
   "automation/update/lists-2026-11-22": {
