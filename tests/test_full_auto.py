@@ -755,8 +755,9 @@ def test_only_a_components_candidate_is_made_again_by_the_daily_maintenance(ref,
 
 
 def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkeypatch):
-    calls = []
-    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(" ".join(map(str, a))) or "[]")
+    calls, at = [], {}
+    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(" ".join(map(str, a))) or at.setdefault(
+        " ".join(map(str, a)), merge.stamp()) and "[]")
     monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": []})          # no plan asked lately
     monkeypatch.setenv("GITHUB_RUN_ID", "99")
     pr = dict(mm.pr("automation/update/darkreader"), number=7)
@@ -790,20 +791,33 @@ def test_the_follow_up_starts_the_next_attempt_the_rebuild_or_the_refresh(monkey
     assert merge.follow("o/r", crates, SHA, "not fully verified: x", "checks") == "checks"
     assert [c for c in calls if c.startswith("workflow run")] == [
         "workflow run %s --repo o/r --ref automation/update/crates" % w for w in merge.RUNS]
-    # 2026-12-21: nothing beside the automatic fix at work on the commit (judge_pr stops first): a round that still
-    # runs, or, after a failed check, the plan its own run woke, whose round is still to come (about 240 runner
-    # minutes and a second round beside the AIs' own); a doubt is "at work"
+    # the note's moment comes before what it starts: a check started in the same second is a run since (ran_after),
+    # never "checks" again each hour
+    judged = merge.JUDGED_RE.search(next(c for c in calls if c.startswith("pr comment 8 "))).group(1)
+    assert judged < at["workflow run %s --repo o/r --ref automation/update/crates" % merge.RUNS[0]]
+    # 2026-12-21: nothing beside a round of the automatic fix at work on the commit (judge_pr stops first): one
+    # that still runs, started less than STUCK_AFTER_HOURS ago (GitHub has left runs queued for ever); a doubt is
+    # "at work". A check that failed within the half hour waits for the plan its own run woke: by then that plan's
+    # round has started, and the guard sees it
     made = [{"commit": {"message": "x", "committer": {"date": "2026-12-06T04:00:00Z"}}}]
-    for rounds, plans, failed, at_work in (
-            ([{"display_title": "AUTOMAT fix automation/update/darkreader round 3"}], [], False, True),
-            ([], [{"status": "queued"}], True, True), ([], [{"status": "queued"}], False, False),
-            ([], [{"status": "completed"}], True, False), (None, [], False, True)):
-        def api(path, rounds=rounds, plans=plans):
+    now = dt.datetime(2026, 12, 6, 9, 0, tzinfo=dt.timezone.utc)
+    title = "AUTOMAT fix automation/update/darkreader round 3"
+    for rounds, at_work in (([{"display_title": title, "status": "queued", "created_at": "2026-12-06T08:00:00Z"}],
+                             True),
+                            ([{"display_title": title, "status": "queued", "created_at": "2026-12-06T05:00:00Z"}],
+                             False),
+                            ([{"display_title": title, "status": "in_progress", "created_at": "2026-12-06T04:00:00Z",
+                               "run_started_at": "2026-12-06T08:30:00Z"}], True),
+                            ([{"display_title": title, "status": "completed"}], False), (None, True)):
+        def api(path, rounds=rounds):
             if rounds is None:
                 raise RuntimeError("HTTP 502")
-            return {"workflow_runs": rounds if "automat-fix.yml" in path else plans}
+            return {"workflow_runs": rounds}
         monkeypatch.setattr(merge, "api", api)
-        assert merge._at_work("o/r", pr["head"]["ref"], made, failed) is at_work
+        assert merge._at_work("o/r", pr["head"]["ref"], made, now) is at_work
+    ended = {"name": "tests", "conclusion": "failure", "completed_at": "2026-12-06T08:40:00Z"}
+    assert merge.failed_lately([ended], now) and not merge.failed_lately([ended], now + dt.timedelta(minutes=20))
+    assert not merge.failed_lately([dict(ended, completed_at=None)], now) and not merge.failed_lately([], now)
     calls.clear()
     proof = [{"commit": {"message": 'autofix: attempt 1 after a failure of "Daily maintenance candidate"\n\n'
                          "%s: .github/workflows/daily-maintenance.yml, job candidate (x)" % mm.RULES.PROOF_NEEDED,
@@ -823,9 +837,8 @@ TODAY, YESTERDAY = dt.datetime(2026, 12, 7, 5, 0, tzinfo=dt.timezone.utc), dt.da
 MAIN = {"sha": "e" * 40, "merged": False}         # the pass's view of main (main_now)
 
 
-def _note(step, when, sha="1" * 40, main_sha=MAIN["sha"]):
-    return {"user": {"login": merge.BOT},
-            "body": merge.person_text("not fully verified: x", "o", sha, step, now=when, main_sha=main_sha)}
+def _note(step, when, sha="1" * 40, main_sha=MAIN["sha"], why="not fully verified: x"):
+    return {"user": {"login": merge.BOT}, "body": merge.person_text(why, "o", sha, step, now=when, main_sha=main_sha)}
 
 
 AI_COMMIT = {"commit": {"message": 'autofix: attempt 1 after a failure of "Tests"',
@@ -838,6 +851,8 @@ MOVED, MERGED = dict(MAIN, sha="f" * 40), dict(MAIN, merged=True)
     ([_note("judge", TODAY)], "2026-12-07T04:00:00Z", "completed", [], MAIN, True, "judged today", None),
     # checks it started that have not begun an hour later: read again, so a lost dispatch starts them again
     ([_note("checks", TODAY)], "2026-12-07T04:00:00Z", "completed", [], MAIN, True, "judged", False),
+    ([_note("judge", TODAY, why=merge.LOST_WHY % ("arch.yml", 2))], "2026-12-07T04:00:00Z", "completed", [], MAIN,
+     True, "judged", False),                    # a lost run started again likewise (its text: each hour)
     # a check left hanging: a conflict with main is looked for once a day, not on every pass
     ([_note("judge", TODAY)], "2026-12-07T04:00:00Z", "in_progress", [], MAIN, True,
      "waiting: a check is still running: tests", None),
@@ -1005,6 +1020,12 @@ def test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_o
     failing["0"] = "Arch Linux"                 # its check failed and nothing waits: still no verdict, no AI round
     assert merge.judge_pr("o/r", prs[15], [], now=now, main=MAIN).startswith("its runs of arch.yml") and calls == []
     assert judged == [14]
+    # #14's Tests failed twelve minutes ago: the plan its own run woke goes first (its round then holds the judge),
+    # nothing judged nor started; a failure of a check the merge does not read holds nothing
+    failing["e"], soon = "tests", dt.datetime(2026, 12, 7, 19, 40, tzinfo=dt.timezone.utc)
+    assert merge.judge_pr("o/r", prs[13], [], now=soon, main=MAIN).startswith("a check failed within the half hour")
+    failing["e"] = "merge-ready"
+    assert merge.judge_pr("o/r", prs[13], [], now=soon, main=MAIN) == "judged" and judged == [14, 14] and calls == []
     # a run started again keeps the day it was made: it hangs only hours after its own last start
     hanging = run(1, "1", None, "in_progress")
     assert merge._run_lost("o/r", hanging, now)
