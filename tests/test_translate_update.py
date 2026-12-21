@@ -8,7 +8,9 @@ import io
 import re
 import shutil
 import subprocess
+import sys
 import urllib.error
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -339,17 +341,35 @@ def test_the_candidates_build_is_wired_into_the_daily_maintenance():
 @pytest.mark.parametrize("repairs", [False, True])
 def test_a_refused_packaging_says_which_symbols_are_too_new(tmp_path, repairs):
     """auditwheel's refusal names no symbol; the build's log then shows what auditwheel show reads of the wheel
-    (JAMS.md 88: five fixes in a row guessed the platform tag from that refusal alone)."""
+    (JAMS.md 88: five fixes in a row guessed the platform tag from that refusal alone), and the functions of the
+    wheel's libraries and CTranslate2's taken from a glibc newer than the tag's (JAMS.md 90: auditwheel named
+    libm's GLIBC_2.43, not the function)."""
     script = (ROOT / "tools" / "build-translate-runtime.sh").read_text("utf-8")
     block = re.search(r"\n(  if ! PATH=.*?auditwheel repair.*?\n  fi\n)", script, re.S).group(1)
-    env = tmp_path / "env" / "bin"
+    env, tools = tmp_path / "env" / "bin", tmp_path / "tools"
     env.mkdir(parents=True)
+    tools.mkdir()
+    (env / "python").symlink_to(sys.executable)
     (env / "auditwheel").write_text(
         "#!/bin/bash\nif [ \"$1\" = show ]; then echo 'libstdc++.so.6 with versions GLIBCXX_3.4.34'; exit 0; fi\n"
         + ("exit 0\n" if repairs else "echo 'auditwheel: error: cannot repair' >&2; exit 1\n"))
-    (env / "auditwheel").chmod(0o755)
+    # each library's undefined symbols as objdump -T prints them: one too new in the wheel, one in CTranslate2's
+    (tools / "objdump").write_text("#!/bin/bash\nfor f in \"${@:2}\"; do case $f in\n"
+        "*libctranslate2*) printf '0  DF *UND*\\t0  (GLIBC_2.43) exp2m1f\\n0  DF *UND*\\t0  (GLIBC_2.2.5) memcpy\\n';;\n"
+        "*) printf '0  DF *UND*\\t0  (GLIBC_2.41) pthread_new\\n0  DF *UND*\\t0  (GLIBC_2.39) strlcpy\\n';;\n"
+        "esac; done\n")
+    for stub in (env / "auditwheel", tools / "objdump"):
+        stub.chmod(0o755)
+    (tmp_path / "raw-cp314").mkdir()
+    with zipfile.ZipFile(tmp_path / "raw-cp314" / "ctranslate2-4.9.4-cp314-cp314-linux_x86_64.whl", "w") as wheel:
+        wheel.writestr("ctranslate2/_ext.cpython-314-x86_64-linux-gnu.so", b"\x7fELF")
+    (tmp_path / "prefix" / "lib").mkdir(parents=True)
+    (tmp_path / "prefix" / "lib" / "libctranslate2.so.4").write_bytes(b"\x7fELF")
     done = subprocess.run(["bash", "-c", "set -euo pipefail\n" + block], capture_output=True, text=True, env={
-        "PATH": "/usr/bin:/bin", "env": str(tmp_path / "env"), "work": str(tmp_path), "tag": "cp314",
+        "PATH": "%s:/usr/bin:/bin" % tools, "env": str(tmp_path / "env"), "work": str(tmp_path), "tag": "cp314",
         "PLATFORM": "manylinux_2_39_x86_64"})
     assert done.returncode == (0 if repairs else 1)
+    told = [line for line in done.stderr.splitlines() if line.startswith("newer than glibc 2.39")]
     assert ("GLIBCXX_3.4.34" in done.stderr) is not repairs
+    assert told == ([] if repairs else ["newer than glibc 2.39 of the tag: exp2m1f (GLIBC_2.43)",
+                                        "newer than glibc 2.39 of the tag: pthread_new (GLIBC_2.41)"])
