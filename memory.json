@@ -3242,6 +3242,119 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-builtin-sqrtf\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "509f823919d4723c",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "candidate",
+    "ph": "509f823919d4723c",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La compilazione del runtime di traduzione fallisce sul runner ubuntu-26.04 perch\u00e9 auditwheel rifiuta di riparare il wheel a manylinux_2_39 a causa della presenza del simbolo sqrtf di GLIBC_2.43 introdotto dalle nuove ottimizzazioni matematiche di GCC/glibc. Aggiungendo il flag di"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/translate-update.py: the file does not parse (cannot assign to expression here. Maybe you meant '==' instead of '='?, line 521)",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: the checks refused it: Patch refused by AUTOMAT's rules: - tools/build-translate-runtime.sh: a changed line touches what it downloads or trusts, a commit or a hash ([cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b0406)",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Z.AI",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 il runner Ubuntu 26.04 ha una versione di glibc (2.43) pi\u00f9 recente di quella supportata dal tag manylinux_2_39_x86_64 (glibc 2.39). Il wheel contiene simboli versionati troppo recenti che non possono essere riparati per un tag pi"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_CXX_FLAGS=\"-fno-math-errno\" \\; -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "0be02ac3cbd69973",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "z-ai/glm-5.3:free",
+    "outcome": "candidate",
+    "ph": "0be02ac3cbd69973",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La costruzione del motore di traduzione falliva perch\u00e9 il computer che compila (Ubuntu 26.04) ha una glibc troppo nuova: il binario chiedeva la funzione \"sqrtf\" nella versione GLIBC_2.43, pi\u00f9 recente di quella che il pacchetto finale dichiara di supportare, e il controllo di comp"
+   },
+   {
+    "attempt": 0,
+    "change": "rm -rf \"$work/unpack-$tag\" \"$work/fixed-$tag\"; mkdir -p \"$work/unpack-$tag\" \"$work/fixed-$tag\"; \"$env/bin/python\" -m zipfile -e \"$(ls \"$work\"/raw-$tag/ctranslat",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "92090040f311adf2",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "iceman-free",
+    "outcome": "candidate",
+    "ph": "9994b1cd549292b0",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il lavoro che prepara il motore di traduzione si \u00e8 fermato perch\u00e9 il programma che impacchetta i file rifiutava di finire: il sistema usato per costruirlo \u00e8 pi\u00f9 nuovo di quello che quel programma sa gestire, quindi si bloccava anche se i file andavano bene. Ho cambiato lo script "
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_31_x86_64 # glibc 2.31 (older manylinux, avoids too\u2010new symbols)",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "8dd38ffdd384ce73",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "5ddf50d65bae1365",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime falliva perch\u00e9 auditwheel non riusciva a riparare la ruota a causa di simboli glibc pi\u00f9 recenti del tag manylinux_2_39. Ho cambiato il tag PLATFORM in manylinux_2_31_x86_64, pi\u00f9 vecchio, cos\u00ec la riparazione riesce. _(Una riserva (Cloudflare / @cf/openai/gpt-o"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-fno-math-errno\" \\; -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -DWITH_M",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "a7bdebfa03b2fcf9",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 75346d8..e06c2ee 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -41,6 +41,7 @@ mkdir -p \"$out\"\n git clone -q --depth 1 --branch \"v$ONEDNN_VERSION\" https://github.com/oneapi-src/oneDNN.git \"$work/onednn\"\n cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \\\n+  -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-fno-math-errno\" \\\n   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \\\n   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE=\"CONVOLUTION;REORDER\" \\\n   -DONEDNN_BUILD_GRAPH=OFF\n@@ -56,7 +57,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "ph": "a7bdebfa03b2fcf9",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime di traduzione falliva perch\u00e9 il wheel conteneva il simbolo sqrtf legato a glibc 2.43, incompatibile con manylinux 2.39. Ho aggiunto il flag del compilatore -fno-math-errno alle build di oneDNN e CTranslate2, cos\u00ec GCC usa l'istruzione hardware per la radice qu",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@e2bc2dd6dd0c696d": [
@@ -3950,9 +4063,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T23:05:00Z",
+   "at": "2026-12-21T23:27:40Z",
    "date": "2026-12-21",
-   "n": 85,
+   "n": 87,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
