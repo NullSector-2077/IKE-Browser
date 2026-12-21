@@ -2489,6 +2489,106 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=\"manylinux_$(ldd --version | awk 'NR==1{gsub(/\\./,\"_\",$NF); print $NF}')_x86_64\" # builder's glibc; Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-4-helium",
+    "outcome": "candidate",
+    "ph": "7416106f973908e4",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La creazione del runtime di traduzione \u00e8 fallita su Ubuntu 26.04 perch\u00e9 auditwheel provava a etichettare il pacchetto per una versione di glibc troppo vecchia (2.39, quella di Ubuntu 24.04). Ho modificato tools/build-translate-runtime.sh in modo che rilevi automaticamente la vers"
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\",
+    "date": "2026-12-21",
+    "detail": "no-effect: it only takes back what the branch changed: the code would be main's again, with nothing fixed or integrated",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "ineffective",
+    "ph": "f773b3e8abfd18bd",
+    "proof": "no-effect",
+    "provider": "Groq",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La costruzione del runtime di traduzione falliva perch\u00e9 auditwheel non riusciva a riparare la libreria ctranslate2: i simboli del sistema erano troppo recenti per la versione di glibc che il tool cercava di emulare. Il tentativo precedente aggiungeva un flag al linker che non ris"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -static-libstdc++\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "7f8ac6ed4b13e725",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La costruzione del runtime di traduzione falliva perch\u00e9 auditwheel non poteva riparare la ruota di ctranslate2: conteneva simboli troppo recenti per la piattaforma manylinux_2_39_x86_64. Ho aggiunto il flag -static-libstdc++ alle opzioni di CMake per linkare staticamente la libre"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_43_x86_64 # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is at least as new",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "hy4-flash-free",
+    "outcome": "candidate",
+    "ph": "b5bb734d775c6818",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La costruzione del runtime di traduzione falliva: sul computer di lavoro (Ubuntu 26.04) i file prodotti chiedono versioni di sistema pi\u00f9 nuove di quelle ammesse, e auditwheel rifiutava la ruota. Ho aggiornato la piattaforma di destinazione nello script di build a quella del nuovo"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_41_x86_64 # glibc 2.41 (Ubuntu 26.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-darksoul:free",
+    "outcome": "candidate",
+    "ph": "1fb9ba3c790fde34",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il fallimento \u00e8 causato da auditwheel che non riesce a riparare il wheel di CTranslate2 perch\u00e9 contiene simboli troppo recenti per la piattaforma manylinux_2_39_x86_64 (costruito su Ubuntu 26.04). Ho cambiato la piattaforma di destinazione in manylinux_2_41_x86_64 per allinearla "
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_41_x86_64 # glibc 2.41 (Ubuntu 26.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1306106..d51e145 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_41_x86_64  # glibc 2.41 (Ubuntu 26.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "1fb9ba3c790fde34",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build dello runtime di traduzione fallisce perch\u00e9 auditwheel non pu\u00f2 riparare il wheel cp314 su manylinux_2_39 a causa di simboli di versione troppo recenti. La causa \u00e8 che il builder Ubuntu 26.04 usa glibc 2.41, mentre manylinux_2_39 richiede glibc 2.39. L'errore proviene da ",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@e2bc2dd6dd0c696d": [
@@ -3197,9 +3297,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T03:22:24Z",
+   "at": "2026-12-21T04:13:25Z",
    "date": "2026-12-21",
-   "n": 61,
+   "n": 62,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
