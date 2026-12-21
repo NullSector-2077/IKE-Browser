@@ -1775,11 +1775,20 @@ def test_a_round_records_every_ai_and_starts_the_next_at_once(tmp_path):
         == {"tests-failed", "published"}
 
 
-def test_a_rounds_answers_never_close_each_other_and_the_chosen_one_is_credited(tmp_path):
+@pytest.mark.parametrize("tried, further, chosen", [
+    ((), False, ("published", "untested")),
+    # 2026-12-21 (docs/automat/JAMS.md 75): the chosen answer and the next were put on trial, nothing on the branch
+    (("OpenCode", "Kilo"), False, ("candidate", "untested")),
+    # a trial taken because it failed further on than its error: it took a part of the failure away, and its
+    # record ends "partial" when the next round goes on from it (JAMS.md 69)
+    ((), True, ("published", "progress")),
+])
+def test_a_rounds_answers_never_close_each_other_and_the_chosen_one_is_credited(tmp_path, tried, further, chosen):
     """2026-12-07, PR #540: five answers passed the judge; noted one after another, each closed the one before it as
     "tests-failed", the fix that was pushed included (its patch then refused as "already failed"), the row of
     failures counted five, and the merge would have credited the last noted. The chosen answer is "published" and
-    noted last, the others that passed are "candidate", and each record keeps what the judge proved of it."""
+    noted last, unless it is on trial; the others that passed are "candidate", and each record keeps what the judge
+    proved of it."""
     memory = tmp_path / "memory.json"
     memory.write_text(json.dumps(mem.empty()))
     rows = [(name, verdict, {"files": ["tools/b.sh"], "size": size,
@@ -1787,20 +1796,29 @@ def test_a_rounds_answers_never_close_each_other_and_the_chosen_one_is_credited(
             for name, verdict, size in (("Antigravity", "untested", 4), ("Groq", "no-effect", 1),
                                         ("Kilo", "untested", 2), ("OpenCode", "untested", 2))]
     answers, verdicts = _answers(tmp_path, rows, "error: cmake 3.5\n")
-    fix.record_round(memory, None, "automation/autofix-main", answers, verdicts, [r[0] for r in rows])
+    if further:
+        (answers / "answer-OpenCode" / "reserve.json").write_text(json.dumps(
+            {"model": "OpenCode / m", "result": "patched", "trial": "c" * 40, "further": True}))
+    fix.record_round(memory, None, "automation/autofix-main", answers, verdicts, [r[0] for r in rows], tried=tried)
     data = json.loads(memory.read_text())
     got = {r["provider"]: (r["outcome"], r.get("proof")) for v in data["attempts"].values() for r in v}
     assert got == {"Antigravity": ("candidate", "untested"), "Groq": ("ineffective", "no-effect"),
-                   "Kilo": ("candidate", "untested"), "OpenCode": ("published", "untested")}
+                   "Kilo": ("candidate", "untested"), "OpenCode": chosen}
     assert data["streak"]["automation/autofix-main"]["n"] == 1             # Groq's useless answer alone failed
     sig = next(iter(data["attempts"])).split("@", 1)[1]
     assert mem.tried_hashes(data, "automation/autofix-main", sig) == [mem.patch_hash("+x = 'Groq'\n")]
-    # whose answer the round took, for the next round's choice: the chosen one alone, however it ends
-    assert mem.taken(data, "automation/autofix-main", sig, fix.PROVEN) == {"OpenCode": 1}
+    # whose answer the round took, for the next round's choice: the chosen one alone, however it ends; one on
+    # trial is counted when its trial fails (tools/automat-memory.py trial_failed) or is taken
+    took = {} if tried else {"OpenCode": 1}
+    assert mem.taken(data, "automation/autofix-main", sig, fix.PROVEN) == took
     assert mem.taken(data, "automation/update/y", sig, fix.PROVEN) == {}
     mem.merged(data, "automation/autofix-main")
-    assert mem.taken(data, "automation/autofix-main", sig, fix.PROVEN) == {"OpenCode": 1}
-    assert [r["provider"] for v in data["attempts"].values() for r in v if r["outcome"] == "merged"] == ["OpenCode"]
+    assert mem.taken(data, "automation/autofix-main", sig, fix.PROVEN) == took
+    assert [r["provider"] for v in data["attempts"].values() for r in v if r["outcome"] == "merged"] == list(took)
+    if further:              # the next round's note goes on from it: that part of the failure was taken away
+        after = json.loads(memory.read_text())
+        mem.note(after, "automation/autofix-main", sig, "no-fix", provider="Groq", model="m")
+        assert {r["provider"]: r["outcome"] for v in after["attempts"].values() for r in v}["OpenCode"] == "partial"
 
 
 @pytest.mark.parametrize("workflow, file", [("Daily maintenance candidate", "daily-maintenance.yml"),

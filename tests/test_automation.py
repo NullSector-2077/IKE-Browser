@@ -2550,6 +2550,6 @@ def test_the_maintenance_rehearses_on_another_branch_and_publishes_nothing():
     assert 'if [ "$GITHUB_REF" != "refs/heads/main" ]; then start="$GITHUB_SHA"; fi' in make
     # the automatic fixes of the real candidate are carried over only by the real run
     assert make.index('[ "$GITHUB_REF" = "refs/heads/main" ]; then') < make.index("git cherry-pick -x")
-    # never a fix AUTOMAT took back since: carried over, it was on the branch again every day (JAMS.md 67)
-    assert re.search(r'kept=\$\(python3 -I tools/automat-repair\.py kept --checkout "origin/\$BRANCH"\)\n\s+for c in \$kept; do\n\s+'
+    # every automatic fix of the branch, oldest first (none is taken back since 2026-12-21: JAMS.md 75)
+    assert re.search(r"for c in \$\(git rev-list --reverse --grep '\^autofix:' \"origin/main\.\.origin/\$BRANCH\"\); do\n\s+"
                      r"git cherry-pick -x", make)

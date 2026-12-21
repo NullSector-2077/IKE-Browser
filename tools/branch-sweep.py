@@ -24,7 +24,7 @@ summary.
 
 Never a branch with commits that are not in main: such a branch is somebody's work (the archive of
 the multiplatform branches, an open candidate), and it stays whatever its age. The one exception is a
-trial (automation/trial/<name> whose tip is the commit tools/automat-trial.py made: a second answer of a
+trial (automation/trial/<name> whose tip is the commit tools/automat-trial.py made: an untested answer of a
 round, never merged and never a pull request): the round after it read it or let it go, so it is
 deleted when its tip is older than MIN_AGE_DAYS days.
 
