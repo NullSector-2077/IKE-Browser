@@ -32,7 +32,8 @@ BUILTIN = {
     # Carbon, Aurora and Porcelain took the places of Night, Forest and Paper (config.py moves
     # whoever had one of those to its successor)
     "ike": {"name": "I.K.E. Cyber", "background": "#0b1626", "text": "#e6f4ff", "accent": "#2fd3ff",
-            "toolbar": "#0a1a2c", "tabs": "#06101c", "second": "#ffc83d", "art": "circuit", "glow": 1.0},
+            "toolbar": "#0a1a2c", "tabs": "#06101c", "second": "#ffc83d", "art": "circuit", "glow": 1.0,
+            "cyber": True},
     "neon": {"name": "Neon city", "background": "#140a24", "text": "#f4eaff", "accent": "#ff3fd8",
              "toolbar": "#160929", "tabs": "#120720", "second": "#22e4ff", "art": "neon", "glow": 1.0},
     "carbon": {"name": "Carbon", "background": "#141414", "text": "#ececec", "accent": "#ffb020",
@@ -43,7 +44,8 @@ BUILTIN = {
                   "toolbar": "#ffffff", "tabs": "#e8ecf1", "art": "dots"},
     # Cyber QML's look (the owner, 2026-12-19: "grigio scuro non blu, le linee azzurro cyber")
     "graphite": {"name": "Cyber graphite", "background": "#1c1d20", "text": "#e4e6ea", "accent": "#2ad4ff",
-                 "toolbar": "#222428", "tabs": "#17181b", "lines": "#58dcff", "art": "carbon", "glow": 0.6},
+                 "toolbar": "#222428", "tabs": "#17181b", "lines": "#58dcff", "art": "carbon", "glow": 0.6,
+                 "cyber": True},
     "contrast": {"name": "High contrast", "background": "#000000", "text": "#ffffff",
                  "accent": "#ffd400", "toolbar": "#000000", "tabs": "#000000"},
 }
@@ -65,6 +67,12 @@ def current(config):
         theme = (config["ui_themes"] or {}).get(choice[5:])
         return theme if valid(theme) else None
     return None
+
+
+def cyber(theme):
+    """Is theme a Cyber one (I.K.E. Cyber, Cyber graphite)? Only with one does Cyber QML draw its menus,
+    lists and buttons with cut corners (cyberstyle; the owner, 2026-12-21)."""
+    return isinstance(theme, dict) and theme.get("cyber") is True
 
 
 def lines(theme):
@@ -171,6 +179,8 @@ def apply(config, preview=None):
             app.setFont(_original.pop("font"))
         icons.apply_scheme(config)
     icons.set_lines(lines(theme))
+    from . import uistyle
+    uistyle.cyber_theme(cyber(theme))
     for w in app.topLevelWidgets():
         if hasattr(w, "apply_theme"):
             w.apply_theme(theme)

@@ -126,6 +126,13 @@ Settings' chosen page is outlined as a menu's row, its text and icon drawn as th
 asks `cyberstyle.on()` at each of these places, so the classic interface draws exactly as before. Only
 the drawing changes: no entry, row or option is moved, added or removed.
 
+Only a Cyber theme shows this look (I.K.E. Cyber and Cyber graphite, `"cyber": True` in `themes.BUILTIN`;
+the owner, 2026-12-21: "solo con tema Cyber"): with "Follow the system" or any other theme a Cyber QML run
+draws its menus, lists and buttons as the classic interface does. `themes.apply` tells
+`uistyle.cyber_theme` at each change of theme; when that turns the look on or off, the menus already made
+are polished again, the widgets dressed and the drop-down lists already dressed take their look or give it
+back (`cyberstyle.restyle_lists`), so the change shows at once, with no restart.
+
 ## Not converted (yet)
 
 Main menu, Settings, the protection panel, downloads, bookmarks and history stay Qt Widgets in this
