@@ -285,6 +285,9 @@ def test_a_server_error_of_github_is_read_again_before_the_judge_gives_up(monkey
     else:
         assert merge.api("repos/o/r/pulls?state=open") == [7]
     assert waits == slept
+    # (2026-12-21, JAMS.md 85) the tools that only read GitHub read it with this one reader, its retry included
+    for name, reader in () if errors else (("automat-scoreboard", "gh_api"), ("automation-health", "api"), ("automat-clock", "gh_api")):
+        assert getattr(load(name), reader).__code__.co_code == merge.api.__code__.co_code, name
 
 
 def test_the_workflows_are_wired():
@@ -615,8 +618,10 @@ def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
     gpt = FULL_CHECKS + [{"name": "guard", "status": "completed", "conclusion": "success"}]
     for ref in ("chatgpt/fix-1", "chatgpt/automation/daily-maintenance"):
         assert decide(pr(ref), commits=[{"commit": {"message": "Fix"}}], checks=gpt)[0] == "person"
+    # nor a builder's branch of a component that has none, nor a reserved part's of no reserved part
     for ref in ("fix/1.1.22", "ui/1.1.22-desktops", "automation/verified-merge", "automation/update/",
-                "automation/autofix-main-2", "automation/daily-maintenance", "main"):
+                "automation/autofix-main-2", "automation/daily-maintenance", "main", "automation/builder/crates",
+                "automation/reserved/tool-no-such"):
         assert not merge.verified_branch(ref), ref
         assert decide(pr(ref), commits=[MAINT, FIX], files=CAND_FILES)[0] == "person", ref
     # a person's pull request (ChatGPT's too) is not even read: main() finds none of the automation

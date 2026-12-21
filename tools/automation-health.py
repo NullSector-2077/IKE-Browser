@@ -60,8 +60,17 @@ def gh(*args):
     return out.stdout
 
 
-def api(path):
-    return json.loads(gh("api", path))
+def _reader():
+    """tools/automerge.py, beside this file: its read of GitHub (GET) is this tool's too, GitHub's passing server
+    error read again (JAMS.md 66, 85)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("health_automerge", Path(__file__).with_name("automerge.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.api
+
+
+api = _reader()
 
 
 def runs(repo, workflow, query):

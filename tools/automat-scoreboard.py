@@ -34,17 +34,8 @@ import sys
 TITLE = "AUTOMAT: tabellone settimanale"
 LABEL = "automat-scoreboard"
 DAYS = 7
-# the automation's own pull requests (what the verified merge may merge by itself), not Claude's working branches
-AUTOMATION = ("automation/update/", "automation/builder/", "automation/autofix-main")
 MERGED_BY_ITSELF = "merged by itself"
 CHECKED = ("tests.yml", "arch.yml")
-
-
-def gh_api(path):
-    out = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=False)
-    if out.returncode:
-        raise RuntimeError("gh api %s: %s" % (path, out.stderr.strip()[:200]))
-    return json.loads(out.stdout)
 
 
 def _tool(name):
@@ -56,6 +47,17 @@ def _tool(name):
     return mod
 
 
+# GitHub's read (GET), the verified merge's: GitHub's passing server error is read again (JAMS.md 66, 85)
+gh_api = _tool("automerge").api
+
+
+def own(ref):
+    """The automation's own pull requests (what the verified merge judges), not Claude's working branches: AUTOMAT's
+    own branches (tools/automat-rules.py own_branch; until 2026-12-21 a list of its own that missed the proof's fix
+    and a reserved part's repair)."""
+    return _tool("automat-rules").own_branch(ref)
+
+
 def _when(text):
     return dt.datetime.strptime(text, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc)
 
@@ -65,7 +67,7 @@ def merged_prs(repo, api, since):
     out = []
     for pr in api("repos/%s/pulls?state=closed&sort=updated&direction=desc&per_page=100" % repo):
         ref = (pr.get("head") or {}).get("ref", "")
-        if pr.get("merged_at") and ref.startswith(AUTOMATION) and _when(pr["merged_at"]) >= since:
+        if pr.get("merged_at") and own(ref) and _when(pr["merged_at"]) >= since:
             commit = ""
             if pr.get("merge_commit_sha"):
                 try:
@@ -80,7 +82,7 @@ def open_prs(repo, api, now):
     """The automation's open pull requests: [(number, title, days open)], the oldest first."""
     rows = [(pr["number"], pr.get("title", ""), (now - _when(pr["created_at"])).days)
             for pr in api("repos/%s/pulls?state=open&per_page=100" % repo)
-            if (pr.get("head") or {}).get("ref", "").startswith(AUTOMATION)]
+            if own((pr.get("head") or {}).get("ref", ""))]
     return sorted(rows, key=lambda r: -r[2])
 
 
