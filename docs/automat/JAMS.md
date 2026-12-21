@@ -1598,6 +1598,20 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: a build step that refuses tells why in the log, in the words of the tool that knows.
 
 
+### 89. GitHub started a scheduled run every hour or two, and none ticked the clock (2026-12-21, PR #550)
+
+- **Sign**: #550's round waited for the providers' quotas at 17:03 UTC and was due again at 17:53; from 17:31 to
+  19:15 UTC no run of AUTOMAT started. GitHub's schedule started that day one run every hour or two across all
+  its workflows, hours late ("Release ready", due at 08:13, at 17:52), and only one of them was the clock's.
+- **Cause**: the clock (JAMS.md 36, 43) ticked when one of AUTOMAT's runs ended or at its own times. The runs of
+  the other scheduled workflows that GitHub did start ended with no tick.
+- **Done**: `automat-clock.yml` ticks when any scheduled workflow ends, besides AUTOMAT's runs and its own times.
+  The runs it starts itself send no event (a dispatch with the workflow's token), so no tick starts another.
+- **Guard**: `tests/test_automat_clock.py`,
+  `test_the_clock_ticks_after_automat_s_runs_and_at_its_own_times_and_starts_on_main`: the list is every
+  scheduled workflow's name, read from the files, so a new one cannot be left out.
+- **Rule**: every run GitHub does start is a chance for the clock.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
