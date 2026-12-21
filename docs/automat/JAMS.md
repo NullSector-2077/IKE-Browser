@@ -1612,6 +1612,20 @@ left free (21, the old recipes, 2026-12-07).
   scheduled workflow's name, read from the files, so a new one cannot be left out.
 - **Rule**: every run GitHub does start is a chance for the clock.
 
+### 90. The log named the library that was too new, not the function (2026-12-21, PR #550)
+
+- **Sign**: the first proof with jam 88's report said that libm.so.6 is wanted at GLIBC_2.43, newer than the
+  tag's glibc 2.39, and that nothing else is too new. No line said which function of libm it is, and a fix
+  that keeps the wheel off that version starts from the function.
+- **Cause**: `auditwheel show` names each library with its versions, never the symbols behind a version.
+- **Done**: `tools/build-translate-runtime.sh`: a refused packaging also prints each function that the wheel's
+  libraries and CTranslate2's take from glibc at a version newer than the tag's (`objdump -T`, already on the
+  machine), one line each, with its version.
+- **Guard**: `tests/test_translate_update.py::test_a_refused_packaging_says_which_symbols_are_too_new`: a too
+  new function of the wheel and one of CTranslate2's are named, older ones and the tag's own version are not,
+  nothing when it repairs.
+- **Rule**: a refusal is told down to the line a fix changes, never only the part it is in.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

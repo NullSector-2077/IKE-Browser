@@ -76,6 +76,17 @@ for python in "$@"; do
   if ! PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "$PLATFORM" \
       -w "$work/fixed-$tag" "$work"/raw-$tag/ctranslate2-*.whl; then
     PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel show "$work"/raw-$tag/ctranslate2-*.whl >&2
+    # and the functions behind it: each one the wheel's libraries and CTranslate2's take from glibc at a version
+    # newer than the tag's (auditwheel names the library and the version, never the function: JAMS.md 90)
+    glibc=${PLATFORM#manylinux_2_}
+    glibc=${glibc%%_*}
+    rm -rf "$work/show-$tag"
+    "$env/bin/python" -m zipfile -e "$(ls "$work"/raw-$tag/ctranslate2-*.whl)" "$work/show-$tag"
+    find "$work/show-$tag" "$work/prefix/lib" -name '*.so*' -type f -exec objdump -T {} + \
+      | awk -v tag="$glibc" '/\*UND\*/ && match($0, /GLIBC_2\.[0-9]+/) &&
+          substr($0, RSTART + 8, RLENGTH - 8) + 0 > tag + 0 {
+            print "newer than glibc 2." tag " of the tag: " $NF " (" substr($0, RSTART, RLENGTH) ")" }' \
+      | sort -u >&2 || :
     exit 1
   fi
   "$env/bin/pip" download -q --no-deps --only-binary=:all: -d "$work/spm-$tag" "sentencepiece==$SPM_VERSION"
