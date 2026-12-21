@@ -2077,7 +2077,6 @@ def follow(repo, pr, sha, why, step, dry_run=False):
     return step
 
 
-FIX_RUN = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+) round \d+$")     # automat-fix.yml's run-name
 
 
 def fixing_branches(repo, hours=24, since="", unread=frozenset()):
@@ -2091,7 +2090,8 @@ def fixing_branches(repo, hours=24, since="", unread=frozenset()):
     except (RuntimeError, ValueError) as e:
         print("::warning::the AUTOMAT fix's runs could not be read: %s" % str(e)[:200])
         return unread
-    titles = (FIX_RUN.match(str(r.get("display_title") or "")) for r in (runs or {}).get("workflow_runs") or ())
+    title = _tool("automat-fix").ROUND_TITLE                            # automat-fix.yml's run-name
+    titles = (title.match(str(r.get("display_title") or "")) for r in (runs or {}).get("workflow_runs") or ())
     return {m.group(1) for m in titles if m}
 
 

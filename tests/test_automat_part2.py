@@ -213,26 +213,25 @@ def test_a_provider_spent_today_is_never_asked_and_nothing_is_kept_back_for_the_
     assert b.allows("Groq", 4000) == (True, "") and b.pick(["Groq", "Z.AI", "Nope"], 4000) == ["Groq", "Z.AI"]
     # spent today: never asked, for a fix or a review
     b.mark_spent("Groq", "429: the quota of the day")
-    assert b.allows("Groq", 10)[0] is False and "spent today" in b.allows("Groq", 10, "review")[1]
+    assert b.allows("Groq", 10)[0] is False and "spent today" in b.allows("Groq", 10)[1]
     assert b.pick(["Groq", "Z.AI"], 4000) == ["Z.AI"] and "spent today" in b.skipped["Groq"]
     # nothing is kept back for the reviewers (the reserve was removed on 2026-12-02, the owner's decision: ask,
     # and believe the provider's answer): a fix by Z.AI is asked although only Antigravity could review it today
     b.mark_spent("OpenRouter", "429")
-    assert b.allows("Z.AI", 4000) == (True, "") and b.allows("Z.AI", 4000, "review") == (True, "")
-    assert budget(available=["Groq", "Z.AI"]).allows("Groq", 4000) == (True, "")
+    assert b.allows("Z.AI", 4000) == (True, "")
 
 
 def test_a_request_larger_than_a_minutes_limit_is_never_sent_and_the_use_predicts_nothing():
     # a request larger than the provider's limit per minute would be refused at once: it is not sent
     groq = quota.load_limits()["providers"]["Groq"]
-    assert "larger than its limit per minute" in budget().allows("Groq", groq["tokens_per_minute"] + 1000, "review")[1]
+    assert "larger than its limit per minute" in budget().allows("Groq", groq["tokens_per_minute"] + 1000)[1]
     # whatever a candidate or a provider already used today, it is asked until it says its quota is over
     b = budget(pending=["automation/update/darkreader"])
     for _ in range(200):
         b.note("OpenRouter", 1000, "fix")
-    assert b.allows("OpenRouter", 1000) == (True, "") and b.allows("OpenRouter", 1000, "review") == (True, "")
+    assert b.allows("OpenRouter", 1000) == (True, "")
     full = budget({"schema": 1, "days": {TODAY: {"providers": {"Groq": {"requests": 10 ** 6, "tokens": 10 ** 9}}}}})
-    assert full.allows("Groq", 4000, "review") == (True, "")
+    assert full.allows("Groq", 4000) == (True, "")
 
 
 def test_the_live_headers_and_a_429_correct_the_budget():
@@ -251,7 +250,7 @@ def test_the_live_headers_and_a_429_correct_the_budget():
     assert b._p("Groq")["observed"]["requests"]["remaining"] == 990
     b.note("Groq", 3000, "fix")
     assert b.minute_limit("Groq", "tokens") == 12000
-    assert b.allows("Groq", 7000, "review")[0] is True                   # fits the minute limit the provider gave
+    assert b.allows("Groq", 7000)[0] is True                             # fits the minute limit the provider gave
     # nothing left, says the provider: spent today
     b.note("Groq", 10, "fix", headers=dict(groq, **{"x-ratelimit-remaining-requests": "0"}))
     assert "nothing is left today" in b.spent("Groq")
@@ -343,8 +342,7 @@ GOOD = json.dumps({"summary": "Corretto.", "fixable": True, "edits": [
 BROKEN = json.dumps({"summary": "x", "fixable": True, "edits": [
     {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return (11\n"}]})
 ENV = {"GROQ_API_KEY": "gsk_TESTONLY", "ZAI_API_KEY": "zai_TESTONLY", "OPENROUTER_API_KEY": "sk-or-TESTONLY",
-       "AUTOFIX_GROQ_MODELS": "g1", "AUTOFIX_ZAI_MODELS": "z1", "AUTOFIX_OPENROUTER_MODELS": "o1:free",
-       "AUTOFIX_REVIEWERS": "Antigravity,Groq,Z.AI,OpenRouter"}
+       "AUTOFIX_GROQ_MODELS": "g1", "AUTOFIX_ZAI_MODELS": "z1", "AUTOFIX_OPENROUTER_MODELS": "o1:free"}
 
 
 class QuietTime:

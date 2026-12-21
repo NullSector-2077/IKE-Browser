@@ -106,7 +106,7 @@ def test_a_minute_429_only_waits_and_the_limit_it_tells_is_learned():
     clock = [1000.0]
     b = quota.Budget(LIMITS, None, CANDIDATE, now=NOW, clock=lambda: clock[0])
     b.note("Z.AI", 100, "fix", status=429, body=ZAI_CONCURRENCY)
-    assert not b.spent("Z.AI") and b.last_429["Z.AI"][0] == "minute" and b.wait_seconds("Z.AI", 100) == 60
+    assert not b.spent("Z.AI") and b.wait_seconds("Z.AI", 100) == 60
     assert b.allows("Z.AI", 100)[0] is True                           # not spent: asked again after the wait
     b.note("Z.AI", 100, "fix", status=429, body=ZAI_DAY)
     assert "the quota of the day" in b.spent("Z.AI")
@@ -133,7 +133,7 @@ def test_a_minute_429_is_waited_out_in_the_run_and_a_busy_service_is_asked_again
         @staticmethod
         def monotonic():
             return time.monotonic() + late[0]
-    env = {"ZAI_API_KEY": "zai_TESTONLY", "AUTOFIX_ZAI_MODELS": "z1", "AUTOFIX_REVIEWERS": "Antigravity,Groq,Z.AI,OpenRouter"}
+    env = {"ZAI_API_KEY": "zai_TESTONLY", "AUTOFIX_ZAI_MODELS": "z1"}
     usage = tmp_path / "usage.json"
     reserve = load("autofix-reserve")
     reserve.time = Clock()
@@ -219,8 +219,7 @@ def size_of(body):
 def test_a_request_larger_than_the_minute_is_fitted_and_asked(tmp_path, capsys):
     reserve = load("autofix-reserve")
     reserve.time = p2.QuietTime()
-    env = {"GROQ_API_KEY": "gsk_TESTONLY", "AUTOFIX_GROQ_MODELS": "g1",
-           "AUTOFIX_REVIEWERS": "Antigravity,Groq,Z.AI,OpenRouter"}
+    env = {"GROQ_API_KEY": "gsk_TESTONLY", "AUTOFIX_GROQ_MODELS": "g1"}
     out, seen = run_reserve(reserve, tmp_path, [p2.GOOD], env, ["--quota-usage", str(tmp_path / "u.json"),
                                                                 "--quota-limits", str(that_day(tmp_path))],
                             failure=FAILURE, files=BIG, related="ike/window.py\nike/big.py\n", context=CONTEXT)

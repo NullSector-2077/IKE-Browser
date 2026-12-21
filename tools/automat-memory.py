@@ -94,8 +94,6 @@ CHANGE_CHARS = 160
 PATCH_CHARS = 6000            # a published fix's patch, kept until it ends: a refusal keeps it (REFUSED_CHARS)
 REFUSED = ("guard-refused", "merge-refused")   # refused by a rule: what it changed may be right
 REFUSED_CHARS = 3000          # the newest such answer's patch, shown to the next attempt (kept progress)
-# the long-lived branches of the maintenance (the same as tools/ai-quota.py LONG_LIVED): never marked closed
-LONG_LIVED = ("automation/autofix-main", "automation/audit")
 # candidate: an answer that passed AUTOMAT's judge in a round where another answer was chosen (2026-12-07, PR #540: every
 # passing answer of a round was "published", and each note turned the one before it into "tests-failed", the fix that
 # was pushed included). ineffective: an answer that changes nothing that runs (only comments, documents). partial: a
@@ -585,12 +583,12 @@ def merged(memory, component, now=None):
 def closed(memory, components, now=None):
     """The newest pull requests of these components were closed (merged or not) after their last failure: each
     row is MARKED closed (the time), never deleted; the mark only leaves the row out of the priority of the
-    free quotas (tools/ai-quota.py is_closed) until the next failure or published fix clears it. Never a long-lived branch of the maintenance
-    (a broken main's fix that retries stays pending)."""
+    free quotas (tools/ai-quota.py is_closed, which never reads it on a long-lived branch of the maintenance: a
+    broken main's fix that retries stays pending) until the next failure or published fix clears it."""
     when = _stamp(now)
     for component in components:
         row = memory.setdefault("streak", {}).get(component)
-        if component not in LONG_LIVED and isinstance(row, dict):
+        if isinstance(row, dict):
             row["closed"] = when
     return memory
 

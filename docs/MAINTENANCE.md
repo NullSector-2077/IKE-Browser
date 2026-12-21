@@ -1028,7 +1028,7 @@ day's four reasons replayed, are `tests/test_automat_deadlock.py`):
 - **The watchdog** (`ran --component`, `days_unasked`, `stuck_text`): each run of the automatic fix
   records its branch as asked or unasked for the day in `quota.json`; a branch that asked nobody for two
   days in a row (`UNASKED_DAYS`) is said plainly, in Italian, in the reserves' message (which reaches the
-  pull request), as a warning of the run, by `ai-quota.py show`, and in bold in the signing notice
+  pull request), as a warning of the run and in bold in the signing notice
   before the updates still being retried. Nobody is mailed for it. A run whose attempt started with a
   reserve (rotated) and asked nobody now counts as a day with no provider too.
 
@@ -1055,10 +1055,10 @@ day's four reasons replayed, are `tests/test_automat_deadlock.py`):
   the next model is asked.
 - **Gemini's real quota, learned** (2026-11-25): Google publishes no numbers for the free tier ("can be
   viewed in Google AI Studio"). Gemini's 429 names the limit it hit and its value (`google.rpc.QuotaFailure`:
-  `quotaId` `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue`): `learned_quotas` reads it,
-  and `Budget.learn` keeps a `PerMinute` token limit as its minute, from the reviewers' calls and from
-  Antigravity's errors alike. (Until 2026-12-02 it also kept the daily value as Gemini's day limit of
-  requests; since then nothing is predicted from it.)
+  `quotaId` `GenerateRequestsPerDayPerProjectPerModel-FreeTier`, `quotaValue`): `quota_failure_tokens`
+  reads a `PerMinute` token limit and `Budget.learn` keeps it as its minute, from the reviewers' calls and
+  from Antigravity's errors alike. (Until 2026-12-02 the daily value was kept as Gemini's day limit of
+  requests; since then it is not read: nothing is predicted from it.)
 - **What is learned stays** (2026-11-27): a limit per minute a provider said itself (its headers, its 429's
   own numbers) replaces the estimate of `tools/ai-quota.json` also on the next days (`Budget.last_seen`: the
   latest of the days AUTOMAT's memory keeps), until the provider says otherwise.

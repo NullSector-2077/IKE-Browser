@@ -1385,7 +1385,7 @@ def _within_budget(st, budget, provider, base, tokens, deadline):
     st.messages = fit_followup(st.messages, base, tokens, budget, provider)
     st.size = _tool("ai-quota").estimate_tokens(sum(len(m.get("content") or "") for m in st.messages), tokens,
                                                 budget.limits)
-    ok, why = budget.allows(provider, st.size, "fix")
+    ok, why = budget.allows(provider, st.size)
     if not ok:
         print("  not asked: %s" % for_log(why), flush=True)
         budget.skipped[provider] = why
@@ -1662,22 +1662,14 @@ def _quota_budget(a, env, opener):
     limits = quota.load_limits(a.quota_limits)
     # (the weekly check names Gemini, the provider behind Antigravity)
     gone = unavailable(env) | ({"Antigravity"} if "Gemini" in unavailable(env) else set())
-    has_key = [n for n in quota.NAMES if (
-        env.get(REGISTRY.GEMINI_KEY, "").strip() if n == "Antigravity" else
-        env.get(next(p[2] for p in PROVIDERS if p[0] == n), "").strip())]
-    # the reviewers may also be providers whose key this step does not hold (Gemini): the workflow says
-    # which ones have a key at all (AUTOFIX_REVIEWERS), else those this step can see
-    named = [n.strip() for n in (env.get("AUTOFIX_REVIEWERS") or "").split(",") if n.strip() in quota.NAMES]
     spend = quota.Budget(limits, quota.load_state(a.quota_state) if a.quota_state else None, a.candidate,
-                         available=named or has_key,
                          pending=quota.pending_for_run(a.quota_memory, a.quota_pending, limits),
                          behind=quota.long_retried(quota.read_json(a.quota_memory), limits))
     # OpenRouter's account: whether it is on the free tier (GET /api/v1/key, no model asked), for the signing
     # notice; its daily cap is never predicted (its own 429 says when it is over)
     key = env.get(next(p[2] for p in PROVIDERS if p[0] == "OpenRouter"), "").strip()
     if key and "OpenRouter" not in gone and spend.account(
-            "OpenRouter", quota.read_account(limits["providers"]["OpenRouter"], key, opener,
-                                             REGISTRY.OPENROUTER_KEY_INFO)):
+            "OpenRouter", quota.read_account(key, opener, REGISTRY.OPENROUTER_KEY_INFO)):
         print("OpenRouter: the account is on the free tier (read from the account)", flush=True)
     return spend
 
@@ -1686,7 +1678,7 @@ def _waiting(spend):
     """The providers with a list of their own that are not asked today, each with why (its quota spent until its
     reset, or real work first): refreshed() does not read their lists."""
     return {p: spend.allows(p, 0)[1] for p in REGISTRY.CATALOGS
-            if spend is not None and (spend.spent(p) or spend.priority_why(p))}
+            if spend is not None and (spend.spent(p) or spend.priority_why())}
 
 
 def _left_out(ch, spend, providers, waiting):

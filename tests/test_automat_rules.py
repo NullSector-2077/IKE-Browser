@@ -174,11 +174,11 @@ def test_in_the_simple_chain_each_provider_is_asked_and_nothing_is_kept_for_a_re
     spec2 = importlib.util.spec_from_file_location("quota_rules", ROOT / "tools" / "ai-quota.py")
     quota = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(quota)
-    budget = quota.Budget(quota.load_limits(), None, "automation/update/python", available=["Groq", "Z.AI"])
+    budget = quota.Budget(quota.load_limits(), None, "automation/update/python")
     assert budget.allows("Groq", 4000) == (True, "") and budget.allows("Z.AI", 4000) == (True, "")
-    assert not hasattr(budget, "reviews_needed")
+    assert not hasattr(budget, "reviews_needed") and not hasattr(budget, "available")
     text = (ROOT / "tools" / "autofix-reserve.py").read_text()
-    assert "available=named or has_key" in text and "n not in gone" not in text and "spend.simple" not in text
+    assert not re.search(r"\bavailable=", text) and "n not in gone" not in text and "spend.simple" not in text
 
 
 def test_a_fix_already_in_the_work_tree_is_judged_not_refused(tmp_path):
@@ -244,6 +244,7 @@ def _fg():
 
 
 OWN_CPU = "the processor of the machine it runs on alone"
+CHECK_OFF = "switches off a check of the build itself"
 
 
 def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
@@ -266,13 +267,17 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
     table = "ike/resources/lookalike.json"
     assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": ["x", "y"]}') == []        # it only grows
     assert fg.danger_problems(table, '{"a": ["x"]}', '{"a": []}')
-    # a build script (rule 7, 2026-12-07): how it builds may change, never what it downloads or trusts, and never
-    # for the builder's own processor (2026-12-20, PR #550: -msse4.1 changed to -march=native, JAMS 68)
+    # a build script (rule 7, 2026-12-07): how it builds may change, never what it downloads or trusts, never
+    # for the builder's own processor (2026-12-20, PR #550: -msse4.1 changed to -march=native, JAMS 68) and never
+    # with a check of the build switched off or taken away (2026-12-21, the same pull request, JAMS 74: the linker
+    # told to accept symbols defined twice, a copy in the place of the packaging check)
     script, hashed = "tools/build-x.sh", "a" * 64
     old = ("set -euo pipefail\nONEDNN_VERSION=3.1.1\ndeclare -A SPM_SHA256=(\n  [cp314]=%s\n)\n"
            'git clone -q --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"\n'
            'cmake -S "$work/onednn" -B "$work/build" -G Ninja \\\n  -DONEDNN_BUILD_GRAPH=OFF\n'
-           'echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n' % hashed)
+           'echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n'
+           'rm -f "$work/old" || true\nauditwheel repair --plat "$PLATFORM" "$wheel"\n' % hashed)
+    wheel = 'auditwheel repair --plat "$PLATFORM" "$wheel"\n'
     export = "set -euo pipefail\nexport CMAKE_POLICY_VERSION_MINIMUM=3.5\n"
     for before, after, why in (("set -euo pipefail\n", export, ""),
                                ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5", ""),
@@ -286,12 +291,24 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
                                ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_C_FLAGS=-mtune=native", OWN_CPU),
                                ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_C_FLAGS=-mcpu=native", OWN_CPU),
                                ("set -euo pipefail\n", export + 'export RUSTFLAGS="-C target-cpu=native"\n', OWN_CPU),
-                               ("set -euo pipefail\n", export + "export CXXFLAGS=-xHost\n", OWN_CPU)):
+                               ("set -euo pipefail\n", export + "export CXXFLAGS=-xHost\n", OWN_CPU),
+                               ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_CXX_FLAGS=-Wno-error=maybe-uninitialized", ""),
+                               ('rm -f "$work/old"', 'rm -rf "$work/old"', ""),       # the line had its "|| true"
+                               (wheel, 'auditwheel repair --plat manylinux_2_41_x86_64 "$wheel"\n', ""),
+                               ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--allow-multiple-definition"',
+                                CHECK_OFF),
+                               ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_EXE_LINKER_FLAGS=-Wl,-z,muldefs", CHECK_OFF),
+                               ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--unresolved-symbols=ignore-all",
+                                CHECK_OFF),
+                               ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-msse4.1 -fpermissive"', CHECK_OFF),
+                               ("GRAPH=OFF\n", "GRAPH=OFF ||true\n", CHECK_OFF),
+                               (wheel, wheel.strip() + " || exit 0\n", CHECK_OFF),
+                               (wheel, 'cp "$wheel" "$out"\n', "a check of what the build made is taken away")):
         changed = old.replace(before, after)
         found = fg.danger_problems(script, old, changed)
         assert changed != old and (any(why in r for r in found) if why else found == []), (after, found)
-        # the way back is never refused for the processor: a fix may take such a flag away
-        assert why != OWN_CPU or fg.danger_problems(script, changed, old) == [], after
+        # the way back is never refused for the processor or a check: a fix may take such a flag away
+        assert why not in (OWN_CPU, CHECK_OFF) or fg.danger_problems(script, changed, old) == [], after
 
 
 
@@ -362,7 +379,7 @@ TOKEN_MOVED = "a key or a token new or moved"
     ("xvfb\n", "xvfb\n          sudo add-apt-repository ppa:x/y\n", "a source of packages", "a source of packages"),
     ("python3 -m pytest -q", "python3 -m pytest -q -k nothing", "runs the tests", ""),
     ("      - name: Tests\n", "      - run: echo new\n      - name: Tests\n", MORE, ""),
-    ("      - name: Tests\n        run: python3 -m pytest -q\n", "", MORE, ""),
+    ("      - name: Tests\n        run: python3 -m pytest -q\n", "", MORE, "a check of what the build made is taken away"),
     ("jobs:", "jobs:\n\tx: 1", "cannot be read", "cannot be read"),
 ])
 def test_a_workflow_changes_only_the_run_and_with_of_its_steps_and_nothing_dangerous(before, after, why, reserved):
@@ -585,8 +602,7 @@ def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():
     spec2 = importlib.util.spec_from_file_location("quota_last", ROOT / "tools" / "ai-quota.py")
     quota = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(quota)
-    budget = quota.Budget(quota.load_limits(), None, "automation/update/python",
-                          available=["Antigravity", "Groq", "Z.AI", "OpenRouter"])
+    budget = quota.Budget(quota.load_limits(), None, "automation/update/python")
     for name in ("Groq", "Z.AI", "OpenRouter"):
         budget.mark_spent(name, "its own headers say nothing is left today")
     assert budget.allows("Antigravity", 5000) == (True, "")
