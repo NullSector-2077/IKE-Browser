@@ -186,25 +186,6 @@ def test_the_automations_own_jobs_are_not_waited_for():
                          CAND)
 
 
-def test_the_pass_reads_the_checks_again_while_only_its_own_job_ends(monkeypatch):
-    """N7 again (2026-12-21): merge-ready wakes the pass before its own run ends, and that run's end wakes nothing,
-    so the pass reads the commit's checks again, 30 seconds apart, for a while, until the automation's own job
-    ended; a check of another kind (the fingerprinting proof off its fix's branch) is never waited for."""
-    ready = {"name": "merge-ready", "status": "in_progress", "conclusion": None}
-    proof = {"name": merge.PROOF_CHECK, "status": "in_progress", "conclusion": None}
-    for first, reads in (([ready], 2), ([proof], 1), ([], 1)):
-        given, slept = [FULL_CHECKS + first, FULL_CHECKS + [dict(ready, status="completed")]], []
-        monkeypatch.setattr(merge, "api", lambda path: {"check_runs": given.pop(0) if len(given) > 1 else given[0]})
-        monkeypatch.setattr(merge.time, "sleep", slept.append)
-        merge._settled_checks("o/r", "c" * 40, CAND)
-        assert len(slept) == reads - 1
-    given = [FULL_CHECKS + [ready]]
-    monkeypatch.setattr(merge, "api", lambda path: {"check_runs": given[0]})
-    slept.clear()
-    merge._settled_checks("o/r", "c" * 40, CAND)
-    assert len(slept) == merge.SETTLE_ROUNDS                                  # bounded: about eight minutes
-
-
 def test_a_harmless_interface_change_still_merges():
     """The syntax-tree rule keeps what is risky for a person, not every change."""
     assert decide(files=[py(["self.label.setToolTip('Tab ' + str(2))", "n = len(self.label.text()) + 1"])]) \
