@@ -304,7 +304,9 @@ def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
     two = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1,2 @@\n cmake -S a \\\n+  -DX=3.5 \\\n"
     assert fix.effect(one) == fix.effect(two) != fix.effect(one.replace("3.5", "3.10"))
     assert fix.effect("diff --git a/s.sh b/s.sh\n+# a comment\n") == ""
-    assert fix.effect(one.replace("=3.5 \\", "=3.5 \\  # the oldest it reads")) == fix.effect(one)   # JAMS.md 73
+    # the comment after the code is no part of it (JAMS.md 73), but after a backslash it ends the command
+    said = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1 @@\n-x=1\n+x=2%s\n"
+    assert fix.effect(said % "  # the newest") == fix.effect(said % "") != fix.effect(said % " \\  # the newest")
 
 
 def _commit(message, files):
@@ -899,10 +901,12 @@ def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_comm
     # a workflow whose run on a branch is no rehearsal (it writes issues, publishes): no proof there, main's next run
     assert rules.proof_lines(failure.replace("Daily maintenance candidate", "Daily component check"),
                              ROOT / ".github" / "workflows") == []
-    # a failed job whose name is not read here: the whole run is to pass, never a fix with no proof asked of it
-    assert rules.proof_lines(failure.replace("candidate (translate-runtime)", "candidate [translate-runtime]"),
-                             ROOT / ".github" / "workflows") == [
-        rules.PROOF_NEEDED + ": .github/workflows/daily-maintenance.yml, " + rules.WHOLE_RUN]
+    # a failed job whose name is not read here, alone or beside one that is: the whole run is to pass, never less
+    unread = "## Job `candidate [translate-runtime]` (failed step: Make the candidate)\n"
+    for text in (failure.replace("candidate (translate-runtime)", "candidate [translate-runtime]"),
+                 failure.replace("\n## What changed upstream", "\n" + unread + "\n## What changed upstream")):
+        assert rules.proof_lines(text, ROOT / ".github" / "workflows") == [
+            rules.PROOF_NEEDED + ": .github/workflows/daily-maintenance.yml, " + rules.WHOLE_RUN], text
     commits = [_commit(SIMPLE + lines[0] + "\n", ["tools/build-translate-runtime.sh"])]
     assert merge.runs_of("automation/autofix-main", commits) == merge.RUNS + ("daily-maintenance.yml",)
     job = "candidate (translate-runtime)"

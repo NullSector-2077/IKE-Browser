@@ -456,24 +456,32 @@ def test_the_same_patch_twice_is_recognised():
     same = "--- a/ike/x.py\n+++ b/ike/x.py\n@@ -40,2 +40,2 @@\n other ctx\n-    return 10   \n+    return 11\n"
     other = a.replace("return 11", "return 12")
     assert memory.patch_hash(a) == memory.patch_hash(same) != memory.patch_hash(other) and memory.patch_hash("") == ""
-    # 2026-12-21 (JAMS.md 73): a patch that had failed was taken again with other words in its comment. What a
-    # patch says of itself is no part of it; what it does is, wherever a "#" stands in it
-    assert memory.patch_hash(a.replace("return 11\n", "return 11  # one more\n+    # why\n")) == memory.patch_hash(a)
-    assert memory.patch_hash(a.replace("return 10\n", "return 10 #\n")) == memory.patch_hash(a)
-    for kept in ("return 11  #fff", "return 11#x # y", "return 11 // 2", "#!/bin/sh"):
-        assert memory.patch_hash(a.replace("return 11", kept)) not in (memory.patch_hash(a), ""), kept
-    assert memory.patch_hash("--- a/x.sh\n+++ b/x.sh\n@@ -1 +1,2 @@\n+# only words\n+  // and these\n") == ""
-    assert memory.change("+++ b/x.sh\n+# why\n+PLATFORM=a_41  # glibc 2.41\n+x=1\n") == "PLATFORM=a_41; x=1"
     loop = route.Loop(tried=[memory.patch_hash(other)])
     assert loop.check(memory.patch_hash(a)) == "" and loop.check("") == ""
     assert loop.check(memory.patch_hash(other)) == "tried"               # failed before for this error: told once
     assert loop.check(memory.patch_hash(a)) == "twice"
     assert loop.check(memory.patch_hash(other)) == "twice"               # sent again after being told
-    # the patch as it was written decides "twice": the failed change under a new comment is told once, then not kept
-    loop, new = route.Loop(tried=[memory.patch_hash(other)]), other.replace("return 12", "return 12  # now")
-    assert [loop.check(memory.patch_hash(p), memory.patch_hash(p, comments=True)) for p in (other, new, a, a + " ")] \
-        == ["tried", "twice", "", "twice"]
-    assert memory.patch_hash(new, comments=True) != memory.patch_hash(other, comments=True) == memory.patch_hash(other)
+    # 2026-12-21 (JAMS.md 73): a change that had failed its proof was taken again with other words in its comment.
+    # What a patch did is read without its comments, where a comment is sure, and the line whole in any doubt
+    did, sh = (lambda patch: memory.patch_hash(patch, comments=False)), a.replace("ike/x.py", "tools/x.sh")
+    for same_change in ("return 11  # one more", "return 11 #", "return 11\n+# why\n+  # and how"):
+        said = sh.replace("return 11", same_change)
+        assert did(said) == did(sh) and memory.patch_hash(said) != memory.patch_hash(sh), same_change
+    for another in ("return 11  #fff", "return 11#x # y", "return 11  # noqa", "#!/bin/sh", "return 11 \\  # why",
+                    "# return 11 \\", "return 12  # one more"):
+        assert did(sh.replace("return 11", another)) not in (did(sh), ""), another
+    assert did(sh.replace("return 11", "# return 11 \\")) != did(sh.replace("+    return 11\n", ""))    # no deleted line
+    for path, line in (("a.rs", "#[cfg(not(x))]"), ("a.c", "#include <b.h>"), ("a.css", "# x"), ("a.md", "# x")):
+        assert memory.code(line, path) == line and memory.code("// why", path) == ("" if path[2:] in "rsc" else "// why")
+        assert memory.code("a # b", path) == "a # b" and did("--- a/%s\n+++ /dev/null\n@@ -1 +0,0 @@\n-%s\n" % (path, line))
+    rust = sh.replace("tools/x.sh", "a.rs").replace("return 11", "#[cfg(x)]")
+    assert did(rust) != did(rust.replace("cfg(x)", "cfg(not(x))"))
+    assert did("--- a/x.sh\n+++ b/x.sh\n@@ -1 +1,2 @@\n+# only words\n") == "" != memory.patch_hash("+++ b/x.sh\n+# w\n")
+    # told once under any words, then not kept; the answer a rule refused for its comment may come again without it
+    new = sh.replace("return 11", "return 11  # now")
+    loop = route.Loop(tried=[did(sh)])
+    assert [loop.check(memory.patch_hash(p), did(p)) for p in (sh, new, other)] == ["tried", "twice", ""]
+    assert route.Loop(tried=[memory.patch_hash(new)]).check(memory.patch_hash(sh), did(sh)) == ""
 
 
 def test_the_reserves_go_on_when_a_model_repeats_its_patch(tmp_path):
@@ -492,7 +500,8 @@ def test_the_reserves_go_on_when_a_model_repeats_its_patch(tmp_path):
     patch = "--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1,2 +1,2 @@\n def width():\n-    return 10\n+    return 11\n"
     tried.write_text(memory.patch_hash(patch) + "\n")
     better = GOOD.replace("return 11", "return 12")
-    out, seen, repo = reserves(tmp_path / "b", [GOOD, better], ["--tried", str(tried)])
+    out, seen, repo = reserves(tmp_path / "b", [GOOD.replace("return 11", "return 11  # so"), better],
+                               ["--tried", str(tried)])                       # under other words too (JAMS.md 73)
     assert out["result"] == "ok" and len(seen) == 2 and (repo / "ike/window.py").read_text().endswith("return 12\n")
     assert "already tried for this error" in seen[1][1]["messages"][-1]["content"]
 
@@ -655,7 +664,7 @@ def test_only_three_hosts_are_asked_and_the_token_goes_to_github_alone():
     assert upstream.rename_pairs(["-def a(x):\n+def a(x, y):\n"]) == []  # changed in place, not renamed
 
 
-def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix(tmp_path):
+def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix():
     """Only a published fix keeps its patch until it ends (a refusal by a rule keeps it for the next attempt):
     the recipes that read a merged fix's patch were removed on 2026-12-02, and their copy on 2026-12-07."""
     failure = "FAILED tests/test_tabs.py::test_title - TypeError: title() missing 1 required positional argument\n"
@@ -677,14 +686,18 @@ def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix(tmp_path):
     memory.note(m2, "c", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "x", patch=patch, now=NOW)
     memory.note(m2, "c", sig, "no-fix", "Groq", "g", [], "y", now=NOW)
     assert "patch" not in m2["attempts"]["c@" + sig][0] and m2["attempts"]["c@" + sig][0]["ph"] == memory.patch_hash(patch)
-    assert memory.tried_hashes(m2, "c", sig) == [memory.patch_hash(patch)]
-    # a patch still kept is fingerprinted as it is read today: a file written before the comments were left out
-    # (JAMS.md 73) names its failure by today's fingerprint, the one the next answer is compared with
-    old = tmp_path / "old.json"
-    memory.note(m2, "c", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "x", patch=patch, now=NOW)
-    m2["attempts"]["c@" + sig][-1]["ph"] = "as it was written then"
-    old.write_text(json.dumps(m2))
-    assert memory.load(old)["attempts"]["c@" + sig][-1]["ph"] == memory.patch_hash(patch)
+    assert memory.tried_hashes(m2, "c", sig) == sorted({memory.patch_hash(patch), memory.patch_hash(patch, comments=False)})
+    # what it did is kept with it (JAMS.md 73), also of a record written before that, as its patch goes; never of
+    # an answer a rule refused: the rule may have refused its comment
+    said = patch.replace("short=False):", "short=False):  # why")
+    for outcome, known in (("no-fix", True), ("merge-refused", False)):
+        m3 = memory.empty()
+        memory.note(m3, "c", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "x", patch=said, now=NOW)
+        if known:
+            del m3["attempts"]["c@" + sig][0]["did"]
+        memory.note(m3, "c", sig, outcome, "Groq" if known else "", "g", [], "y", detail="refused", now=NOW)
+        assert memory.patch_hash(said) in memory.tried_hashes(m3, "c", sig)
+        assert (memory.patch_hash(patch) in memory.tried_hashes(m3, "c", sig)) is known, outcome
 
 
 # =====================================================================================================
