@@ -16,14 +16,12 @@ dropped), SOLVED_PER_SIG solved hints per signature, MAX_KEYS keys and MAX_BYTES
 - **Key**: the component (the candidate's branch) plus the error signature: a hash of the failing
   test names and the top error lines, with numbers, paths, addresses and commits taken out, so the
   same error has the same signature in another run (signature()). Each error line has a fingerprint
-  of its own too (marks()): a fix's commit, and an answer's on trial, names the errors of the failure it
-  answers (answered()), and its failed proof shows whether one of them still stands (past()).
+  of its own too (marks()): a fix's commit names the errors of the failure it answers (answered()),
+  and the failure after it shows whether one of them still stands.
 - **Record**: provider and model, the files touched, what the patch adds (change()) and a short summary
   of the approach in its author's words (truncated),
-  the outcome (published: the round's answer on the fix's branch, its tests decide; candidate: it passed the judge
-  and nothing of it is on the branch: on trial where only a proof can judge (tools/automat-trial.py: a failed
-  trial ends it tests-failed, trial_failed), or not chosen; partial: a published fix that took a part of the
-  failure away, the next round went on from
+  the outcome (published: the round's chosen answer, its tests decide; candidate: it passed the judge, another
+  answer was chosen; partial: a published fix that took a part of the failure away, the next round went on from
   it; tests-failed with the next signature; ineffective: nothing that runs changed; guard-refused with the rule;
   review-rejected or merge-refused with the reasons; no-fix; merged), what the judge proved of it (proof: solved,
   progress, untested...), the date, the attempt. A provider that could not answer (its quota, an error of its
@@ -96,10 +94,9 @@ CHANGE_CHARS = 160
 PATCH_CHARS = 6000            # a published fix's patch, kept until it ends: a refusal keeps it (REFUSED_CHARS)
 REFUSED = ("guard-refused", "merge-refused")   # refused by a rule: what it changed may be right
 REFUSED_CHARS = 3000          # the newest such answer's patch, shown to the next attempt (kept progress)
-# candidate: an answer that passed AUTOMAT's judge and is not on the fix's branch: another answer was chosen
-# (2026-12-07, PR #540: every passing answer of a round was "published", and each note turned the one before it into
-# "tests-failed", the fix that was pushed included), or it is on trial, proven before anything is pushed (2026-12-21,
-# docs/automat/JAMS.md 75). ineffective: an answer that changes nothing that runs (only comments, documents). partial: a
+# candidate: an answer that passed AUTOMAT's judge in a round where another answer was chosen (2026-12-07, PR #540: every
+# passing answer of a round was "published", and each note turned the one before it into "tests-failed", the fix that
+# was pushed included). ineffective: an answer that changes nothing that runs (only comments, documents). partial: a
 # pushed fix that took a part of the failure away (proof "progress") and the next round went on from it: kept on its
 # branch, never a failure, never a solution
 OUTCOMES = ("published", "candidate", "partial", "tests-failed", "ineffective", "guard-refused", "review-rejected",
@@ -127,8 +124,8 @@ MISCALLED = re.compile(r"^(?![\w.]+(?:error|exception):)(?:[\w./+-]+(?: [\w.+-]+
                        r"(?:(?:invalid|unrecogni[sz]ed|unknown|unsupported) (?:command[- ]line )?option\b"
                        r"|(?:unrecogni[sz]ed|unknown|unexpected) arguments?\b|option requires an argument\b"
                        r"|argument [^ ]+: |the following arguments are required\b|no such option\b)")
-# the errors of the failure an answer was written for, in its commit message (written by the workflow from marks):
-# its failed proof shows whether one of them still stands (tools/automat-trial.py further)
+# the errors of the failure a fix answers, in the fix's commit message (written by the workflow from marks): the
+# failure after the fix shows whether one of them still stands (tools/automat-repair.py, tools/automat-trial.py)
 ANSWERED = "Errors answered: %s"
 ANSWERED_LINE = re.compile(r"^Errors answered: ([0-9a-f]{16}(?:,[0-9a-f]{16}){0,7})$", re.M)
 # text that looks like an instruction to whoever reads it: never passed on
@@ -208,8 +205,8 @@ def marks(failure):
 def past(failure, under):
     """Whether a failed proof got past the errors the fixes under it were written for (under: their marks): its
     logs show errors, none of them one of those, and no command refused as it was called (MISCALLED: whatever
-    else they show, that command did no work, so nothing says the build went further). The rule of
-    tools/automat-trial.py further."""
+    else they show, that command did no work, so nothing says the build went further). The one rule of
+    tools/automat-repair.py failed_fixes and tools/automat-trial.py further."""
     lines = _errors(failure)
     shows = {hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in lines}
     return bool(shows) and not shows & set(under) and not any(MISCALLED.search(line) for line in lines)
@@ -442,10 +439,10 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
         if key.split("@", 1)[0] != component:
             continue
         for r in records:
-            if r.get("outcome") == "published" and r.get("proof") == "progress" and \
+            if r.get("outcome") == "published" and (r.get("proof") == "progress" or outcome == "partial") and \
                     outcome not in ("review-rejected", "merge-refused"):
                 # a part of the failure gone and kept on the branch, the next round going on from it: no failure
-                # (the judge's proof said so, or its trial's proof, failed further on: tools/automat-trial.py further)
+                # (the judge's proof said so, or the fix's own failed proof: tools/automat-repair.py back, "past")
                 r.update(outcome="partial", detail="a part of the failure gone; the next round went on (error %s)" % sig)
                 r.pop("patch", None)
             elif r.get("outcome") == "published":
@@ -458,7 +455,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
                 else:
                     r.update(_prints(r.pop("patch", "")))     # (a record older than "did" gets it as its patch goes)
                 _failed(memory, component, r.get("sig") or key.split("@", 1)[-1], when, at)
-    if outcome in ("review-rejected", "merge-refused") and not provider:
+    if outcome in ("review-rejected", "merge-refused", "tests-failed", "partial") and not provider:
         return bound(memory)                     # only the earlier attempt's ending was recorded
     record = {"provider": clean(provider, 40), "model": clean(model, 80), "files": [clean(f, 120) for f in files][:8],
               "summary": clean(summary), "outcome": outcome, "detail": clean(detail, 400), "date": when,
@@ -602,10 +599,10 @@ def failed(record):
 
 
 def trial_failed(memory, component, fingerprint, detail):
-    """An answer a round passed and put on trial (candidate: nothing of it went to the branch) failed its proof
-    there (tools/automat-trial.py): its records of this component (the answer with this fingerprint) end
-    "tests-failed", so they are among the failures of that error (tried_hashes, what the AIs are shown of it)
-    and its provider has had that turn (taken). How many records it ended."""
+    """The answer a round passed and did not take (candidate), tried beside the one it took, failed its proof
+    (tools/automat-trial.py): its records of this component (the answer with this fingerprint) end
+    "tests-failed", so they are among the failures of that error (tried_hashes, taken, what the AIs are shown of
+    it). How many records it ended."""
     mine = [r for key, records in memory["attempts"].items() if key.split("@", 1)[0] == component for r in records
             if r.get("outcome") == "candidate" and fingerprint and r.get("ph") == fingerprint]
     for r in mine:
@@ -625,8 +622,8 @@ def tried_hashes(memory, component, sig):
 
 def taken(memory, component, sig, proven):
     """{provider: how many rounds took its answer for this error of this component}: the records whose proof a
-    round may take (proven: tools/automat-fix.py PROVEN) and that went to the branch or failed their trial,
-    however they ended (a "candidate" passed the judge and was not chosen, or its trial tells nothing yet)."""
+    round may take (proven: tools/automat-fix.py PROVEN) and that were the round's chosen one, however they ended
+    (a "candidate" passed the judge and another answer was chosen)."""
     count = {}
     for r in memory["attempts"].get(_key(component, sig), []):
         if r.get("provider") and r.get("proof") in proven and r.get("outcome") != "candidate":

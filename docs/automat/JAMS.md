@@ -1401,44 +1401,6 @@ left free (21, the old recipes, 2026-12-07).
 - **Still open**: the marks are a list, not a proof: a build can be made to look away in ways it does not
   name (a build option of the project itself, a Python tool's own call). The AI reviewer reads the rest.
 
-### 75. An untested fix went to the branch before its proof, and had to be taken back after it (2026-12-21, from the review of AUTOMAT's complexity)
-
-- **Sign**: where no test can judge a failure (a build, a builder), every round pushed its chosen answer to the fix's
-  branch before the failed job had run on it, tried one more answer beside it, and needed a third mechanism to undo
-  the first when its proof failed: the take-back of entry 67, the walk of entry 69 deciding which fixes stay, a
-  carry-over that had to skip what was taken back, and the judge reading those commits again. On #550 seven
-  take-back commits, naming 26 fixes, stand between the attempts; each was one more thing for the merge, the
-  review and the next AIs to read.
-- **Cause**: the order. The proof was the only judge, but it ran after the answer was on the branch, so a wrong
-  answer had to be removed instead of never put there. The second answer already had the right shape: one commit
-  on a branch of its own, read by the next round.
-- **Done**: both untested answers of a round, the chosen one and the next that does something else, are trials
-  (`tools/automat-trial.py make`, the job decide's step "The answers on trial", before the round is recorded):
-  one commit each on the branch's commit, with the round's failure's proof lines and errors and the round's
-  number, pushed to `automation/trial/<the branch>` and `automation/trial/second-<the branch>` with the job's
-  own token, never the owner's, where the proof starts. Nothing goes to the branch in that round, its answers stay
-  "candidate" in AUTOMAT's memory, and the next round starts at once, as when nobody solved it; its prep waits for
-  both proofs (`read`, 45 minutes at most). The first trial that passed, else the first that failed further on
-  than its error, is that round's one answer: committed on the branch with its proof lines and proven again there
-  by the unchanged judge. A failed trial ends its record "tests-failed" (its provider's turn, its fingerprint among
-  the failures) and the AIs are asked. The take-back (`tools/automat-repair.py back`, `failed_fixes`, `kept`),
-  the prep's step "The fixes whose own proof failed" and the step "A second answer tried beside the fix" are gone;
-  the daily maintenance carries every automatic fix over again. The answer still goes to the branch untried where
-  no trial can be made (another branch, no proof or one of Tests, Security and Arch Linux, the rules refuse it
-  there, it changes what GitHub runs, the push or the start failed) and for a trial's own answer.
-- **Guard**: `tests/test_automat_trial.py` (the trial's commit and where none is made; the two proofs read
-  together, waited for, taken in order; further on; a trial read only by the round after it or a first round, on
-  the commit it names, never one made before this entry; the memory and the workflow's wiring),
-  `tests/test_automat_fix.py` (an answer on trial is a candidate; one taken for getting further is "progress"),
-  `tests/test_automat_repair.py` (the judge still reads the take-backs already on #550),
-  `tests/test_automation.py` (the carry-over).
-- **Rule**: what only a proof can judge is proven before it reaches the branch: never put there and taken back.
-- **Still open**: the judge's reading of `Taken back:` commits (`tools/automerge.py` `TAKEN`, `taken_problem`,
-  `without_taken`, `not_taken_back`, and the readers in `tools/ai-review.py`, `tools/autofix-plan.py`,
-  `tools/autofix-context.py`) stays while #550 holds such commits; it goes in the change after #550 has merged.
-  A trial whose proof tells nothing (not started, cut short) leaves its answer a candidate that counts for no
-  provider's turn.
-
 ### 76. A reserved part's repair ran its checks, and their end went to nobody (2026-12-21, from the review of AUTOMAT's complexity)
 
 - **Sign**: none yet in a real run: the review of AUTOMAT's complexity found it reading the branch lists side by
@@ -1454,6 +1416,7 @@ left free (21, the old recipes, 2026-12-07).
   branch the judge merges hands a failure to the fix and a pass to the judge, a trial's nothing. The rows of the
   test before it that checked the same branches one by one are gone.
 - **Rule**: a list that cannot read the one in the tools is held to it by a test.
+
 
 ## Prepared responses (what Claude does, in order)
 
