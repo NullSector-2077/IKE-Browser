@@ -1219,14 +1219,14 @@ left free (21, the old recipes, 2026-12-07).
   trial still show the link, the second and third trials show the packaging alone, and attempt 23 (a wrong
   option: the builder printed its usage and stopped before the link) names no error, so it comes out as before
   and its trial, which got past the link, is the next round's answer; of the thirteen failed attempts 8 to 20,
-  twelve come out as before and one stays (attempt 18, below).
+  twelve come out as before and one stays (attempt 18; since jam 70 it comes out too).
 - **Rule**: a proof that fails says more than "failed": where it stopped. An answer is judged by whether the
   errors it was asked for are still there, never by whether everything after them works too. "Got past" needs
   an error the log names: a line that only says a command failed proves nothing.
 - **Still open**: a log cannot say whether a new error is further on or sooner. An answer that breaks the build
-  with an error line of its own "gets past" and stays (attempt 18 of #550 called a subcommand the packager does
-  not have: `auditwheel: error: argument command: invalid choice`); the next rounds are asked for that error
-  with it in place, and it comes out only when a later fix shows the answered error again, with that fix; its
+  with an error line of its own "gets past" and stays (a command refused as it was called no longer does, jam
+  70: attempt 18 of #550 called a subcommand the packager does not have); the next rounds are asked for that
+  error with it in place, and it comes out only when a later fix shows the answered error again, with that fix; its
   record in the memory stays "partial" then, so the same patch may be written and taken again. An
   error line whose text changes at each run (a temporary directory's name at its end) is never seen again and
   reads as gone. Forms no pattern knows (`cp: cannot stat`, `command not found`) name no error: such a failure
@@ -1234,6 +1234,37 @@ left free (21, the old recipes, 2026-12-07).
   error above them is not seen, by either side. The signatures of build errors changed with this entry: what
   the memory held under the old ones is shown as other errors' attempts. Closes "a fix that solved half of the
   error is taken out whole" of jam 67.
+
+### 70. The memory said that a fix had failed, never where its proof stopped (2026-12-21, #550)
+
+- **Sign**: attempt 23 passed a linker's flag to the builder (`cmake --build ... -- -LINKER:--allow-multiple-
+  definition`); the builder refused its command line (`ninja: invalid option -- 'L'`), printed its usage and
+  the build stopped before the link. Two rounds later attempt 25, by another AI, did the same with `-Wl,...`
+  (`invalid option -- 'W'`). Each cost a round and two proofs.
+- **Cause**: a fix whose own proof failed is taken back (jam 67), and its proof then runs on the code without
+  it: the next round's AIs are shown that failure, the link's, never the failure of the fix itself. All the
+  memory kept of the fix was "its tests failed after it (error <signature>)". The AIs read that an approach
+  had failed and not why, so the same idea came back in other words, and the fingerprint of a patch only stops
+  the same patch. The same for a second answer tried beside the fix: "its proof failed".
+- **Done**: `tools/automat-memory.py stopped_at` reads where a failure stops in its log's own words, its first
+  error line that is no relayed failure, as one short line of data (`clean`: nothing that reads as an
+  instruction is passed on). The record of a fix that failed ends "its proof stopped at: <that line> (error
+  <signature>)" (`note`), and a failed trial's "its proof stopped at: <that line>, tried beside ..."
+  (`tools/automat-trial.py read` keeps it in trial.json, `remember` writes it): the line the next AIs read of
+  that attempt. A command refused as it was called (getopt's and argparse's words, a compiler's for a flag:
+  `MISCALLED`) is now an error line: told there, in the signature, and never a step forward (`marks` leaves it
+  out, jam 69), for the command did no work.
+- **Guard**: `tests/test_full_auto.py`, `test_the_error_signature_is_stable_across_runs` (eight refused command
+  lines: no mark, told as where the failure stops; a relayed failure tells nothing; an instruction-like line is
+  not passed on); `tests/test_automat_repair.py`, the record of a fix taken back; `tests/test_automat_trial.py`,
+  the trial's record and trial.json. On the real logs: attempts 23 and 25 read "/usr/local/bin/ninja: invalid
+  option -- ...", and of the thirteen failed attempts 8 to 20 none stays for a wrong reason any more (attempt
+  18, a subcommand the packager does not have, now comes out).
+- **Rule**: what AUTOMAT remembers of a failed attempt is where it stopped, in the log's words: "failed" alone
+  teaches nothing, and an AI that is not told why repeats it.
+- **Still open**: the line an AI reads of an attempt is short (`LINE_WORDS`), so a long error line is cut. A
+  failure whose log names no error line (`cp: cannot stat`, `command not found`) is still told as "its tests
+  failed after it". The records written before this entry keep their old words.
 
 ## Prepared responses (what Claude does, in order)
 
