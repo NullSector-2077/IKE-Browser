@@ -67,7 +67,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: "the commit whose checks ended (it only wakes the pass, which judges every pull request)"
+        description: "the commit whose checks ended (judged in full; the pass reads the others too)"
         required: false
         default: ""
       schedule:
@@ -120,7 +120,9 @@ jobs:
           # token), and the push of a refresh (its push runs the pull request's own checks, which a push
           # of the workflow's token leaves waiting for an approval)
           IKE_WORKFLOW_TOKEN: ${{ secrets.IKE_WORKFLOW_TOKEN }}
-        run: python3 -I tools/automerge.py --repo "${{ github.repository }}"
+          # the commit whose checks ended: judged in full, the others' notes of earlier days left for the hour's pass
+          WOKEN: ${{ github.event.inputs.sha || github.event.workflow_run.head_sha || '' }}
+        run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --sha "$WOKEN"
 
       # AUTOMAT's memory (tools/automat-memory.py, the data branch automat/memory): the fix that was merged
       # solved its error; a later error with the same signature gets it as a hint; a merged fix still to be verified
@@ -133,8 +135,10 @@ jobs:
       # one arrives): git orders the writers. The record is made from the branch's newest commit and pushed
       # only when it changed something; a push that is not a fast-forward, or a fetch that failed, is made
       # again (six tries), and a record that could not be written is a visible warning. No AI here.
+      # only after a merge, and on the hour's pass for the rest (the fixes proven since, the pull requests closed):
+      # never on each wake that merged nothing
       - name: AUTOMAT's memory of the fix that was merged
-        if: always()
+        if: always() && (steps.merge.outputs.merged || github.event_name == 'schedule' || inputs.schedule)
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

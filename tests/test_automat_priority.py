@@ -565,6 +565,9 @@ def test_the_runs_that_hold_the_key_read_the_account_and_pass_the_pending_work()
     merge = (ROOT / ".github/workflows/automerge.yml").read_text("utf-8")
     step = merge.split("- name: AUTOMAT's memory of the fix that was merged", 1)[1]
     assert "if: always()" in step.split("run: |", 1)[0] and " closed --memory memory.json --closed " in step
+    # after a merge, and on the hour's pass for the rest: never on each wake that merged nothing (2026-12-21)
+    assert "(steps.merge.outputs.merged || github.event_name == 'schedule' || inputs.schedule)" in \
+        step.split("run: |", 1)[0]
     assert "pending --repo" in step and "--no-runs" in step
     am = (ROOT / "tools/automerge.py").read_text("utf-8")
     assert 'if os.environ.get("GITHUB_OUTPUT") and ref.startswith("automation/"):' in am      # every merge
