@@ -135,8 +135,9 @@ def test_what_needs_no_ai_is_found_and_repaired_in_one_commit(world, tmp_path, r
 
 FILE, TOOL = "ike/build.py", "tools/build.sh"
 FOUND, memory = load("automat-rules").OWN_FOUND, load("automat-memory")
-LINK, PACK, WRAP = "collect2: error: ld returned 1 exit status", "auditwheel: error: cannot repair", "##[error]exit 1"
-SYNTAX = "tools/build.sh: line 3: syntax error: unexpected end of file"
+LINK, PACK = "collect2: error: ld returned 1 exit status", "auditwheel: error: cannot repair"
+SYNTAX, CMAKE = "tools/build.sh: line 3: syntax error: unexpected end of file", "CMake Error at CMakeLists.txt:7 (x):"
+WRAP = "##[error]Process completed with exit code 1."         # it only says a command failed: no error's mark
 
 
 def mark(line):
@@ -153,7 +154,7 @@ def fix(n, text, name=FILE, proof="failed", author="Groq / m", asked="", shows=(
     asked: the first error of the failure it answered; shows: the errors its own failed proof shows."""
     lines = "" if proof is None else PROOF + "Shown: %s\n" % proof
     lines += memory.FIRST % mark(asked) + "\n" if asked else ""
-    lines += "Errors: %s\n" % ",".join(map(mark, shows)) if shows else ""
+    lines += "Errors: %s\n" % ",".join(memory.marks("\n".join(shows))) if shows else ""
     lines += FOUND + "\n" if name.startswith("tools/") else ""     # the workflow's line for one of AUTOMAT's tools
     return ('autofix: attempt %d after a failure of "Daily maintenance candidate"\n\n%sChain: AUTOMAT\'s simple '
             "chain (round 1)\nAuthor: %s\n" % (n, lines, author), {name: text})
@@ -261,11 +262,13 @@ PAST = {
     "the error a fix under it answered shows again: both come out":
         ([UPDATE, fix(1, A, asked=LINK, shows=[SYNTAX]), fix(2, B, asked=SYNTAX, shows=[LINK, WRAP])], 2, None),
     "down to the fix that answered it, the one between too, never the one under":
-        ([UPDATE, fix(1, A, asked=WRAP, shows=[LINK]), fix(2, B, asked=LINK, shows=[SYNTAX]),
+        ([UPDATE, fix(1, A, asked=CMAKE, shows=[LINK]), fix(2, B, asked=LINK, shows=[SYNTAX]),
           fix(3, C, asked=SYNTAX, shows=[PACK]), fix(4, "A = 9\n", "ike/a.py", asked=PACK, shows=[LINK])], 3, 1),
     "a fix that does not say what it answered comes out as any":
         ([UPDATE, fix(1, A, shows=[PACK, WRAP])], 1, None),
     "a failure whose log cannot be read tells nothing": ([UPDATE, fix(1, A, asked=LINK)], 1, None),
+    # PR #550, attempt 23: a wrong option, the builder printed its usage and stopped before the link
+    "it broke the build sooner, and the log only says a command failed": ([UPDATE, fix(1, A, asked=LINK, shows=[WRAP])], 1, None),
     "no effect under a fix that got past: the walk ends at that one":
         ([UPDATE, fix(1, A, asked=LINK, shows=[LINK]), fix(2, B, asked=LINK, shows=[PACK])], 0, 2),
     "never a fix whose proof passed, whatever a log says":
@@ -575,8 +578,13 @@ def test_the_scenario_of_the_yanked_crate_is_merged_with_no_ai_request(world, tm
     assert '--repair "$RUNNER_TEMP/context/repair"' in jobs["decide"]           # the false solution leaves the memory
     # each fix's commit says the first error of the failure it answers, written by the workflow from the plan's
     # text and never by an AI: the round after its failed proof reads there whether that error still stands
-    assert ('first=$(python3 -I "$t/automat-memory.py" first --failure "$RUNNER_TEMP/context/failure.md" \\\n'
-            "              | grep -Ex 'First error: [0-9a-f]{16}' || true)") in jobs["decide"]
+    # (a trial's answer: of the failure the round before answered, which its commit carries)
+    assert ('          if [ "$TRIAL" = passed ]; then\n'
+            '            first=$(python3 -I "$t/automat-trial.py" first --out "$RUNNER_TEMP/context/trial")\n'
+            "          else\n"
+            '            first=$(python3 -I "$t/automat-memory.py" first --failure "$RUNNER_TEMP/context/failure.md")\n'
+            "          fi\n"
+            """          first=$(printf '%s\\n' "$first" | grep -Ex 'First error: [0-9a-f]{16}' || true)\n""") in jobs["decide"]
     said = jobs["decide"].split("printf 'autofix: attempt %s", 1)[1].split('> "$RUNNER_TEMP/message"', 1)[0]
     assert said.index('cat "$RUNNER_TEMP/proof"') < said.index("""[ -n "$first" ] && printf '%s\\n' "$first\"""") \
         < said.index("printf 'Run: ")

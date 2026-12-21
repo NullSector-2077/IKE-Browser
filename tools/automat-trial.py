@@ -32,6 +32,7 @@ own, automation/trial/<the fix's branch>:
     automat-trial.py read --repo OWNER/NAME --checkout SHA --branch BRANCH --workflow NAME --round N --out DIR
                           [--memory FILE] [--wait MINUTES]
     automat-trial.py provider --out DIR              (the round's one provider after "passed", as JSON)
+    automat-trial.py first --out DIR                 (after "passed": the commit line of the error the trial answered)
 """
 
 import argparse
@@ -211,9 +212,10 @@ def shown(repo, sha, message):
 
 
 def further(repo, root, beside, at, tip, message):
-    """Whether the trial, its proof failed as the fix's did, got past where the fix stopped: the fix's failure (on
-    the commit at) still shows an error the branch's fixes were written for (tools/automat-repair.py asked_under:
-    the fix's own first), so the fix comes out; the trial's shows none of them. A build stops at its first error:
+    """Whether the trial, its proof failed as the fix's did, got past where the fix did not: the trial's failure
+    shows errors, none of them one the branch's fixes were written for (tools/automat-repair.py asked_under: the
+    fix's own first), and the fix's failure (on the commit at) does not say the same of the fix (a fix that got
+    past stays on the branch by itself, tools/automat-repair.py failed_fixes). A build stops at its first error:
     the next one is seen only by the answer that got past (2026-12-20, PR #550: the link repaired, the packaging
     then failed, and that answer was thrown away as failed while the fix beside it had changed nothing,
     docs/automat/JAMS.md 69). What the trial stopped at instead is the next round's failure, whatever it is."""
@@ -221,7 +223,7 @@ def further(repo, root, beside, at, tip, message):
         return False                         # the fix does not say what it answered: nothing to get past
     under = _tool("automat-repair").asked_under(beside, root)
     its, mine = set(shown(repo, at, message)), set(shown(repo, tip, message))
-    return bool(under & its) and bool(mine) and not under & mine
+    return bool(mine) and not under & mine and (not its or bool(under & its))
 
 
 def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=time.sleep, memory=None):
@@ -229,7 +231,7 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
     branch, whose own proof failed (the trial's proof lines are the fix's: another job of the workflow failing,
     the fix's proof passed, is no question for the trial); "passed" too for a trial that failed further on than
     the fix (further; trial.json says which). What the round needs of it goes in out:
-    trial.json (who wrote it, its answer's fingerprint); after "passed" fix.patch (the branch's code to the
+    trial.json (who wrote it, its answer's fingerprint, the error it answered); after "passed" fix.patch (the branch's code to the
     trial's, in the trial's files) and reserve.json (the answer's status, marked "trial": nobody was asked for
     it); after "failed" the round's copy of AUTOMAT's memory is told at once (remember)."""
     try:
@@ -248,11 +250,11 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
         provider, model = AUTHOR.search(message).groups()
-        answer = ANSWER_LINE.search(message)
+        answer, first = ANSWER_LINE.search(message), _tool("automat-memory").FIRST_LINE.search(message)
         # a trial that failed further on than the fix is taken as one that passed: its change is the round's answer
         past = said == "failed" and further(repo, root, beside, at, tip, message)
         who = {"result": "passed" if past else said, "provider": provider, "model": "%s / %s" % (provider, model),
-               "answer": answer.group(1) if answer else "", "further": past}
+               "answer": answer.group(1) if answer else "", "further": past, "first": first.group(0) if first else ""}
         (out / "trial.json").write_text(json.dumps(who, indent=1) + "\n", "utf-8")
         if who["result"] == "failed":
             remember(memory, branch, out)
@@ -291,7 +293,7 @@ def remember(memory, component, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("branch", "make", "proofs", "read", "provider"))
+    ap.add_argument("cmd", choices=("branch", "make", "proofs", "read", "provider", "first"))
     ap.add_argument("--repo", default="")
     ap.add_argument("--root", default=".")
     ap.add_argument("--checkout", default="")
@@ -318,8 +320,10 @@ def main(argv=None):
     elif a.cmd == "read":
         print(read(a.repo, a.root, a.checkout, a.branch, a.workflow, a.out, a.wait, memory=a.memory)
               if a.round == 1 else "")
-    else:
+    elif a.cmd == "provider":
         print(json.dumps([told(a.out)["provider"]] if told(a.out).get("result") == "passed" else []))
+    else:        # the error the trial's answer was written for is the round's before, not this round's failure
+        print(told(a.out).get("first", "") if told(a.out).get("result") == "passed" else "")
     return 0
 
 
