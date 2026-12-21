@@ -2526,12 +2526,12 @@
     "attempt": 0,
     "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -static-libstdc++\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof stopped at: auditwheel: error: cannot repair \"/tmp/tmp.mOOyX2IIjh/raw-cp314/ctranslate2-4.9.4-cp314-cp314-linux_x86_64.whl\" to \"manylinux_2_39_x86_64\" ABI because of the presence of too-recent versioned symbols. , tried beside the fix a round took (Z.AI / glm-4.5-flash)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.5-flash",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "7f8ac6ed4b13e725",
     "proof": "untested",
     "provider": "Z.AI",
@@ -2574,13 +2574,13 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_41_x86_64 # glibc 2.41 (Ubuntu 26.04, the builder); Arch Linux's is newer",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: auditwheel: error: cannot repair \"/tmp/tmp.BTRjoxYSv8/raw-cp314/ctranslate2-4.9.4-cp314-cp314-linux_x86_64.whl\" to \"manylinux_2_41_x86_64\" ABI because of the presence of too-recent versioned symbols.  (error c23ef6f2776c8ef9)",
+    "did": "867e2b7ec793b5a1",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "openrouter/free",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1306106..d51e145 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_41_x86_64  # glibc 2.41 (Ubuntu 26.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "outcome": "tests-failed",
     "ph": "1fb9ba3c790fde34",
     "proof": "untested",
     "provider": "OpenRouter",
@@ -3297,9 +3297,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T04:13:25Z",
+   "at": "2026-12-21T11:26:59Z",
    "date": "2026-12-21",
-   "n": 62,
+   "n": 63,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
