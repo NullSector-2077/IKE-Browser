@@ -517,7 +517,9 @@ def build_runtime(root, out, release, keep, python_versions=("python3.14", "pyth
         return report
     published_catalog = json.loads((Path(root) / CATALOG).read_text("utf-8"))
     runtime = out / "runtime"
-    subprocess.run(["bash", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)
+    result = subprocess.run(["bash", str(Path(root) / SCRIPT), str(runtime), *python_versions])
+    if result.returncode != 0:
+        raise SystemExit(f"build-translate-runtime.sh failed with exit code {result.returncode}")
     tag = "cp%d%d" % sys.version_info[:2]
     archive = next(runtime.glob("ike-translate-runtime-*-%s.zip" % tag), None)
     old = published_catalog["runtime"].get(tag)
