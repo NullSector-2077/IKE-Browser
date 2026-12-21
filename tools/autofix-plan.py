@@ -618,7 +618,8 @@ def source_not_read(plan, run, failed, logs, now=None):
     answering "rate limit exceeded" to the runner, 2026-12-20: an AI round was planned for it, docs/automat/JAMS.md
     50). Not known to be the fix's failure and nothing an AI is asked for yet: the failed jobs run once more, at
     once after the first time, later only when the last try ended half an hour ago (the merge's pass hands the
-    run over again, at most once an hour: tools/automerge.py hand_over), so that a source down for hours is not asked in a loop.
+    run over again, at most once an hour: tools/automerge.py hand_over), so that a source down for hours is not
+    asked in a loop.
     A run that is a day old keeps its plan: the fix itself may be what stops the source from being read (one rule
     of times with the judge's, tools/automerge.py source_again). logs: {job: its log}."""
     words = _components()

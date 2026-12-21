@@ -102,7 +102,7 @@ jobs:
       contents: write          # the merge of a fully verified pull request of the automation; its refresh (its own branch); its head branch deleted after the merge
       pull-requests: write     # ready for review, the one comment
       issues: read             # its own earlier comment
-      actions: write           # the runs and test results of the commit; what its checks owe; main's tests after the merge; the automatic fix
+      actions: write           # the commit's runs and results; what its checks owe; main's tests; the automatic fix
       checks: read             # the checks of the commit
       statuses: read           # the status "ai-review" of the two independent AI reviewers (ai-review.yml)
     steps:

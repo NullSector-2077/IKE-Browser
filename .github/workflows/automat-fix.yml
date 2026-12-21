@@ -1204,7 +1204,9 @@ jobs:
               retry gh workflow run arch.yml --ref "$PUSH_BRANCH"
             fi
             # WP10 (b): a fix for Arch's next packages merges only when it passes on testing too
-            if [ "$KIND" = "arch-testing" ]; then retry gh workflow run arch-testing.yml --ref "$PUSH_BRANCH" || true; fi
+            if [ "$KIND" = "arch-testing" ]; then
+              retry gh workflow run arch-testing.yml --ref "$PUSH_BRANCH" || true
+            fi
           fi
           retry gh workflow run automerge.yml --ref main -f sha="$new" || true
           # WP11: the re-anchored builder: the daily maintenance applies the update on its branch

@@ -39,9 +39,11 @@
 # recipes, the inner rounds) was removed on 2026-12-02 by the owner's decision: it never repaired a
 # fault by itself, the simple chain did. See docs/MAINTENANCE.md.
 name: Automatic fix
-# the work in the run's name: the merge hands a failure nobody acted on over again at most once an hour
+# the work in the run's name: the merge hands a failed proof nobody acted on over at most once an hour
 # (tools/automerge.py hand_over, PLAN_TITLE)
-run-name: ${{ inputs.work && format('Automatic fix: {0}', inputs.work) || inputs.run_id && format('Automatic fix: run/{0}', inputs.run_id) || '' }}
+run-name: >-
+  ${{ inputs.work && format('Automatic fix: {0}', inputs.work)
+  || inputs.run_id && format('Automatic fix: run/{0}', inputs.run_id) || '' }}
 
 on:
   workflow_run:
