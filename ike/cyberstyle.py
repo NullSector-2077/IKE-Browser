@@ -4,14 +4,24 @@ buttons, text fields and the chosen page of Settings take the geometry of the QM
 graphite's cyber azure), instead of the classic interface's rounded panels.
 
 Only the drawing changes: no menu, list or option is moved, added or removed. A Cyber QML run turns it on once,
-before its first window (turn_on); uistyle.IkeStyle and polish's popups ask on() and draw as before when it is
-off, so the classic interface is untouched. Only edges and fills, no glow, as the tabs (ike/qml/TabShape.qml).
+before its first window (turn_on), and only a Cyber theme shows it (I.K.E. Cyber, Cyber graphite: the owner,
+2026-12-21, "solo con tema Cyber"; follow_theme, at each change of theme); uistyle.IkeStyle and polish's
+popups ask on() and draw as before when it is off, so the classic interface and the other themes are
+untouched. Only edges and fills, no glow, as the tabs (ike/qml/TabShape.qml).
 """
 
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QObject, QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QIcon, QPainter, QPen, QPolygonF, QRegion
-from PyQt6.QtWidgets import QAbstractItemView, QComboBox, QFrame, QStyle, QStyleOptionButton, QStyleOptionViewItem
+from PyQt6.QtWidgets import (
+    QAbstractItemView,
+    QApplication,
+    QComboBox,
+    QFrame,
+    QStyle,
+    QStyleOptionButton,
+    QStyleOptionViewItem,
+)
 
 PANEL_CUT = 8.0          # px: a panel's corner, between the facet tab's (9) and the chip's (5)
 CONTROL_CUT = 5.0        # a button's or a drop-down box's corner, as the chip tab's
@@ -22,18 +32,33 @@ LIST_ROWS = 20           # rows a drop-down list shows before it scrolls
 LIST = "ike_cyber_list"  # the property of a drop-down list's view drawn here
 ROWS = "ike_cyber_rows"  # the property of a list whose chosen row is drawn by paint_row (LIST's, Settings' pages)
 
-_on = False
+_run = False             # a Cyber QML run (chosen once, at its start)
+_theme = False           # a Cyber theme in use (changes with the theme)
 _lists = {}              # each drop-down list's window dressed here (its address) -> its _ListPanel
 
 
 def turn_on():
-    """From now on the widgets are drawn in Cyber QML's look (the run's interface is chosen once)."""
-    global _on
-    _on = True
+    """From now on the widgets are drawn in Cyber QML's look while a Cyber theme is in use (the run's
+    interface is chosen once)."""
+    global _run
+    _run = True
+
+
+def follow_theme(cyber):
+    """A Cyber theme is in use (cyber) or not, from now on; True when on() changed with it."""
+    global _theme
+    before = on()
+    _theme = bool(cyber)
+    return on() != before
 
 
 def on():
-    return _on
+    return _run and _theme
+
+
+def marked(widget, mark):
+    """Is widget one of those dressed with mark (LIST, ROWS), while the look is on?"""
+    return on() and widget is not None and bool(widget.property(mark))
 
 
 def cut_polygon(rect, cut):
@@ -141,15 +166,32 @@ def paint_arrow(p, rect, palette, enabled):
 
 
 class _ListPanel(QObject):
-    """A drop-down list's window: the panel painted behind its rows, its corners cut away."""
+    """A drop-down list's window: the panel painted behind its rows, its corners cut away; what it was before
+    is kept, for a change of theme that turns the look off (undress)."""
 
-    def __init__(self, box):
+    def __init__(self, box, view):
         super().__init__(box)
-        self.box = box
+        self.box, self.view = box, view
+        self.was = (box.contentsMargins(), view.frameShape(), view.viewport().autoFillBackground(),
+                    view.autoFillBackground())
         box.installEventFilter(self)
 
+    def dress(self):
+        self.box.setContentsMargins(LIST_ROOM, LIST_ROOM, LIST_ROOM, LIST_ROOM)   # QComboBox counts them in
+        self.view.setFrameShape(QFrame.Shape.NoFrame)
+        self.view.viewport().setAutoFillBackground(False)
+        self.view.setAutoFillBackground(False)
+
+    def undress(self):
+        margins, shape, port_fill, view_fill = self.was
+        self.box.setContentsMargins(margins)
+        self.view.setFrameShape(shape)
+        self.view.viewport().setAutoFillBackground(port_fill)
+        self.view.setAutoFillBackground(view_fill)
+        self.box.clearMask()
+
     def eventFilter(self, obj, event):
-        if obj is self.box:
+        if obj is self.box and on():
             if event.type() == QEvent.Type.Paint:
                 p = QPainter(self.box)
                 paint_panel(p, self.box.rect(), self.box.palette(), 0)
@@ -180,14 +222,22 @@ def dress_list(box):
     if view is None or key in _lists:
         return
     # held here, not on the box's wrapper: Qt made the box, and its wrapper (with what it holds) may go
-    _lists[key] = _ListPanel(box)
+    _lists[key] = _ListPanel(box, view)
     box.destroyed.connect(lambda _box=None, k=key: _lists.pop(k, None))
-    box.setContentsMargins(LIST_ROOM, LIST_ROOM, LIST_ROOM, LIST_ROOM)     # QComboBox counts these in its height
-    view.setFrameShape(QFrame.Shape.NoFrame)
-    view.viewport().setAutoFillBackground(False)
-    view.setAutoFillBackground(False)
+    _lists[key].dress()
     view.setProperty(LIST, True)
     view.setProperty(ROWS, True)
+
+
+def restyle_lists():
+    """After a change of theme turned the look on or off: the drop-down lists already dressed take it or give
+    it back, and read their frame from the style again."""
+    for panel in list(_lists.values()):
+        panel.dress() if on() else panel.undress()
+        # the box itself too: it chooses its rows' delegate (a menu's or a list's) by the style's popup
+        for w in (panel.box.parentWidget(), panel.box):
+            if w is not None:
+                QApplication.sendEvent(w, QEvent(QEvent.Type.StyleChange))
 
 
 def row_option(opt):

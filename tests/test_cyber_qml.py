@@ -148,7 +148,8 @@ def test_menus_lists_and_buttons_take_the_tabs_cut_corners(run_ike, tmp_path):
     45 degrees (where a rounded panel is opaque, 3 px in from a corner, it is see-through) and an accent edge,
     a drop-down list beside its box (under it, or over it where the screen ends) on such a panel, its rows as tall as a menu's and their texts in from its
     edge, the dialog's default button edged in the accent, a text field with the keyboard on it too and Settings' chosen
-    page outlined in it; only drawing, the same entries and rows."""
+    page outlined in it; only drawing, the same entries and rows. Only with a Cyber theme: "Follow the system" and
+    Carbon draw them as before, at once, and I.K.E. Cyber cuts them again (the owner, 2026-12-21)."""
     out = run_ike("""
         from PyQt6.QtCore import QPoint
         from PyQt6.QtWidgets import QComboBox, QPushButton
@@ -191,6 +192,23 @@ def test_menus_lists_and_buttons_take_the_tabs_cut_corners(run_ike, tmp_path):
             row = dlg.nav.visualItemRect(dlg.nav.currentItem())
             out["field"] = [hue(field.pixelColor(field.width() // 2, 0)), dlg.nav.property("ike_cyber_rows"),
                             hue(nav.pixelColor(row.center().x(), row.bottom()))]
+            from ike import cyberstyle, themes
+            for scheme in ("system", "theme:carbon", "theme:ike"):    # only a Cyber theme shows the look, at once
+                ike.config["ui_scheme"] = scheme
+                themes.apply(ike.config)
+                yield 200
+                menu.popup(win.mapToGlobal(QPoint(300, 60)))
+                yield 400
+                img = menu.grab().toImage()
+                menu.hide()
+                box.showPopup()
+                yield 400
+                panel = view.window().grab().toImage()
+                box.hidePopup()
+                yield 100
+                out.setdefault("themes", []).append([cyberstyle.on(), img.pixelColor(sh + 3, sh + 3).alpha() < 60,
+                                                     hue(img.pixelColor(img.width() // 2, sh)),
+                                                     hue(panel.pixelColor(panel.width() // 2, 0))])
             dlg.close()
     """, settings={"interface": "cyber-qml", "ui_scheme": "theme:graphite"}, env=screen(tmp_path, 1400, 1000))
     own, corner, edge = out["menu"]
@@ -198,6 +216,8 @@ def test_menus_lists_and_buttons_take_the_tabs_cut_corners(run_ike, tmp_path):
     assert out["list"] == [True, True, True, True, 2], out["list"]
     assert out["button"] == [True, True], out["button"]
     assert out["field"] == [True, True, True], out["field"]
+    # "Follow the system" and Carbon: menus and lists as the classic interface's; I.K.E. Cyber: cut again
+    assert out["themes"] == [[False] * 4, [False, False, False, False], [True] * 4], out["themes"]
 
 
 # ----------------------------------------------------------------------
