@@ -112,8 +112,7 @@ decide(), and for a pull request with a commit an AI wrote (ai_requirements):
 
 Nothing waits for a person any more, and nothing is closed or dropped: a pull request that is not
 merged gets one informational comment (no action asked) saying why and what happens next
-(next_step): the automatic fix tries again with the reasons (tools/autofix-plan.py), a failed check is the
-automatic fix's already (its run was handed over when it ended: hand_over makes sure), the candidate is rebuilt
+(next_step): the automatic fix tries again with the reasons (tools/autofix-plan.py), the candidate is rebuilt
 from main (the daily maintenance), its checks are started again once (2026-12-07: a commit still not fully
 verified after that, or with a required test skipped, goes to the automatic fix), or main is merged in with the files in
 conflict taken from main (refresh: "conflicts as main's") and the version files and CHANGELOG moved to main's
@@ -1472,9 +1471,6 @@ def judge(repo, pr, commits, files, checks, review=None, **kw):
 
 # what happens to a pull request that is not merged (never "a person looks", never closed):
 #   fix       the automatic fix tries again with this reason, unless a round of it started since (round_since)
-#   plan      a check failed: its run is the automatic fix's already (handed over when it ended; the plan runs it once
-#             more or asks the AIs), hand_over gives it when the plan never answered it, and a day later, still
-#             failing with no round of the fix since, it becomes checks (_past stale)
 #   rebuild   the daily maintenance rebuilds the candidate from main (its update applied again)
 #   refresh   main merged in, the version files and CHANGELOG moved to main's unpublished version, or past main's
 #             published one (no AI may change the version)
@@ -1484,9 +1480,6 @@ def judge(repo, pr, commits, files, checks, review=None, **kw):
 NEXT = {
     "fix": "la correzione automatica riprova partendo da questo motivo (con un altro assistente gratuito per primo), "
            "a meno che un suo giro non sia già partito",
-    "plan": "il controllo fallito è già nelle mani della correzione automatica: lo fa ripartire una volta, poi chiede "
-            "alle AI; se non risponde, il giudice glielo passa; se dopo un giorno fallisce ancora, i controlli "
-            "ripartono una volta",
     "rebuild": "la manutenzione giornaliera ricostruisce questo candidato da `main`",
     "refresh": "`main` viene unito nel ramo e la versione portata a quella di `main` (o alla successiva, se quella "
                "di `main` è già pubblicata), senza AI; poi ripartono i test",
@@ -1495,7 +1488,7 @@ NEXT = {
     "judge": "viene valutata di nuovo ogni giorno, e appena i suoi controlli ripartono",
 }
 NEXT_MARK = "<!-- automerge-next: %s -->"
-NEXT_RE = re.compile(r"<!-- automerge-next: (fix|plan|rebuild|refresh|checks|judge) -->")
+NEXT_RE = re.compile(r"<!-- automerge-next: (fix|rebuild|refresh|checks|judge) -->")
 # when the note was judged (GitHub's own time of a note is moved only by a change of its words)
 JUDGED_MARK = "<!-- automerge-judged: %s -->"
 JUDGED_RE = re.compile(r"<!-- automerge-judged: (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) -->")
@@ -1506,7 +1499,6 @@ FOREIGN_WHY = ("a trial", "a commit the automation did not write", "a commit the
                "no commits", "no files",                         # nothing an AI's answer changes: judged again
                NOT_UNDONE + "not checked", NOT_UNDONE + NOT_FETCHED)     # git could not be read: read again
 CHECK_WHY = ("not fully verified", "the check ")
-FAILED_CHECK = "the check "                          # one did not pass: its run is the automatic fix's (plan)
 SKIPPED_WHY = "a required test was skipped"          # a rerun does not change it: the AI fix makes it run
 
 
@@ -1515,11 +1507,9 @@ def rebuilt_daily(ref):
     return ref.startswith(UPDATE_PREFIX) and bool(candidate_id(ref)) and not ref.startswith(ARCH_TESTING_PREFIX)
 
 
-def next_step(why, ref, has_ai, again=False, stale=False, answer=""):
-    """What happens next to a pull request the judge did not merge (a key of NEXT). again: the judge ran its checks
-    once more on this commit after its note asked for it (ran_after); stale: a failed check left to the plan an
-    earlier day still fails, with no round of the fix since; answer: what the automatic fix made of the failure
-    after again (plan_verdict). See _past."""
+def next_step(why, ref, has_ai, again=False):
+    """What happens next to a pull request the judge did not merge (a key of NEXT). again: the checks of this commit
+    ran once more after its note asked for it (step "checks": ran_after, or lost again)."""
     if why.startswith(FOREIGN_WHY):
         return "judge"
     if why.startswith(VERSION_WHY) or "the version jumps" in why or "more than the version" in why:
@@ -1530,18 +1520,9 @@ def next_step(why, ref, has_ai, again=False, stale=False, answer=""):
         return "rebuild" if rebuilt_daily(ref) else "refresh"
     if why.startswith(CHECK_WHY):
         # the owner, 2026-12-07: what an update leaves unverified is the AIs' work. One rerun for what did not
-        # run or a runner's hiccup (a failed check's by the plan, which has its run); a skipped required test (a
-        # rerun does not change it), or the same verdict once the checks ran again, goes to the AI fix
-        # (2026-12-21) a failed check is the plan's, which has its run: once a day with nothing since, the judge runs
-        # the checks once more (the old daily rerun), and when they fail again and the plan gave that failure to no
-        # AI, the judge's own fix is the one answer (a branch the plan only tells about stalled for ever)
-        if SKIPPED_WHY in why:
-            return "fix"
-        if why.startswith(FAILED_CHECK):
-            if again:
-                return "fix" if answer == "nobody" else "plan"
-            return "checks" if stale else "plan"
-        return "fix" if again else "checks"
+        # run or a runner's hiccup; a skipped required test (a rerun does not change it), or the same verdict
+        # once the checks ran again, goes to the AI fix, every day until it passes
+        return "fix" if again or SKIPPED_WHY in why else "checks"
     # the static guard, the reviewers, a file rule: the AI's change goes back to the AI; an update's own file is
     # made again from main where the daily maintenance makes the branch, else the AI fix tries from the reason
     return "fix" if has_ai or not rebuilt_daily(ref) else "rebuild"
@@ -1706,9 +1687,15 @@ def person_text(why, owner, sha, step="judge", now=None):
 
 
 def notes(repo, n):
-    """The bot's notes on a pull request (MARK), oldest first: [{"id", "body", "updated_at"}]."""
-    said = json.loads(gh("api", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
-                         '[.[] | select(.user.login == "%s") | {id, body, updated_at}]' % BOT) or "[]")
+    """The bot's notes on a pull request (MARK), oldest first, every page read (a pull request retried for weeks has
+    more than a hundred comments): [{"id", "body", "updated_at"}]."""
+    out = gh("api", "--paginate", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
+             '[.[] | select(.user.login == "%s") | {id, body, updated_at}]' % BOT) or ""
+    decoder, at, said = json.JSONDecoder(), 0, []
+    while out[at:].strip():                     # one list a page, one after another
+        at = len(out) - len(out[at:].lstrip())
+        page, at = decoder.raw_decode(out, at)
+        said += page
     return [c for c in said if MARK in (c.get("body") or "")]
 
 
@@ -2296,89 +2283,23 @@ def start_owed(repo, ref, again, owed):
     return started + [w for w in owed if start(repo, w, ref)]
 
 
-RUN_OF = re.compile(r"/actions/runs/(\d+)/")     # a check's own address names the run of its job
-
-
-def failed_runs(checks, ref):
-    """{run id: (the first start, the last end of its failed jobs)} of the checks the merge reads that failed on this
-    commit (each check's newest run, newest_checks): read from the check-runs alone, no other call."""
-    found = {}
-    for c in newest_checks(checks):
-        run = RUN_OF.search(str(c.get("details_url") or ""))
-        if not run or not _counted(c, ref) or c.get("conclusion") != "failure":
+def hand_over(repo, ref, proofs, dry_run=False, now=None):
+    """The run on this commit in which the job an untested fix must make pass failed (proof_runs), handed to the
+    automatic fix, whose plan reads it (tools/autofix-plan.py _daily_candidates), when nobody acted on it: it ended
+    LOST_AFTER_HOURS ago, no round of AUTOMAT's fix started on the branch since it was made (its hand-over was lost,
+    or the branch's copy of the workflow has none yet: JAMS.md 42), and it was not handed over in the last
+    PLAN_AGAIN_HOURS (the pass comes by far more often). Never on a doubt. The id handed over, or ""."""
+    for _name, run, result in proofs:
+        rid = str(run.get("id") or "")
+        if result != "failure" or not rid or _hours_since(run.get("updated_at") or "", now) < LOST_AFTER_HOURS:
             continue
-        began, ended_at = found.get(run.group(1), (c.get("started_at") or "", ""))
-        found[run.group(1)] = (min(began, c.get("started_at") or began), max(ended_at, c.get("completed_at") or ""))
-    return found
-
-
-# the automatic fix's answer, read from the jobs of its run (autofix.yml): run once more, given to the AIs
-# (AUTOMAT's chain, or cargo for a security update), told to the owner, or asked again later with nobody told
-PLAN_JOBS = {"rerun": "rerun", "simple": "fix", "security-update": "fix"}
-REPORT_JOB, TELL_STEP = "report", "Tell the owner"
-
-
-def plan_answer(repo, run_id, since, now=None):
-    """(answer, when) of the automatic fix to the attempt of this failed run that started at since: "" not asked (or
-    its plan ended badly), "busy" its plan still runs (or GitHub cannot be read: no doubt starts anything), "rerun",
-    "fix", "issue" (told, no AI), "retry" (asked again later, nobody told) or "skip"; when: its plan's run was made.
-    The plan's run is the one named PLAN_TITLE % "run/<id>" made since the attempt started."""
-    try:
-        runs = api("repos/%s/actions/workflows/autofix.yml/runs?created=%%3E%%3D%s&per_page=100" % (repo, since))
-        title = PLAN_TITLE % ("run/%s" % run_id)
-        mine = sorted((r for r in (runs or {}).get("workflow_runs") or () if r.get("display_title") == title),
-                      key=lambda r: r.get("created_at") or "")
-        if not mine:
-            return "", ""
-        last = mine[-1]
-        if last.get("status") != "completed":
-            return "busy", last.get("created_at") or ""
-        if last.get("conclusion") != "success":
-            return "", last.get("created_at") or ""
-        jobs = api("repos/%s/actions/runs/%s/jobs?per_page=100" % (repo, last["id"])).get("jobs", [])
-    except (RuntimeError, ValueError, KeyError, AttributeError) as e:
-        print("::warning::the automatic fix's answer could not be read: %s" % str(e)[:200])
-        return "busy", ""
-    done = {j.get("name"): j for j in jobs if j.get("conclusion") == "success"}
-    answer = next((PLAN_JOBS[name] for name in PLAN_JOBS if name in done), "")
-    if not answer and REPORT_JOB in done:
-        told = any(s.get("name") == TELL_STEP and s.get("conclusion") == "success"
-                   for s in done[REPORT_JOB].get("steps") or ())
-        answer = "issue" if told else "retry"
-    return answer or "skip", last.get("created_at") or ""
-
-
-def hand_over(repo, ref, failed, dry_run=False, now=None):
-    """The one rule for a failure of this commit that nobody acted on (failed_proof of JAMS.md 42, for every check the
-    merge reads since 2026-12-21): its run failed, ended LOST_AFTER_HOURS ago or more, and the automatic fix has no
-    answer to that attempt (its hand-over was lost, or its plan ended badly) or answered "ask again later" (a source
-    to read again), PLAN_AGAIN_HOURS since it was asked; and no round of AUTOMAT's fix started on the branch since.
-    The run goes to the automatic fix, whose plan decides. An answer given (run once more, given to the AIs, told,
-    nothing to do) is never asked again: the same run handed over every hour told the owner every hour (JAMS.md
-    79). Never on a doubt. failed: failed_runs. The id handed over, or ""."""
-    for run_id, (began, ended_at) in sorted(failed.items()):
-        if _hours_since(ended_at, now) < LOST_AFTER_HOURS:
-            continue
-        answer, when = plan_answer(repo, run_id, began, now)
-        if answer not in ("", "retry") or (when and _hours_since(when, now) < PLAN_AGAIN_HOURS) or \
-                round_since(repo, ref, began, unread=True):
+        if round_since(repo, ref, run.get("created_at") or "", unread=True) or \
+                asked_lately(repo, "autofix.yml", PLAN_TITLE % ("run/" + rid), PLAN_AGAIN_HOURS, now):
             continue
         if not dry_run:
-            start(repo, "autofix.yml", "main", "run_id=%s" % run_id)
-        return run_id
+            start(repo, "autofix.yml", "main", "run_id=" + rid)
+        return rid
     return ""
-
-
-def plan_verdict(repo, ref, failed, now=None):
-    """What the automatic fix made of this commit's failures, after the judge ran its checks once more: "wait" while
-    one is not answered yet, its plan runs or it runs once more; "nobody" when one was given to no AI (told, or
-    nothing to do) and no round of the fix started since: the judge's own fix then, the one answer to it; else
-    "plan" (the AIs have it, or it is asked again later: one failure, one answer, JAMS.md 79)."""
-    answers = {plan_answer(repo, run_id, began, now)[0] for run_id, (began, _end) in failed.items()}
-    if answers & {"", "busy", "rerun"}:
-        return "wait"
-    since = min(began for began, _end in failed.values())
-    return "nobody" if answers & {"issue", "skip"} and not round_since(repo, ref, since, unread=True) else "plan"
 
 
 def review_waits(repo, sha, said, now=None):
@@ -2409,83 +2330,84 @@ def _committed(commits):
     return (((commits or [{}])[-1].get("commit") or {}).get("committer") or {}).get("date") or ""
 
 
-def _checks_owed(repo, ref, sha, commits, dry_run=False, now=None):
-    """What stops the judging of this commit before its verdict, as what was done, or "": its proof's state not read
-    (judged on a later pass); what its checks owe (owed_runs), started, unless a round of the automatic fix started
-    since the commit still runs (it pushes the next one and wakes the judge: a commit left for the AIs gets no
-    checks beside them); a proof that could not read its source waits for its next try (JAMS.md 58)."""
+LOST_WHY = "not fully verified: the runs of %s on this commit were lost %d times"
+
+
+def _checks_owed(repo, ref, sha, commits, waiting, dry_run=False, now=None):
+    """(done, why) before the commit's verdict. done: what stops its judging, as what was done, or "": its proof's
+    state not read (judged on a later pass), its failed proof nobody acted on (hand_over), what its checks owe
+    (owed_runs), started, unless a round of the automatic fix started since the commit still runs (it pushes the
+    next one and wakes the judge: a commit left for the AIs gets no checks beside them), a proof that could not read
+    its source waiting for its next try (JAMS.md 58). why: while the verdict waits (waiting) for a check whose runs
+    were lost LOST_TRIES times, why it is not verified: the follow-up goes on (checks, then fix), never a wait for
+    ever with no note."""
     proofs = _proofs(repo, sha, commits, now)
     if proofs is None:
-        return "the proof of its fix could not be read: judged on a later pass"
-    committed = _committed(commits)
-    again, owed = owed_runs(repo, proofs, commit_runs(repo, ref, sha, commits), first_runs(ref, commits, proofs), now)
-    if (again or owed) and round_since(repo, ref, committed, unread=False, running=True):
-        return "a round of the automatic fix works on this commit: its push wakes the judge"
+        return "the proof of its fix could not be read: judged on a later pass", ""
+    handed = hand_over(repo, ref, proofs, dry_run, now)
+    if handed:
+        return "its proof failed and nobody acted on it: run %s handed to the automatic fix" % handed, ""
+    runs = commit_runs(repo, ref, sha, commits)
+    again, owed = owed_runs(repo, proofs, runs, first_runs(ref, commits, proofs), now)
+    if (again or owed) and round_since(repo, ref, _committed(commits), unread=False, running=True):
+        return "a round of the automatic fix works on this commit: its push wakes the judge", ""
     if again or owed:
         started = [name for name, _run in again] + owed if dry_run else start_owed(repo, ref, again, owed)
-        return "started: %s" % (", ".join(started) or "nothing, GitHub refused")
+        return "started: %s" % (", ".join(started) or "nothing, GitHub refused"), ""
     if any(result == "unread" for _name, _run, result in proofs):
-        return "its proof could not read a component's source: run once more when it is due"
-    return ""
-
-
-def _past(repo, ref, step, when, rerun, failed, now=None):
-    """What the commit's last note and what came since tell next_step: again (the judge ran its checks once more and
-    they ended), stale (a failed check left to the plan an earlier day, still failing, with no round of the fix
-    since: the old daily rerun, once) and answer (plan_verdict, after again)."""
-    past = {"again": step == "checks" and rerun,
-            "stale": step == "plan" and not rerun and bool(when) and when[:10] < stamp(now)[:10]
-            and not round_since(repo, ref, when, unread=True)}
-    if past["again"] and failed:
-        past["answer"] = plan_verdict(repo, ref, failed, now)
-    return past
+        return "its proof could not read a component's source: run once more when it is due", ""
+    lost = [w for w, mine in sorted(runs.items())
+            if waiting and len(mine) >= LOST_TRIES and _run_lost(repo, mine[0], now)]
+    return "", LOST_WHY % (", ".join(lost), LOST_TRIES) if lost else ""
 
 
 def judge_pr(repo, pr, said, dry_run=False, now=None, main=None):
-    """One pull request's turn in the pass, the one ladder: a reserved part's repair that is ready waits for the
-    owner; while a check runs or has not run nothing is decided (its end wakes the judge) but a conflict with main
-    is refreshed at once (GitHub runs no check of a pull request in conflict); a commit judged already today,
-    whose checks did not run since and with no newer main (JAMS.md 61), is read no further (one read a pass) and only a failure nobody acted on is handed over (hand_over); what
-    stops its judging is done (_checks_owed); while a check waits, or the automatic fix has not answered the
-    failure of the checks the judge ran once more, or its AI review is being written, nothing more is read;
-    anything else is judged (judge_commit). said: its comments; main: the pass's view of main (main_now).
-    Returns what was done."""
+    """One pull request's turn in the pass, the one ladder. A reserved part's repair that is ready waits for the
+    owner. A commit judged already today, whose checks did not run since and with no newer main (JAMS.md 61), is
+    read no further (one read a pass): only its failed proof nobody acted on is handed over (hand_over). Else: while
+    a check runs or has not run nothing is decided (its end wakes the judge), but a conflict with main is refreshed
+    at once (GitHub runs no check of a pull request in conflict); what stops its judging is done (_checks_owed);
+    while a check waits, or its AI review is being written, nothing more is read; anything else is judged
+    (judge_commit). said: its comments; main: the pass's view of main (main_now). Returns what was done."""
     n, ref, sha = pr["number"], pr["head"]["ref"], pr["head"]["sha"]
     mine = [c for c in said if (c.get("user") or {}).get("login") == BOT and MARK in (c.get("body") or "")]
     if any(VERDICT % (sha, "reserved") in (c.get("body") or "") for c in mine):
         return "ready, it waits for the owner's signature"            # never retried (rule 11)
     checks = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
-    waits = _checks_verdict(checks, ref)
-    busy = running(checks, ref, now)
-    if (busy or (waits and waits[0] == "wait")) and not dry_run and conflicts_with_main(repo, n, tries=2):
+    step, when = recorded_step(mine, sha)
+    rerun = bool(when) and ran_after(checks, ref, when)
+    if when and not rerun and when[:10] == stamp(now)[:10] and (main or {}).get("at", "") <= when:
+        failed = any(c.get("conclusion") == "failure" for c in checks)
+        proofs = _proofs(repo, sha, pages("repos/%s/pulls/%d/commits" % (repo, n)), now) if failed else None
+        handed = hand_over(repo, ref, proofs or (), dry_run, now)
+        return "its proof failed and nobody acted on it: run %s handed over" % handed if handed else "judged today"
+    waits, busy = _checks_verdict(checks, ref), running(checks, ref, now)
+    waiting = bool(waits) and waits[0] == "wait"
+    if (busy or waiting) and not dry_run and conflicts_with_main(repo, n, tries=2):
         return _refresh_conflicting(repo, pr, sha)       # its checks would not run, or decide nothing
     if busy:
         return "a check runs: judged when it ends"
-    step, when = recorded_step(mine, sha)
-    rerun, failed = bool(when) and ran_after(checks, ref, when), failed_runs(checks, ref)
-    if when and not rerun and when[:10] == stamp(now)[:10] and (main or {}).get("at", "") <= when:
-        handed = hand_over(repo, ref, failed, dry_run, now) if failed else ""
-        return "a failure nobody acted on, handed to the automatic fix: run %s" % handed if handed else "judged today"
     commits = pages("repos/%s/pulls/%d/commits" % (repo, n))
-    stopped = _checks_owed(repo, ref, sha, commits, dry_run, now)
+    stopped, lost = _checks_owed(repo, ref, sha, commits, waiting, dry_run, now)
     if stopped:
         return stopped
-    if waits and waits[0] == "wait":
+    if waiting and not lost:
         return "waiting: %s" % waits[1]
-    past = _past(repo, ref, step, when, rerun, failed, now)
-    if past.get("answer") == "wait":
-        handed = hand_over(repo, ref, failed, dry_run, now)
-        return "the automatic fix answers its failure first%s" % (": run %s handed over" % handed if handed else "")
+    again, since = step == "checks" and (rerun or bool(lost)), when or _committed(commits)
+    if lost:
+        has_ai = bool(ai_commits(not_taken_back(commits)))
+        return "not merged: %s; next: %s" % (lost, follow(repo, pr, sha, lost, next_step(lost, ref, has_ai, again),
+                                                          commits, since, dry_run))
     if ai_commits(commits) and review_waits(repo, sha, said, now):
         return "its AI review is being written"
-    return judge_commit(repo, pr, commits, checks, past, when or _committed(commits), dry_run, now, main)
+    return judge_commit(repo, pr, commits, checks, again, since, dry_run, now, main)
 
 
-def judge_commit(repo, pr, commits, checks, past, since, dry_run=False, now=None, main=None):
+def judge_commit(repo, pr, commits, checks, again, since, dry_run=False, now=None, main=None):
     """The verdict on the pull request's last commit, and what follows it: refreshed when it conflicts with main or
     is behind it (always after a merge of this pass: one merge a pass, the others then refreshed on the new main),
     merged when fully verified, the reserved part's repair left for the owner, else followed (follow, next_step).
-    past: _past; since: what follow counts the rounds from. Returns what was done."""
+    again: next_step's; since: what follow counts the rounds from. Returns what was done."""
     n, ref, sha = pr["number"], pr["head"]["ref"], pr["head"]["sha"]
     commits, files = _pr_contents(repo, pr, sha, commits)
     main_version = version_of_main(repo)
@@ -2507,7 +2429,7 @@ def judge_commit(repo, pr, commits, checks, past, since, dry_run=False, now=None
     if dry_run or kind in ("wait", "reserved"):
         return said
     if kind == "person":
-        return "%s; next: %s" % (said, follow(repo, pr, sha, why, next_step(why, ref, has_ai, **past), commits, since))
+        return "%s; next: %s" % (said, follow(repo, pr, sha, why, next_step(why, ref, has_ai, again), commits, since))
     if (main or {}).get("merged") or behind_main(repo, sha):
         return _refresh_behind(repo, pr, sha)
     try:

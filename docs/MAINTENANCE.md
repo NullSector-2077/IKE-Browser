@@ -2307,14 +2307,10 @@ jobs `hand-over` and `merge-ready`, `.github/actions/automat-dispatch`): a
 passed proof asks for the verified merge, a failed one is the fix's own
 failure and goes back to the AIs on that branch with the failed step's log
 (`tools/autofix-plan.py _daily_candidates`), like a failed test of it. The
-merge's pass stays behind it (`tools/automerge.py hand_over`, for every check
-the merge reads since 2026-12-21, JAMS.md 79): a failure the plan never
-answered (its hand-over lost, or its plan ended badly), or answered "ask again
-later", with no round of the fix since, is handed to the plan with its run, at
-most once an hour; an answer given (run once more, given to the AIs, told) is
-read from the plan's own run and never asked again. A failure still the newest
-a day after its verdict, with no round since, has its checks started once more,
-and then goes to the fix when the plan gave it to no AI. On the commit a fix round pushes, the proof runs first and
+merge's pass stays behind it (`tools/automerge.py hand_over`, JAMS.md 42): a
+failed proof nobody acted on, with no round of the fix since, is handed to the
+plan with its run, at most once an hour. On the commit a fix round pushes, the
+proof runs first and
 by itself when its workflow is not one of Tests, Security and Arch Linux
 themselves (2026-12-20, `first_runs`): they start there once the proof has
 ended and not badly, and a proof that never started is started by the

@@ -659,7 +659,7 @@ def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
         calls.clear()
 
 
-def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0, said=(), plans=((), ())):
+def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0, said=()):
     calls = []
 
     def api(path):
@@ -668,10 +668,6 @@ def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0, said=()
             return [p]
         if "/issues/7/comments?" in path:
             return list(said)
-        if "/autofix.yml/runs?created=" in path:
-            return {"workflow_runs": list(plans[0])}      # the automatic fix's runs: its answers
-        if "/actions/runs/9/jobs?" in path:
-            return {"jobs": list(plans[1])}
         if "/runs?created=" in path:
             return {"workflow_runs": []}                  # no review, no plan, no round asked lately
         if "/pulls/7/commits?" in path:
@@ -684,7 +680,8 @@ def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0, said=()
         if "/check-runs" in path:
             return {"check_runs": checks}
         if "/actions/workflows/" in path and "/runs?head_sha=" in path:
-            return {"workflow_runs": [{"status": "completed", "conclusion": "success"}] * ran}   # each ran on it, or none
+            # each ran on it, or none
+            return {"workflow_runs": [{"status": "completed", "conclusion": "success"}] * ran}
         if path.startswith("repos/o/r/compare/main..."):
             return {"behind_by": behind}                  # the refresh: up to date with main unless said
         if path == "repos/o/r/commits/main":
@@ -731,7 +728,8 @@ def test_after_a_merge_the_release_notice_starts(monkeypatch):
 @pytest.mark.parametrize("check", ["rust-advisories", "sandbox"])
 def test_a_candidate_whose_own_security_check_failed_is_not_merged(monkeypatch, check):
     """Its own commit's advisories or sandbox failed: not merged, one informational comment (no one
-    named), retrying; its failed run is the automatic fix's (plan), which runs it once more."""
+    named), retrying, its checks started once more; the same failure after them goes to the AI fix, whatever
+    the check's conclusion (2026-12-21: a check timed out is no wait for ever either)."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
@@ -744,36 +742,28 @@ def test_a_candidate_whose_own_security_check_failed_is_not_merged(monkeypatch, 
     calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, _with(check, conclusion="failure"))
     assert merge.main(["--repo", "o/r"]) == 0
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
-    assert not any("/merge" in c or "workflow run" in c for c in flat), flat
+    assert not any("/merge" in c or "autofix.yml" in c for c in flat), flat
+    assert [c for c in flat if c.startswith("workflow run")] == [
+        "workflow run %s --repo o/r --ref %s" % (workflow, CAND) for workflow in merge.RUNS]
     said = [c for c in flat if c.startswith("pr comment 7")]
     assert len(said) == 1 and "@o" not in said[0] and "the check %s did not pass" % check in said[0]
-    assert merge.VERDICT % (sha, "retrying") in said[0] and merge.NEXT_MARK % "plan" in said[0]
-    # a day later the failure is still the commit's newest and no round of the fix came: its checks once more (the
-    # old daily rerun); they fail again and the plan gave that failure to no AI (it told, as on a branch that is no
-    # candidate): the judge's fix, the one answer (2026-12-21, JAMS.md 79: such a branch stalled for ever); while
-    # the plan still answers (it runs the job once more), nothing
+    assert merge.VERDICT % (sha, "retrying") in said[0] and merge.NEXT_MARK % "checks" in said[0]
+    # 2026-12-07: they ran again and the same failure is back: the AI fix, not a rerun for ever
     monkeypatch.setenv("GITHUB_RUN_ID", "99")
-    told = [{"name": "report", "conclusion": "success", "steps": [{"name": merge.TELL_STEP, "conclusion": "success"}]}]
-    for step, day, plan, started in (("plan", 6, [], merge.RUNS), ("checks", 7, told, ["autofix.yml"]),
-                                     ("checks", 7, [{"name": "rerun", "conclusion": "success"}], [])):
+    for conclusion in ("failure", "timed_out"):
         note = {"id": 5, "user": {"login": merge.BOT}, "body": merge.person_text(
-            "the check %s did not pass" % check, "o", sha, step, now=dt.datetime(2026, 12, day, 5, tzinfo=dt.timezone.utc))}
-        at = "2026-12-%02dT0%d:30:00Z" % (day, 4 if step == "plan" else 5)       # before the note, or after it
-        checks = _with(check, conclusion="failure", started_at=at, completed_at=at,
-                       details_url="https://github.com/o/r/actions/runs/41/job/1")
-        answer = [{"id": 9, "display_title": merge.PLAN_TITLE % "run/41", "status": "completed", "conclusion": "success",
-                   "created_at": at}] if plan else []
-        calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, checks, said=[note], plans=(answer, plan))
-        monkeypatch.setattr(merge, "gh", lambda *a: calls.append(("gh",) + a) or (json.dumps([note]) if "--jq" in a
-                                                                                  else "[]"))
+            "the check %s did not pass" % check, "o", sha, "checks", now=dt.datetime(2026, 12, 6, 5,
+                                                                                  tzinfo=dt.timezone.utc))}
+        checks = _with(check, conclusion=conclusion, started_at="2026-12-07T05:30:00Z")
+        calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, checks, said=[note])
+        monkeypatch.setattr(merge, "gh", lambda *a, **kw: calls.append(("gh",) + a) or (
+            json.dumps([note]) if "--jq" in a else "[]"))
         assert merge.main(["--repo", "o/r"]) == 0
         flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
-        assert sorted(c.split()[2] for c in flat if c.startswith("workflow run")) == sorted(started), flat
-        if "autofix.yml" in started:
-            assert "workflow run autofix.yml --repo o/r --ref main -f run_id=99 -f work=refused/" + sha in flat
-        if started:
-            assert any(c.startswith("api -X PATCH repos/o/r/issues/comments/5") and merge.NEXT_MARK % (
-                "checks" if step == "plan" else "fix") in c for c in flat)
+        assert [c for c in flat if c.startswith("workflow run")] == [
+            "workflow run autofix.yml --repo o/r --ref main -f run_id=99 -f work=refused/" + sha], flat
+        assert any(c.startswith("api -X PATCH repos/o/r/issues/comments/5") and merge.NEXT_MARK % "fix" in c
+                   for c in flat)
 
 
 def test_the_one_comment_is_edited_not_repeated(monkeypatch):
@@ -795,6 +785,11 @@ def test_the_one_comment_is_edited_not_repeated(monkeypatch):
     assert calls[-1][:4] == ("api", "-X", "PATCH", "repos/o/r/issues/comments/55")
     assert merge.VERDICT % ("d" * 40, "retrying") in calls[-1][-1]
     assert not any(c[:2] == ("pr", "comment") for c in calls[1:])
+    # the note is found past the first hundred comments (one list a page): never a second one (2026-12-21, #550)
+    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a) or ("[]\n" + json.dumps(said) if "--jq" in a else ""))
+    calls.clear()
+    merge.tell_person("o/r", 7, "not fully verified: x", "owner", "d" * 40)
+    assert "--paginate" in calls[0] and calls[-1][:4] == ("api", "-X", "PATCH", "repos/o/r/issues/comments/55")
 
 
 def test_the_ledger_shows_a_held_candidate_as_retrying():
@@ -886,7 +881,8 @@ def test_the_token_rights_are_the_least_needed():
     assert rights(jobs[2]) == {"contents": "write", "pull-requests": "write", "issues": "read", "actions": "write",
                                "checks": "read", "statuses": "read"}       # (read: the status of the two AI reviewers)
     assert am.count("contents: write") == 1
-    assert "ref: main" in jobs[2] and "persist-credentials: false" in jobs[2] and "python3 -I tools/automerge.py" in jobs[2]
+    assert "ref: main" in jobs[2] and "persist-credentials: false" in jobs[2]
+    assert "python3 -I tools/automerge.py" in jobs[2]
     assert "pull_request_target" not in am
     # hand-over and merge-ready of the three: one action decides which runs and branches ask (2026-12-07: three
     # copies had drifted; test_automation.py runs it), with the right to start workflows and to read that action;
