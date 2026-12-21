@@ -17,7 +17,8 @@ makes, one place for every tool that needs them:
   new line of JS_RISKY or RUST_RISKY), no new address or host, no weak randomness, the protection
   table only grows (json_superset), a build script under tools/ (rule 7, 2026-12-07) changes how it builds,
   never what it downloads or trusts (shell_problems: SHELL_TRUST, a changed, added or removed command) and
-  never for the builder's own processor (OWN_CPU), and a
+  never for the builder's own processor (OWN_CPU) nor with a check of the build switched off (CHECK_OFF,
+  BUILD_CHECK), and a
   workflow (rule 10, 2026-12-07) only the run and with of the steps it has (workflow_problems: WORKFLOW_TRUST), the
   reserved workflow rule 11 repairs never past the limits no AI passes (reserved_workflow_problems: RESERVED_TRUST).
 - **a key or token** (SECRET) and **git run on a tree an AI wrote** (SAFE_GIT, safe_git_env).
@@ -332,6 +333,15 @@ SHELL_TRUST = (
 # it alone (the package's own rule, PKGBUILD; 2026-12-20, PR #550, docs/automat/JAMS.md 68: such a build passes its
 # proof on the machine that made it and stops with "illegal instruction" elsewhere)
 OWN_CPU = re.compile(r"(?:-m(?:arch|tune|cpu)|\btarget-cpu)=native\b|-xHost\b")
+# a build gets past its error by repairing it, never by telling the tool that found it to look away: the linker
+# to accept what it refuses, the compiler what is no valid code, the shell a command that failed (2026-12-21,
+# PR #550, docs/automat/JAMS.md 74: the same symbols defined twice were let through, and the proof passed that step)
+CHECK_OFF = re.compile(r"--allow-multiple-definition\b|\bmuldefs\b|--unresolved-symbols=ignore[\w-]*|--noinhibit-exec\b"
+                       r"|--allow-shlib-undefined\b|--warn-unresolved-symbols\b|-fpermissive\b"
+                       r"|\|\|\s*(?:true|:|exit\s+0)(?=\s*(?:$|[;)}]))")
+# the commands that check what a build made: a change never leaves a script without one it had (attempt 10 of that
+# pull request put a copy in the place of the packaging check)
+BUILD_CHECK = re.compile(r"\b(?:auditwheel|ctest|pytest|namcap|twine\s+check|cargo\s+test|make\s+(?:check|test))\b")
 # a key or token in a change (one place for every checker: tools/automat-rules.py, tools/autofix-reserve.py)
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
                     r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
@@ -931,13 +941,25 @@ def _shell_commands(text):
             if ln.strip() and not ln.strip().startswith("#")}
 
 
+def _checks_off(old, new):
+    """What a change of a script switches off of the build's own checks: each mark of CHECK_OFF it has more of
+    than before, and each checking command (BUILD_CHECK) the script had and no longer has. Taking a mark away,
+    or changing how a check is called, is never refused."""
+    def found(rx, text):
+        return collections.Counter(re.sub(r"\s+", "", m[0]) for cmd in _shell_commands(text) for m in rx.finditer(cmd))
+    more, gone = found(CHECK_OFF, new) - found(CHECK_OFF, old), set(found(BUILD_CHECK, old)) - set(found(BUILD_CHECK, new))
+    return ["a line switches off a check of the build itself, %s" % mark for mark in sorted(more)] + \
+        ["a check of what the build made is taken away, %s" % tool for tool in sorted(gone)]
+
+
 def shell_problems(name, old, new, trust=SHELL_TRUST):
     """What a change of a build script touches of what it downloads or trusts (SHELL_TRUST, an address or a host):
     every command changed, added or removed, with its reasons; and every command it leaves that builds for the
-    builder's own processor (OWN_CPU; taking one away is never refused). trust: the patterns refused (a workflow's
-    step: WORKFLOW_TRUST)."""
+    builder's own processor (OWN_CPU; taking one away is never refused) or switches off a check of the build
+    (_checks_off). trust: the patterns refused (a workflow's step: WORKFLOW_TRUST)."""
     out = ["%s: a line builds for the processor of the machine it runs on alone, %s" % (name, OWN_CPU.search(cmd)[0])
            for cmd in sorted(_shell_commands(new) - _shell_commands(old)) if OWN_CPU.search(cmd)]
+    out += ["%s: %s" % (name, why) for why in _checks_off(old, new)]
     for cmd in sorted(_shell_commands(old) ^ _shell_commands(new)):
         why = [what for rx, what in trust if rx.search(cmd)] + sorted(hosts_in(cmd))
         if why:

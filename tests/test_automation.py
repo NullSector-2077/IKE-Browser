@@ -1332,11 +1332,8 @@ def _dispatch(tmp_path, ask, branch, event="workflow_dispatch", actor=BOT, again
 
 
 @pytest.mark.parametrize("ask, branch, kw, asked", [
-    # a dispatch of the automation, on each of its branches and on main (review 2 of 1.1.19, H2)
-    ("fix", "automation/autofix-main", {}, AUTOFIX),
+    # a dispatch of the automation on main (its branches: the test after this one; review 2 of 1.1.19, H2)
     ("fix", "automation/daily-maintenance", {}, None),           # the combined candidate, gone on 2026-12-07
-    ("fix", "automation/update/security-x", {}, AUTOFIX),
-    ("fix", "automation/builder/ubo", {}, AUTOFIX),
     ("fix", "main", {}, AUTOFIX),
     # a person's branch or a person's run: nothing (their failure reaches the fix by workflow_run)
     ("fix", "claude/x", {}, None),
@@ -1353,10 +1350,8 @@ def _dispatch(tmp_path, ask, branch, event="workflow_dispatch", actor=BOT, again
     ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/x", "every_run": "true"}, None),
     ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/x", "every_run": "true", "again": True},
      AUTOFIX),
-    # a passed dispatch: the merge, on main the release notice; never a run started again (a pull request's
+    # a passed dispatch: on main the release notice; never a run started again (a pull request's
     # commit would be its merge commit)
-    ("merge", "automation/builder/ubo", {}, "workflow run automerge.yml --ref main -f sha=abc"),
-    ("merge", "automation/update/crates", {}, "workflow run automerge.yml --ref main -f sha=abc"),
     ("merge", "main", {}, "workflow run release-ready.yml --ref main"),
     ("merge", "7/merge", {"event": "pull_request", "head": "automation/update/x", "again": True}, None),
     ("merge", "automation/update/x", {"actor": "someone"}, None),
@@ -1367,6 +1362,24 @@ def test_the_automations_own_runs_hand_on_their_result(tmp_path, ask, branch, kw
     dispatch, through one action (2026-12-07: three copies had drifted), on main and the automation's branches."""
     assert _dispatch(tmp_path, ask, branch, **kw) == (0, [asked] if asked else [])
 
+
+
+def test_every_branch_the_judge_merges_hands_on_its_result(tmp_path):
+    """2026-12-21 (the complexity review): the dispatch's own list of AUTOMAT's branches had drifted from the
+    judge's (tools/automerge.py verified_branch): a reserved part's repair (rule 11) was judged and fixed, but the
+    end of its runs went to nobody. Each kind of branch the judge merges hands a failure to the fix and a pass to
+    the judge; a trial's branch, never merged, hands on nothing."""
+    merge, rules = load("automerge"), load("automat-rules")
+    branches = [merge.FIX_MAIN, rules.PROOF_FIX, rules.reserved_branch(sorted(rules.OWN_NEVER)[0]),
+                rules.reserved_branch(sorted(rules.WORKFLOW_NEVER)[0]), merge.UPDATE_PREFIX + "crates",
+                merge.BUILDER_PREFIX + "darkreader"]
+    for branch in branches:
+        assert merge.verified_branch(branch), branch
+        assert _dispatch(tmp_path, "fix", branch) == (0, [AUTOFIX]), branch
+        (tmp_path / "calls").unlink()
+        assert _dispatch(tmp_path, "merge", branch) == (0, ["workflow run automerge.yml --ref main -f sha=abc"]), branch
+        (tmp_path / "calls").unlink()
+    assert _dispatch(tmp_path, "fix", "automation/trial/autofix-main") == (0, [])
 
 
 def test_a_missing_name_comes_with_its_other_uses(repo):
