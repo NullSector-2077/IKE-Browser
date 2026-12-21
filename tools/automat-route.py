@@ -11,18 +11,22 @@ asked (never the attempt stopped: its other models may find another way).
 class Loop:
     """The patches of one attempt, by fingerprint. check(): "" for a new patch, "tried" for one that
     already failed for this error before (the model is told once), "twice" for the same patch a second
-    time in this attempt or again after being told: not kept, the next model goes on."""
+    time in this attempt or again after being told: not kept, the next model goes on. written: the patch
+    with its comments (patch_hash comments=True), what "a second time" goes by: an answer a rule refused for
+    its comment and sent again without it is no repeat, while a failed change is the same under any comment."""
 
     def __init__(self, tried=()):
         self.tried = {t for t in tried if t}
-        self.seen = {}
+        self.seen, self.told = {}, set()
 
-    def check(self, fingerprint):
+    def check(self, fingerprint, written=""):
         if not fingerprint:
             return ""
-        self.seen[fingerprint] = self.seen.get(fingerprint, 0) + 1
-        if self.seen[fingerprint] >= 2:
+        written = written or fingerprint
+        self.seen[written] = self.seen.get(written, 0) + 1
+        if self.seen[written] >= 2 or fingerprint in self.told:
             return "twice"
         if fingerprint in self.tried:
+            self.told.add(fingerprint)
             return "tried"
         return ""

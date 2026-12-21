@@ -1336,6 +1336,41 @@ left free (21, the old recipes, 2026-12-07).
   `tools/automation-health.py`) still count pull requests by branch name: they are reports, nothing is decided
   from them.
 
+### 73. A change that had failed was taken again because its comment had other words (2026-12-21, #550)
+
+- **Sign**: attempt 27 of #550 (`PLATFORM=manylinux_2_41_x86_64`) failed its proof and was taken back. The
+  next round took the very same change as attempt 28: two providers had written it, with other words in the
+  comment at the end of the line. Its proof could only fail the same way, twenty-five minutes and a round of
+  nine AIs for nothing, while another answer of that round named another value.
+- **Cause**: the memory knows a failed patch by its fingerprint (`tools/automat-memory.py patch_hash`), and
+  the fingerprint read the changed lines whole, comments included. "What is a comment" was written three
+  times, each its own way (`patch_hash` kept them, `change` and `tools/automat-fix.py effect` left out only
+  the lines of comment alone), so the same change under another comment was a new patch to the memory and to
+  the count of the answers that agree.
+- **Done**: one reading of a comment, `tools/automat-memory.py code(line)`, for the three. The fingerprint of
+  a failed patch no longer holds its comments; it stays line by line (the same words put in another command
+  are another change, never refused as tried). "The same answer twice in one attempt" still goes by the patch
+  as it was written (`patch_hash(comments=True)`, `tools/automat-route.py Loop`): an answer a rule refused for
+  its comment and sent again without it is no repeat. A patch the memory still keeps is fingerprinted again
+  when the memory is read, so the attempts published before this change are known by today's fingerprint when
+  they fail. In the same change, from the review of AUTOMAT's complexity: a failure whose failed job is not
+  read (`tools/automat-rules.py failed_jobs`, a job name `_JOB` does not know) asks the whole run to pass on
+  an untested fix; it asked nothing, and the fix could have merged on the other checks alone (no job has such
+  a name today).
+- **Guard**: `tests/test_automat_part2.py`, `test_the_same_patch_twice_is_recognised` (the same change under
+  other comments has one fingerprint; a `#` that starts no comment, a `//` inside a line and `#!` are kept; a
+  patch of comments alone has none; the failed change under a new comment is told once and then not kept),
+  `test_the_reserves_go_on_when_a_model_repeats_its_patch` (the same answer without the comment a rule
+  refused is kept) and `test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix` (an older file's kept patch gets today's
+  fingerprint); `tests/test_automat_fix.py` (two answers that differ in a comment agree; the whole run is
+  asked when the job is not read).
+- **Rule**: a change is what it does to the code, never what it says of itself. One question ("is this a
+  comment", "is this the same change") has one reader.
+- **Still open**: a `#` between spaces inside a quoted text is read as a comment: two patches that differ only
+  after it have one fingerprint. The fingerprints of the attempts that failed before this change and whose
+  patch is no longer kept still hold their comments: such an attempt is known again only when it is written
+  the same way. A comment that ends a line with `//` is still part of the fingerprint.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

@@ -1485,7 +1485,8 @@ def _use_answer(answer, workdir, a, loop, applied, refused):
     if loop is not None:
         # going in circles (tools/automat-route.py): the same patch twice is an answer not kept, the next model
         # goes on (the memory records the attempt's ending, never its other models lost)
-        seen_before = loop.check(_tool("automat-memory").patch_hash(diff_of(workdir)))
+        fingerprint, patch = _tool("automat-memory").patch_hash, diff_of(workdir)
+        seen_before = loop.check(fingerprint(patch), fingerprint(patch, comments=True))
         if seen_before == "twice":
             undo(workdir, applied)
             applied.clear()

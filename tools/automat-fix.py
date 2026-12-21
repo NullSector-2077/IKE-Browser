@@ -573,18 +573,16 @@ BACK = {"main": "it only takes back what the branch changed: the code would be m
 
 def effect(text):
     """What an answer changes, without where its lines break or how they are indented: per file, the words its
-    lines add and remove, comments aside. Two answers with the same effect agree (choose)."""
+    lines add and remove, comments aside (tools/automat-memory.py code). Two answers with the same effect agree
+    (choose): looser than the memory's fingerprint of a failed patch (patch_hash), which refuses."""
     from collections import Counter
-    out = Counter()
+    out, code = Counter(), _tool("automat-memory").code
     for part in re.split(r"(?m)^(?=diff --git )", text or ""):
         m = re.match(r"diff --git a/(\S+) b/", part)
         for line in part.splitlines()[1:] if m else ():
             if line.startswith(("+++", "---")) or not line.startswith(("+", "-")):
                 continue
-            body = line[1:].strip()
-            if not body or body.startswith(("#", "//")) and not body.startswith("#!"):
-                continue
-            for word in body.split():
+            for word in code(line[1:]).split():
                 if word != "\\":
                     out[(m.group(1), word)] += 1 if line[0] == "+" else -1
     import hashlib
