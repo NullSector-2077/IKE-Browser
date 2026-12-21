@@ -10,6 +10,7 @@
   in every widget style, only with a Cyber theme (I.K.E. Cyber, Cyber graphite): with "Follow the system"
   or another theme they stay as they were, and a change of theme shows at once. Only the drawing changes;
   the classic interface is unchanged (docs/cyber-qml/ARCHITECTURE.md).
+- uBlock Origin scriptlets: 107ff911f2 (2026-11-27) -> 832faa22c8 (2026-12-20) (5 changed, 1 new, 0 removed)
 
 ## 1.2.3
 
