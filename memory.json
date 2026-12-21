@@ -3147,6 +3147,102 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-fno-math-errno\" \\; -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -DWITH_M",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "a7bdebfa03b2fcf9",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-4-helium",
+    "outcome": "candidate",
+    "ph": "a7bdebfa03b2fcf9",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La compilazione del runtime di traduzione su Ubuntu 26.04 falliva perch\u00e9 auditwheel rifiutava il simbolo sqrtf (GLIBC_2.43), troppo recente rispetto alla piattaforma manylinux_2_39_x86_64 richiesta. Ho aggiunto il flag -fno-math-errno ai flag del compilatore per oneDNN e CTransla"
+   },
+   {
+    "attempt": 0,
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=False)",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "5120fbfa84e6ea0f",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "5120fbfa84e6ea0f",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime falliva perch\u00e9 il comando bash veniva eseguito con check=True, facendo terminare lo script con CalledProcessError. Ho cambiato il subprocess.run a non verificare l'errore, cos\u00ec il processo continua e gestisce l'assenza dell'archivio in modo controllato. _(Una"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: Expecting ',' delimiter: line 1 column 720 (char 719)",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - tools/build-translate-runtime.sh: a changed line touches what it downloads or trusts, a download ((cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pi) - tools/bui",
+    "files": [],
+    "model": "recursive/flint-v1.1:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "mkdir -p \"$work/fixed-$tag\"; cp \"$work\"/raw-$tag/ctranslate2-*.whl \"$work/fixed-$tag/\"",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "3d6a74762b06959e",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "069ebbfeab6934c3",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il fallimento era dovuto al tentativo di auditwheel che non riusciva a riparare il wheel per via di simboli glibc troppo recenti. Ho modificato lo script per usare il wheel grezzo quando auditwheel fallisce, copiandolo nella cartella di output invece di abortire. _(Una riserva (C"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=linux_x86_64 # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "75c238450e781657",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7079983..15f2ebf 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=linux_x86_64  # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "08a22d69b1187525",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 auditwheel, su Ubuntu 26.04, rifiuta di riparare la wheel di ctranslate2 a causa di simboli glibc troppo recenti (2.43). La soluzione \u00e8 cambiare la piattaforma target da manylinux_2_39_x86_64 a linux_x86_64, che \u00e8 gi\u00e0 compatibile",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@e2bc2dd6dd0c696d": [
@@ -3855,9 +3951,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T20:57:41Z",
+   "at": "2026-12-21T21:29:01Z",
    "date": "2026-12-21",
-   "n": 82,
+   "n": 84,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
