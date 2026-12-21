@@ -30,13 +30,15 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
              among equals the answer more AIs agreed on, then (untested) the provider taken least for this failure,
              then the smaller (choose)
     record   every answer in AUTOMAT's memory, the chosen one "published", the others that passed "candidate"; the
-             fix is pushed to the branch and its whole tests start; when nobody solved it the next round starts
+             fix is pushed to the branch and its whole tests start; when nobody solved it the next round starts.
+             An untested answer is proven before it reaches the branch (tools/automat-trial.py): it and the next that
+             does something else are put on trial ("candidate" both), and the next round, started at once, reads them
 
     automat-fix.py prepare --workdir DIR --failure FILE --component BRANCH --memory FILE --out FILE
                            [--round N] [--keep DIR | --reuse DIR [--shown]]   (once a round: prepared)
     automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
-    automat-fix.py second --verdicts DIR --names JSON --provider NAME   (prints whose answer is tried beside NAME's)
+    automat-fix.py second --verdicts DIR --names JSON --provider NAME   (prints whose answer is tried with NAME's)
     automat-fix.py left --github OWNER/NAME --failure FILE     (prints yes: main, merged in, has the same failure)
     automat-fix.py same --answers DIR --names JSON --provider NAME   (prints who wrote the same answer before NAME)
     automat-fix.py fill --answers DIR --verdicts DIR --names JSON    (their verdict for the same answers: same)
@@ -871,8 +873,8 @@ def choose(verdicts, names):
 
 
 def second(verdicts, names, first):
-    """The answer a round proves beside the one it takes (tools/automat-trial.py): when nothing could test the
-    taken one (untested), the next untested answer in the same order that does something else (another effect).
+    """The answer a round puts on trial with the one it takes (tools/automat-trial.py): when nothing could test
+    the taken one (untested), the next untested answer in the same order that does something else (another effect).
     "" when the taken answer was proven by a test, or no other answer differs: then one proof is enough."""
     ranked = _ranked(verdicts, names)
     taken = dict(ranked).get(first) or {}
@@ -1089,15 +1091,19 @@ def _failed_jobs(failure, root):
 
 def _note(memory_path, component, name, answer, verdict, chosen, failure, root):
     """One provider's answer of the round in AUTOMAT's memory (tools/automat-memory.py note): its outcome (a proven
-    answer not chosen is a "candidate": the model's ability is kept, nothing of it was pushed), its proof, who wrote
-    it, its files, its patch and the failed jobs that will prove it."""
+    answer not chosen, or put on trial, is a "candidate": the model's ability is kept, nothing of it was pushed), its
+    proof (a trial's that failed past the error it answered took a part of the failure away: "progress", so its
+    record ends "partial" when the next round goes on from it), who wrote it, its files, its patch and the failed
+    jobs that will prove it."""
     provider, _, model = answer_model(answer / "reserve.json").partition(" / ")
-    outcome = verdict.get("outcome") or "no-fix"
-    if verdict.get("verdict") in PROVEN and name != chosen:
+    outcome, proof = verdict.get("outcome") or "no-fix", str(verdict.get("verdict") or "")
+    if proof in PROVEN and name != chosen:
         outcome = "candidate"
+    if proof == "untested" and reserve_status(answer / "reserve.json").get("further"):
+        proof = "progress"
     cmd = [sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note", "--memory",
            str(memory_path), "--component", component, "--failure", str(answer / "failure-core.md"),
-           "--outcome", outcome, "--proof", str(verdict.get("verdict") or ""),
+           "--outcome", outcome, "--proof", proof,
            "--provider", provider or name, "--model", model,
            "--files", ",".join(verdict.get("files") or [])[:400],
            "--detail", ("%s: %s" % (verdict.get("verdict"), verdict.get("detail") or "")).strip(": ")[:300]]
@@ -1133,16 +1139,18 @@ def round_part(answer, verdict):
     return result + (":" + max(sorted(stops), key=stops.get) if stops else "")
 
 
-def record_round(memory_path, quota_path, component, answers, verdicts, names, root=ROOT, failure=""):
+def record_round(memory_path, quota_path, component, answers, verdicts, names, root=ROOT, failure="", tried=()):
     """Every provider's attempt of this round into AUTOMAT's memory (_note), its use into the quota
     (tools/ai-quota.py merge) and what each provider did (round_part, with the round itself: ran): {"lines",
     "next"}. next is "again" when somebody was asked (the next round starts at once), "" when nobody could be
-    asked. The chosen answer is "published": its whole tests, the review and the merge decide."""
+    asked. The chosen answer is "published": its whole tests, the review and the merge decide; none is when it was
+    put on trial (tried: the providers whose answers were, tools/automat-trial.py on_trial)."""
     lines, asked, parts, run = [], False, [], _inner(root).run
     # the round's chosen answer is the one "published", and it is noted last: a note closes the component's earlier
     # published fix, and must never close another answer of the same round (2026-12-07, PR #540: the fix pushed was
     # recorded "tests-failed" by the four answers noted after it, and its patch refused as "already failed")
     chosen = choose(verdicts, names)
+    chosen = "" if chosen in tried else chosen
     for name in [n for n in names if n != chosen] + [n for n in names if n == chosen]:
         answer = Path(answers) / (ANSWER + name)
         try:
@@ -1277,20 +1285,16 @@ def record(a, names, root):
     refused = refusal(a.answers) or taken_back(a.repair, root)
     # the branch's last fix was refused at the merge (the plan's "Why earlier fixes were refused") or its tests
     # taken back by AUTOMAT's own repair: its record ends with that reason, and keeps its patch for the next
-    # attempt to start from (tools/automat-memory.py). Its own proof failed and AUTOMAT took the fix back: its
-    # record ends as failed now, in the round that asks nobody, so the next one's AIs are shown it among the
-    # failures and the same answer is not taken twice (docs/automat/JAMS.md 67). Its proof failed further on and
-    # it stays: no failure of the error it answered, its patch is not one that "already failed" (JAMS.md 69)
-    repaired = _tool("automat-repair", root).read(a.repair)
-    ended = ["--outcome", "merge-refused", "--detail", refused] if refused else \
-        ["--outcome", "tests-failed", "--failure", a.failure or ""] if repaired.get("fixes") else \
-        ["--outcome", "partial", "--failure", a.failure or ""] if repaired.get("past") else []
-    if ended:
+    # attempt to start from (tools/automat-memory.py)
+    if refused:
         _inner(root).run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note",
-                          "--memory", str(a.memory), "--component", a.component] + ended, Path(a.memory).parent)
-    # the second answer of the round before failed its proof beside the fix: its record ends there
-    _tool("automat-trial", root).remember(a.memory, a.component, a.trial)
-    out = record_round(a.memory, a.quota, a.component, a.answers, a.verdicts, names, root, a.failure or "")
+                          "--memory", str(a.memory), "--component", a.component, "--outcome", "merge-refused",
+                          "--detail", refused], Path(a.memory).parent)
+    # the answers the round before put on trial whose proof failed: their records end there
+    trial = _tool("automat-trial", root)
+    trial.remember(a.memory, a.component, a.trial)
+    out = record_round(a.memory, a.quota, a.component, a.answers, a.verdicts, names, root, a.failure or "",
+                       trial.on_trial(a.trial))
     Path(a.out).write_text(json.dumps(out, indent=1) + "\n", "utf-8")
 
 

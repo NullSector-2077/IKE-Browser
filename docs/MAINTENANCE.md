@@ -298,7 +298,8 @@ fix is `verified` proven, pending (its failed job's next run on `main` proves it
 `automerge.yml`; a fix of failing tests by its workflow's whole run, as the shards move tests between jobs) or
 failed (the same error came back, on its component or in one of its jobs: its patch is never offered again).
 Since the consolidation of 2026-12-07 only a proof makes a "SOLVED BEFORE" hint (never a merge alone, never an
-exercise), a published fix that took a part of the failure away is `partial` when the next round goes on from it
+exercise), a published fix that took a part of the failure away (a trial taken because it failed further on, JAMS.md
+69) is `partial` when the next round goes on from it
 (never `tests-failed`), the size limits never drop a key that holds a published or pending fix, and the signing
 notice lists the fixes merged since the last version that nothing proved yet (`unproven`). (The kind of task, the success rates, the
 provider order from the memory, "one problem per attempt" and the merged
@@ -1171,7 +1172,7 @@ mirror is never news.
 | When a check of a pull request ends, or the automation's own Tests, Security and Arch Linux runs pass on its branch (a dispatch) | The verified merge (2026-11-22): a candidate per component (`automation/update/<id>`, the workflows' pins `automation/update/ci-<name>` and the PKGBUILD's `automation/update/pkgbuild` included), a builder's repair (`automation/builder/<id>`), a fix of the automatic fix (`automation/autofix-main`) or a security fix (`automation/update/security-<id>`) is merged when it is fully verified: every check of its last commit passed (`tests`, `sandbox`, `rust-advisories`, `Arch Linux`, and "Arch Linux (testing)" for a fix of Arch's next packages), every category of `tools/test-categories.py` passed with nothing "not verified" and no required test skipped (one rule for every change since 2026-12-07), no test file changed or removed, no protected file or workflow (but the CI pins' own edit), the licences up to date, the version raised when main's is published, and never a second raise on top of an unpublished version (several merges by themselves go into the same one); the automatic fix's files also follow AUTOMAT's simple rules (`tools/automat-rules.py`), or on a candidate of the engine the wrapper's danger checks, or on a builder's branch the repair rule. Tests, Security and Arch Linux are each started on the commit when they have not run there (`ensure_runs`; the daily check's judging reaches it too, so a branch left with no run is not stuck). A fix of ChatGPT (`chatgpt/...`) that passes the simple rules is only marked ready for the owner's order. A fully verified candidate behind `main` is refreshed instead: `main` merged into its branch (CHANGELOG.md and the version files resolved as decided; any other conflict taken from `main`, "conflicts as main's", on a branch the daily maintenance does not rebuild, while a candidate it rebuilds is made again from `main`), pushed to that branch with the workflow's token, its Tests, Security and Arch Linux started again (the proof alone first where the branch's untested fix has not passed it on the commit refreshed: `refreshed_runs`, JAMS.md 64). After every merge the other open pull requests of the automation are judged again, and after a merge into `main` by a person or a session too (a push to `main`, `--others`: 2026-12-20, JAMS.md 61). Rules: `tools/automerge.py`, read from `main` | `automerge.yml` | Merged, then `main`'s Tests, Security and Arch Linux start and the release notice follows (one per version); otherwise one informational comment with the reason and what happens next (edited when the reason changes, never repeated), the ledger says "retrying" and it is tried again every day; ChatGPT: one comment, ready and waiting for the owner's order |
 | When the tests of `main` pass (after a merge by itself: when its Tests and Security pass), and every day at 08:13 UTC | A version in `main` that is not published yet, with `tests` and `sandbox` green on its last commit | `release-ready.yml` | An issue "LA RELEASE E' PRONTA DA FIRMARE: I.K.E. <version>" (until 2026-11-22: "C'E' UNA NUOVA RELEASE IN MAIN PRONTA DA PUBBLICARE!!!"), its first line the same words and right under it the one command, in `bash -c '...'` so it is the same in any shell, with the exact command, assigned to the owner and naming the owner (GitHub mails it), listing what was merged by itself since the last release (fully verified, so the owner knows what the signature covers); a reminder comment each week; closed by itself once the version is published; never opened again for a version whose notice the owner closed |
 | When one of AUTOMAT's runs ends (Tests, Security, Arch Linux, the automatic fix, a round), and at minutes 6, 21, 36 and 51 of every hour (its own times, between the resume's: with nothing running no run ends, JAMS.md 43) | AUTOMAT's own clock (2026-12-19): every scheduled workflow above whose time went by 30 minutes ago with no run of that work since is started by dispatch on `main`; GitHub's own scheduled run goes first, a workflow turned off stays off, and a workflow that tells a schedule from a dispatch gets the input `schedule` (the time it stands in for) and a run named `<name> (clock)` (JAMS.md 36) | `automat-clock.yml`, `tools/automat-clock.py` | The scheduled work runs even when GitHub starts no scheduled run |
-| Before any AI is asked, in every round of the automatic fix | AUTOMAT's own repair with no AI (2026-12-19): licence files that no longer follow the engine's crates are written again by main's `tools/third-party.py`, and a test an AI adapted in a way the rules refuse goes back to `main`'s; one commit `repair: ... (no AI)`, pushed with the refresh when the branch was behind `main`; the verified merge accepts it only for the licence files and tests that are `main`'s again (JAMS.md 37). Since 2026-12-20 also an AI's fix whose own proof failed: the job that had to pass on the fix's own commit failed there (GitHub's run of it, read as a trial's is; never a fix whose proof passed, did not end or was not read, and never a fix of what GitHub runs, `.github/` or a reserved part's proposal; and never a fix whose proof failed further on, JAMS.md 69: each fix's commit names the errors of the failure it answers, `Errors answered: <mark>,...` from `tools/automat-memory.py answered`, which reads a tool's own error lines too and none that only says a command failed; a fix whose failed proof shows errors, none of them one the branch's fixes answered, and no command refused as it was called (JAMS.md 70), got past: it stays, its record in AUTOMAT's memory ends "partial", and the next round is asked for the error after it; one that shows such an error comes out with every fix down to the one that had answered it). It comes out again, with the fixes under it whose own proof failed too, in a commit of its own that names each (`Taken back: <commit>`), after the second answer tried beside it was read (one that passed takes the fix's place by itself) and never on a refresh; the verified merge accepts that commit only when it is exactly AI fixes of that pull request undone, computed again from git (`tools/automerge.py taken_problem`), and then reads the pull request without it and without the fixes it took back (`without_taken`: the reviewer of what is left is never its author); the fix's record in AUTOMAT's memory ends as failed in that round and says where the failure after it stopped, in the log's own words (`tools/automat-memory.py stopped_at`, JAMS.md 70: the next AIs read why, not only that), the AIs are no longer shown it as kept, the daily maintenance no longer carries it over to the candidate it makes again (`tools/automat-repair.py kept`), its proof then runs on the code as it was, and the next round asks the AIs from there (JAMS.md 67) | `automat-fix.yml` (prep, decide), `tools/automat-repair.py` | A generated file out of step costs no AI request |
+| Before any AI is asked, in every round of the automatic fix | AUTOMAT's own repair with no AI (2026-12-19): licence files that no longer follow the engine's crates are written again by main's `tools/third-party.py`, and a test an AI adapted in a way the rules refuse goes back to `main`'s; one commit `repair: ... (no AI)`, pushed with the refresh when the branch was behind `main`; the verified merge accepts it only for the licence files and tests that are `main`'s again (JAMS.md 37). Until 2026-12-21 an AI's fix whose own proof failed came out again here too, in a commit that names each (`Taken back: <commit>`, JAMS.md 67); since then no untested answer reaches a branch before its proof (the trials below, JAMS.md 75), and the verified merge still accepts a take-back already on a branch only when it is exactly AI fixes of that pull request undone, computed again from git (`tools/automerge.py taken_problem`), and then reads the pull request without it and without the fixes it took back (`without_taken`: the reviewer of what is left is never its author) | `automat-fix.yml` (prep, decide), `tools/automat-repair.py` | A generated file out of step costs no AI request |
 
 ### The tests in parallel jobs (2026-11-24)
 
@@ -2316,34 +2317,47 @@ gave no proof: the judge starts nothing else for it, the verdict waits, and
 that run goes once more, at once the first time, then half an hour after its
 last try, for a day (`proof_again`, JAMS.md 58).
 
-**A second answer tried beside the fix** (the owner, 2026-12-20;
-`tools/automat-trial.py`, JAMS.md 59). The proof is the only judge of an
-untested fix and it sees one answer a cycle, so the round that pushes such a
-fix also tries its next untested answer that does something else
-(`tools/automat-fix.py second`): one commit on the fix's own parent, under
-AUTOMAT's rules, pushed to `automation/trial/<the fix's branch>` with the
-job's own token, where the same proof workflow is started (the whole
-rehearsal, as for the fix). A trial has no pull request and is never merged.
-The next round's job `prep` reads it in the failure's first round, when the
-fix's own proof failed on the branch's commit (another job of the same
-workflow failing is not it), and waits up to 45 minutes for a trial's proof
-that still runs: it got further than the fix did. Passed: nobody is asked, the
-trial's change is the round's one answer, and it goes through the judge, the
-commit, its own proof, the review and the merge like any answer. The same for
-a trial whose proof failed further on than the fix's (2026-12-20, JAMS.md 69:
-the trial's failure shows errors, none of them one the branch's fixes
-answered, and the fix's does not say the same of the fix). Failed: the
-record AUTOMAT's memory keeps of that answer ends "tests-failed" (found by the
-fingerprint of the answer as its AI wrote it, kept in the trial's commit) and
-says where its proof stopped, in the log's own words (JAMS.md 70), so
-it counts among that error's failures, and the AIs are asked as before. A
-trial is not made beside a reserved part's repair, the weekly proof's branch,
-a builder's branch or a workflow's repair, beside a fix that made or removed a
-file, nor when the proof is one of Tests, Security and Arch Linux; a trial a
-week old is deleted by the weekly cleanup. Known limits: a trial's failed
-proof is final, also when the machine and not the answer failed it; the
-weekly board does not show the trials' minutes. A refresh from `main` and the daily check still start them at
-once.
+**Untested answers proven before they reach the branch** (the owner, 2026-12-20 and 2026-12-21;
+`tools/automat-trial.py`, JAMS.md 59 and 75). The proof is the only judge of an
+untested answer (a build, a builder: no test names the error), so nothing
+untested is put on the fix's branch before its proof. The round's job `decide`,
+before its answers are recorded, makes its chosen answer and its next one that
+does something else (`tools/automat-fix.py choose`, `second`) each one commit on
+the branch's commit, under AUTOMAT's rules, with the round's failure's proof
+lines and errors and the round's number, with main's own tools, and pushes them
+to `automation/trial/<the branch>` and `automation/trial/second-<the branch>`
+with the job's own token, where the same proof workflow is started (the whole
+rehearsal). A trial has no pull request and is never merged. Nothing goes to the
+branch in that round: AUTOMAT's memory keeps both answers as candidates, and the
+next round starts at once (`gh workflow run`, as when nobody solved it; after 60
+rounds in a row it waits for the resume). Its job `prep` reads the trials when
+the branch is still at their commit (or was only brought up to date with `main`
+since, `main` leaving their files alone), the same workflow fails, and they were
+made in the round before (or this is a first round: a round started again, or a
+new failure's); it waits up to 45 minutes for proofs that still run. The first
+trial that passed, else the first whose proof failed further on than the error
+it answered (JAMS.md 69: its failure shows errors, none of them one it or an
+earlier AI fix of the branch answered, and no command refused as it was called,
+JAMS.md 70), is the round's one answer: nobody is asked, and it goes through the
+judge, the commit with its proof lines, its own proof on that commit (the
+verified merge still asks the failed job green there), the review and the merge
+like any answer; one taken for getting further is kept as "progress", and its
+record ends "partial" when the next round goes on from it. A trial that failed:
+the record AUTOMAT's memory keeps of that answer ends "tests-failed" (found by
+the fingerprint of the answer as its AI wrote it, kept in the trial's commit)
+and says where its proof stopped, in the log's own words, so it counts among
+that error's failures and for its provider's turn, and the AIs are asked again.
+The answer goes to the branch as before, untried, when no trial can be made: the
+branch is not the automatic fix's own nor a component's candidate (a reserved
+part's repair, the weekly proof's branch, a builder's), the proof is one of
+Tests, Security and Arch Linux or the failure names none, the rules refuse it
+there (a workflow's repair, an adapted test), it changes what GitHub runs, or the
+trial could not be pushed or its proof started; and for a trial's own answer. A
+trial a week old is deleted by the weekly cleanup. Known limits: a trial's failed
+proof is final, also when the machine and not the answer failed it; a trial
+whose proof tells nothing (not started, cut short) leaves its answer a candidate
+that counts for nobody's turn; the weekly board does not show the trials'
+minutes. A refresh from `main` and the daily check still start them at once.
 
 ## The automatic fix
 
@@ -2859,8 +2873,8 @@ the branch only if it still points at the commit that was judged; never an uncon
   itself protects. A `release/*` branch follows the same rule: it stays until its pull request is merged
   into the default branch, then goes like the others. **A branch with commits that are not in `main` is
   never deleted**, whatever its age (an open candidate, the archive); the one exception is a trial
-  (`automation/trial/<name>` whose tip is the commit `tools/automat-trial.py` made: a round's second answer,
-  with no pull request and never merged), which goes when its tip is older than seven days; a branch that only
+  (`automation/trial/<name>` whose tip is the commit `tools/automat-trial.py` made: a round's untested
+  answer proven before the branch, with no pull request and never merged), which goes when its tip is older than seven days; a branch that only
   has the name is judged as any other. At most 100 go in
   one run, and every deletion is listed in the run's summary (with what was kept and why); what went
   wrong is said on the run's page: a sweep that could not run is an `::error` naming why (and the summary
