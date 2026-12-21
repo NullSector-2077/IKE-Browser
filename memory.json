@@ -2198,6 +2198,92 @@
     "task": "multi-file"
    }
   ],
+  "automation/autofix-main@bdba72d08fb83e48": [
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\; -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "candidate",
+    "ph": "29e5454f2fb00424",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La compilazione di CTranslate2 falliva con GCC 15 a causa di definizioni multiple dei kernel CPU (esplicite istanziazioni di template nei file dei diversi ISA). Si \u00e8 passata l'opzione -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" a CMake per consentire al linker d"
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DCMAKE_CXX_FLAGS=\"-msse4.1\"",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "candidate",
+    "ph": "727a75e46281bd89",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "bdba72d08fb83e48",
+    "summary": "The build failed because CTranslate2's runtime was built with duplicate object files for the same CPU ISA functions, causing linker errors. The fix is to add -DCMAKE_CXX_FLAGS=\"-msse4.1\" to the cmake command to ensure consistent compilation flags and avoid duplicate definitions. "
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\; -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nemotron-3.5-lightning-free",
+    "outcome": "candidate",
+    "ph": "5c12af63486bba57",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Rimuove -DENABLE_CPU_DISPATCH=ON dal comando CMake in tools/build-translate-runtime.sh per risolvere l'errore di definizione multipla dei simboli durante il collegamento (ld.bfd). Con il flag disabilitato, CTranslate2 compila un solo percorso ISA (SSE4.1, gia impostato via CMAKE_"
+   },
+   {
+    "attempt": 0,
+    "change": "cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install -Wl,--allow-multiple-definition",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-moonlight:free",
+    "outcome": "candidate",
+    "ph": "6a464987b19945df",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build del runtime di traduzione falliva a causa di definizioni multiple di funzioni C++ (multiple definition error) durante la fase di linkaggio. Questo accadeva perch\u00e9 CTranslate2 include kernel ottimizzati per diverse istruzioni CPU (AVX, AVX2, ecc.) che venivano duplicate. "
+   },
+   {
+    "attempt": 0,
+    "change": "cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install -- -Wl,--allow-multiple-definition",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7a38780..60beded 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -58,7 +58,7 @@ cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -D\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n-cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n+cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install -- -Wl,--allow-multiple-definition\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n \n for python in \"$@\"; do\n",
+    "ph": "8a3fb35d136e7dd4",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La costruzione del runtime di traduzione falliva perch\u00e9 il linker segnalava definizioni multiple di alcune funzioni di ctranslate2 (kernels_avx2.cc e kernels.cc). Le prove precedenti che aggiungevano --allow-multiple-definition o variabili CMAKE_SHARED_LINKER_FLAGS non hanno funz",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   }
+  ],
   "automation/autofix-main@e2bc2dd6dd0c696d": [
    {
     "attempt": 1,
@@ -2904,11 +2990,11 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T00:45:59Z",
+   "at": "2026-12-21T01:35:21Z",
    "date": "2026-12-21",
    "n": 57,
-   "sig": "0066a86fead4c54f",
-   "since": "2026-12-20"
+   "sig": "bdba72d08fb83e48",
+   "since": "2026-12-21"
   },
   "automation/update/lists-2026-11-22": {
    "at": "2026-11-27T10:44:28Z",
