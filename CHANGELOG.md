@@ -4,6 +4,11 @@
 
 - adblock-rust (AdBlock engine): 0.13.9 -> 0.13.10 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (libc 0.2.191 -> 0.2.192; psl 2.1.281 -> 2.1.282)
+- Cyber QML, an experimental interface (Settings, Appearance, last rows; Classic stays the default): the
+  tabs drawn by Qt Quick over the window's own tab list, in three shapes, with I.K.E. Cyber Icons. Its QML
+  reaches nothing on the network, a window whose strip cannot be made keeps the classic tabs, and a run that
+  does not end normally brings the classic interface back at the next start, said once
+  (docs/cyber-qml/).
 
 ## 1.2.2
 
@@ -15,11 +20,6 @@
 - adblock-rust (AdBlock engine): 0.13.6 -> 0.13.9 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.274 -> 2.1.281; rustc-hash 2.1.4 -> 2.1.5; siphasher 1.0.4 -> 1.0.5; smallvec 1.16.6 -> 1.16.7)
 - Security: yanked-serde-1.0.229: serde 1.0.229 -> 1.0.230
-- Cyber QML, an experimental interface (Settings, Appearance, last rows; Classic stays the default): the
-  tabs drawn by Qt Quick over the window's own tab list, in three shapes, with I.K.E. Cyber Icons. Its QML
-  reaches nothing on the network, a window whose strip cannot be made keeps the classic tabs, and a run that
-  does not end normally brings the classic interface back at the next start, said once
-  (docs/cyber-qml/).
 
 ## 1.2.1
 
