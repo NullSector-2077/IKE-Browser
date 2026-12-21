@@ -186,6 +186,25 @@ def test_the_automations_own_jobs_are_not_waited_for():
                          CAND)
 
 
+def test_the_pass_reads_the_checks_again_while_only_its_own_job_ends(monkeypatch):
+    """N7 again (2026-12-21): merge-ready wakes the pass before its own run ends, and that run's end wakes nothing,
+    so the pass reads the commit's checks again, 30 seconds apart, for a while, until the automation's own job
+    ended; a check of another kind (the fingerprinting proof off its fix's branch) is never waited for."""
+    ready = {"name": "merge-ready", "status": "in_progress", "conclusion": None}
+    proof = {"name": merge.PROOF_CHECK, "status": "in_progress", "conclusion": None}
+    for first, reads in (([ready], 2), ([proof], 1), ([], 1)):
+        given, slept = [FULL_CHECKS + first, FULL_CHECKS + [dict(ready, status="completed")]], []
+        monkeypatch.setattr(merge, "api", lambda path: {"check_runs": given.pop(0) if len(given) > 1 else given[0]})
+        monkeypatch.setattr(merge.time, "sleep", slept.append)
+        merge._settled_checks("o/r", "c" * 40, CAND)
+        assert len(slept) == reads - 1
+    given = [FULL_CHECKS + [ready]]
+    monkeypatch.setattr(merge, "api", lambda path: {"check_runs": given[0]})
+    slept.clear()
+    merge._settled_checks("o/r", "c" * 40, CAND)
+    assert len(slept) == merge.SETTLE_ROUNDS                                  # bounded: about eight minutes
+
+
 def test_a_harmless_interface_change_still_merges():
     """The syntax-tree rule keeps what is risky for a person, not every change."""
     assert decide(files=[py(["self.label.setToolTip('Tab ' + str(2))", "n = len(self.label.text()) + 1"])]) \
@@ -319,7 +338,10 @@ def test_the_workflows_are_wired():
     # H1: the automation's own runs wake it with a dispatch; one queue for every pass (JAMS.md 78: M8's queue per
     # commit let two pull requests pass behind_main together), each pass over every pull request (no commit given)
     assert "workflow_dispatch:" in am and "concurrency:\n  group: automerge\n  cancel-in-progress: false\n" in am
-    assert 'run: python3 -I tools/automerge.py --repo "${{ github.repository }}"\n' in am and "--sha" not in am
+    # the commit a wake names is judged in full (the others' notes of earlier days wait for the hour's pass), read
+    # from the environment, never written into the command
+    assert 'run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --sha "$WOKEN"\n' in am
+    assert "WOKEN: ${{ github.event.inputs.sha || github.event.workflow_run.head_sha || '' }}" in am
     # H1, H2 (the merge, the release notice, the hand-over on main): .github/actions/automat-dispatch
     tests = (WORKFLOWS / "tests.yml").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()
@@ -748,6 +770,15 @@ def test_a_candidate_whose_own_security_check_failed_is_not_merged(monkeypatch, 
     said = [c for c in flat if c.startswith("pr comment 7")]
     assert len(said) == 1 and "@o" not in said[0] and "the check %s did not pass" % check in said[0]
     assert merge.VERDICT % (sha, "retrying") in said[0] and merge.NEXT_MARK % "checks" in said[0]
+    # a round of the fix still at work on the commit: nothing started beside it, its push wakes the judge
+    dated = dict(FIX, commit=dict(FIX["commit"], committer={"date": "2026-12-07T04:00:00Z"}))
+    calls = _main_world(monkeypatch, p, [MAINT, dated], CAND_FILES, _with(check, conclusion="failure"))
+    world = merge.api
+    monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": [
+        {"display_title": "AUTOMAT fix %s round 1" % CAND, "status": "in_progress"}]}
+        if "/automat-fix.yml/runs?" in path else world(path))
+    assert merge.main(["--repo", "o/r"]) == 0
+    assert not any(c[0] == "gh" and "workflow" in c[1:3] for c in calls), calls
     # 2026-12-07: they ran again and the same failure is back: the AI fix, not a rerun for ever
     monkeypatch.setenv("GITHUB_RUN_ID", "99")
     for conclusion in ("failure", "timed_out"):
@@ -842,11 +873,13 @@ def test_arch_linux_runs_on_the_candidate(monkeypatch):
     again, owed = merge.owed_runs("o/r", [], runs, merge.RUNS)
     assert merge.start_owed("o/r", CAND, again, owed) == ["security.yml", "tests.yml"]
     assert calls == [("workflow", "run", w, "--repo", "o/r", "--ref", CAND) for w in ("security.yml", "tests.yml")]
-    # a lost run is started again once on a commit, never on every pass: lost again, its verdict says so
-    lost = {"status": "completed", "conclusion": "cancelled"}
+    # a lost run is started again at once on a commit, then once an hour (an outage: never on every pass)
+    lost = {"status": "completed", "conclusion": "cancelled", "created_at": merge.stamp()}
     assert merge.owed_runs("o/r", [], {"arch.yml": [lost]}, merge.RUNS)[1] == ["arch.yml"]
-    assert merge.owed_runs("o/r", [], {"arch.yml": [lost, dict(lost, conclusion="startup_failure")]}, merge.RUNS) == (
-        [], [])
+    twice = [lost, dict(lost, conclusion="startup_failure")]
+    assert merge.owed_runs("o/r", [], {"arch.yml": twice}, merge.RUNS) == ([], [])
+    twice[0] = dict(lost, created_at="2026-12-07T10:00:00Z")
+    assert merge.owed_runs("o/r", [], {"arch.yml": twice}, merge.RUNS)[1] == ["arch.yml"]
 
 
 def test_the_merge_and_the_candidates_agree_on_the_version_files():
@@ -1369,17 +1402,18 @@ def test_after_a_merge_the_others_are_judged_again(monkeypatch):
     monkeypatch.setattr(merge, "api", lambda path: [p] + others if path.startswith("repos/o/r/pulls?")
                         else [] if "/issues/10" in path else world_api(path))
 
-    def judge_pr(repo, pr, said, dry_run=False, now=None, main=None):
-        calls.append(("judged", pr["number"], main["merged"]))
+    def judge_pr(repo, pr, said, dry_run=False, now=None, main=None, full=True):
+        calls.append(("judged", pr["number"], main["merged"], full))
         if pr["number"] == 108:
             raise RuntimeError("HTTP 404")              # one that cannot be judged
-        return real(repo, pr, said, dry_run, now, main) if pr["number"] == 7 else "judged"
+        return real(repo, pr, said, dry_run, now, main, full) if pr["number"] == 7 else "judged"
     monkeypatch.setattr(merge, "judge_pr", judge_pr)
-    assert merge.main(["--repo", "o/r"]) == 1
+    assert merge.main(["--repo", "o/r", "--sha", sha]) == 1       # woken for #7's commit: the others by their notes
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] in ("gh", "judged")]
     merged = flat.index(next(c for c in flat if c.startswith("api -X PUT repos/o/r/pulls/7/merge")))
-    assert [c for c in flat if c.split()[0] in ("7", "108", "109")] == ["7 False", "108 True", "109 True"]
-    assert merged < flat.index("108 True")    # one merge a pass: the others are then refreshed on the new main
+    assert [c for c in flat if c.split()[0] in ("7", "108", "109")] == [
+        "7 False True", "108 True False", "109 True False"]
+    assert merged < flat.index("108 True False")    # one merge a pass: the others then refreshed on the new main
     assert not any(c.startswith("workflow run automerge.yml") for c in flat)
     monkeypatch.setattr(merge, "judge_pr", real)
     workflow = (WORKFLOWS / "automerge.yml").read_text()
@@ -1395,7 +1429,7 @@ def test_after_a_merge_the_others_are_judged_again(monkeypatch):
     # after a merge of the same pass: refreshed on the new main whatever GitHub's compare says yet (one merge a pass)
     _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS)
     asked.clear()
-    assert merge.judge_pr("o/r", p, [], main={"at": "", "merged": True}).startswith("verified, refreshed")
+    assert merge.judge_pr("o/r", p, [], main={"sha": "", "merged": True}).startswith("verified, refreshed")
     assert asked == [(CAND, sha)]
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert "fetch-depth: 0" in am and am.count("contents: write") == 1
