@@ -9,6 +9,8 @@
   reaches nothing on the network, a window whose strip cannot be made keeps the classic tabs, and a run that
   does not end normally brings the classic interface back at the next start, said once
   (docs/cyber-qml/).
+- In both interfaces: a dark grey theme, "Cyber graphite", with cyber azure lines; I.K.E. Cyber Icons among
+  the icon sets; and "Icon lines" in the theme editor, a theme's own colour for the icons' lines.
 
 ## 1.2.2
 
