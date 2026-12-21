@@ -3227,14 +3227,13 @@
     "attempt": 0,
     "change": "PLATFORM=linux_x86_64 # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is newer",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: auditwheel repair: error: argument --plat: invalid choice: 'linux_x86_64' (choose from 'manylinux_2_41_x86_64', 'manylinux_2_40_x86_64', 'manylinux_2_39_x86_64', 'manylinux_2_38_x86_64', 'manylinux_2_ (error 8d5e064489cacefb)",
     "did": "75c238450e781657",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.7-flash",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7079983..15f2ebf 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=linux_x86_64  # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "outcome": "tests-failed",
     "ph": "08a22d69b1187525",
     "proof": "untested",
     "provider": "Z.AI",
@@ -3951,9 +3950,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T21:29:01Z",
+   "at": "2026-12-21T23:05:00Z",
    "date": "2026-12-21",
-   "n": 84,
+   "n": 85,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
