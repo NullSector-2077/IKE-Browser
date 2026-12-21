@@ -361,7 +361,7 @@ def test_a_repository_database_is_read():
     assert versions == {} and "OSError" in errors["core"]
 
 
-def test_arch_testing_runs_weekly_and_its_fix_needs_stable_and_testing():
+def test_arch_testing_runs_weekly_and_its_fix_needs_stable_and_testing(monkeypatch):
     """WP10 (b): arch.yml once a week with Arch's testing repositories; its failure on main is fixed on
     automation/update/arch-testing-<date>, which merges only with both runs green."""
     wf = (WORKFLOWS / "arch-testing.yml").read_text()
@@ -380,9 +380,21 @@ def test_arch_testing_runs_weekly_and_its_fix_needs_stable_and_testing():
                                                           "automation/update/arch-testing-2026-11-25")
     assert p["checkout"] == "s" * 40 and p["attempt"] == "1"
     assert plan_tool.decide(dict(run, _tests="failure"), failed, "")["action"] == "skip"
-    waiting = plan_tool.decide(dict(run, _arch_testing_open={"automation/update/arch-testing-2026-11-18": 5}),
-                               failed, "")
-    assert waiting["action"] == "skip" and "already waits" in waiting["reason"]
+    # the fix that already waits is one of this repository's own branches: a fork's pull request from a branch
+    # named as the fix's holds nothing back (docs/automat/JAMS.md 72); the same reader for the security fixes
+    older, theirs = "automation/update/arch-testing-2026-11-18", {"repo": {"full_name": "x/r"}, "user": {"login": "x"}}
+    prs = [{"number": 5, "head": {"ref": older, "repo": {"full_name": REPO}}},
+           {"number": 6, "head": dict(theirs, ref="automation/update/arch-testing-2026-11-19")},
+           {"number": 7, "head": {"ref": "automation/update/security-y", "repo": {"full_name": REPO}}},
+           {"number": 8, "head": dict(theirs, ref="automation/update/security-x")}]
+    monkeypatch.setattr(plan_tool, "gh_api", lambda path: prs)
+    assert plan_tool.own_prs(REPO, plan_tool.SECURITY_PREFIX) == {"automation/update/security-y": "7"}
+    open_ = plan_tool.own_prs(REPO, plan_tool.ARCH_TESTING_PREFIX)
+    waiting = plan_tool.decide(dict(run, _arch_testing_open=open_), failed, "")
+    assert open_ == {older: "5"} and waiting["action"] == "skip" and "already waits" in waiting["reason"]
+    prs[:1] = []
+    assert plan_tool.decide(dict(run, _arch_testing_open=plan_tool.own_prs(REPO, plan_tool.ARCH_TESTING_PREFIX)),
+                            failed, "")["action"] == "fix"
     # the merge waits for the testing run, and needs it green
     ref = "automation/update/arch-testing-2026-11-25"
     commits = [commit(AUTOFIX.replace('"Tests"', '"Arch Linux (testing)"'),
