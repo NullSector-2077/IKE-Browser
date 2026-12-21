@@ -1281,6 +1281,29 @@ left free (21, the old recipes, 2026-12-07).
   fix. A refused command the code under the fixes already showed keeps a fix that got past another error from
   staying: it comes out, as before jam 69.
 
+### 71. A stranger's comment could reach the AIs as the agent's own words (2026-12-21, found by a review)
+
+- **Sign**: none on GitHub: found while this register's entry 70 was reviewed. The failure description of a
+  second attempt ended "What the agent wrote about it:" with up to 2000 characters taken from the pull
+  request's comments.
+- **Cause**: `tools/autofix-plan.py previous_fix` took the newest comment that held the heading of the old
+  chain's report, whoever had written it, and showed its text to every AI asked. The old chain wrote that
+  heading; since the simple chain (2026-12-02) nothing of AUTOMAT does, so the only comment that could hold it
+  was one written by somebody else. The repository is public and anyone may comment on a pull request. The
+  other readers of comments already took the report job's alone (`refusal_notes`, `open_reports`,
+  `tools/ai-review.py rejections`).
+- **Done**: `previous_fix` reads git alone: the earlier fixes' own changes, never a comment. The two options of
+  `tools/security-fix.py report` that wrote that heading (`--summary`, `--guard`), passed by no workflow, are
+  gone with it.
+- **Guard**: `tests/test_automation.py`, `test_a_retry_on_a_candidate_counts_its_earlier_fix`: the pull request
+  has a stranger's comment with that heading, and nothing of it is in the failure description (it fails on the
+  old code).
+- **Rule**: what a person can write on GitHub is shown to the AIs only when AUTOMAT's own job wrote it (its
+  author is read, never a heading or a mark alone). A reader left behind by a part that was removed is removed
+  with it.
+- **Still open**: an AI's fix is still judged by the rules, the danger checks, the tests and a reviewer of
+  another provider whatever it was shown: this entry closes one way in, it does not replace them.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
