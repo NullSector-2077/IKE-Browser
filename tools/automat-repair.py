@@ -122,9 +122,9 @@ def _fixes(merge, commit, cwd):
 def _proofs(repo):
     """(proved, shown): what GitHub shows of a fix's own proof on its own commit, as a trial's is read
     (tools/automat-trial.py result, without waiting: "failed" only when the job that had to pass there failed by
-    itself; shown: the errors that failure shows)."""
+    itself; shown: what that failure's logs say, tools/automat-trial.py failure)."""
     trial = _merge()._tool("automat-trial")
-    return lambda sha, message: trial.result(repo, sha, message, 0), lambda sha, message: trial.shown(repo, sha, message)
+    return lambda sha, message: trial.result(repo, sha, message, 0), lambda sha, message: trial.failure(repo, sha, message)
 
 
 def _github_runs(merge, sha, cwd):
@@ -145,24 +145,25 @@ def asked_under(commit, cwd=ROOT):
 def failed_fixes(commit, proved, shown=None, cwd=ROOT):
     """(the branch's newest AI fixes that come out, newest first; the fix that ends them because it got past, or
     ""). A fix comes out when its own proof failed (proved(fix, its message) == "failed") and that failure
-    (shown(fix, its message), the errors the proof's log shows) still holds an error it was written for
+    (shown(fix, its message), what the proof's logs say) still holds an error it was written for
     (tools/automat-memory.py asked), or one a fix under it was written for: then every fix down to that one comes out with it, for
     that error stands again and the branch goes back to where it was asked (a fix may bring back what an earlier
-    one took away, or the earlier one had only hidden it by failing sooner). A fix whose failure shows none of
-    them got past: the build stopped at another error, the fix stays and the next round is asked for that one with
-    it in place (docs/automat/JAMS.md 69); it ends the walk. So does the first fix whose proof did not fail: it
+    one took away, or the earlier one had only hidden it by failing sooner). A fix whose failure shows errors,
+    none of them one of those, and no command refused as it was called (tools/automat-memory.py past) got past:
+    the build stopped at another error, the fix stays and the next round is asked for that one with
+    it in place (docs/automat/JAMS.md 69, 70); it ends the walk. So does the first fix whose proof did not fail: it
     passed (a later failure of the same job is not its own), or nothing says it failed, or its tests judged it;
     and a fix of what GitHub runs (_github_runs). Where nothing says what a fix answered or what its failure
     shows, it comes out as any failed fix."""
     merge, out, through = _merge(), [], -1
-    fixes = _fixes(merge, commit, cwd)
-    asked = [merge._tool("automat-memory").asked(message) for _sha, message in fixes]
+    memory, fixes = merge._tool("automat-memory"), _fixes(merge, commit, cwd)
+    asked = [memory.asked(message) for _sha, message in fixes]
     for i, (sha, message) in enumerate(fixes):
         if proved(sha, message) != "failed" or _github_runs(merge, sha, cwd):
             break
-        after = set(shown(sha, message)) if shown and asked[i] else set()
-        again = [j for j in range(i, len(fixes)) if asked[j] & after]
-        if after and not again and i > through:
+        log = shown(sha, message) if shown and asked[i] else ""
+        again = [j for j in range(i, len(fixes)) if asked[j] & set(memory.marks(log))]
+        if i > through and memory.past(log, set().union(*asked[i:])):
             return out, sha
         out.append(sha)
         through = max([through] + again)

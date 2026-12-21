@@ -1219,14 +1219,14 @@ left free (21, the old recipes, 2026-12-07).
   trial still show the link, the second and third trials show the packaging alone, and attempt 23 (a wrong
   option: the builder printed its usage and stopped before the link) names no error, so it comes out as before
   and its trial, which got past the link, is the next round's answer; of the thirteen failed attempts 8 to 20,
-  twelve come out as before and one stays (attempt 18, below).
+  twelve come out as before and one stays (attempt 18; since jam 70 it comes out too).
 - **Rule**: a proof that fails says more than "failed": where it stopped. An answer is judged by whether the
   errors it was asked for are still there, never by whether everything after them works too. "Got past" needs
   an error the log names: a line that only says a command failed proves nothing.
 - **Still open**: a log cannot say whether a new error is further on or sooner. An answer that breaks the build
-  with an error line of its own "gets past" and stays (attempt 18 of #550 called a subcommand the packager does
-  not have: `auditwheel: error: argument command: invalid choice`); the next rounds are asked for that error
-  with it in place, and it comes out only when a later fix shows the answered error again, with that fix; its
+  with an error line of its own "gets past" and stays (a command refused as it was called no longer does, jam
+  70: attempt 18 of #550 called a subcommand the packager does not have); the next rounds are asked for that
+  error with it in place, and it comes out only when a later fix shows the answered error again, with that fix; its
   record in the memory stays "partial" then, so the same patch may be written and taken again. An
   error line whose text changes at each run (a temporary directory's name at its end) is never seen again and
   reads as gone. Forms no pattern knows (`cp: cannot stat`, `command not found`) name no error: such a failure
@@ -1234,6 +1234,107 @@ left free (21, the old recipes, 2026-12-07).
   error above them is not seen, by either side. The signatures of build errors changed with this entry: what
   the memory held under the old ones is shown as other errors' attempts. Closes "a fix that solved half of the
   error is taken out whole" of jam 67.
+
+### 70. The memory said that a fix had failed, never where its proof stopped (2026-12-21, #550)
+
+- **Sign**: attempt 23 passed a linker's flag to the builder (`cmake --build ... -- -LINKER:--allow-multiple-
+  definition`); the builder refused its command line (`ninja: invalid option -- 'L'`), printed its usage and
+  the build stopped before the link. Two rounds later attempt 25, by another AI, did the same with `-Wl,...`
+  (`invalid option -- 'W'`). Each cost a round and two proofs.
+- **Cause**: a fix whose own proof failed is taken back (jam 67), and its proof then runs on the code without
+  it: the next round's AIs are shown that failure, the link's, never the failure of the fix itself. All the
+  memory kept of the fix was "its tests failed after it (error <signature>)". The AIs read that an approach
+  had failed and not why, so the same idea came back in other words, and the fingerprint of a patch only stops
+  the same patch. The same for a second answer tried beside the fix: "its proof failed".
+- **Done**: `tools/automat-memory.py stopped_at` reads where a failure stops in its log's own words, its first
+  error line that is no relayed failure and may be passed on, as one short line of data (`clean`: nothing that
+  reads as an instruction is passed on, and a line is judged as it will be read, its characters in their plain
+  form, the hidden ones out, markup and runs of spaces as one space; only the logs are read, `_logged`: what
+  the plan shows after them of earlier fixes, their code and their authors' words, is no line of a log, for
+  `marks` too). The
+  record of a fix closed by a later failure ends "the failure after it stopped at: <that line> (error
+  <signature>)" (`note`: whichever job or test that failure is), and a failed trial's "its proof stopped at:
+  <that line>, tried beside ..." (`tools/automat-trial.py read` keeps it in trial.json, `remember` writes it):
+  the line the next AIs read of that attempt. A command refused as it was called (the program's name and its
+  subcommand where it says them, then getopt's, argparse's, clap's or click's words, or a compiler's for a
+  flag: `MISCALLED`) is now an error line as any: told
+  there, in the signature, with a mark of its own, so a fix may answer it. But that command did no work: a
+  failed proof whose logs show one is never a step past an earlier error, whatever else they show. The rule
+  is one function, `tools/automat-memory.py past`, read by both sides of jam 69 (`tools/automat-repair.py
+  failed_fixes`, `tools/automat-trial.py further`).
+- **Guard**: `tests/test_full_auto.py`, `test_the_error_signature_is_stable_across_runs` (sixteen refused
+  command lines: one mark each, told as where the failure stops, never a step past, alone or beside another
+  error; ten logs of commands that ran, a compiler's error about an argument, a program's own exception, a
+  warning about an option and the packager's usage above its own error among them, are none of those; a
+  relayed failure tells nothing; an instruction-like line is not passed on, with more spaces, markup, a
+  hidden character or a wide letter in it either, and the next error line is told then; neither of the
+  plan's sections after the logs is read);
+  `tests/test_automat_repair.py`, the record of a fix taken back and four cases of the walk (a refused
+  command alone, beside a new error, answered and shown again, answered and gone);
+  `tests/test_automat_trial.py`, the trial's record, trial.json and a trial whose log shows a refused command
+  beside a new error. On the real logs: attempts 23 and 25 read "/usr/local/bin/ninja: invalid
+  option -- ...", and of the thirteen failed attempts 8 to 20 none stays for a wrong reason any more (attempt
+  18, a subcommand the packager does not have, now comes out).
+- **Rule**: what AUTOMAT remembers of a failed attempt is where it stopped, in the log's words: "failed" alone
+  teaches nothing, and an AI that is not told why repeats it.
+- **Still open**: the line an AI reads of an attempt is short (`LINE_WORDS`), so a long error line is cut. A
+  failure whose log names no error line (`cp: cannot stat`, `command not found`) is still told as "its tests
+  failed after it". The records written before this entry keep their old words. A log whose lines are newly
+  read as errors (a refused command's) has another signature than before this entry: what the memory held
+  under the old one is shown as another error's attempts, as after jam 69. A refused command in words no
+  pattern knows (`bash: --x: invalid option`, `docker: unknown flag`, pip's `no such option` without "error")
+  is no error line, or an error as any: beside a new error line the fix stays, as before this entry. `clean`
+  does not know a letter of another alphabet that looks like a Latin one; what it passes on is one short line
+  shown as data. A log that itself prints one of the plan's two headings at the start of a line is read down
+  to there. A fix that answered an error named
+  only in the plan's sections after the logs (no longer read) says nothing of it and comes out as any failed
+  fix. A refused command the code under the fixes already showed keeps a fix that got past another error from
+  staying: it comes out, as before jam 69.
+
+### 71. A stranger's comment could reach the AIs as the agent's own words (2026-12-21, found by a review)
+
+- **Sign**: none on GitHub: found while this register's entry 70 was reviewed. The failure description of a
+  second attempt ended "What the agent wrote about it:" with up to 2000 characters taken from the pull
+  request's comments.
+- **Cause**: `tools/autofix-plan.py previous_fix` took the newest comment that held the heading of the old
+  chain's report, whoever had written it, and showed its text to every AI asked. The old chain wrote that
+  heading; since the simple chain (2026-12-02) nothing of AUTOMAT does, so the only comment that could hold it
+  was one written by somebody else. The repository is public and anyone may comment on a pull request. The
+  other readers of comments already took the report job's alone (`refusal_notes`, `open_reports`,
+  `tools/ai-review.py rejections`).
+- **Done**: `previous_fix` reads git alone: the earlier fixes' own changes, never a comment. The two options of
+  `tools/security-fix.py report` that wrote that heading (`--summary`, `--guard`), passed by no workflow, are
+  gone with it.
+- **Guard**: `tests/test_automation.py`, `test_a_retry_on_a_candidate_counts_its_earlier_fix`: the pull request
+  has a stranger's comment with that heading, and nothing of it is in the failure description (it fails on the
+  old code).
+- **Rule**: what a person can write on GitHub is shown to the AIs only when AUTOMAT's own job wrote it (its
+  author is read, never a heading or a mark alone). A reader left behind by a part that was removed is removed
+  with it.
+- **Still open**: an AI's fix is still judged by the rules, the danger checks, the tests and a reviewer of
+  another provider whatever it was shown: this entry closes one way in, it does not replace them.
+
+### 72. A fork's pull request with one of AUTOMAT's branch names counted as AUTOMAT's own (2026-12-21, found by a review)
+
+- **Sign**: none on GitHub: found by the review of entry 71, which looked for every other way a stranger's
+  words or pull requests reach AUTOMAT.
+- **Cause**: two readers of the open pull requests went by the branch's name alone. `tools/autofix-plan.py`
+  took any open pull request from a branch `automation/update/arch-testing-...` as the fix that "already
+  waits" and planned no fix of Arch's testing packages while it stayed open. `tools/ai-quota.py
+  pending_from_prs` counted any `automation/...` branch as the automation's pending real work. Anyone may open
+  a pull request from a fork whose branch has any name. The other readers already asked whose branch it is
+  (the verified merge, the reviewers, the security fixes' list).
+- **Done**: one reader in the plan, `own_prs(repo, prefix)`, for the security fixes and for Arch's testing
+  fixes: this repository's own branches alone. `pending_from_prs` asks the same of each pull request.
+- **Guard**: `tests/test_full_chain.py`, `test_arch_testing_runs_weekly_and_its_fix_needs_stable_and_testing`
+  (a fork's pull request with the fix's name holds nothing back, for either prefix; the repository's own
+  does); `tests/test_automat_priority.py`, `test_the_pending_real_work_is_also_read_from_the_open_pull_requests`
+  (a fork's `automation/update/...` is neither open nor pending).
+- **Rule**: a branch's name says nothing of who owns it: a pull request is AUTOMAT's only when its branch is
+  in this repository.
+- **Still open**: the scoreboard and the health report (`tools/automat-scoreboard.py`,
+  `tools/automation-health.py`) still count pull requests by branch name: they are reports, nothing is decided
+  from them.
 
 ## Prepared responses (what Claude does, in order)
 
