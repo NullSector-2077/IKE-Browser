@@ -110,6 +110,9 @@ TEST_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\].
 # docs/automat/JAMS.md 69)
 ERROR_LINE = re.compile(r"^(?:E\s{2,}\S|[\w.]*(?:Error|Exception|Warning)\b|error(?:\[\w+\])?:|[A-Z]{1,4}\d{3,4} |panicked at "
                         r"|##\[error\]|[\w.+/-]+(?::(?: line)? ?\d+)*: (?:fatal |syntax )?error:|CMake Error\b)")
+# an error line that only says a command under it failed: the same whatever the error was, so it marks none
+RELAYED = re.compile(r"returned non-zero exit status|process completed with exit code"
+                     r"|(?:failed|exited) with (?:exit )?(?:code|status)", re.I)
 # the first error of the failure a fix answers, in the fix's commit message (written by the workflow from marks):
 # the failure after the fix shows whether that error still stands (tools/automat-repair.py, tools/automat-trial.py)
 FIRST = "First error: %s"
@@ -165,9 +168,11 @@ def signature(failure):
 
 
 def marks(failure):
-    """The fingerprint of each error line of a failure description (error_lines), the first one first: where the
-    failure stops, then what that caused. A fix is written for the first (FIRST)."""
-    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in error_lines(failure)]
+    """The fingerprint of each error line of a failure description (error_lines) that names an error itself
+    (not RELAYED), the first one first: where the failure stops, then what that caused. A fix is written for the
+    first (FIRST). None where the log only says that a command failed: nothing tells such failures apart."""
+    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in error_lines(failure)
+            if not RELAYED.search(line)]
 
 
 def empty():

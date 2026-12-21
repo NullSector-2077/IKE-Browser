@@ -1052,9 +1052,14 @@ jobs:
           how="every free AI at once, the answer the proofs chose"
           if [ "$TRIAL" = passed ]; then how="nobody asked, the answer a trial took further beside the fix before"; fi
           # the first error of the failure this fix answers (tools/automat-memory.py FIRST): when its own proof
-          # fails, the next round reads there whether that error still stands (tools/automat-repair.py back)
-          first=$(python3 -I "$t/automat-memory.py" first --failure "$RUNNER_TEMP/context/failure.md" \
-              | grep -Ex 'First error: [0-9a-f]{16}' || true)
+          # fails, the next round reads there whether that error still stands (tools/automat-repair.py back).
+          # A trial's answer was written for the failure of the round before, not for this round's
+          if [ "$TRIAL" = passed ]; then
+            first=$(python3 -I "$t/automat-trial.py" first --out "$RUNNER_TEMP/context/trial")
+          else
+            first=$(python3 -I "$t/automat-memory.py" first --failure "$RUNNER_TEMP/context/failure.md")
+          fi
+          first=$(printf '%s\n' "$first" | grep -Ex 'First error: [0-9a-f]{16}' || true)
           {
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
             printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; %s)\n' "$ROUND" "$how"

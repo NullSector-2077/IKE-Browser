@@ -246,10 +246,10 @@ def test_the_next_round_reads_what_the_trials_proof_showed(monkeypatch, world, c
     assert not (out / "fix.patch").exists() or said == "passed"
 
 
-LOG = "##[group]Run bash tools/build-x.sh\n%s\nsubprocess.CalledProcessError: Command 'x' returned 1.\n" \
-      "##[error]Process completed with exit code 1.\n"
+LOG = "##[group]Run bash tools/build-x.sh\n%s\nsubprocess.CalledProcessError: Command 'x' returned non-zero exit " \
+      "status 1.\n##[error]Process completed with exit code 1.\n"
 LINK, PACK = "collect2: error: ld returned 1 exit status", 'auditwheel: error: cannot repair "x.whl": too-recent symbols'
-OLDER = "tools/x.cc:12:5: fatal error: x.h: No such file or directory"
+OLDER, USAGE = "tools/x.cc:12:5: fatal error: x.h: No such file or directory", "usage: ninja [options] [targets...]"
 
 
 def first(line):
@@ -266,31 +266,39 @@ def first(line):
     (LINK, OLDER, LINK, "failed"),           # the trial brought back the error an earlier fix had taken away
     (LINK, PACK, "", "failed"),              # the fix does not say what it answered
     (LINK, None, LINK, "failed"),            # the trial's log cannot be read
-    (None, PACK, LINK, "failed"),            # the fix's cannot
-    (LINK, "ninja: build stopped", LINK, "passed"),      # another failure, whatever it is: the next round's
+    (LINK, USAGE, LINK, "failed"),           # the trial's log only says a command failed: it may have stopped sooner
+    (USAGE, PACK, LINK, "passed"),           # PR #550, round 23: the fix stopped sooner (a wrong option), the trial past
+    (None, PACK, LINK, "passed"),            # the fix's log cannot be read: the trial's own says where it stopped
 ])
-def test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer(monkeypatch, world, fixed, tried_, asked,
-                                                                           said):
+def test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer(monkeypatch, world, capsys, fixed, tried_,
+                                                                           asked, said):
     """2026-12-20, PR #550 (docs/automat/JAMS.md 69): the translator's build stopped at the link; the round's fix
     changed nothing of it, its second answer repaired the link and the build then stopped at the packaging. Both
     proofs had failed, so the second answer was thrown away with the fix and the next round began at the link
-    again. A trial whose failure shows none of the errors the branch's fixes answered, where the fix's still
-    shows one, is taken as one that passed; anything unknown, and the trial is a failed one as before."""
+    again. A trial whose failure shows errors, none of them one the branch's fixes answered, is taken as one that
+    passed, unless the fix's failure says the same of the fix; a trial's failure that names no error is a failed
+    trial as before."""
     git, out = world["git"], world["out"]
     git("update-ref", "refs/remotes/origin/main", world["checkout"])
     git("checkout", "-q", "-f", "--detach", world["checkout"])
     proof = PROOF % "daily-maintenance.yml"
     earlier = world["commit"](MESSAGE % (proof + "\n" + first(OLDER)), {"tools/other.sh": "true\n"})
-    beside = world["commit"](MESSAGE % (proof + ("\n" + first(asked) if asked else "")), {SCRIPT: "PLATFORM=b\ncmake .\n"})
+    line = first(asked) if asked else ""
+    beside = world["commit"](MESSAGE % (proof + ("\n" + line if asked else "")), {SCRIPT: "PLATFORM=b\ncmake .\n"})
     commit, why = trial.make(world["repo"], earlier, beside, FIX, world["patch"], SECOND, world["answer"])
     assert commit, why
-    assert (first(asked) in git("log", "-1", "--format=%B", commit).splitlines()) == bool(asked)
+    assert ([row for row in git("log", "-1", "--format=%B", commit).splitlines() if row.startswith("First error")]
+            == [line] * bool(asked))
     git("push", "-q", "origin", "%s:refs/heads/%s" % (commit, trial.trial_branch(FIX)))
     logs = {run: LOG % text for run, text in ((7, tried_), (100, fixed)) if text is not None}
     got, _slept = reading(monkeypatch, world, runs(("failure", "failure")), checkout=beside, logs=logs)
     assert got == said and trial.told(out) == {
         "result": said, "provider": "OpenCode", "model": SECOND, "answer": mem.patch_hash(world["answer"].read_text()),
-        "further": said == "passed"}
+        "further": said == "passed", "first": line}
+    # the fix made of a trial's answer says the error the trial answered, never this round's (the fix's failure)
+    capsys.readouterr()
+    assert trial.main(["first", "--out", str(out)]) == 0
+    assert capsys.readouterr().out.split("\n") == [line if said == "passed" else "", ""]
     assert (out / "fix.patch").exists() == (said == "passed")
     if said == "passed":
         assert fix.reserve_status(out / "reserve.json") == {"model": SECOND, "result": "patched", "trial": commit}

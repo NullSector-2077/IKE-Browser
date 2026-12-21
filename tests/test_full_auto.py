@@ -1162,18 +1162,23 @@ def test_the_error_signature_is_stable_across_runs(tmp_path, capsys):
     # 2026-12-20, PR #550 (docs/automat/JAMS.md 69): a build that stopped at the link and one that stopped at the
     # packaging were one error, the wrapper's two last lines. A tool's own error line is read, the first one first
     link = memory.marks(BUILD % LINK)
-    assert len(link) == 3 and memory.marks(BUILD % LINK.replace("1 exit", "2 exit")) == link
+    assert len(link) == 1 and memory.marks(BUILD % LINK.replace("1 exit", "2 exit")) == link
     for other in ('auditwheel: error: cannot repair "/tmp/tmp.Yy1/raw/x-4.9.4-cp314.whl" to "manylinux_2_39_x86_64"',
                   "/home/runner/work/r/src/a.cc:12:5: fatal error: a.h: No such file or directory",
                   "tools/build-x.sh: line 3: syntax error: unexpected end of file",
                   "CMake Error at CMakeLists.txt:7 (find_package):", "error[E0599]: no method named `x` found"):
         found = memory.marks(BUILD % other)
-        assert found[1:] == link[1:] and found[0] != link[0], other
+        assert len(found) == 1 and found != link, other
+        assert memory.marks(BUILD % (other + "\n" + LINK)) == found + link, other      # in the log's order
         assert memory.signature(BUILD % other) != memory.signature(BUILD % LINK), other
-    assert memory.marks(BUILD % "ninja: build stopped: subcommand failed.") == link[1:]       # no error of its own
-    assert memory.marks("all is well\n") == []
+    # a line that only says a command failed is the same whatever the error under it was: it marks none (PR #550,
+    # attempt 23: a wrong option, the builder printed its usage and the log held the wrapper's two lines alone)
+    for none in ("ninja: build stopped: subcommand failed.", "all is well",
+                 "error: command '/usr/bin/gcc' failed with exit code 1", "error: the hook exited with status 2"):
+        assert memory.marks(BUILD % none) == [], none
+        assert memory.signature(BUILD % none) != memory.signature(BUILD % LINK), none
     # the line a fix's commit carries: the failure's first error, nothing for a failure that names none
-    for text, said in ((BUILD % LINK, [memory.FIRST % link[0]]), ("all is well\n", [])):
+    for text, said in ((BUILD % LINK, [memory.FIRST % link[0]]), (BUILD % "all is well", [])):
         (tmp_path / "failure.md").write_text(text + "\n## AUTOMAT's memory of this error\n\nE   KeyError: 'old'\n")
         assert memory.main(["first", "--failure", str(tmp_path / "failure.md")]) == 0
         assert capsys.readouterr().out.split() == " ".join(said).split()

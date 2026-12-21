@@ -1197,23 +1197,30 @@ left free (21, the old recipes, 2026-12-07).
   it failed at: "failed" was the only thing read of a proof.
 - **Done**: the signature reads a tool's own error line too (`collect2: error: ...`, `a.cc:12:5: fatal error:
   ...`, `x.sh: line 3: syntax error: ...`, `CMake Error ...`), and `marks` gives each error line of a failure its
-  fingerprint, the first one first. The round writes the first error of the failure a fix answers in the fix's
+  fingerprint, the first one first; a line that only says a command failed (`... returned non-zero exit status
+  1`, `Process completed with exit code 1`) is the same whatever the error under it was and marks none. The
+  round writes the first error of the failure a fix answers in the fix's
   commit (`First error: <mark>`, from the plan's own text, never by an AI). When that fix's proof fails,
   `tools/automat-repair.py failed_fixes` reads the failed job's log (`tools/automat-trial.py shown`): the fix
   comes out when the log still shows the error it answered, or one a fix under it answered, and then every fix
   down to that one comes out with it; a fix whose log shows none of them got past, stays, and the AIs are asked
-  for the next error with it in place. A second answer whose proof failed further on than the fix's is taken as
-  one that passed (`further`). Where nothing says what a fix answered, or a log cannot be read, everything is
-  as before.
-- **Guard**: `tests/test_automat_repair.py`, `test_a_fix_whose_proof_failed_further_on_stays` (twelve cases);
-  `tests/test_automat_trial.py`, `test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer` (ten);
-  `tests/test_full_auto.py`, `test_the_error_signature_is_stable_across_runs` (a build's errors, the commit
-  line). Tried on the five real logs of 2026-12-20: attempts 21 and 22 and the first trial still show the link,
-  the second trial does not.
+  for the next error with it in place. A second answer whose failed proof shows errors, none of them one the
+  branch's fixes answered, is taken as one that passed (`further`), unless the fix's log says the same of the
+  fix; the fix made of it carries the error the trial answered, the round's before, never the failure of the
+  fix it replaces. Where nothing says what a fix answered, a log cannot be read or a log names no error (it only
+  says a command failed), everything is as before.
+- **Guard**: `tests/test_automat_repair.py`, `test_a_fix_whose_proof_failed_further_on_stays` (thirteen cases);
+  `tests/test_automat_trial.py`, `test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer`
+  (eleven); `tests/test_full_auto.py`, `test_the_error_signature_is_stable_across_runs` (a build's errors, the
+  lines that mark none, the commit line). Tried on the seven real logs of 2026-12-20: attempts 21 and 22 and the
+  first trial still show the link, the second and third trials show the packaging alone, and attempt 23 (a
+  wrong option: the builder printed its usage and stopped before the link) names no error, so it comes out as
+  before and its trial, which got past the link, is the next round's answer.
 - **Rule**: a proof that fails says more than "failed": where it stopped. An answer is judged by whether the
   error it was asked for is still there, never by whether everything after it works too.
-- **Still open**: an answer that breaks the build sooner than the error it answered also "gets past" and stays
-  one round: the next fix that repairs the break shows the old error again, and both come out. The record
+- **Still open**: an answer that breaks the build sooner than the error it answered, with an error line of its
+  own, also "gets past" and stays: the next fix that repairs the break shows the old error again, and both come
+  out. The record
   AUTOMAT's memory keeps of a fix that stays still ends "tests-failed", and the AIs read it among the failures
   of another error. The signatures of build errors changed with this entry: what the memory held under the old
   ones is shown as other errors' attempts. A log longer than what the plan keeps of it may hide the error from
