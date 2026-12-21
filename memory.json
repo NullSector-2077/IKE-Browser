@@ -2816,13 +2816,13 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_40_x86_64 # glibc 2.40 (Ubuntu 26.04, the builder); Arch Linux's is newer",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof stopped at: auditwheel: error: cannot repair \"/tmp/tmp.2LRvQfses1/raw-cp314/ctranslate2-4.9.4-cp314-cp314-linux_x86_64.whl\" to \"manylinux_2_40_x86_64\" ABI because of the presence of too-recent versioned symbols. , tried beside the fix a round took (Routeway / gemma-4-26b-a4b-it-meromero:free)",
     "did": "35a8e5074597c772",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemma-4-26b-a4b-it-meromero:free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "e21e0b1df5897a35",
     "proof": "untested",
     "provider": "Routeway",
@@ -2833,14 +2833,13 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_42_x86_64 # glibc 2.42 (Ubuntu 26.04, the builder); Arch Linux's is newer",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: auditwheel repair: error: argument --plat: invalid choice: 'manylinux_2_42_x86_64' (choose from 'manylinux_2_41_x86_64', 'manylinux_2_40_x86_64', 'manylinux_2_39_x86_64', 'manylinux_2_38_x86_64', 'man (error a0924cc1cfa1372c)",
     "did": "84f4a7b4ee5b9e22",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "iceman-free",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1306106..0937e57 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_42_x86_64  # glibc 2.42 (Ubuntu 26.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "outcome": "tests-failed",
     "ph": "fc909c105e84a49b",
     "proof": "untested",
     "provider": "OpenCode",
@@ -3557,9 +3556,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T14:23:04Z",
+   "at": "2026-12-21T14:41:47Z",
    "date": "2026-12-21",
-   "n": 68,
+   "n": 69,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
