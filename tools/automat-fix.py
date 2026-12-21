@@ -445,14 +445,8 @@ def left_failing(workdir, tests, whole):
 
 
 # the lines a file's language never runs: whole-line comments (a shebang runs), by the file's kind
-# whole-line comments by the file's kind: what is surely a comment there. Not .txt (a filter list's "##" line is a
-# rule), not CSS ("*" and "//" lines are selectors or rules), not a "/*" or "*" line elsewhere (code may follow it)
-HASH_COMMENTS = (".py", ".sh", ".bash", ".yml", ".yaml", ".toml", ".cfg", ".ini", ".cmake", ".install")
-SLASH_COMMENTS = (".js", ".mjs", ".rs", ".c", ".cc", ".cpp", ".h", ".ts")
+# (tools/automat-memory.py comment_marks, DIRECTIVE)
 DOCUMENTS = (".md", ".rst")
-# a comment that a tool reads (a linter's, a formatter's, an encoding, a shell's interpreter) is never only a comment
-DIRECTIVE = re.compile(r"^#!|\b(?:noqa|type:\s*ignore|pragma|pylint|mypy|ruff|fmt|coding|shellcheck|eslint|prettier"
-                       r"|jshint|ts-(?:ignore|expect-error|nocheck)|istanbul|c8|nosec|NOLINT\w*|rustfmt|clippy)\b")
 
 
 def _what_runs(path, text):
@@ -462,6 +456,7 @@ def _what_runs(path, text):
     comments of a kind sure to be one; None for a document. When in doubt, a line counts."""
     if path.endswith(DOCUMENTS) or path.startswith("docs/"):
         return None
+    kinds = _tool("automat-memory")
     if path.endswith(".py"):
         import ast
         import io
@@ -469,7 +464,7 @@ def _what_runs(path, text):
         try:
             tree = ast.parse(text)
             told = [tok.string for tok in tokenize.generate_tokens(io.StringIO(text).readline)
-                    if tok.type == tokenize.COMMENT and DIRECTIVE.search(tok.string)]
+                    if tok.type == tokenize.COMMENT and kinds.DIRECTIVE.search(tok.string)]
         except (SyntaxError, ValueError, tokenize.TokenError):
             return text
         for node in ast.walk(tree):
@@ -478,10 +473,9 @@ def _what_runs(path, text):
                     isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
                 node.body = body[1:] or [ast.Pass()]
         return ast.dump(tree), told
-    marks = ("#",) if path.endswith(HASH_COMMENTS) or "." not in Path(path).name else \
-        ("//",) if path.endswith(SLASH_COMMENTS) else ()
+    marks = kinds.comment_marks(path)
     return [ln for ln in text.splitlines()
-            if not (marks and ln.lstrip().startswith(marks) and not DIRECTIVE.search(ln))]
+            if not (marks and ln.lstrip().startswith(marks) and not kinds.DIRECTIVE.search(ln))]
 
 
 def no_effect(workdir, files):
@@ -573,18 +567,16 @@ BACK = {"main": "it only takes back what the branch changed: the code would be m
 
 def effect(text):
     """What an answer changes, without where its lines break or how they are indented: per file, the words its
-    lines add and remove, comments aside. Two answers with the same effect agree (choose)."""
+    lines add and remove, comments aside (tools/automat-memory.py code). Two answers with the same effect agree
+    (choose)."""
     from collections import Counter
-    out = Counter()
+    out, code = Counter(), _tool("automat-memory").code
     for part in re.split(r"(?m)^(?=diff --git )", text or ""):
         m = re.match(r"diff --git a/(\S+) b/", part)
         for line in part.splitlines()[1:] if m else ():
             if line.startswith(("+++", "---")) or not line.startswith(("+", "-")):
                 continue
-            body = line[1:].strip()
-            if not body or body.startswith(("#", "//")) and not body.startswith("#!"):
-                continue
-            for word in body.split():
+            for word in code(line[1:], m.group(1)).split():
                 if word != "\\":
                     out[(m.group(1), word)] += 1 if line[0] == "+" else -1
     import hashlib

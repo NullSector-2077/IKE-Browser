@@ -496,9 +496,11 @@ removed, was removed on 2026-12-07.
 
 **Going in circles** (`tools/automat-route.py` Loop, `tools/autofix-reserve.py
 --tried`). The fingerprint of each patch (its added and removed lines) is
-compared with the ones of this attempt and with those that already failed for
-this error: a patch that already failed is told to the model once, the same
-patch twice stops the attempt, and that is recorded.
+compared with those that already failed for this error, and what the patch did
+without its comments (`tools/automat-memory.py code`, docs/automat/JAMS.md 73)
+with what those whose own tests failed did: a patch that already failed is
+told to the model once. The same patch twice in one attempt is not kept and
+the next model is asked.
 
 (2026-12-03, cleanup of the simple chain: the reserve's old modes were removed: the inner loop with its
 strict format, cheap checks and rounds, the routing by kind of task, the rotation of `--first`/`--order`, and
