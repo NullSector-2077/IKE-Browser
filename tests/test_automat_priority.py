@@ -105,7 +105,7 @@ def test_the_daily_check_starts_waiting_work_in_the_order_of_the_classes():
     now = dt.datetime(2026, 11, 22, 5, 30, tzinfo=dt.timezone.utc)
     outcomes = []
     for n, branch in enumerate((CI_WORK, REAL, "automation/update/security-sandbox")):
-        outcomes.append({"work": "run/%d" % (100 + n), "outcome": "deferred", "workflow": "Tests", "url": "u",
+        outcomes.append({"work": "run/%d" % (100 + n), "outcome": "person", "workflow": "Tests", "url": "u",
                          "run": str(n), "created": "2026-11-22T0%d:00:00Z" % n, "branch": branch,
                          "artifact": "ai-work-outcome-report"})
     empty = {"components": [], "findings": []}

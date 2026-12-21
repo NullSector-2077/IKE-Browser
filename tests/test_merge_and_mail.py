@@ -10,6 +10,7 @@ wait for the owner's order."""
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -263,28 +264,50 @@ def test_a_pull_request_of_many_files_is_read_whole(monkeypatch):
     (["gh: HTTP 404"], []),                                 # nothing of GitHub's servers: raised at once
     (["gh: HTTP 403 rate limit"], []),
     (["gh: HTTP 5030"], []),
+    (["gh: no answer in 60 seconds"], [5]),                 # 2026-12-21: a stuck gh is given up, and read again
 ])
 def test_a_server_error_of_github_is_read_again_before_the_judge_gives_up(monkeypatch, errors, slept):
     """2026-12-20 (docs/automat/JAMS.md 66): GitHub answered HTTP 503 to the list of open pull requests, twice in
     three minutes; the judge ended there both times and a candidate whose checks had all passed waited for the
     hourly pass. A read is tried three times; what is not GitHub's own server error is raised at the first."""
-    left, waits = list(errors), []
+    left, waits, real_gh = list(errors), [], merge.gh
 
-    def gh(*args):
-        assert args == ("api", "repos/o/r/pulls?state=open")
+    def gh(*args, timeout=None):
+        assert args == ("api", "repos/o/r/pulls?state=open") and timeout == merge.API_SECONDS
         if left:
             raise RuntimeError("gh api: %s" % left.pop(0))
         return "[7]"
 
     monkeypatch.setattr(merge, "gh", gh)
     monkeypatch.setattr(merge.time, "sleep", waits.append)
-    raised = len(errors) > 2 or any("HTTP 50" not in e or "5030" in e for e in errors)
+    raised = len(errors) > 2 or not all(map(merge.BUSY.search, errors))
     if raised:
         with pytest.raises(RuntimeError):
             merge.api("repos/o/r/pulls?state=open")
     else:
         assert merge.api("repos/o/r/pulls?state=open") == [7]
     assert waits == slept
+    if errors:
+        return
+    # a read that does not answer is given up after API_SECONDS, as that error; a write is never cut half done
+    asked = []
+
+    def stuck(cmd, **kw):
+        asked.append(kw["timeout"])
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+    monkeypatch.setattr(merge.subprocess, "run", stuck)
+    monkeypatch.setattr(merge, "gh", real_gh)
+    with pytest.raises(RuntimeError, match=merge.NO_ANSWER_IN):
+        merge.api("repos/o/r/pulls")
+    assert asked == [merge.API_SECONDS] * 3 and waits == [5, 20]
+    with pytest.raises(RuntimeError):
+        merge.gh("api", "-X", "POST", "repos/o/r/merges")
+    assert asked[-1] is None
+    # (2026-12-21, JAMS.md 85) the tools that only read GitHub have no reader of their own: they read with this one
+    for name, reader in (("automat-scoreboard", "gh_api"), ("automation-health", "api"), ("automat-clock", "gh_api")):
+        function = getattr(load(name), reader)
+        assert (function.__name__, Path(function.__code__.co_filename).name) == ("api", "automerge.py"), name
+        assert '"gh", "api"' not in (ROOT / "tools" / (name + ".py")).read_text(), name
 
 
 def test_the_workflows_are_wired():
@@ -615,8 +638,10 @@ def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
     gpt = FULL_CHECKS + [{"name": "guard", "status": "completed", "conclusion": "success"}]
     for ref in ("chatgpt/fix-1", "chatgpt/automation/daily-maintenance"):
         assert decide(pr(ref), commits=[{"commit": {"message": "Fix"}}], checks=gpt)[0] == "person"
+    # nor a builder's branch of a component that has none, nor a reserved part's of no reserved part
     for ref in ("fix/1.1.22", "ui/1.1.22-desktops", "automation/verified-merge", "automation/update/",
-                "automation/autofix-main-2", "automation/daily-maintenance", "main"):
+                "automation/autofix-main-2", "automation/daily-maintenance", "main", "automation/builder/crates",
+                "automation/reserved/tool-no-such"):
         assert not merge.verified_branch(ref), ref
         assert decide(pr(ref), commits=[MAINT, FIX], files=CAND_FILES)[0] == "person", ref
     # a person's pull request (ChatGPT's too) is not even read: main() finds none of the automation
@@ -748,14 +773,10 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
     sha = "c" * 40
     base = {"sha": sha, "pr": 43, "runs": runs(), "skips": []}
     assert ledger._candidate_verdict({"candidate": base})[0] == "passed"
-    held = dict(base, merge={"sha": sha, "verdict": "person", "why": "not fully verified: build failed"})
+    held = dict(base, merge={"sha": sha, "why": "not fully verified: build failed"})
     state, reason, _url = ledger._candidate_verdict({"candidate": held})
     assert state == "retrying" and "build failed" in reason and "#43" in reason
-    held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"})
-    assert ledger._candidate_verdict({"candidate": held})[0] == "retrying"
-    blocked = dict(base, merge={"sha": sha, "verdict": "security", "why": "x"})
-    assert ledger._candidate_verdict({"candidate": blocked})[0] == "retrying"
-    older = dict(base, merge={"sha": "d" * 40, "verdict": "person", "why": "x"})      # an older commit's verdict
+    older = dict(base, merge={"sha": "d" * 40, "why": "x"})      # an older commit's verdict
     assert ledger._candidate_verdict({"candidate": older})[0] == "passed"
     # read back from the one comment (GET calls only)
     body = merge.person_text("not fully verified: build failed", "o", sha)
@@ -774,7 +795,7 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
             return [{"user": {"login": ledger.BOT}, "body": body}]
         raise RuntimeError("HTTP 404")
     cand_ = ledger.gather("o/r", api)["update_branches"][CAND]
-    assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"}
+    assert cand_["merge"] == {"sha": sha, "why": "not fully verified: build failed"}
 
 
 def test_arch_linux_runs_on_the_candidate(monkeypatch):
