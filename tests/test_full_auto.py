@@ -1427,6 +1427,16 @@ def test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructi
         assert bad not in text, bad
     assert memory.prompt_section(memory.empty(), comp, sig) == ""
     assert len(memory.prompt_section(mem, comp, sig, budget=12).split("```text\n")[1].split()) <= 13
+    # where the failure after an attempt stopped is told whole, the rest of an ending cut short (JAMS.md 87: cut
+    # to fourteen words, "invalid choice: 'manylinux_2_43_x86_64' (choose from ..." lost the choices)
+    stop = ("auditwheel repair: error: argument --plat: invalid choice: 'manylinux_2_43_x86_64' (choose from "
+            "'manylinux_2_41_x86_64', 'manylinux_2_40_x86_64', 'manylinux_2_39_x86_64')")
+    for detail, whole in (("the failure after it stopped at: %s (error %s)" % (stop, sig), True),
+                          ("its proof stopped at: %s, tried beside the fix a round took (Kilo / m)" % stop, True),
+                          ("its tests failed after it: " + stop, False)):
+        line = memory._line({"provider": "Kilo", "files": ["tools/build.sh"], "change": "PLATFORM=x",
+                             "outcome": "tests-failed", "detail": detail})
+        assert ("'manylinux_2_41_x86_64'" in line) is whole and line.endswith(detail) is whole, line
     # the simple chain adds it to the failure; the merge writes it
     assert "mem.prompt_section(memory, component, sig)" in (ROOT / "tools/automat-fix.py").read_text()
 
