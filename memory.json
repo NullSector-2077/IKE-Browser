@@ -3025,14 +3025,13 @@
     "attempt": 0,
     "change": "result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions]); if result.returncode != 0:; raise SystemExit(f\"build-translate-runt",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: auditwheel: error: cannot repair \"/tmp/tmp.TjzfI07BJ9/raw-cp314/ctranslate2-4.9.4-cp314-cp314-linux_x86_64.whl\" to \"manylinux_2_39_x86_64\" ABI because of the presence of too-recent versioned symbols.  (error 81e701a6fa80a325)",
     "did": "fb4932dded99cccf",
     "files": [
      "tools/translate-update.py"
     ],
     "model": "openai/gpt-oss-120b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex d2b55b1..90a51ee 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,9 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n+    result = subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions])\n+    if result.returncode != 0:\n+        raise SystemExit(f\"build-translate-runtime.sh failed with exit code {result.returncode}\")\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "outcome": "tests-failed",
     "ph": "fb4932dded99cccf",
     "proof": "untested",
     "provider": "Groq",
@@ -3749,9 +3748,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T16:42:42Z",
+   "at": "2026-12-21T19:41:08Z",
    "date": "2026-12-21",
-   "n": 77,
+   "n": 78,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
