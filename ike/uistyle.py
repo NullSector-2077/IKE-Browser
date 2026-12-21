@@ -786,6 +786,13 @@ class IkeStyle(QProxyStyle):
             target.setProperty("_KDE_NET_WM_SKIP_SHADOW", True)     # its shadow is painted
         return super().polish(target)
 
+    def unpolish(self, target):
+        if _is_menu(target) and getattr(target, "_ike_round", None) is None:
+            target.removeEventFilter(self)
+            target.clearMask()
+            target.setProperty("_KDE_NET_WM_SKIP_SHADOW", None)
+        return super().unpolish(target)
+
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.Resize and _is_menu(obj) and not self.menu_shadow():
             from . import polish
@@ -847,8 +854,8 @@ class IkeStyle(QProxyStyle):
             self._cyber_button(opt, p, widget)
             return
         widget = _real_widget(widget)
-        if element == QStyle.ControlElement.CE_ItemViewItem and widget is not None \
-                and widget.property(cyberstyle.ROWS) and isinstance(opt, QStyleOptionViewItem):
+        if element == QStyle.ControlElement.CE_ItemViewItem and cyberstyle.marked(widget, cyberstyle.ROWS) \
+                and isinstance(opt, QStyleOptionViewItem):
             opt = cyberstyle.row_option(opt)
         if element == QStyle.ControlElement.CE_MenuItem:
             opt = _menu_option(opt)
@@ -936,8 +943,8 @@ class IkeStyle(QProxyStyle):
     def subElementRect(self, element, opt, widget=None):
         r = super().subElementRect(element, opt, widget)
         SE = QStyle.SubElement
-        if element in (SE.SE_ItemViewItemText, SE.SE_ItemViewItemDecoration) and widget is not None \
-                and widget.property(cyberstyle.LIST):
+        if element in (SE.SE_ItemViewItemText, SE.SE_ItemViewItemDecoration) \
+                and cyberstyle.marked(widget, cyberstyle.LIST):
             # a drop-down list's rows start where a menu's do, not against its edge
             return QStyle.visualRect(opt.direction, opt.rect,
                                      QStyle.visualRect(opt.direction, opt.rect, r).translated(MENU_PAD, 0))
@@ -953,11 +960,9 @@ class IkeStyle(QProxyStyle):
                 and getattr(opt, "lineWidth", 0) > 0:
             cyberstyle.paint_field(p, opt)
             return
-        if element == QStyle.PrimitiveElement.PE_FrameFocusRect and widget is not None \
-                and widget.property(cyberstyle.ROWS):
+        if element == QStyle.PrimitiveElement.PE_FrameFocusRect and cyberstyle.marked(widget, cyberstyle.ROWS):
             return                   # the chosen row's outline is its mark (Fusion filled the text's part again)
-        if element == QStyle.PrimitiveElement.PE_PanelItemViewItem and widget is not None \
-                and widget.property(cyberstyle.ROWS):
+        if element == QStyle.PrimitiveElement.PE_PanelItemViewItem and cyberstyle.marked(widget, cyberstyle.ROWS):
             if opt.state & QStyle.StateFlag.State_Selected:
                 cyberstyle.paint_row(p, opt.rect, opt.palette)
             return
@@ -1051,7 +1056,7 @@ class IkeStyle(QProxyStyle):
             return self._own_menu_size(opt, size, widget)
         s = super().sizeFromContents(kind, opt, size, widget)
         CT = QStyle.ContentsType
-        if kind == CT.CT_ItemViewItem and widget is not None and widget.property(cyberstyle.LIST):
+        if kind == CT.CT_ItemViewItem and cyberstyle.marked(widget, cyberstyle.LIST):
             return QSize(s.width(), max(s.height(), menu_row_height(opt.fontMetrics)))
         if kind not in (CT.CT_PushButton, CT.CT_ToolButton, CT.CT_MenuItem):
             return s
@@ -1096,6 +1101,23 @@ def install(qapp):
     _style = IkeStyle(base)
     qapp.setStyle(_style)
     return _style
+
+
+def cyber_theme(cyber):
+    """A Cyber theme in use (cyber) or not: Cyber QML's look shows only with one (cyberstyle.follow_theme).
+    When that turns the look on or off, what is already made takes it or gives it back: the menus are
+    polished again (their frame, the desktop's shadow), the widgets dressed, the lists restyled."""
+    from PyQt6.QtWidgets import QApplication
+    if not cyberstyle.follow_theme(cyber) or not isinstance(QApplication.style(), IkeStyle):
+        return
+    style = QApplication.style()
+    for w in QApplication.allWidgets():
+        if _is_menu(w) and not w.isVisible() and w.style() is style:
+            style.unpolish(w)
+            style.polish(w)
+        elif cyberstyle.on():
+            cyberstyle.dress(w)
+    cyberstyle.restyle_lists()
 
 
 def screen_area(widget=None):
