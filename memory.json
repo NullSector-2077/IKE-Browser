@@ -2589,6 +2589,142 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --no-check-libc --plat \"$PLATFORM\" \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "c402eddc2c528219",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "candidate",
+    "ph": "c402eddc2c528219",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La costruzione del runtime di traduzione falliva a causa di una restrizione di auditwheel sulle versioni di glibc. Ho aggiunto un flag a auditwheel per disabilitare il controllo severo della versione minima di glibc. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparat"
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\; subprocess.run([\"bash\", str(Path(root) / SCR",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "348d3cb85b3c7003",
+    "files": [
+     "tools/build-translate-runtime.sh",
+     "tools/translate-update.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "candidate",
+    "ph": "348d3cb85b3c7003",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La manutenzione falliva perch\u00e9 il motore di traduzione (ctranslate2) non si compila pi\u00f9 con le librerie di sistema del computer che fa i pacchetti: i simboli che produce sono troppo nuovi per il formato che il controllo finale (auditwheel) accetta, e il tentativo gi\u00e0 fatto di for"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=linux_x86_64 # Arch Linux e sistemi con glibc 2.41+",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "75c238450e781657",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "cf77cc9c4a5cef97",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il fallimento \u00e8 avvenuto durante la riparazione della ruota di ctranslate2 con auditwheel: la ruota contiene simboli troppo recenti per l'ABI manylinux_2_39. Poich\u00e9 il browser \u00e8 per Arch Linux, che ha una versione pi\u00f9 recente di glibc, abbiamo cambiato la piattaforma target in 'l"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_28_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "4a1c98fdd92bbdec",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "candidate",
+    "ph": "5b97252a075a1545",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il job fallisce perch\u00e9 il wheel di CTranslate2 contiene simboli di libreria pi\u00f9 recenti della piattaforma manylinux_2_39; modificando PLATFORM in manylinux_2_28_x86_64 il wheel sar\u00e0 compatibile e auditwheel potr\u00e0 ripararlo. _(Una riserva (OpenRouter / openrouter/free) ha preparat"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/build-translate-runtime.sh: a changed line touches what it downloads or trusts, a download ((cd \"$work/ct2/python\" && CTRANSLATE2_ROOT=\"$work/prefix\" \"$env/bin/pi) - tools/bui",
+    "files": [],
+    "model": "flint-v1.1-free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenCode",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-gnu-unique\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "936ff6017a118c0f",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/openai/gpt-oss-20b",
+    "outcome": "candidate",
+    "ph": "936ff6017a118c0f",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il problema era che auditwheel non riusciva a riparare il wheel a causa di simboli GLIBC troppo recenti. La soluzione \u00e8 disabilitare la generazione di simboli versionati durante la compilazione di CTranslate2. Ho aggiunto l\u2019opzione -fno-gnu-unique al flag CXX per evitare la versi"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_35_x86_64 # glibc 2.35 (Ubuntu 22.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "4a6efcb5dc1baca7",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-meromero:free",
+    "outcome": "candidate",
+    "ph": "f3f9b6961124e212",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il fallimento \u00e8 causato da auditwheel che non riesce a riparare il wheel di CTranslate2 perch\u00e9 contiene simboli troppo recenti per la piattaforma manylinux target. Questo accade perch\u00e9 il builder (Ubuntu 26.04) usa una glibc molto recente. Ho cambiato la piattaforma di build in m"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_43_x86_64 # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "b1d14a73ba9fc4a5",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1306106..bc2024c 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_43_x86_64  # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "70b2f9a8dbf8c659",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime falliva perch\u00e9 il tag manylinux era troppo vecchio per il glibc di Ubuntu 26.04. Ho aggiornato PLATFORM al glibc 2.43 del builder. _(Una riserva (Kilo / reflection/beam-contributor) ha preparato una correzione.)_",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@e2bc2dd6dd0c696d": [
@@ -3297,9 +3433,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T11:26:59Z",
+   "at": "2026-12-21T13:32:36Z",
    "date": "2026-12-21",
-   "n": 63,
+   "n": 64,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
