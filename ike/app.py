@@ -52,6 +52,9 @@ class IkeApp(QObject):
         self.qapp = qapp
         self.config = config
         self.interface = interface_of_run(config, CONFIG_DIR)     # until a restart (Settings, Appearance)
+        if self.interface == "cyber-qml":
+            from . import cyberstyle
+            cyberstyle.turn_on()          # its menus, lists and buttons too, before the first window
         self._make_protection(config)
         self._make_own_data(config)
         self._make_services(config)
