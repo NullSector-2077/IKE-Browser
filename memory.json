@@ -2219,12 +2219,12 @@
     "attempt": 0,
     "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DCMAKE_CXX_FLAGS=\"-msse4.1\"",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (OpenRouter / openrouter/free)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "openrouter/free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "727a75e46281bd89",
     "proof": "untested",
     "provider": "OpenRouter",
@@ -2267,13 +2267,12 @@
     "attempt": 0,
     "change": "cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install -- -Wl,--allow-multiple-definition",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error 0066a86fead4c54f)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "qwen/qwen3.8-27b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7a38780..60beded 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -58,7 +58,7 @@ cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -D\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n-cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n+cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install -- -Wl,--allow-multiple-definition\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n \n for python in \"$@\"; do\n",
+    "outcome": "tests-failed",
     "ph": "8a3fb35d136e7dd4",
     "proof": "untested",
     "provider": "Groq",
@@ -2990,9 +2989,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T01:35:21Z",
+   "at": "2026-12-21T01:54:00Z",
    "date": "2026-12-21",
-   "n": 57,
+   "n": 58,
    "sig": "bdba72d08fb83e48",
    "since": "2026-12-21"
   },
