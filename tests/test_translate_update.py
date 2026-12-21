@@ -338,12 +338,19 @@ def test_the_candidates_build_is_wired_into_the_daily_maintenance():
     assert "tools/translate-update.py published" in check
 
 
-@pytest.mark.parametrize("repairs", [False, True])
-def test_a_refused_packaging_says_which_symbols_are_too_new(tmp_path, repairs):
+TOO_NEW = ["newer than glibc 2.39 of the tag: exp2m1f (GLIBC_2.43)",
+           "newer than glibc 2.39 of the tag: pthread_new (GLIBC_2.41)"]
+
+
+@pytest.mark.parametrize("repairs, platform, told", [(False, "manylinux_2_39_x86_64", TOO_NEW),
+                                                     (True, "manylinux_2_39_x86_64", []),
+                                                     (False, "linux_x86_64", [])])
+def test_a_refused_packaging_says_which_symbols_are_too_new(tmp_path, repairs, platform, told):
     """auditwheel's refusal names no symbol; the build's log then shows what auditwheel show reads of the wheel
     (JAMS.md 88: five fixes in a row guessed the platform tag from that refusal alone), and the functions of the
     wheel's libraries and CTranslate2's taken from a glibc newer than the tag's (JAMS.md 90: auditwheel named
-    libm's GLIBC_2.43, not the function)."""
+    libm's GLIBC_2.43, not the function). A tag with no glibc version (an AI tried linux_x86_64) names none:
+    every function was "newer", and their lines pushed the error out of the log's end the AIs read."""
     script = (ROOT / "tools" / "build-translate-runtime.sh").read_text("utf-8")
     block = re.search(r"\n(  if ! PATH=.*?auditwheel repair.*?\n  fi\n)", script, re.S).group(1)
     env, tools = tmp_path / "env" / "bin", tmp_path / "tools"
@@ -367,9 +374,7 @@ def test_a_refused_packaging_says_which_symbols_are_too_new(tmp_path, repairs):
     (tmp_path / "prefix" / "lib" / "libctranslate2.so.4").write_bytes(b"\x7fELF")
     done = subprocess.run(["bash", "-c", "set -euo pipefail\n" + block], capture_output=True, text=True, env={
         "PATH": "%s:/usr/bin:/bin" % tools, "env": str(tmp_path / "env"), "work": str(tmp_path), "tag": "cp314",
-        "PLATFORM": "manylinux_2_39_x86_64"})
+        "PLATFORM": platform})
     assert done.returncode == (0 if repairs else 1)
-    told = [line for line in done.stderr.splitlines() if line.startswith("newer than glibc 2.39")]
     assert ("GLIBCXX_3.4.34" in done.stderr) is not repairs
-    assert told == ([] if repairs else ["newer than glibc 2.39 of the tag: exp2m1f (GLIBC_2.43)",
-                                        "newer than glibc 2.39 of the tag: pthread_new (GLIBC_2.41)"])
+    assert [line for line in done.stderr.splitlines() if line.startswith("newer than glibc")] == told

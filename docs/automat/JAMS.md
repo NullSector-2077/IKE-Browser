@@ -1624,10 +1624,13 @@ left free (21, the old recipes, 2026-12-07).
 - **Cause**: `auditwheel show` names each library with its versions, never the symbols behind a version.
 - **Done**: `tools/build-translate-runtime.sh`: a refused packaging also prints each function that the wheel's
   libraries and CTranslate2's take from glibc at a version newer than the tag's (`objdump -T`, already on the
-  machine), one line each, with its version.
+  machine), one line each, with its version, at most 40. Only a manylinux tag holds a glibc version: when an
+  AI then tried "linux_x86_64" (attempt 34), the first version of this report read every function as newer and
+  printed 117 lines, which pushed auditwheel's own refusal of that tag towards the edge of the log's end the
+  AIs read. A tag with no glibc version now names none.
 - **Guard**: `tests/test_translate_update.py::test_a_refused_packaging_says_which_symbols_are_too_new`: a too
   new function of the wheel and one of CTranslate2's are named, older ones and the tag's own version are not,
-  nothing when it repairs.
+  nothing when it repairs, nothing for a tag with no glibc version.
 - **Rule**: a refusal is told down to the line a fix changes, never only the part it is in.
 
 ## Prepared responses (what Claude does, in order)
