@@ -1583,6 +1583,21 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: what a failure said is cut last: the words an AI needs to go further are the ones kept.
 
 
+### 88. A packaging refused named no symbol, and five fixes guessed the platform tag (2026-12-21, PR #550, attempts 27 to 31)
+
+- **Sign**: the translator's runtime, built on Ubuntu 26.04 since its runner moved (2026-12-07, `tools/ci-pins.py`),
+  stopped at "auditwheel: error: cannot repair ... to "manylinux_2_39_x86_64" ABI because of the presence of
+  too-recent versioned symbols". The AIs answered 2_35, 2_41, 2_43, 2_42 and 2_38 in turn: none can pass.
+- **Cause**: the refusal says that some symbols are too new, never which ones nor of which library (glibc's
+  own, or GCC's C++ library), so the log held nothing a fix could start from but the tag; and an AI reads only
+  the log, it runs nothing.
+- **Done**: `tools/build-translate-runtime.sh`: a refused `auditwheel repair` prints `auditwheel show` of the
+  same wheel (its versioned symbols per library, the tag they hold it to) before the build fails.
+- **Guard**: `tests/test_translate_update.py::test_a_refused_packaging_says_which_symbols_are_too_new` (refused:
+  the symbols in the log and the build fails; repaired: nothing more).
+- **Rule**: a build step that refuses tells why in the log, in the words of the tool that knows.
+
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

@@ -5,7 +5,9 @@ source is a fixture."""
 
 import importlib.util
 import io
+import re
 import shutil
+import subprocess
 import urllib.error
 from pathlib import Path
 
@@ -332,3 +334,22 @@ def test_the_candidates_build_is_wired_into_the_daily_maintenance():
     assert "name: translate-engine" in flow and "name: translate-catalog" in flow and "retention-days: 90" in flow
     check = (ROOT / ".github" / "workflows" / "daily-check.yml").read_text("utf-8")
     assert "tools/translate-update.py published" in check
+
+
+@pytest.mark.parametrize("repairs", [False, True])
+def test_a_refused_packaging_says_which_symbols_are_too_new(tmp_path, repairs):
+    """auditwheel's refusal names no symbol; the build's log then shows what auditwheel show reads of the wheel
+    (JAMS.md 88: five fixes in a row guessed the platform tag from that refusal alone)."""
+    script = (ROOT / "tools" / "build-translate-runtime.sh").read_text("utf-8")
+    block = re.search(r"\n(  if ! PATH=.*?auditwheel repair.*?\n  fi\n)", script, re.S).group(1)
+    env = tmp_path / "env" / "bin"
+    env.mkdir(parents=True)
+    (env / "auditwheel").write_text(
+        "#!/bin/bash\nif [ \"$1\" = show ]; then echo 'libstdc++.so.6 with versions GLIBCXX_3.4.34'; exit 0; fi\n"
+        + ("exit 0\n" if repairs else "echo 'auditwheel: error: cannot repair' >&2; exit 1\n"))
+    (env / "auditwheel").chmod(0o755)
+    done = subprocess.run(["bash", "-c", "set -euo pipefail\n" + block], capture_output=True, text=True, env={
+        "PATH": "/usr/bin:/bin", "env": str(tmp_path / "env"), "work": str(tmp_path), "tag": "cp314",
+        "PLATFORM": "manylinux_2_39_x86_64"})
+    assert done.returncode == (0 if repairs else 1)
+    assert ("GLIBCXX_3.4.34" in done.stderr) is not repairs
