@@ -3132,14 +3132,13 @@
     "attempt": 0,
     "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multip",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: auditwheel: error: cannot repair \"/tmp/tmp.x3DaZ30wWW/raw-cp314/ctranslate2-4.9.4-cp314-cp314-linux_x86_64.whl\" to \"manylinux_2_39_x86_64\" ABI because of the presence of too-recent versioned symbols.  (error c23ef6f2776c8ef9)",
     "did": "a2f5dbd2f9ce972e",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.5-flash-lite",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex f63b1bb..27c5dad 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -54,7 +54,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n   git -C \"$work/ct2/third_party/$name\" fetch -q --depth 1 origin tag \"$tag\"\n   git -C \"$work/ct2/third_party/$name\" checkout -q \"$tag\"\n done\n-cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\\n+cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" -DCMAKE_C_FLAGS=\"-D_GLIBCXX_USE_CXX11_ABI=1\" \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n",
+    "outcome": "tests-failed",
     "ph": "a2f5dbd2f9ce972e",
     "proof": "untested",
     "provider": "Antigravity",
@@ -3856,9 +3855,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T20:29:35Z",
+   "at": "2026-12-21T20:57:41Z",
    "date": "2026-12-21",
-   "n": 81,
+   "n": 82,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
