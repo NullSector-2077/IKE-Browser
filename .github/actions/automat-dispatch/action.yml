@@ -8,7 +8,9 @@
 #              candidate's pull request run reaches the fix by autofix.yml's workflow_run: one path each)
 #   ask merge  a passed dispatch of the automation, to the verified merge (automerge.yml, review 2 of 1.1.19,
 #              H1); on main, after a merge made by itself, to the release notice (release-ready.yml, H2)
-# Only on main and the automation's own branches; anything else (a person's run) asks nothing. The caller
+# Only on main and the automation's own branches (every branch tools/automerge.py verified_branch judges, a
+# reserved part's repair included: 2026-12-21, it was missing and its result went to nobody; never a trial's,
+# tools/automat-trial.py); anything else (a person's run) asks nothing. The caller
 # checks this folder out and gives its job "actions: write"; the job's "if" holds only the result it hands on.
 name: AUTOMAT's dispatch
 description: "a failed run to the automatic fix, a passed one to the merge, for the automation's own runs only"
@@ -33,7 +35,7 @@ runs:
       run: |
         branch="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
         case "$branch" in
-          main|automation/autofix-main|automation/autofix-proof|automation/update/*|automation/builder/*) ;;
+          main|automation/autofix-main|automation/autofix-proof|automation/update/*|automation/builder/*|automation/reserved/*) ;;
           *) echo "$branch is not a branch of the automation: nothing to ask"; exit 0 ;;
         esac
         bot="github-actions[bot]"

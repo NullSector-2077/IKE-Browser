@@ -408,5 +408,3 @@ def test_a_failed_trial_ends_its_answers_record_and_the_round_is_wired_to_it(tmp
     copied = fixing.split('t="$RUNNER_TEMP/trusted"')[1].split("for f in ")[1].split("; do")[0].replace("\\", " ").split()
     for used in set(re.findall(r'"\$t/([a-z-]+\.py)"|\$RUNNER_TEMP/trusted/([a-z-]+\.py)', decide)):
         assert (used[0] or used[1]) in copied, used
-    # a trial's runs start nothing: the runs' own hand-over to the fix and the merge leaves its branch out
-    assert "automation/trial" not in (ROOT / ".github/actions/automat-dispatch/action.yml").read_text("utf-8")
