@@ -1287,10 +1287,12 @@ def record(a, names, root):
     # taken back by AUTOMAT's own repair: its record ends with that reason, and keeps its patch for the next
     # attempt to start from (tools/automat-memory.py). Its own proof failed and AUTOMAT took the fix back: its
     # record ends as failed now, in the round that asks nobody, so the next one's AIs are shown it among the
-    # failures and the same answer is not taken twice (docs/automat/JAMS.md 67)
+    # failures and the same answer is not taken twice (docs/automat/JAMS.md 67). Its proof failed further on and
+    # it stays: no failure of the error it answered, its patch is not one that "already failed" (JAMS.md 69)
     repaired = _tool("automat-repair", root).read(a.repair)
     ended = ["--outcome", "merge-refused", "--detail", refused] if refused else \
-        ["--outcome", "tests-failed", "--failure", a.failure or ""] if repaired.get("fixes") else []
+        ["--outcome", "tests-failed", "--failure", a.failure or ""] if repaired.get("fixes") else \
+        ["--outcome", "partial", "--failure", a.failure or ""] if repaired.get("past") else []
     if ended:
         _inner(root).run([sys.executable, "-I", str(Path(root) / "tools" / "automat-memory.py"), "note",
                           "--memory", str(a.memory), "--component", a.component] + ended, Path(a.memory).parent)

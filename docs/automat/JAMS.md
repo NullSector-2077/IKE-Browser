@@ -1199,32 +1199,39 @@ left free (21, the old recipes, 2026-12-07).
   ...`, `x.sh: line 3: syntax error: ...`, `CMake Error ...`), and `marks` gives each error line of a failure its
   fingerprint, the first one first; a line that only says a command failed (`... returned non-zero exit status
   1`, `Process completed with exit code 1`) is the same whatever the error under it was and marks none. The
-  round writes the first error of the failure a fix answers in the fix's
-  commit (`First error: <mark>`, from the plan's own text, never by an AI). When that fix's proof fails,
-  `tools/automat-repair.py failed_fixes` reads the failed job's log (`tools/automat-trial.py shown`): the fix
-  comes out when the log still shows the error it answered, or one a fix under it answered, and then every fix
-  down to that one comes out with it; a fix whose log shows none of them got past, stays, and the AIs are asked
-  for the next error with it in place. A second answer whose failed proof shows errors, none of them one the
+  round writes the errors of the failure a fix answers in the fix's
+  commit (`Errors answered: <mark>,...`, eight at most, from the plan's own text, never by an AI). When that
+  fix's proof fails, `tools/automat-repair.py failed_fixes` reads the failed job's log (`tools/automat-trial.py
+  shown`): the fix comes out when the log still shows an error it answered, or one a fix under it answered, and
+  then every fix down to that one comes out with it; a fix whose log shows errors, none of them those, got past,
+  stays, and the AIs are asked for the next error with it in place. Its record in AUTOMAT's memory ends
+  "partial", no failure of the error it answered: the same patch is not one that "already failed" there. A second answer whose failed proof shows errors, none of them one the
   branch's fixes answered, is taken as one that passed (`further`), unless the fix's log says the same of the
   fix; the fix made of it carries the error the trial answered, the round's before, never the failure of the
   fix it replaces. Where nothing says what a fix answered, a log cannot be read or a log names no error (it only
   says a command failed), everything is as before.
-- **Guard**: `tests/test_automat_repair.py`, `test_a_fix_whose_proof_failed_further_on_stays` (thirteen cases);
-  `tests/test_automat_trial.py`, `test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer`
-  (eleven); `tests/test_full_auto.py`, `test_the_error_signature_is_stable_across_runs` (a build's errors, the
-  lines that mark none, the commit line). Tried on the seven real logs of 2026-12-20: attempts 21 and 22 and the
-  first trial still show the link, the second and third trials show the packaging alone, and attempt 23 (a
-  wrong option: the builder printed its usage and stopped before the link) names no error, so it comes out as
-  before and its trial, which got past the link, is the next round's answer.
+- **Guard**: `tests/test_automat_repair.py`, `test_a_fix_whose_proof_failed_further_on_stays` (fifteen cases)
+  and the record's test (a fix that stays ends "partial"); `tests/test_automat_trial.py`,
+  `test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer` (fourteen); `tests/test_full_auto.py`,
+  `test_the_error_signature_is_stable_across_runs` (a build's errors, the lines that mark none, the plan's
+  notes, the commit line). Tried on the real logs of #550: of 2026-12-20, attempts 21 and 22 and the first
+  trial still show the link, the second and third trials show the packaging alone, and attempt 23 (a wrong
+  option: the builder printed its usage and stopped before the link) names no error, so it comes out as before
+  and its trial, which got past the link, is the next round's answer; of the thirteen failed attempts 8 to 20,
+  twelve come out as before and one stays (attempt 18, below).
 - **Rule**: a proof that fails says more than "failed": where it stopped. An answer is judged by whether the
-  error it was asked for is still there, never by whether everything after it works too.
-- **Still open**: an answer that breaks the build sooner than the error it answered, with an error line of its
-  own, also "gets past" and stays: the next fix that repairs the break shows the old error again, and both come
-  out. The record
-  AUTOMAT's memory keeps of a fix that stays still ends "tests-failed", and the AIs read it among the failures
-  of another error. The signatures of build errors changed with this entry: what the memory held under the old
-  ones is shown as other errors' attempts. A log longer than what the plan keeps of it may hide the error from
-  both sides. Closes "a fix that solved half of the error is taken out whole" of jam 67.
+  errors it was asked for are still there, never by whether everything after them works too. "Got past" needs
+  an error the log names: a line that only says a command failed proves nothing.
+- **Still open**: a log cannot say whether a new error is further on or sooner. An answer that breaks the build
+  with an error line of its own "gets past" and stays (attempt 18 of #550 called a subcommand the packager does
+  not have: `auditwheel: error: argument command: invalid choice`); the next rounds are asked for that error
+  with it in place, and it comes out only when a later fix shows the answered error again, with that fix. An
+  error line whose text changes at each run (a temporary directory's name at its end) is never seen again and
+  reads as gone. Forms no pattern knows (`cp: cannot stat`, `command not found`) name no error: such a failure
+  is handled as before this entry. Of a failed job the log's last lines are read (what the plan keeps): an
+  error above them is not seen, by either side. The signatures of build errors changed with this entry: what
+  the memory held under the old ones is shown as other errors' attempts. Closes "a fix that solved half of the
+  error is taken out whole" of jam 67.
 
 ## Prepared responses (what Claude does, in order)
 

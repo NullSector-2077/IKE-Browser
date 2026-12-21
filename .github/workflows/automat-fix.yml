@@ -413,7 +413,7 @@ jobs:
           gone = set(sys.argv[1].split(","))
           print(json.dumps([n for n in sys.stdin.read().split(",") if n and n not in gone]))' "$gone")
           if [ -n "$gone" ]; then echo "not asked (the weekly check found them not free): $gone"; fi
-          # a trial's proven answer is the round's one answer: its provider's jobs carry it, nobody is asked
+          # the answer taken from a trial is the round's one answer: its provider's jobs carry it, nobody is asked
           if [ "$TRIAL" = passed ]; then
             list=$(python3 -I tools/automat-trial.py provider --out "$RUNNER_TEMP/context/trial")
           fi
@@ -551,7 +551,8 @@ jobs:
           python3 tools/automat-fix.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
           echo "$PROVIDER" > "$b/provider.txt"
           python3 tools/automat-fix.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"
-      # the answer a trial proved (the job prep read it, no key): in the AI's place, nobody is asked
+      # the answer taken from a trial, its proof passed or failed further on than the fix's (the job prep read it,
+      # no key): in the AI's place, nobody is asked
       - name: The answer a trial proved
         if: steps.prep.outputs.ready == 'yes' && needs.prep.outputs.trial == 'passed'
         run: |
@@ -1051,15 +1052,15 @@ jobs:
           fi
           how="every free AI at once, the answer the proofs chose"
           if [ "$TRIAL" = passed ]; then how="nobody asked, the answer a trial took further beside the fix before"; fi
-          # the first error of the failure this fix answers (tools/automat-memory.py FIRST): when its own proof
-          # fails, the next round reads there whether that error still stands (tools/automat-repair.py back).
+          # the errors of the failure this fix answers (tools/automat-memory.py answered): when its own proof
+          # fails, the next round reads there whether one of them still stands (tools/automat-repair.py back).
           # A trial's answer was written for the failure of the round before, not for this round's
           if [ "$TRIAL" = passed ]; then
-            first=$(python3 -I "$t/automat-trial.py" first --out "$RUNNER_TEMP/context/trial")
+            answered=$(python3 -I "$t/automat-trial.py" answered --out "$RUNNER_TEMP/context/trial")
           else
-            first=$(python3 -I "$t/automat-memory.py" first --failure "$RUNNER_TEMP/context/failure.md")
+            answered=$(python3 -I "$t/automat-memory.py" answered --failure "$RUNNER_TEMP/context/failure.md")
           fi
-          first=$(printf '%s\n' "$first" | grep -Ex 'First error: [0-9a-f]{16}' || true)
+          answered=$(printf '%s\n' "$answered" | grep -Ex 'Errors answered: [0-9a-f]{16}(,[0-9a-f]{16}){0,7}' || true)
           {
             printf 'autofix: attempt %s after a failure of "%s"\n\n' "$ATTEMPT" "$WORKFLOW"
             printf 'Chain: AUTOMAT'"'"'s simple chain (round %s; %s)\n' "$ROUND" "$how"
@@ -1077,7 +1078,7 @@ jobs:
               esac
             fi
             if grep -q . "$RUNNER_TEMP/proof"; then cat "$RUNNER_TEMP/proof"; fi
-            [ -n "$first" ] && printf '%s\n' "$first"
+            [ -n "$answered" ] && printf '%s\n' "$answered"
             printf 'Run: %s\n' "$RUN_URL"
             printf 'Author: %s\n' "$used"
           } > "$RUNNER_TEMP/message"
