@@ -494,19 +494,16 @@ jobs:
           fi
           if [ -n "$WORKFLOW_TOKEN" ]; then
             echo "Pushed with the owner's token: the pull request's own Tests, Security and Arch Linux start"
-          elif [ "$push" = "true" ]; then
-            retry gh workflow run tests.yml --ref "$BRANCH"
-            retry gh workflow run security.yml --ref "$BRANCH" || echo "::warning::the security checks could not be started"
-            retry gh workflow run arch.yml --ref "$BRANCH" || echo "::warning::arch.yml could not be started (tools/automerge.py starts it)"
           else
-            # the same candidate as yesterday: its tests were started then, unless that run stopped
-            runs=$(retry gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?head_sha=$seen&per_page=1" --jq '.total_count')
-            if [ "${runs:-0}" = "0" ]; then retry gh workflow run tests.yml --ref "$BRANCH"; fi
+            # only the merge starts a commit's checks (tools/automerge.py start_owed: what never ran, or was lost,
+            # on this commit or on yesterday's same candidate): it is woken here
+            retry gh workflow run automerge.yml --ref main -f sha="$sha" \
+              || echo "::warning::the merge could not be woken: its hourly pass starts the checks"
           fi
 
   # A run the automation started with the workflow's token sends no "workflow_run" (events of that token start
   # nothing else): the proof of an untested fix (this workflow rehearsed on the fix's branch: tools/automerge.py
-  # ensure_runs, tools/automat-rules.py PROOF_NEEDED) and a run of main started by AUTOMAT's clock. Until
+  # start_owed, tools/automat-rules.py PROOF_NEEDED) and a run of main started by AUTOMAT's clock. Until
   # 2026-12-19 nobody was told when such a run ended: a failed proof waited for the merge's hourly pass and then
   # for the daily check before an AI saw it (docs/automat/JAMS.md, 42). Its failure is handed to the automatic
   # fix here, at once, by the one rule of .github/actions/automat-dispatch (a scheduled run or a person's reaches

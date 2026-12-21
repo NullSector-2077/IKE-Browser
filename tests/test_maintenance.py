@@ -1029,7 +1029,7 @@ def test_the_candidate_pull_request_carries_the_report():
     assert 'python3 tools/maintenance-report.py --components "$cand/component.json"' in publish
     assert "tools/maintenance-ledger.py gather" in publish and '--candidate-sha "$sha"' in publish
     assert "--grep '^autofix:'" in publish
-    assert 'gh workflow run security.yml --ref "$BRANCH"' in publish
+    assert 'gh workflow run automerge.yml --ref main -f sha="$sha"' in publish        # the merge starts its checks
 
 
 def test_the_maintenance_is_documented():
@@ -1435,8 +1435,8 @@ def test_the_security_workflows_are_wired():
     assert 'outcome ai "$ids: $licences: the AI fix takes the branch"' in update
     assert "git add ike-adblock/Cargo.lock ike-adblock/Cargo.toml docs/THIRD-PARTY.md licenses/RUST-CRATES.txt" in update
     assert 'outcome ai "$ids: the update changed more than' in update and "exit 1" not in update.split("id: push")[0]
-    assert 'gh workflow run tests.yml --ref "$PUSH_BRANCH"' in update
-    assert 'gh workflow run security.yml --ref "$PUSH_BRANCH"' in update
+    assert 'gh workflow run automerge.yml --ref main -f sha="$(git rev-parse HEAD)"' in update   # it starts them
+    assert "gh workflow run tests.yml" not in update and "gh workflow run security.yml" not in update
     assert "gh pr merge" not in update and "--draft" in update
     # not cleared (2026-12-07): the simple chain takes the branch with cargo's reasons, never a person
     assert "tools/security-fix.py handover" in update and "name: autofix-failure" in update

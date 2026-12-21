@@ -977,7 +977,7 @@ def test_the_merge_reads_each_commits_files_on_the_fix_of_main_too(monkeypatch, 
     monkeypatch.setattr(merge, "file_at", lambda repo, path, ref: (old if path == RESERVED_FLOW and ref == "b" * 40 else
                                                                    old + "# x\n" if data else "x = %d;\n" % (ref == "a" * 40)))
     monkeypatch.setattr(merge, "environment_tests", lambda repo: {"tests/test_a.py::test_a"})
-    commits, files = merge._pr_contents("o/r", pr, "a" * 40)
+    commits, files = merge._pr_contents("o/r", pr, "a" * 40, listed["/commits"])
     assert commits[0]["files"] == [name] and (files[0].get("old_source") == old) == bool(data)
     assert "simple rules" not in merge.ai_requirements(pr, commits, files, None)[1]
 

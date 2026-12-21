@@ -92,8 +92,10 @@ def _when(text):
 
 def counts(run, marked):
     """A run on main that did the scheduled work: started by the schedule, or by a dispatch (by the clock only, for
-    a workflow that tells them apart)."""
-    if run.get("head_branch") != "main" or run.get("event") not in ("schedule", "workflow_dispatch"):
+    a workflow that tells them apart), and not cancelled (2026-12-21: a waiting run that a newer one replaced in its
+    queue did nothing)."""
+    if run.get("head_branch") != "main" or run.get("event") not in ("schedule", "workflow_dispatch") or \
+            run.get("conclusion") == "cancelled":
         return False
     return run["event"] == "schedule" or not marked or str(run.get("display_title") or "").endswith(CLOCK_MARK)
 

@@ -39,6 +39,11 @@
 # recipes, the inner rounds) was removed on 2026-12-02 by the owner's decision: it never repaired a
 # fault by itself, the simple chain did. See docs/MAINTENANCE.md.
 name: Automatic fix
+# the work in the run's name: the merge hands a failed proof nobody acted on over at most once an hour
+# (tools/automerge.py hand_over, PLAN_TITLE)
+run-name: >-
+  ${{ inputs.work && format('Automatic fix: {0}', inputs.work)
+  || inputs.run_id && format('Automatic fix: run/{0}', inputs.run_id) || '' }}
 
 on:
   workflow_run:
@@ -318,7 +323,7 @@ jobs:
             outcome ai "$ids: cargo-deny still reports it after the update: the AI fix takes the branch"
           fi
           echo "outcome=ready" >> "$GITHUB_OUTPUT"
-      - name: Push the branch, open the draft PR and start the checks
+      - name: Push the branch, open the draft PR and wake the merge
         id: push
         if: steps.update.outputs.outcome == 'ready' || steps.update.outputs.outcome == 'ai'
         env:
@@ -379,9 +384,9 @@ jobs:
           # not cleared: the AI fix runs the checks after its own change (a Security run now would only hand the
           # same advisory back)
           if [ "$OUTCOME" = ai ]; then exit 0; fi
-          # the candidate's own pull request stays as it is; its checks run again, as an isolated branch's do
-          retry gh workflow run tests.yml --ref "$PUSH_BRANCH"
-          retry gh workflow run security.yml --ref "$PUSH_BRANCH"
+          # the candidate's own pull request stays as it is; its checks run again, as an isolated branch's do: the
+          # merge starts them (tools/automerge.py start_owed), woken here
+          retry gh workflow run automerge.yml --ref main -f sha="$(git rev-parse HEAD)"
           echo "$PUSH_BRANCH took the fixed version: $msg" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
       # not cleared: AUTOMAT's simple chain takes the branch (kind security), from the failure description below
       - name: The failure the AI fix gets
