@@ -174,11 +174,11 @@ def test_in_the_simple_chain_each_provider_is_asked_and_nothing_is_kept_for_a_re
     spec2 = importlib.util.spec_from_file_location("quota_rules", ROOT / "tools" / "ai-quota.py")
     quota = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(quota)
-    budget = quota.Budget(quota.load_limits(), None, "automation/update/python", available=["Groq", "Z.AI"])
+    budget = quota.Budget(quota.load_limits(), None, "automation/update/python")
     assert budget.allows("Groq", 4000) == (True, "") and budget.allows("Z.AI", 4000) == (True, "")
-    assert not hasattr(budget, "reviews_needed")
+    assert not hasattr(budget, "reviews_needed") and not hasattr(budget, "available")
     text = (ROOT / "tools" / "autofix-reserve.py").read_text()
-    assert "available=named or has_key" in text and "n not in gone" not in text and "spend.simple" not in text
+    assert not re.search(r"\bavailable=", text) and "n not in gone" not in text and "spend.simple" not in text
 
 
 def test_a_fix_already_in_the_work_tree_is_judged_not_refused(tmp_path):
@@ -602,8 +602,7 @@ def test_the_last_provider_with_room_writes_instead_of_waiting_as_a_reviewer():
     spec2 = importlib.util.spec_from_file_location("quota_last", ROOT / "tools" / "ai-quota.py")
     quota = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(quota)
-    budget = quota.Budget(quota.load_limits(), None, "automation/update/python",
-                          available=["Antigravity", "Groq", "Z.AI", "OpenRouter"])
+    budget = quota.Budget(quota.load_limits(), None, "automation/update/python")
     for name in ("Groq", "Z.AI", "OpenRouter"):
         budget.mark_spent(name, "its own headers say nothing is left today")
     assert budget.allows("Antigravity", 5000) == (True, "")
