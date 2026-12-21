@@ -5,6 +5,9 @@
 - Carbon and Cyber graphite paint their carbon fibre in the bookmarks bar too, as in the toolbar.
 - A theme's colour of icon lines (Cyber graphite's azure) paints the icons of a set shipped with I.K.E.
   only: with the desktop's icons every icon keeps the text colour, none half azure, half white.
+- With a Cyber theme (I.K.E. Cyber, Cyber graphite) every menu and popup has its corners cut at
+  45 degrees, an outline in the theme's azure and its highlighted row cut the same way, with KDE's Breeze
+  too; every other theme and "Follow the system" keep the menus as they were.
 
 ## 1.2.3
 

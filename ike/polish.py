@@ -30,6 +30,7 @@ from PyQt6.QtGui import (
     QPalette,
     QPen,
     QPixmap,
+    QPolygonF,
 )
 from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyledItemDelegate, QStyleOptionTab, QToolButton, QWidget
 
@@ -2266,9 +2267,53 @@ def translucent_popups():
     return QGuiApplication.platformName() != "xcb"
 
 
+# the Cyber themes' popups (the owner, 2026-12-21: "solo col tema cyber"): every corner cut at 45 degrees,
+# as I.K.E.'s octagon, and an outline in the theme's colour of lines; the other themes keep the rounded ones
+CUT = 7.0                    # px off each corner of a Cyber theme's popup
+CUT_ROW = 4.0                # px off two corners of its highlighted row
+_cut_line = None             # the outline's colour while a Cyber theme is in use (None: rounded popups)
+
+
+def set_cut_popups(colour):
+    """Popups with cut corners and an outline in colour from now on (None: the rounded ones). True when
+    that changed."""
+    global _cut_line
+    new = QColor(colour) if colour else None
+    changed = (new is None) != (_cut_line is None) or (new is not None and new != _cut_line)
+    _cut_line = new
+    return changed
+
+
+def cut_line():
+    """The outline's colour of a Cyber theme's popups, None while the popups are rounded."""
+    return QColor(_cut_line) if _cut_line is not None else None
+
+
+def cut_polygon(rect, cut, corners=(True, True, True, True)):
+    """rect with the corners asked for (top left, top right, bottom right, bottom left) cut at 45 degrees."""
+    r = QRectF(rect)
+    tl, tr, br, bl = (cut if c else 0.0 for c in corners)
+    return QPolygonF([QPointF(r.left() + tl, r.top()), QPointF(r.right() - tr, r.top()),
+                      QPointF(r.right(), r.top() + tr), QPointF(r.right(), r.bottom() - br),
+                      QPointF(r.right() - br, r.bottom()), QPointF(r.left() + bl, r.bottom()),
+                      QPointF(r.left(), r.bottom() - bl), QPointF(r.left(), r.top() + tl)])
+
+
+def popup_path(rect, grow=0.0):
+    """A popup's outline inside rect: rounded, or cut while a Cyber theme is in use; grow: px more, for
+    the rings of its shadow."""
+    path = QPainterPath()
+    if _cut_line is None:
+        path.addRoundedRect(QRectF(rect), RADIUS + grow, RADIUS + grow)
+    else:
+        path.addPolygon(cut_polygon(rect, CUT + grow * 0.4))
+        path.closeSubpath()
+    return path
+
+
 def paint_popup_panel(p, rect, palette, shadow):
-    """The rounded panel of a popup inside rect, its light shadow around it
-    (shadow px), and the separators' colour on its edge."""
+    """The panel of a popup inside rect (popup_path), its light shadow around it (shadow px), and on its
+    edge the separators' colour, or a Cyber theme's outline."""
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     inner = QRectF(rect).adjusted(shadow + 0.5, shadow + 0.5, -shadow - 0.5, -shadow - 0.5)
@@ -2278,17 +2323,19 @@ def paint_popup_panel(p, rect, palette, shadow):
         for i in range(shadow, 0, -1):
             c = QColor(0, 0, 0, round((40 if dark else 26) * (1 - (i - 1) / shadow) ** 2))
             p.setBrush(c)
-            p.drawRoundedRect(inner.adjusted(-i, -i + 1, i, i + 1), RADIUS + i, RADIUS + i)
-    p.setPen(QPen(separator(palette), 1.0))
+            p.drawPath(popup_path(inner.adjusted(-i, -i + 1, i, i + 1), i))
+    edge = cut_line()
+    if edge is not None:
+        edge.setAlphaF(0.75)
+    p.setPen(QPen(edge if edge is not None else separator(palette), 1.0))
     p.setBrush(palette.color(QPalette.ColorRole.Window))
-    p.drawRoundedRect(inner, RADIUS, RADIUS)
+    p.drawPath(popup_path(inner))
     p.restore()
 
 
 def _rounded_mask(widget, shadow):
-    from PyQt6.QtGui import QPainterPath, QRegion
-    path = QPainterPath()
-    path.addRoundedRect(QRectF(widget.rect()).adjusted(shadow, shadow, -shadow, -shadow), RADIUS, RADIUS)
+    from PyQt6.QtGui import QRegion
+    path = popup_path(QRectF(widget.rect()).adjusted(shadow, shadow, -shadow, -shadow))
     widget.setMask(QRegion(path.toFillPolygon().toPolygon()))
 
 

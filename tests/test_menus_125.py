@@ -541,6 +541,12 @@ def steps(ike, qapp, out):
                       for k in (PM.PM_MenuPanelWidth, PM.PM_MenuVMargin, PM.PM_SubMenuOverlap, PM.PM_SmallIconSize)]
     out["sections"] = [st.styleHint(QStyle.StyleHint.SH_Menu_SupportsSections, None, m),
                        plain.styleHint(QStyle.StyleHint.SH_Menu_SupportsSections, None, m)]
+    from ike import themes
+    for scheme in ("theme:graphite", "system"):          # a Cyber theme's menus are I.K.E.'s, then back
+        ike.config["ui_scheme"] = scheme
+        themes.apply(ike.config)
+        yield 200
+        out.setdefault("own_themed", []).append(st.own_menus())
 '''
 
 
@@ -556,6 +562,7 @@ def test_native_menus_left_to_the_style(run_ike, tmp_path, style):
     assert out["own"] is False
     assert all(a == b for a, b in out["metrics"]), out["metrics"]
     assert out["sections"][0] == out["sections"][1]
+    assert out["own_themed"] == [True, False]
 
 
 def test_which_styles_draw_their_own_menus():
@@ -564,3 +571,46 @@ def test_which_styles_draw_their_own_menus():
         assert polish.native_popup_style(name), name
     for name in ("Fusion", "Windows", "", None):
         assert not polish.native_popup_style(name), name
+
+
+CUT_SCRIPT = r'''
+def steps(ike, qapp, out):
+    from PyQt6.QtCore import QPoint
+    from ike import polish, themes
+    win = ike.windows[0]
+    yield 500
+    m = win.burger
+    out["cut_themes"] = [k for k, t in themes.BUILTIN.items() if themes.cut_popups(t)]
+    for scheme in ("system", "theme:graphite", "theme:ike", "theme:carbon", "system"):
+        ike.config["ui_scheme"] = scheme
+        themes.apply(ike.config)
+        yield 100
+        m.popup(win.mapToGlobal(QPoint(40, 40)))
+        yield 400
+        img = m.grab().toImage()
+        m.hide()
+        yield 100
+        s = polish.POPUP_SHADOW
+        out.setdefault("corner", []).append(img.pixelColor(s + 2, s + 2).alpha())
+        out.setdefault("edge", []).append(img.pixelColor(img.width() // 2, s).name())
+    out["lines"] = themes.cut_popups(themes.BUILTIN["graphite"]), themes.cut_popups(themes.BUILTIN["ike"])
+'''
+
+
+def test_cyber_themes_cut_the_menus_corners(run_ike):
+    """The owner, 2026-12-21: with a Cyber theme (I.K.E. Cyber, Cyber graphite) every menu has its corners
+    cut at 45 degrees and an outline in the theme's colour of lines (its accent without one); every other
+    theme and "Follow the system" keep the rounded menus, and a change of theme shows at the next opening."""
+    from PyQt6.QtGui import QColor
+    out = run_ike(CUT_SCRIPT)
+    assert out["cut_themes"] == ["ike", "graphite"]
+    assert out["lines"] == ["#58dcff", "#2fd3ff"]
+    cut = [False, True, True, False, False]
+    assert [a < 40 for a in out["corner"]] == cut, out["corner"]          # the corner cut: see-through
+    for edge, is_cut, colour in zip(out["edge"], cut, [None, "#58dcff", "#2fd3ff", None, None]):
+        # the outline: the colour of lines, a little faded over the panel; the rounded menus' edge is grey
+        seen = QColor(edge)
+        if is_cut:
+            assert abs(seen.hslHueF() - QColor(colour).hslHueF()) < 0.03 and seen.hslSaturationF() > 0.4, edge
+        else:
+            assert seen.hslSaturationF() < 0.15, edge

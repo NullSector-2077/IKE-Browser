@@ -10,7 +10,8 @@ where I.K.E. draws the menus). tests/test_text_fit.py checks the result in
 every language. Since 1.1.25, where the style is not Breeze, Oxygen or
 Kvantum, it draws the menus too, in one look (rounded, a light shadow,
 icons, texts and shortcuts each on one line: tests/test_menus_125.py);
-those three keep drawing their own.
+those three keep drawing their own, except with a Cyber theme, whose menus
+I.K.E. draws in every style with their corners cut (1.2.4, cut_menus).
 
 Every on / off option of the interface is a Switch (a check box drawn as a
 sliding switch by SwitchStyle); the entries of a list that are turned on and
@@ -641,7 +642,10 @@ class _MenuRow:
             p.drawText(self.vis(box), int(self.start | Qt.AlignmentFlag.AlignTop),
                        hm.elidedText(opt.text, Qt.TextElideMode.ElideRight, room))
         else:
-            p.setPen(QPen(polish.separator(pal), 1))
+            line = polish.cut_line()          # a Cyber theme's: its colour of lines, faint
+            if line is not None:
+                line.setAlphaF(0.35)
+            p.setPen(QPen(line if line is not None else polish.separator(pal), 1))
             y = r.top() + r.height() // 2 + 0.5
             p.drawLine(QPointF(r.left() + MENU_PAD, y), QPointF(r.right() - MENU_PAD + 1, y))
 
@@ -654,7 +658,11 @@ class _MenuRow:
             fill.setAlphaF(0.22)
             p.setPen(QPen(hl, 1))
             p.setBrush(fill)
-            p.drawRoundedRect(QRectF(self.r).adjusted(1.5, 0.5, -1.5, -0.5), polish.RADIUS - 1, polish.RADIUS - 1)
+            box = QRectF(self.r).adjusted(1.5, 0.5, -1.5, -0.5)
+            if polish.cut_line() is None:
+                p.drawRoundedRect(box, polish.RADIUS - 1, polish.RADIUS - 1)
+            else:                             # a Cyber theme's: the leading top and the trailing bottom cut
+                p.drawPolygon(polish.cut_polygon(box, polish.CUT_ROW, (not self.rtl, self.rtl, not self.rtl, self.rtl)))
 
     def check(self, p, x):
         """A switch (several may be on) or a round mark (one of a group) in the check column, if the
@@ -752,7 +760,11 @@ class IkeStyle(QProxyStyle):
     _own = None
 
     def own_menus(self):
-        """True where I.K.E. draws the menus itself (not Breeze, Oxygen, Kvantum)."""
+        """True where I.K.E. draws the menus itself: not Breeze, Oxygen, Kvantum, unless a Cyber theme
+        is in use (its menus are I.K.E.'s, corners cut: polish.cut_line)."""
+        from . import polish
+        if polish.cut_line() is not None:
+            return True
         if self._own is None:
             from . import polish
             base = self.baseStyle()
@@ -775,6 +787,13 @@ class IkeStyle(QProxyStyle):
                 target.installEventFilter(self)          # X11: the corners cut (no compositor to count on)
             target.setProperty("_KDE_NET_WM_SKIP_SHADOW", True)     # its shadow is painted
         return super().polish(target)
+
+    def unpolish(self, target):
+        if _is_menu(target) and getattr(target, "_ike_round", None) is None:
+            target.removeEventFilter(self)
+            target.clearMask()
+            target.setProperty("_KDE_NET_WM_SKIP_SHADOW", None)
+        return super().unpolish(target)
 
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.Resize and _is_menu(obj) and not self.menu_shadow():
@@ -1023,6 +1042,20 @@ def install(qapp):
     _style = IkeStyle(base)
     qapp.setStyle(_style)
     return _style
+
+
+def cut_menus(colour):
+    """A Cyber theme's menus (corners cut, outline in colour) from now on, None: back to the others'.
+    The menus already made are polished again, so the change shows at their next opening."""
+    from PyQt6.QtWidgets import QApplication
+    from . import polish
+    if not polish.set_cut_popups(colour) or not isinstance(QApplication.style(), IkeStyle):
+        return
+    style = QApplication.style()
+    for w in QApplication.allWidgets():
+        if _is_menu(w) and not w.isVisible() and w.style() is style:
+            style.unpolish(w)
+            style.polish(w)
 
 
 def screen_area(widget=None):
