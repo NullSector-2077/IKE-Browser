@@ -95,7 +95,7 @@ It does so only for a workflow whose run on an automation branch publishes nothi
 `daily-maintenance.yml` run on a branch is a rehearsal: it builds the candidates from that branch and pushes
 nothing. The verified merge treats these lines the way it treats rule 10's lines:
 
-- it starts the job on the fix's commit (`ensure_runs`). On a fix round's own push that is all that starts,
+- it starts the job on the fix's commit (`owed_runs`, `start_owed`). On a fix round's own push that is all that starts,
   when the job's workflow is not one of Tests, Security and Arch Linux themselves (`first_runs`, 2026-12-20):
   they start on that commit once the job's run has ended and not badly, so a fix whose proof fails costs the
   proof alone (JAMS.md 52). A job that passed, was skipped or is no longer in the run holds nothing back: the
@@ -111,8 +111,8 @@ does not merge.
 A run that ended well without the job because a component's source could not be read (GitHub refusing the runner,
 the network: the daily check's notice on the run) is neither: no proof was given and nothing was planned away. On
 the fix's commit it is "unread" (`proof_runs`): the judge starts nothing else for it, the run goes once more, at
-once the first time, then half an hour after its last try (`proof_again`, the hourly pass by `proof_owed`), and
-meanwhile the verdict is "wait" (`UNREAD_PROOF`: the job is not "gone", no person and no AI round is asked); after
+once the first time, then half an hour after its last try (`owed_runs`, by any pass of the judge), and
+meanwhile the pull request is not judged (`judge_pr`: the job is not "gone", no person and no AI round is asked); after
 a day it is read as any run without the job. On main such a run tells nothing of the jobs it lacks (`_main_runs`),
 so `gone` does not answer from it (JAMS.md 58).
 
