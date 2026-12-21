@@ -2342,12 +2342,12 @@
     "attempt": 0,
     "change": "-DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCMAKE_CXX_FLAGS=\"-fvisibility=hidden\" \\",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Routeway / gemma-4-26b-a4b-it-darksoul:free)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemma-4-26b-a4b-it-darksoul:free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "a2ae5f797d4533ae",
     "proof": "untested",
     "provider": "Routeway",
@@ -2374,18 +2374,119 @@
     "attempt": 0,
     "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multip",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "a part of the failure gone; the next round went on (error c23ef6f2776c8ef9)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.5-flash-lite",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 7a38780..1306106 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -54,7 +54,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n   git -C \"$work/ct2/third_party/$name\" fetch -q --depth 1 origin tag \"$tag\"\n   git -C \"$work/ct2/third_party/$name\" checkout -q \"$tag\"\n done\n-cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n+cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n",
+    "outcome": "partial",
     "ph": "20a35457fed7d202",
     "proof": "untested",
     "provider": "Antigravity",
     "sig": "bdba72d08fb83e48",
     "summary": "Il processo di compilazione del runtime di traduzione falliva per via di definizioni multiple nei kernel AVX di CTranslate2. Ho aggiunto il flag di linker \"-Wl,--allow-multiple-definition\" in tools/build-translate-runtime.sh. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   }
+  ],
+  "automation/autofix-main@c23ef6f2776c8ef9": [
+   {
+    "attempt": 0,
+    "change": "CMAKE_POLICY_VERSION_MINIMUM=3.5 cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "candidate",
+    "ph": "e09855f0bfb3d0a4",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La costruzione del runtime di traduzione falliva perch\u00e9 il compilatore CMake non accettava pi\u00f9 le versioni dei pacchetti di terze parti senza un minimo di versione di policy. La correzione automatica precedente aveva aggiunto un flag di link che non risolveva il problema. Ho corr"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_28_x86_64 # glibc 2.28 (RHEL 7), the most permissive manylinux tag for newer symbols",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "candidate",
+    "ph": "1ecf0919af7d2174",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il repair di auditwheel falliva perch\u00e9 i simboli della libreria CTranslate2 costruita con Python 3.14 erano troppo recenti per lo standard manylinux_2_39. Ho cambiato il tag di piattaforma in manylinux_2_28_x86_64, che \u00e8 pi\u00f9 permissivo e permette di creare il wheel compatibile. _"
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DCMAKE_CXX_STANDARD=17",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "candidate",
+    "ph": "3d9f10c00aebc66c",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 auditwheel non pu\u00f2 riparare la wheel di CTranslate2 per manylinux_2_39: i simboli della versione sono troppo recenti per il toolchain di Ubuntu 26.04. Ho aggiunto al cmake di CTranslate2 il flag -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=\"manylinux_2_$(ldd --version | awk 'NR==1{print $NF}' | cut -d. -f2)_x86_64\" # the builder's glibc; Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "iceman-free",
+    "outcome": "candidate",
+    "ph": "d1f78a236a97eb9d",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Cosa \u00e8 successo: la costruzione del motore di traduzione si \u00e8 fermata alla fine, durante il controllo del pacchetto costruito. Perch\u00e9: lo script chiedeva che il pacchetto fosse compatibile con una versione del sistema pi\u00f9 vecchia, ma la macchina che lo costruisce ora \u00e8 pi\u00f9 nuova "
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DCMAKE_EXE_LINKER_FLAGS=\"-Wl,--rpath-link=$work/prefix/lib\" -DCMAKE_SHARED_LINKER_FL",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-meromero:free",
+    "outcome": "candidate",
+    "ph": "f0ff399e94a8b1e3",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il processo di build falliva perch\u00e9 auditwheel non riusciva a riparare il pacchetto CTranslate2 per la piattaforma manylinux_2_39_x86_64, a causa di simboli troppo recenti. Questo accade perch\u00e9 il compilatore dell'ambiente di build (Ubuntu 24.04) \u00e8 pi\u00f9 recente della versione di g"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_41_x86_64 # glibc 2.41+ (Ubuntu 26.04 builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1306106..228a9fc 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_41_x86_64  # glibc 2.41+ (Ubuntu 26.04 builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "fe9a22af39701e93",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il job translate-runtime falliva durante la riparazione del wheel tramite auditwheel perch\u00e9 il runner di build \u00e8 Ubuntu 26.04 con simboli di glibc pi\u00f9 recenti di manylinux_2_39 (glibc 2.39). Abbiamo aggiornato la piattaforma target in build-translate-runtime.sh a manylinux_2_41_x",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -3097,10 +3198,10 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T02:22:09Z",
+   "at": "2026-12-21T02:51:11Z",
    "date": "2026-12-21",
    "n": 60,
-   "sig": "bdba72d08fb83e48",
+   "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
   "automation/update/lists-2026-11-22": {
