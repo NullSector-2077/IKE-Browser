@@ -456,6 +456,8 @@ def test_a_workflow_or_a_reserved_part_failing_again_is_repaired_by_an_ai(monkey
         assert not plan_tool.workflow_found("# x\n\n## Job\n" + plan_tool.WORKFLOW_LINE + files + " (failed: a, job b)")
     found = plan_tool.reserved_found(text)
     assert (found or ("",))[0] == reserved and (plan_tool.RESERVED_NOTE in text) == bool(reserved), text
+    secure = r["name"] == "Security" or r["head_branch"].startswith(plan_tool.SECURITY_PREFIX)
+    assert (plan_tool.SECURITY_NOTE in text) == (secure and plan["action"] == "fix"), text
     assert not rules.reserved_part(plan["push_branch"]) or reserved, plan
     if reserved:
         assert (plan["action"], plan["kind"], plan["push_branch"], plan["checkout"]) == (
@@ -616,7 +618,7 @@ def test_no_workflow_publishes_merges_or_runs_forks():
     maintenance = (WORKFLOWS / "daily-maintenance.yml").read_text()
     assert "git add -u" in maintenance                      # Dark Reader files too
     assert 'git checkout -q -B candidate "$start"' in maintenance and "start=origin/main" in maintenance
-    assert 'gh workflow run tests.yml --ref "$BRANCH"' in maintenance
+    assert 'retry gh workflow run automerge.yml --ref main -f sha="$sha"' in maintenance      # the merge starts them
     assert "GH_REPO: ${{ github.repository }}" in (WORKFLOWS / "daily-check.yml").read_text()
 
 
@@ -1332,11 +1334,8 @@ def _dispatch(tmp_path, ask, branch, event="workflow_dispatch", actor=BOT, again
 
 
 @pytest.mark.parametrize("ask, branch, kw, asked", [
-    # a dispatch of the automation, on each of its branches and on main (review 2 of 1.1.19, H2)
-    ("fix", "automation/autofix-main", {}, AUTOFIX),
+    # a dispatch of the automation on main (its branches: the test after this one; review 2 of 1.1.19, H2)
     ("fix", "automation/daily-maintenance", {}, None),           # the combined candidate, gone on 2026-12-07
-    ("fix", "automation/update/security-x", {}, AUTOFIX),
-    ("fix", "automation/builder/ubo", {}, AUTOFIX),
     ("fix", "main", {}, AUTOFIX),
     # a person's branch or a person's run: nothing (their failure reaches the fix by workflow_run)
     ("fix", "claude/x", {}, None),
@@ -1353,10 +1352,8 @@ def _dispatch(tmp_path, ask, branch, event="workflow_dispatch", actor=BOT, again
     ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/x", "every_run": "true"}, None),
     ("fix", "7/merge", {"event": "pull_request", "head": "automation/update/x", "every_run": "true", "again": True},
      AUTOFIX),
-    # a passed dispatch: the merge, on main the release notice; never a run started again (a pull request's
+    # a passed dispatch: on main the release notice; never a run started again (a pull request's
     # commit would be its merge commit)
-    ("merge", "automation/builder/ubo", {}, "workflow run automerge.yml --ref main -f sha=abc"),
-    ("merge", "automation/update/crates", {}, "workflow run automerge.yml --ref main -f sha=abc"),
     ("merge", "main", {}, "workflow run release-ready.yml --ref main"),
     ("merge", "7/merge", {"event": "pull_request", "head": "automation/update/x", "again": True}, None),
     ("merge", "automation/update/x", {"actor": "someone"}, None),
@@ -1367,6 +1364,32 @@ def test_the_automations_own_runs_hand_on_their_result(tmp_path, ask, branch, kw
     dispatch, through one action (2026-12-07: three copies had drifted), on main and the automation's branches."""
     assert _dispatch(tmp_path, ask, branch, **kw) == (0, [asked] if asked else [])
 
+
+
+def test_every_branch_the_judge_merges_hands_on_its_result(tmp_path):
+    """2026-12-21 (the complexity review): the dispatch's own list of AUTOMAT's branches had drifted from the
+    judge's (tools/automerge.py verified_branch): a reserved part's repair (rule 11) was judged and fixed, but the
+    end of its runs went to nobody. Each kind of branch the judge merges hands a failure to the fix and a pass to
+    the judge; a trial's branch, never merged, hands on nothing."""
+    merge, rules = load("automerge"), load("automat-rules")
+    branches = [merge.FIX_MAIN, rules.PROOF_FIX, rules.reserved_branch(sorted(rules.OWN_NEVER)[0]),
+                rules.reserved_branch(sorted(rules.WORKFLOW_NEVER)[0]), merge.UPDATE_PREFIX + "crates",
+                merge.BUILDER_PREFIX + "darkreader"]
+    for branch in branches + [merge.UPDATE_PREFIX + "security-sandbox", merge.ARCH_TESTING_PREFIX + "2026-12-21"]:
+        # the judge's branches are the plan's (2026-12-21: two lists had drifted; tools/automat-rules.py own_branch)
+        assert merge.verified_branch(branch) and plan_tool.fixable(branch), branch
+    for branch in ("automation/trial/autofix-main", "claude/x"):
+        assert not merge.verified_branch(branch) and not plan_tool.fixable(branch), branch
+    # the two differences, named in tools/automat-rules.py: main's fix goes to FIX_MAIN, and the plan fixes no work of
+    # a name it does not know, which the judge would still merge when fully verified (CLAUDE.md: automation/update/*)
+    assert plan_tool.fixable("main") and not merge.verified_branch("main")
+    assert merge.verified_branch("automation/update/no-such-id") and not plan_tool.fixable("automation/update/no-such-id")
+    for branch in branches:
+        assert _dispatch(tmp_path, "fix", branch) == (0, [AUTOFIX]), branch
+        (tmp_path / "calls").unlink()
+        assert _dispatch(tmp_path, "merge", branch) == (0, ["workflow run automerge.yml --ref main -f sha=abc"]), branch
+        (tmp_path / "calls").unlink()
+    assert _dispatch(tmp_path, "fix", "automation/trial/autofix-main") == (0, [])
 
 
 def test_a_missing_name_comes_with_its_other_uses(repo):
@@ -1832,16 +1855,17 @@ def test_two_failures_close_together_never_write_the_same_branch_twice():
     assert a["push_branch"] == b["push_branch"] == "automation/autofix-main"
 
 
-@pytest.mark.parametrize("push, runs, pushed, dispatched", [
-    ("true", "0", True, True),        # a new candidate: pushed with a lease, tested
-    ("false", "2", False, False),     # the same candidate as yesterday, already tested
-    ("false", "0", False, True),      # audit of #65: pushed yesterday, but its tests never started
+@pytest.mark.parametrize("push, pushed", [
+    ("true", True),         # a new candidate: pushed with a lease, tested
+    ("false", False),       # audit of #65: the same candidate as yesterday, whose tests may never have started
 ])
-def test_a_published_candidate_is_always_tested(tmp_path, push, runs, pushed, dispatched):
+def test_a_published_candidate_is_always_tested(tmp_path, push, pushed):
     """Audit of #65 (M2): the candidate was pushed, the pull request step
     failed, and every later day found the same candidate (push=false): green,
     and its tests never ran. Also L4: the candidate was pushed with --force and
-    no lease, over an automatic fix pushed meanwhile."""
+    no lease, over an automatic fix pushed meanwhile. Since 2026-12-21 only the
+    merge starts a commit's checks (tools/automerge.py start_owed: what never
+    ran on it): it is woken with the candidate's commit, pushed or not."""
     import os
     script = step_script("Push the candidate, open its draft PR and start the tests", "daily-maintenance.yml")
     temp = tmp_path / "runner"
@@ -1851,13 +1875,14 @@ def test_a_published_candidate_is_always_tested(tmp_path, push, runs, pushed, di
     bin_ = tmp_path / "bin"
     bin_.mkdir()
     calls = tmp_path / "calls"
-    (bin_ / "git").write_text('#!/bin/sh\necho "git $*" >> "%s"\nexit 0\n' % calls)
-    (bin_ / "gh").write_text('#!/bin/sh\necho "gh $*" >> "%s"\ncase "$*" in "api "*) echo "$FAKE_RUNS";; '
-                             '"pr list"*) echo 43;; esac\nexit 0\n' % calls)
+    (bin_ / "git").write_text('#!/bin/sh\necho "git $*" >> "%s"\ncase "$1" in rev-parse) echo cand123;; esac\n'
+                              'exit 0\n' % calls)
+    (bin_ / "gh").write_text('#!/bin/sh\necho "gh $*" >> "%s"\ncase "$*" in "pr list"*) echo 43;; esac\nexit 0\n'
+                             % calls)
     for f in ("git", "gh"):
         (bin_ / f).chmod(0o755)
     env = dict(os.environ, RUNNER_TEMP=str(temp), PATH="%s:%s" % (bin_, os.environ["PATH"]), GH_TOKEN="x",
-               WORKFLOW_TOKEN="", ID="crates", FROM="a", TO="b", BRANCH="automation/update/crates", FAKE_RUNS=runs,
+               WORKFLOW_TOKEN="", ID="crates", FROM="a", TO="b", BRANCH="automation/update/crates",
                GITHUB_REPOSITORY="o/r")
     run = subprocess.run(["bash", "-e", "-c", script], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stdout + run.stderr
@@ -1866,9 +1891,8 @@ def test_a_published_candidate_is_always_tested(tmp_path, push, runs, pushed, di
     if pushed:
         assert "--force-with-lease=refs/heads/automation/update/crates:seen123" in log
         assert "push --force origin" not in log
-    assert ("workflow run tests.yml --ref automation/update/crates" in log) is dispatched, log
-    if push == "false":
-        assert "runs?head_sha=seen123" in log
+    assert "gh workflow run automerge.yml --ref main -f sha=cand123" in log, log
+    assert "workflow run tests.yml" not in log and "workflow run arch.yml" not in log
 
 
 @pytest.mark.parametrize("steps, attempt, event, actor, action", [
@@ -2445,20 +2469,20 @@ def test_arch_reaches_the_automatic_fix_and_comes_back_tested_there():
 
 def test_a_fix_of_an_arch_failure_is_tested_on_arch():
     """Since 2026-12-03 the simple chain pushes every fix (automat-fix.yml): a fix of an Arch failure, of an update
-    or of a builder starts Arch Linux on its branch too, besides the tests and Security. 2026-12-20 (JAMS.md 52):
-    not for an untested fix of a pull request, whose proof the judge starts first and by itself (tools/automerge.py
-    first_runs): the round starts the whole checks only when no commit of the branch asks for a proof."""
+    or of a builder is tested on Arch Linux too, besides the tests and Security. 2026-12-21: with a pull request the
+    merge it wakes starts them (tools/automerge.py start_owed: an untested fix's proof first and by itself, JAMS.md
+    52; Arch Linux always, runs_of); the round starts them itself only where there is no pull request, which the
+    merge cannot read."""
     text = (WORKFLOWS / "automat-fix.yml").read_text()
-    assert ('          if [ -n "$pr${opened:-}" ] && git log --format=%%B "origin/main..$new" | \\\n'
-            "              grep -q '^%s'; then\n" % load("automat-rules").PROOF_NEEDED) in text
-    assert re.search(r'\n          elif \[ "\$WORKFLOW_PUSH" != "yes" \] \|\| \[ -z "\$pr" \]; then\n'
+    assert re.search(r'\n          if \[ -z "\$pr\$\{opened:-\}" \]; then\n'
                      r'            retry gh workflow run tests\.yml --ref "\$PUSH_BRANCH"\n'
                      r'            retry gh workflow run security\.yml --ref "\$PUSH_BRANCH"\n', text)
-    assert text.index("--body-file \"$body\"; then opened=yes; fi") < text.index('if [ -n "$pr${opened:-}" ]') < \
+    assert text.index("--body-file \"$body\"; then opened=yes; fi") < text.index('if [ -z "$pr${opened:-}" ]') < \
         text.index('retry gh workflow run automerge.yml --ref main -f sha="$new"')
     assert ('if [ "$WORKFLOW" = "Arch Linux" ] || [ "${arch_fix:-0}" != "0" ] || [ "$KIND" = "update" ] || \\\n'
             '               [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ] || [ "$REPAIR" = "yes" ]; then\n'
             '              retry gh workflow run arch.yml --ref "$PUSH_BRANCH"') in text
+    assert "arch.yml" in load("automerge").RUNS
 
 
 def test_a_refused_builder_is_never_infrastructure_and_the_lists_check_is_made_again():

@@ -105,7 +105,7 @@ def test_the_daily_check_starts_waiting_work_in_the_order_of_the_classes():
     now = dt.datetime(2026, 11, 22, 5, 30, tzinfo=dt.timezone.utc)
     outcomes = []
     for n, branch in enumerate((CI_WORK, REAL, "automation/update/security-sandbox")):
-        outcomes.append({"work": "run/%d" % (100 + n), "outcome": "deferred", "workflow": "Tests", "url": "u",
+        outcomes.append({"work": "run/%d" % (100 + n), "outcome": "person", "workflow": "Tests", "url": "u",
                          "run": str(n), "created": "2026-11-22T0%d:00:00Z" % n, "branch": branch,
                          "artifact": "ai-work-outcome-report"})
     empty = {"components": [], "findings": []}
@@ -129,7 +129,7 @@ def test_real_updates_may_always_ask_and_only_the_providers_own_answer_stops_the
     for when in (NOW, MAINTENANCE, dt.datetime(2026, 11, 24, 23, 30, tzinfo=dt.timezone.utc)):
         for ref in (REAL, "automation/update/security-x", "automation/autofix-main"):
             assert budget(ref, heavy, now=when, pending=[REAL]).allows("Groq", 2000) == (True, ""), (ref, when)
-            assert budget(ref, now=when).priority_why("Antigravity", 10, 0) == ""
+            assert budget(ref, now=when).priority_why() == ""
     # only the provider's own answer stops them: spent until its reset
     spent = used("Groq", 1)
     spent["days"][TODAY]["providers"]["Groq"]["spent"] = "429: the quota of the day (it says so)"
@@ -140,7 +140,6 @@ def test_the_cis_work_asks_at_any_hour_while_no_real_work_waits():
     heavy = used("Groq", 10 ** 6, 10 ** 8, klass=quota.UPDATE)
     for when in (NOW, MAINTENANCE, LATE, dt.datetime(2026, 11, 24, 3, 59, tzinfo=dt.timezone.utc)):
         assert budget(CI_WORK, heavy, now=when).allows("Groq", 2000) == (True, ""), when
-        assert budget(CI_WORK, heavy, now=when).allows("Groq", 2000, "review") == (True, ""), when
 
 
 def test_the_rule_of_2026_12_02_ask_and_believe_the_providers_answer():
@@ -217,7 +216,7 @@ def test_a_quota_answer_to_the_cis_work_never_spends_the_provider_for_real_work(
     # the agent's own word for a 429 of the day, too (mark_spent)
     low = budget(CI_WORK)
     low.mark_spent("Antigravity", "429: the quota of the day")
-    assert budget(REAL, low.state).allows("Antigravity", 0, requests=10)[0] is True
+    assert budget(REAL, low.state).allows("Antigravity", 0)[0] is True
     # a real update's 429, and money asked by anyone, spend it for everybody
     real = budget(REAL)
     real.note("Groq", 100, "fix", status=429, body="requests per day")
@@ -272,9 +271,6 @@ class FakePRs:
             if self.runs.get(sha) == "error":
                 raise RuntimeError("HTTP 500")
             return {"workflow_runs": self.runs.get(sha, [])}
-        if path.startswith("repos/o/r/pulls?state=closed&head=o:"):
-            ref = path.split("head=o:", 1)[1].split("&", 1)[0]
-            return [{"number": 1}] if ref in self.closed else []
         if path.startswith("repos/o/r/pulls?state=all&head=o:"):            # the newest pull request of a branch
             assert "sort=created&direction=desc&per_page=1" in path
             ref = path.split("head=o:", 1)[1].split("&", 1)[0]
@@ -297,7 +293,8 @@ def test_the_pending_real_work_is_also_read_from_the_open_pull_requests():
     api = FakePRs([("automation/update/adblock", sha(1)), ("automation/update/darkreader", sha(2)),
                    ("automation/update/security-x", sha(3)), ("automation/update/lists-2026-11-24", sha(4)),
                    (CI_WORK, sha(6)), ("chatgpt/fix", sha(7)),
-                   ("automation/builder/darkreader", sha(8)), ("automation/update/qt", sha(9), "stranger/r")],
+                   ("automation/builder/darkreader", sha(8)), ("automation/update/qt", sha(9), "stranger/r"),
+                   ("automation/update/gone", sha(10), "stranger/r")],
                   {sha(1): green, sha(2): green + [{"status": "completed", "conclusion": "failure"}],
                    sha(3): [{"status": "in_progress", "conclusion": None}], sha(4): [],
                    sha(6): [{"status": "completed", "conclusion": "failure"}], sha(8): "error"})
@@ -308,11 +305,16 @@ def test_the_pending_real_work_is_also_read_from_the_open_pull_requests():
                               "automation/update/lists-2026-11-24", "automation/update/security-x"]
     assert "chatgpt/fix" not in prs["open"] and CI_WORK in prs["open"] and "automation/update/qt" not in prs["open"]
     assert not any(sha(6) in c for c in api.calls)                              # no run read for class 3
+    calls = len(api.calls)
+    assert quota.pending_from_prs("o/r", api, runs=False) == {"pending": [], "open": prs["open"]}
+    assert not any("actions/runs" in c for c in api.calls[calls:])               # without runs: none read
     # the memory's rows: a closed pull request leaves them out, an open one or none at all keeps them
     mem = memory_with((REAL, 1, TODAY), ("automation/update/gone", 1, TODAY), ("automation/update/adblock", 1, TODAY))
     api.closed = {"automation/update/gone"}
     full = quota.gather_prs("o/r", api, mem, None, NOW)
     assert full["closed"] == ["automation/update/gone"]
+    # the memory's job reads no runs, and a fork's open pull request of the same name keeps no row open either
+    assert quota.gather_prs("o/r", api, mem, None, NOW, runs=False)["closed"] == ["automation/update/gone"]
     assert quota.pending_all(mem, None, NOW, full) == sorted(
         prs["pending"] + [REAL, "automation/update/adblock"])
     assert quota.pending_all(mem, None, NOW, None) == ["automation/update/adblock", "automation/update/gone", REAL]
@@ -336,8 +338,6 @@ def test_the_cis_work_pauses_at_once_while_real_work_is_pending_and_real_work_ne
     ok, why = budget(CI_WORK, pending=pending).allows("Groq", 2000)
     assert ok is False and "paused for real updates first" in why and REAL in why
     assert budget(CI_WORK, pending=pending).pick(["Groq", "Z.AI", "OpenRouter"], 2000) == []
-    # its reviews pause too (they resume once real work is done)
-    assert "paused" in budget(CI_WORK, pending=pending).allows("Groq", 2000, "review")[1]
     # real work and security fixes never pause
     assert budget(REAL, pending=pending).allows("Groq", 2000) == (True, "")
     assert budget("automation/update/security-y", pending=pending).allows("Groq", 2000) == (True, "")
@@ -461,7 +461,6 @@ def test_the_signing_notice_shows_what_real_work_and_the_ci_used():
     state["days"][TODAY]["providers"]["Groq"]["classes"]["3"] = {"requests": 12, "tokens": 0}
     rows = {r["provider"]: r for r in quota.summary(quota.load_limits(), state, NOW)}
     assert rows["Groq"]["real_requests"] == 30 and rows["Groq"]["ci_requests"] == 12
-    assert rows["Groq"]["reset_verified"] is False and rows["Groq"]["day"] == TODAY
     lines = load("release-notice").quota_lines([rows["Groq"]])
     assert "Oggi a sicurezza e aggiornamenti veri 30 richieste, a CI e strumenti 12." in lines[0]
     assert "restano" not in lines[0] and " su " not in lines[0]                    # no predicted limit
@@ -530,14 +529,13 @@ def test_the_key_is_read_with_one_get_no_redirect_and_the_tier_survives_the_merg
     def opener(req, timeout=0):
         seen.append((req.full_url, req.get_method(), req.headers.get("Authorization")))
         return Answer(json.dumps({"data": {"is_free_tier": True, "usage": 0}}).encode())
-    conf = quota.load_limits()["providers"]["OpenRouter"]
-    info = quota.read_account(conf, "k-test", opener, registry.OPENROUTER_KEY_INFO)
+    info = quota.read_account("k-test", opener, registry.OPENROUTER_KEY_INFO)
     assert seen == [(registry.OPENROUTER_KEY_INFO, "GET", "Bearer k-test")]
-    assert quota.read_account(conf, "", opener) is None and len(seen) == 1                # no key, no call
+    assert quota.read_account("", opener) is None and len(seen) == 1                      # no key, no call
 
     def broken(req, timeout=0):
         raise OSError("down")
-    assert quota.read_account(conf, "k", broken) is None
+    assert quota.read_account("k", broken) is None
     # the real opener follows no redirect: the key's header never goes to another address
     import urllib.request
     handler = [h for h in quota._no_redirects().__self__.handlers if isinstance(h, urllib.request.HTTPRedirectHandler)]
@@ -567,6 +565,9 @@ def test_the_runs_that_hold_the_key_read_the_account_and_pass_the_pending_work()
     merge = (ROOT / ".github/workflows/automerge.yml").read_text("utf-8")
     step = merge.split("- name: AUTOMAT's memory of the fix that was merged", 1)[1]
     assert "if: always()" in step.split("run: |", 1)[0] and " closed --memory memory.json --closed " in step
+    # after a merge, and on the hour's pass for the rest: never on each wake that merged nothing (2026-12-21)
+    assert "(steps.merge.outputs.merged || github.event_name == 'schedule' || inputs.schedule)" in \
+        step.split("run: |", 1)[0]
     assert "pending --repo" in step and "--no-runs" in step
     am = (ROOT / "tools/automerge.py").read_text("utf-8")
     assert 'if os.environ.get("GITHUB_OUTPUT") and ref.startswith("automation/"):' in am      # every merge
@@ -668,7 +669,6 @@ def test_a_long_lived_branch_is_never_closed_and_a_closed_row_is_marked_never_de
     while their fix fails before it publishes: they stay pending; a row of another branch is only marked, so the
     row (its error signature and dates) stays."""
     memory = load("automat-memory")
-    assert memory.LONG_LIVED == quota.LONG_LIVED
     long_lived = ("automation/autofix-main", "automation/audit")
     mem = memory_with(*[(ref, 3, TODAY) for ref in long_lived + ("automation/update/adblock",)])
     api = FakePRs([], {}, closed=set(long_lived) | {"automation/update/adblock"})
@@ -684,16 +684,13 @@ def test_a_long_lived_branch_is_never_closed_and_a_closed_row_is_marked_never_de
     def down(path, *a):
         raise RuntimeError("down")
     assert quota.closed_branches("o/r", down, ["automation/update/adblock"], mem) == []
-    # the memory: marked, never deleted; never a long-lived branch
+    # the memory: marked, never deleted; a long-lived branch's mark is never read (its fix that retries stays
+    # pending)
     memory.closed(mem, list(long_lived) + ["automation/update/adblock"], now=NOW)
     for ref in long_lived + ("automation/update/adblock",):
         assert mem["streak"][ref]["sig"] == "s", ref
-    assert mem["streak"]["automation/update/adblock"]["closed"] == TODAY + "T12:00:00Z"
-    assert not any("closed" in mem["streak"][ref] for ref in long_lived)
+        assert mem["streak"][ref]["closed"] == TODAY + "T12:00:00Z", ref
     assert quota.pending_work(mem, None, NOW) == sorted(long_lived)
-    # a long-lived row with a mark (by hand, an old file) is still pending
-    mem["streak"]["automation/autofix-main"]["closed"] = TODAY + "T12:00:00Z"
-    assert "automation/autofix-main" in quota.pending_work(mem, None, NOW)
     # failing again after the close clears the mark: pending again, and the row goes on
     memory.note(mem, "automation/update/adblock", "s", "tests-failed", provider="Groq", now=NOW)
     assert "automation/update/adblock" in quota.pending_work(mem, None, NOW)
@@ -865,9 +862,9 @@ def test_a_memory_branch_that_cannot_be_read_is_tried_again_and_then_a_warning(t
 
 def test_no_writer_of_the_memory_waits_in_a_concurrency_group_and_each_retries():
     merge = workflow_jobs("automerge.yml")
-    # the merge's record is a step of the job `merge` (its rights stay the least needed: one contents: write; the
-    # hourly pass of 2026-12-07 writes nothing); neither writer waits in a concurrency group
-    assert list(merge) == ["unjudged", "merge"] and MEMORY_STEP not in merge["unjudged"]
+    # the merge's record is a step of its one job `merge` (the pass over every pull request since 2026-12-21);
+    # neither writer waits in a job's concurrency group
+    assert list(merge) == ["merge"]
     assert not re.search(r"^    concurrency:", merge["merge"], re.M)
     step = merge["merge"].split("- name: %s\n" % MEMORY_STEP, 1)[1].split("run: |", 1)[0]
     assert "if: always()" in step and "COMPONENT: ${{ steps.merge.outputs.merged }}" in step
@@ -943,7 +940,7 @@ def test_the_reviews_of_the_cis_work_wait_for_pending_real_updates(tmp_path, pen
         args += ["--quota-pending", str(tmp_path / "pending" if pending is not None else tmp_path / "missing")]
         b = quota.Budget(quota.load_limits(), None, ref, now=LATE,
                          pending=quota.pending_for_run(None, args[-1], quota.load_limits()))
-        assert (b.priority_why("Z.AI", 1, 9000, "review") != "") is (paused and ref == CI_WORK), (ref, pending)
+        assert (b.priority_why() != "") is (paused and ref == CI_WORK), (ref, pending)
         asked = []
 
         def opener(req, timeout=0):

@@ -4,7 +4,7 @@ SettingsDialog, settingsdialog.py)."""
 
 from PyQt6.QtWidgets import QComboBox, QDialog, QFormLayout, QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
-from .config import TOOLBAR_ITEMS
+from .config import INTERFACE_CHOICES, TOOLBAR_ITEMS
 from .dialogs import ThemeEditor, _row, _who, _with_hint, _WrapLabel, _wrapping
 from .i18n import T
 from .uistyle import Switch
@@ -53,6 +53,28 @@ class SettingsAppearance:
             "The NVIDIA card decodes videos through a translator the web engine does not officially support: "
             "with many videos open for a long time I.K.E. may close by itself. Then this turns itself off and "
             "the processor decodes the videos; the rest of the switch above stays."))
+
+    def _interface(self, f):
+        """The experimental Cyber QML interface (qmltabs.py), chosen apart from colours, icons, effects, the
+        tabs' place and fonts; and the shape of its tabs, which changes at once."""
+        self.interface = QComboBox()
+        self.interface.addItem(T("Classic"), "classic")
+        self.interface.addItem(T("Cyber QML (experimental, after a restart)"), "cyber-qml")
+        self.interface.setCurrentIndex(max(0, self.interface.findData(self.cfg["interface"])))
+        _row(f, T("Interface"), self.interface, T(
+            "Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic "
+            "interface comes back by itself."))
+        self.tab_shape = QComboBox()
+        words = {"facet": T("Facet"), "line": T("Line"), "chip": T("Chip")}
+        for key in INTERFACE_CHOICES["qml_tab_shape"]:
+            self.tab_shape.addItem(words[key], key)
+        self.tab_shape.setCurrentIndex(max(0, self.tab_shape.findData(self.cfg["qml_tab_shape"])))
+        _row(f, T("Tab shape"), self.tab_shape)
+        # the shape is Cyber QML's own: a classic user is not shown a row that would change nothing
+        shape_row = f.rowCount() - 1
+        f.setRowVisible(shape_row, self.interface.currentData() == "cyber-qml")
+        self.interface.currentIndexChanged.connect(
+            lambda _i: f.setRowVisible(shape_row, self.interface.currentData() == "cyber-qml"))
 
     def _engine_said(self, lines, report):
         """The web engine's report (gpustatus.ask) in the lines left to it."""
@@ -150,6 +172,7 @@ class SettingsAppearance:
             "The ten default search engines as clean KDE pages, light or dark like the page: KDE's shapes, "
             "results in cards, the engine's name instead of its logo, no pop-ups or self-promotion. "
             "The results stay as they are."))
+        self._interface(f)                  # the experiment last, after what every user already knew here
         box, g = self._group(T("Toolbars"))
         _row(g, T("Bookmarks bar"), self.bookbar, T("The bar of your bookmarks under the address bar."))
         _row(g, "", self.menubar, T("The classic menus above the toolbar. Everything is also in the ☰ menu."))
@@ -263,6 +286,12 @@ class SettingsAppearance:
             for win in self.app.windows:
                 cybereffects.cancel(win)
         cfg["site_tint"] = self.site_tint.isChecked()
+        cfg["interface"] = self.interface.currentData()
+        if cfg["qml_tab_shape"] != self.tab_shape.currentData():
+            cfg["qml_tab_shape"] = self.tab_shape.currentData()
+            for win in self.app.windows:
+                if win.qml_tabs is not None:
+                    win.qml_tabs.restyle()
         cfg["toolbar_hidden"] = [k for k, c in self.tb_btns.items() if not c.isChecked()]
         cfg["default_zoom"] = round(self.zoom.value(), 2)
         if cfg["dark_pdf"] != self.dark_pdf.isChecked():

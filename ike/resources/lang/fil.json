@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Napakaraming download ang naghihintay na masuri.",
 "Verify SHA-256 from clipboard": "Patunayan ang SHA-256 mula sa clipboard",
 "Verifying SHA-256": "Pinatutunayan ang SHA-256",
-"Verifying download": "Sinusuri ang download"
+"Verifying download": "Sinusuri ang download",
+"Interface": "Interface",
+"Classic": "Klasiko",
+"Cyber QML (experimental, after a restart)": "Cyber QML (eksperimental, pagkatapos ng restart)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: ang sariling mga tab ng I.K.E. na iginuguhit ng Qt Quick. Kung hindi magsara nang normal ang I.K.E. pagkatapos, kusang babalik ang klasikong interface.",
+"Tab shape": "Hugis ng tab",
+"Facet": "Tapyas",
+"Line": "Linya",
+"Chip": "Chip",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Bumalik ang klasikong interface: hindi nagsara nang normal ang I.K.E. habang ginagamit ang Cyber QML.",
+"Cyber graphite": "Cyber graphite",
+"Icon lines": "Mga linya ng icon"
 }
 }

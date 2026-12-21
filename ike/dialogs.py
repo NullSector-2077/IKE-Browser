@@ -546,7 +546,8 @@ def _align_forms(page):
         labels = []
         for r in range(f.rowCount()):
             item = f.itemAt(r, R.LabelRole)
-            if item is not None and item.widget() is not None:
+            # a hidden row (QFormLayout.setRowVisible) has no place on the line: its name is not laid out
+            if item is not None and item.widget() is not None and not item.widget().isHidden():
                 labels.append(item.widget())
         if not labels:
             continue
@@ -758,7 +759,7 @@ class ThemeEditor(QDialog):
     """Colours and font of the interface, shown live; saved as a user theme."""
 
     LABELS = (("background", "Background"), ("text", "Text"), ("accent", "Accent"),
-              ("toolbar", "Toolbars"), ("tabs", "Tabs"))
+              ("toolbar", "Toolbars"), ("tabs", "Tabs"), ("lines", "Icon lines"))
 
     def __init__(self, app, start, parent=None):
         from PyQt6.QtWidgets import QFontComboBox
@@ -777,6 +778,8 @@ class ThemeEditor(QDialog):
         if not themes.valid(theme):
             theme = self._from_palette()
         self.theme = {k: theme[k] for k in themes.COLOURS}
+        if themes.lines(theme):                 # absent until chosen: the icons then follow the text
+            self.theme[themes.LINES] = themes.lines(theme)
         self.theme["font_family"] = theme.get("font_family", "")
         self.theme["font_size"] = int(theme.get("font_size") or 0)
 
@@ -838,18 +841,26 @@ class ThemeEditor(QDialog):
         from PyQt6.QtGui import QColor
         for key, b in self.swatches.items():
             from .themes import _on
-            c = QColor(self.theme[key])
+            c = QColor(self._colour(key))
             fg = _on(c).name()
             b.setText(c.name())
             b.setStyleSheet("QPushButton { background:%s; color:%s; border:1px solid %s;"
                             " border-radius:5px; padding:4px 10px; }" % (c.name(), fg, fg))
 
+    def _colour(self, key):
+        """The colour key shows: the icons' lines are the text's until one is chosen."""
+        return self.theme.get(key) or self.theme["text"]
+
     def _pick(self, key):
         from PyQt6.QtGui import QColor
         from PyQt6.QtWidgets import QColorDialog
-        c = QColorDialog.getColor(QColor(self.theme[key]), self, T(dict(self.LABELS)[key]))
+
+        from . import themes
+        c = QColorDialog.getColor(QColor(self._colour(key)), self, T(dict(self.LABELS)[key]))
         if c.isValid():
             self.theme[key] = c.name()
+            if not themes.lines(self.theme):    # the text's own colour again: nothing of its own to keep
+                self.theme.pop(themes.LINES, None)
             self._changed()
 
     def _changed(self, *_):

@@ -12,9 +12,9 @@
 #                     nothing a model writes is run
 #   publish  (no AI)  the comment on the pull request and the commit status "ai-review" (success
 #                     only when it approved this very commit), which the verified merge requires;
-#                     then the merge is judged again, or, after a reject, the automatic fix tries
-#                     again with the reasons. No answer: nothing is asked of anyone, the daily check
-#                     asks again
+#                     then the merge is woken: it merges an approved commit, and gives a rejected one
+#                     to the automatic fix with the reasons (one path, tools/automerge.py follow). No
+#                     answer: nothing is asked of anyone, the merge's pass asks again after six hours
 #
 # AUTOMAT's simple chain: one reviewer for its commits (the request says how many, the merge counts them
 # again); the reviewers' calls are counted in the budget of the free quotas (tools/ai-quota.py): a provider
@@ -24,6 +24,8 @@
 #
 # Free providers only (tools/ai-providers.py). Never a push, never a merge.
 name: AI review
+# the commit in the run's name: the merge asks once per commit, not at every pass (tools/automerge.py REVIEW_TITLE)
+run-name: AI review of ${{ inputs.sha }}
 
 on:
   workflow_dispatch:
@@ -171,7 +173,7 @@ jobs:
       contents: read
       pull-requests: write     # the review's comment
       statuses: write          # the commit status "ai-review"
-      actions: write           # the merge judged again, or the automatic fix with the reasons
+      actions: write           # the merge woken
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,14 +196,11 @@ jobs:
           python3 -I tools/ai-review.py publish --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/review"
           verdict=$(sed -n 's/^verdict=//p' "$GITHUB_OUTPUT" | tail -n 1)
           retry() { n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 15)); n=$((n + 1)); done; }
-          if [ "$verdict" = "approve" ]; then
+          if [ "$verdict" = "approve" ] || [ "$verdict" = "reject" ]; then
+            # the merge merges an approved commit, and hands a rejected one to the automatic fix with the reasons
             retry gh workflow run automerge.yml --repo "$GITHUB_REPOSITORY" --ref main -f sha="$SHA"
-          elif [ "$verdict" = "reject" ]; then
-            # the next attempt of the automatic fix starts with the reviewers' reasons (its attempts of the day)
-            retry gh workflow run autofix.yml --repo "$GITHUB_REPOSITORY" --ref main -f run_id="$GITHUB_RUN_ID" \
-              -f work="refused/$SHA"
           else
-            echo "No answer from the reviewer: nobody is asked; the daily check asks again"
+            echo "No answer from the reviewer: nobody is asked; the merge's pass asks again after six hours"
           fi
 
   # the reviewers' use of the free quotas, into the day's record on the data branch automat/memory (never main):

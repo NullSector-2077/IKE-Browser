@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "பல பதிவிறக்கங்கள் சரிபார்ப்புக்காகக் காத்திருக்கின்றன.",
 "Verify SHA-256 from clipboard": "இடைநிலைப் பலகையிலிருந்து SHA-256 ஐச் சரிபார்",
 "Verifying SHA-256": "SHA-256 சரிபார்க்கப்படுகிறது",
-"Verifying download": "பதிவிறக்கம் சரிபார்க்கப்படுகிறது"
+"Verifying download": "பதிவிறக்கம் சரிபார்க்கப்படுகிறது",
+"Interface": "இடைமுகம்",
+"Classic": "கிளாசிக்",
+"Cyber QML (experimental, after a restart)": "Cyber QML (சோதனை, மறுதொடக்கத்திற்குப் பிறகு)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: Qt Quick வரையும் I.K.E.-இன் சொந்தத் தாவல்கள். அதன் பிறகு I.K.E. இயல்பாக மூடப்படாவிட்டால், கிளாசிக் இடைமுகம் தானாகவே திரும்பும்.",
+"Tab shape": "தாவல் வடிவம்",
+"Facet": "பட்டை",
+"Line": "கோடு",
+"Chip": "சிப்",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "கிளாசிக் இடைமுகம் திரும்பியது: Cyber QML பயன்பாட்டில் இருந்தபோது I.K.E. இயல்பாக மூடப்படவில்லை.",
+"Cyber graphite": "சைபர் கிராஃபைட்",
+"Icon lines": "சின்னங்களின் கோடுகள்"
 }
 }

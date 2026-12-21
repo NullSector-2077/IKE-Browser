@@ -22,6 +22,7 @@ from PyQt6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPolygonF
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QFocusFrame,
     QMenu,
     QProxyStyle,
@@ -29,12 +30,14 @@ from PyQt6.QtWidgets import (
     QStyledItemDelegate,
     QStyleFactory,
     QStyleOption,
+    QStyleOptionButton,
+    QStyleOptionComboBox,
     QStyleOptionMenuItem,
     QStyleOptionViewItem,
     QWidget,
 )
 
-from . import effects
+from . import cyberstyle, effects
 
 # the least room between a text and the frame of its button, on each side
 TEXT_ROOM = 8
@@ -649,6 +652,9 @@ class _MenuRow:
         """The row under the pointer, enabled: the accent's outline, lightly filled."""
         from . import polish
         if self.opt.state & QStyle.StateFlag.State_Selected and self.enabled:
+            if cyberstyle.on():
+                cyberstyle.paint_row(p, self.r, self.pal)
+                return
             hl = QColor(self.pal.color(QPalette.ColorRole.Highlight))
             fill = QColor(hl)
             fill.setAlphaF(0.22)
@@ -752,7 +758,9 @@ class IkeStyle(QProxyStyle):
     _own = None
 
     def own_menus(self):
-        """True where I.K.E. draws the menus itself (not Breeze, Oxygen, Kvantum)."""
+        """True where I.K.E. draws the menus itself (not Breeze, Oxygen, Kvantum; every style in Cyber QML)."""
+        if cyberstyle.on():
+            return True
         if self._own is None:
             from . import polish
             base = self.baseStyle()
@@ -768,6 +776,8 @@ class IkeStyle(QProxyStyle):
         return _is_menu(widget) and self.own_menus()
 
     def polish(self, target):
+        if cyberstyle.on() and isinstance(target, QWidget):
+            cyberstyle.dress(target)
         if self._own_menu(target) and getattr(target, "_ike_round", None) is None:
             if self.menu_shadow():
                 target.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -775,6 +785,13 @@ class IkeStyle(QProxyStyle):
                 target.installEventFilter(self)          # X11: the corners cut (no compositor to count on)
             target.setProperty("_KDE_NET_WM_SKIP_SHADOW", True)     # its shadow is painted
         return super().polish(target)
+
+    def unpolish(self, target):
+        if _is_menu(target) and getattr(target, "_ike_round", None) is None:
+            target.removeEventFilter(self)
+            target.clearMask()
+            target.setProperty("_KDE_NET_WM_SKIP_SHADOW", None)
+        return super().unpolish(target)
 
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Type.Resize and _is_menu(obj) and not self.menu_shadow():
@@ -832,7 +849,14 @@ class IkeStyle(QProxyStyle):
     def drawControl(self, element, opt, p, widget=None):
         if element == QStyle.ControlElement.CE_FocusFrame and _draws_own_focus(widget):
             return
+        if element == QStyle.ControlElement.CE_PushButtonBevel and cyberstyle.on() \
+                and isinstance(opt, QStyleOptionButton):     # PyQt 6.12 may hand another kind (_button_text)
+            self._cyber_button(opt, p, widget)
+            return
         widget = _real_widget(widget)
+        if element == QStyle.ControlElement.CE_ItemViewItem and cyberstyle.marked(widget, cyberstyle.ROWS) \
+                and isinstance(opt, QStyleOptionViewItem):
+            opt = cyberstyle.row_option(opt)
         if element == QStyle.ControlElement.CE_MenuItem:
             opt = _menu_option(opt)
         if self._own_menu(widget):
@@ -893,8 +917,55 @@ class IkeStyle(QProxyStyle):
             paint_switch(p, box, on, opt.palette, enabled=bool(opt.state & S.State_Enabled),
                          rtl=rtl, selected=selected)
 
+    def _cyber_button(self, opt, p, widget):
+        """A push button in Cyber QML: cyberstyle's plate (a flat one only under the pointer or pressed) and
+        its menu's arrow, if it has one."""
+        S = QStyle.StateFlag
+        F = QStyleOptionButton.ButtonFeature
+        flat = bool(opt.features & F.Flat)
+        if not flat or opt.state & (S.State_MouseOver | S.State_Sunken | S.State_On):
+            cyberstyle.paint_control(p, opt)
+        if opt.features & F.HasMenu:
+            mbi = self.pixelMetric(QStyle.PixelMetric.PM_MenuButtonIndicator, opt, widget)
+            r = opt.rect
+            box = QStyle.visualRect(opt.direction, r, QRect(r.right() - mbi - 2, r.top(), mbi, r.height()))
+            cyberstyle.paint_arrow(p, box, opt.palette, bool(opt.state & S.State_Enabled))
+
+    def drawComplexControl(self, control, opt, p, widget=None):
+        if control == QStyle.ComplexControl.CC_ComboBox and cyberstyle.on() \
+                and isinstance(opt, QStyleOptionComboBox) and not opt.editable:
+            cyberstyle.paint_control(p, opt)
+            arrow = self.subControlRect(control, opt, QStyle.SubControl.SC_ComboBoxArrow, widget)
+            cyberstyle.paint_arrow(p, arrow, opt.palette, bool(opt.state & QStyle.StateFlag.State_Enabled))
+            return
+        super().drawComplexControl(control, opt, p, widget)
+
+    def subElementRect(self, element, opt, widget=None):
+        r = super().subElementRect(element, opt, widget)
+        SE = QStyle.SubElement
+        if element in (SE.SE_ItemViewItemText, SE.SE_ItemViewItemDecoration) \
+                and cyberstyle.marked(widget, cyberstyle.LIST):
+            # a drop-down list's rows start where a menu's do, not against its edge
+            return QStyle.visualRect(opt.direction, opt.rect,
+                                     QStyle.visualRect(opt.direction, opt.rect, r).translated(MENU_PAD, 0))
+        return r
+
     def drawPrimitive(self, element, opt, p, widget=None):
         widget = _real_widget(widget)
+        if element == QStyle.PrimitiveElement.PE_IndicatorToolBarSeparator and cyberstyle.on() \
+                and isinstance(widget, QComboBox):
+            cyberstyle.paint_separator(p, opt.rect.adjusted(MENU_PAD, 0, -MENU_PAD, 0), opt.palette)
+            return
+        if element == QStyle.PrimitiveElement.PE_PanelLineEdit and cyberstyle.on() \
+                and getattr(opt, "lineWidth", 0) > 0:
+            cyberstyle.paint_field(p, opt)
+            return
+        if element == QStyle.PrimitiveElement.PE_FrameFocusRect and cyberstyle.marked(widget, cyberstyle.ROWS):
+            return                   # the chosen row's outline is its mark (Fusion filled the text's part again)
+        if element == QStyle.PrimitiveElement.PE_PanelItemViewItem and cyberstyle.marked(widget, cyberstyle.ROWS):
+            if opt.state & QStyle.StateFlag.State_Selected:
+                cyberstyle.paint_row(p, opt.rect, opt.palette)
+            return
         if self._own_menu(widget):
             PE = QStyle.PrimitiveElement
             if element == PE.PE_PanelMenu:
@@ -943,6 +1014,11 @@ class IkeStyle(QProxyStyle):
     def styleHint(self, hint, opt=None, widget=None, ret=None):
         if hint == QStyle.StyleHint.SH_Menu_Scrollable:
             return 1             # a menu taller than the screen scrolls (arrows at both ends)
+        if cyberstyle.on() and hint == QStyle.StyleHint.SH_ComboBox_Popup:
+            return 0             # a drop-down list opens under its box, its rows on cyberstyle's panel
+        if cyberstyle.on() and hint == QStyle.StyleHint.SH_ComboBox_PopupFrameStyle:
+            from PyQt6.QtWidgets import QFrame
+            return QFrame.Shape.NoFrame.value      # the panel's edge is painted (cyberstyle.dress_list)
         if hint == QStyle.StyleHint.SH_Menu_SupportsSections and self.own_menus():
             return 1             # a section's name is drawn (Qt's Windows style drew a plain line)
         if hint == QStyle.StyleHint.SH_FormLayoutWrapPolicy:
@@ -980,6 +1056,8 @@ class IkeStyle(QProxyStyle):
             return self._own_menu_size(opt, size, widget)
         s = super().sizeFromContents(kind, opt, size, widget)
         CT = QStyle.ContentsType
+        if kind == CT.CT_ItemViewItem and cyberstyle.marked(widget, cyberstyle.LIST):
+            return QSize(s.width(), max(s.height(), menu_row_height(opt.fontMetrics)))
         if kind not in (CT.CT_PushButton, CT.CT_ToolButton, CT.CT_MenuItem):
             return s
         text, tool_style = self._button_text(opt, widget) if kind != CT.CT_MenuItem else ("", None)
@@ -1023,6 +1101,23 @@ def install(qapp):
     _style = IkeStyle(base)
     qapp.setStyle(_style)
     return _style
+
+
+def cyber_theme(cyber):
+    """A Cyber theme in use (cyber) or not: Cyber QML's look shows only with one (cyberstyle.follow_theme).
+    When that turns the look on or off, what is already made takes it or gives it back: the menus are
+    polished again (their frame, the desktop's shadow), the widgets dressed, the lists restyled."""
+    from PyQt6.QtWidgets import QApplication
+    if not cyberstyle.follow_theme(cyber) or not isinstance(QApplication.style(), IkeStyle):
+        return
+    style = QApplication.style()
+    for w in QApplication.allWidgets():
+        if _is_menu(w) and not w.isVisible() and w.style() is style:
+            style.unpolish(w)
+            style.polish(w)
+        elif cyberstyle.on():
+            cyberstyle.dress(w)
+    cyberstyle.restyle_lists()
 
 
 def screen_area(widget=None):

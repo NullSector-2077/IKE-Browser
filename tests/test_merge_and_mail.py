@@ -7,9 +7,11 @@ only when it is fully verified (every check, its own security checks included,
 every required category, no test or protected file); ChatGPT's and people's
 wait for the owner's order."""
 
+import datetime as dt
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -175,11 +177,13 @@ def test_a_green_fix_of_interface_code_is_merged():
 
 def test_the_automations_own_jobs_are_not_waited_for():
     """Review 4, N7: the job that asks for the merge is itself a check of the
-    commit; waiting for it ended the deciding run on "wait" for good."""
+    commit; waiting for it ended the deciding run on "wait" for good. Nor does the pass count it among the checks
+    that still run (2026-12-21: it decides nothing while one does, and that one's end wakes it)."""
     own = [{"name": n, "status": "in_progress", "conclusion": None} for n in ("merge-ready", "hand-over", "merge")]
     assert decide(checks=FULL_CHECKS + own) == ("merge", "")
-    text = (ROOT / "tools" / "automerge.py").read_text()
-    assert "for _round in range(16):" in text and "time.sleep(30)" in text      # read again for a while
+    assert not merge.running(FULL_CHECKS + own, CAND)
+    assert merge.running(FULL_CHECKS + [{"name": "Arch Linux", "status": "in_progress", "started_at": merge.stamp()}],
+                         CAND)
 
 
 def test_a_harmless_interface_change_still_merges():
@@ -193,15 +197,14 @@ def test_it_waits_while_checks_run():
     assert decide(evidence=None) == ("wait", merge.NO_EVIDENCE)        # the results are read once all passed
     assert decide(checks=OK_CHECKS[:1])[0] == "wait"                    # the sandbox tests have not run (H3)
     # an untested fix whose run ended without the job that failed: no longer planned there, the job's next run on
-    # main is the proof; but when the run could not read a component's source (docs/automat/JAMS.md 58) no proof
-    # was given: the verdict waits for the run's next try, never a person nor an AI round for it
+    # main is the proof (one that could not read a component's source is never judged: the pass waits for its next
+    # try, test_an_untested_fixs_proof_runs_first_and_by_itself)
     daily = "daily-maintenance.yml"
     proof = [{"commit": {"message": "%s%s: .github/workflows/%s, job candidate (x)\n" % (
         COMMITS[0]["commit"]["message"], RULES.PROOF_NEEDED, daily)}}]
     absent = dict(VERIFIED, runs=dict(VERIFIED["runs"], **{daily: {"status": "completed", "jobs": {}}}),
                   main={daily: {"jobs": {}}})
     assert decide(commits=proof, evidence=absent) == ("merge", "")
-    assert decide(commits=proof, evidence=dict(absent, unread=[daily])) == ("wait", merge.UNREAD_PROOF)
 
 
 def test_everything_else_waits_for_a_person():
@@ -263,53 +266,82 @@ def test_a_pull_request_of_many_files_is_read_whole(monkeypatch):
     (["gh: HTTP 404"], []),                                 # nothing of GitHub's servers: raised at once
     (["gh: HTTP 403 rate limit"], []),
     (["gh: HTTP 5030"], []),
+    (["gh: no answer in 60 seconds"], [5]),                 # 2026-12-21: a stuck gh is given up, and read again
 ])
 def test_a_server_error_of_github_is_read_again_before_the_judge_gives_up(monkeypatch, errors, slept):
     """2026-12-20 (docs/automat/JAMS.md 66): GitHub answered HTTP 503 to the list of open pull requests, twice in
     three minutes; the judge ended there both times and a candidate whose checks had all passed waited for the
     hourly pass. A read is tried three times; what is not GitHub's own server error is raised at the first."""
-    left, waits = list(errors), []
+    left, waits, real_gh = list(errors), [], merge.gh
 
-    def gh(*args):
-        assert args == ("api", "repos/o/r/pulls?state=open")
+    def gh(*args, timeout=None):
+        assert args == ("api", "repos/o/r/pulls?state=open") and timeout == merge.API_SECONDS
         if left:
             raise RuntimeError("gh api: %s" % left.pop(0))
         return "[7]"
 
     monkeypatch.setattr(merge, "gh", gh)
     monkeypatch.setattr(merge.time, "sleep", waits.append)
-    raised = len(errors) > 2 or any("HTTP 50" not in e or "5030" in e for e in errors)
+    raised = len(errors) > 2 or not all(map(merge.BUSY.search, errors))
     if raised:
         with pytest.raises(RuntimeError):
             merge.api("repos/o/r/pulls?state=open")
     else:
         assert merge.api("repos/o/r/pulls?state=open") == [7]
     assert waits == slept
+    if errors:
+        return
+    # a read that does not answer is given up after API_SECONDS, as that error; a write is never cut half done
+    asked = []
+
+    def stuck(cmd, **kw):
+        asked.append(kw["timeout"])
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+    monkeypatch.setattr(merge.subprocess, "run", stuck)
+    monkeypatch.setattr(merge, "gh", real_gh)
+    with pytest.raises(RuntimeError, match=merge.NO_ANSWER_IN):
+        merge.api("repos/o/r/pulls")
+    assert asked == [merge.API_SECONDS] * 3 and waits == [5, 20]
+    with pytest.raises(RuntimeError):
+        merge.gh("api", "-X", "POST", "repos/o/r/merges")
+    assert asked[-1] is None
+    # (2026-12-21, JAMS.md 85) the tools that only read GitHub have no reader of their own: they read with this one
+    for name, reader in (("automat-scoreboard", "gh_api"), ("automation-health", "api"), ("automat-clock", "gh_api")):
+        function = getattr(load(name), reader)
+        assert (function.__name__, Path(function.__code__.co_filename).name) == ("api", "automerge.py"), name
+        assert '"gh", "api"' not in (ROOT / "tools" / (name + ".py")).read_text(), name
 
 
 def test_the_workflows_are_wired():
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert 'workflows: ["Tests", "Security", "Arch Linux", "Fingerprinting proof"]' in am     # rule 8: its own fix
     assert "ref: main" in am and "tools/automerge.py" in am and "persist-credentials: false" in am
-    # H1: the automation's own runs start it with a dispatch; M8: a queue per commit
-    assert "workflow_dispatch:" in am and "github.event.inputs.sha || github.event.workflow_run.head_sha" in am
-    assert "group: automerge-${{ github.event.inputs.sha || github.event.workflow_run.head_sha || github.event_name }}" in am
+    # H1: the automation's own runs wake it with a dispatch; one queue for every pass (JAMS.md 78: M8's queue per
+    # commit let two pull requests pass behind_main together), each pass over every pull request (no commit given)
+    assert "workflow_dispatch:" in am and "concurrency:\n  group: automerge\n  cancel-in-progress: false\n" in am
+    # the commit a wake names is judged in full (the others' notes of earlier days wait for the hour's pass), read
+    # from the environment, never written into the command
+    assert 'run: python3 -I tools/automerge.py --repo "${{ github.repository }}" --sha "$WOKEN"\n' in am
+    assert "WOKEN: ${{ github.event.inputs.sha || github.event.workflow_run.head_sha || '' }}" in am
     # H1, H2 (the merge, the release notice, the hand-over on main): .github/actions/automat-dispatch
     tests = (WORKFLOWS / "tests.yml").read_text()
     sec = (WORKFLOWS / "security.yml").read_text()
     assert "A test that must fail still fails" in tests                               # H4
     assert "sandbox-issue:" in sec and "--label sandbox-failed" in sec                # H3
     af = (WORKFLOWS / "autofix.yml").read_text()
-    assert 'retry gh workflow run security.yml --ref "$PUSH_BRANCH"' in af             # H3
+    # H3: after a security update its checks run again, started by the merge it wakes (start_owed)
+    assert 'retry gh workflow run automerge.yml --ref main -f sha="$(git rev-parse HEAD)"' in af
+    assert "security.yml" in merge.RUNS
     text = (ROOT / "tools" / "automerge.py").read_text()
     # since 2026-11-22 nothing merges into main by itself (the owner's decision)
     # 2026-11-22, the verified merge: PR #99's "no merge at all" became the conditional rule: one merge
     # call, in merge_it(), reached only for a "merge" of decide() on the automation's own branch
     assert text.count("/merge\"") == 1 and text.count("merge_it(") == 2
     assert text.index("def merge_it(") < text.index("/merge\"") < text.index("def main(")
-    tail = text.split("def main(", 1)[1]
-    assert tail.index("and verified_branch(") < tail.index("merge_it(a.repo, pr, a.sha)")
-    assert tail.index('if kind == "person":') < tail.index("merge_it(")
+    assert "not verified_branch(ref)" in text.split("def _automation_prs(", 1)[1].split("\ndef ", 1)[0]
+    assert "_automation_prs(repo)" in text.split("def judge_all(", 1)[1].split("\ndef ", 1)[0]
+    tail = text.split("def judge_commit(", 1)[1].split("\ndef ", 1)[0]
+    assert tail.index('if kind == "person":') < tail.index("merge_it(repo, pr, sha)")
     rr = (WORKFLOWS / "release-ready.yml").read_text()
     assert "tools/release-gate.py" in rr and "group: release-ready" in rr          # H3, M6 (2026-11-29: + Arch)
     assert 'select(.author.login == "github-actions")' in rr and "--state closed" in rr   # M6
@@ -343,8 +375,8 @@ def test_a_strangers_pull_request_on_the_same_commit_is_not_taken(monkeypatch, c
     """L5: the pull request is chosen among this repository's own branches."""
     stranger = dict(pr(repo="someone/IKE-Browser"), number=99)
     monkeypatch.setattr(merge, "api", lambda path: [stranger] if "pulls?state=open" in path else [])
-    merge.main(["--repo", REPO, "--sha", "a" * 40, "--dry-run"])
-    assert "no pull request of the automation has this commit" in capsys.readouterr().out
+    monkeypatch.setattr(merge, "gh", lambda *a: pytest.fail("nothing is asked of GitHub: %s" % (a,)))
+    assert merge.main(["--repo", REPO, "--dry-run"]) == 0 and "#99" not in capsys.readouterr().out
 
 
 
@@ -497,12 +529,12 @@ def test_a_reserved_repair_is_judged_as_any_fix_and_never_merged_by_itself(part,
 
 def test_a_ready_reserved_repair_waits_for_the_owner_and_is_never_retried(monkeypatch):
     """Ready, it is labelled and told once ("reserved", never "retrying"), never merged here or by merge_it, and the
-    daily round starts nothing for it."""
+    pass reads and starts nothing more for it."""
     sha = "a" * 40
     p = dict(pr(RESERVED_BRANCH), head={"ref": RESERVED_BRANCH, "sha": sha, "repo": {"full_name": "o/r"}},
              base={"ref": "main", "sha": "b" * 40})
     calls = _main_world(monkeypatch, p, [reserved_commit()], [f(RESERVED)], FULL_CHECKS)
-    assert merge.main(["--repo", "o/r", "--sha", sha]) == 0
+    assert merge.main(["--repo", "o/r"]) == 0
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     assert not any("/merge" in c for c in flat) and "api -X POST repos/o/r/issues/7/labels -f labels[]=%s" % (
         merge.RESERVED_LABEL) in flat, flat
@@ -511,10 +543,8 @@ def test_a_ready_reserved_repair_waits_for_the_owner_and_is_never_retried(monkey
     with pytest.raises(RuntimeError, match="only the owner merges it"):
         merge.merge_it("o/r", p, sha)
     note = {"user": {"login": merge.BOT}, "body": merge.person_text(merge.RESERVED_WHY, "o", sha, "reserved")}
-    monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": []} if "/runs?" in path else
-                        [p] if "/pulls?" in path else [note])
     calls.clear()
-    assert merge.daily("o/r") == [(7, RESERVED_BRANCH, "reserved")] and calls == []
+    assert merge.judge_pr("o/r", p, [note]) == "ready, it waits for the owner's signature" and calls == []
 
 
 SKIPPED_FFMPEG = {"test": "tests/test_plasma.py::test_video", "area": "desktop integration", "junit": "junit.xml",
@@ -615,27 +645,34 @@ def test_chatgpt_and_people_never_merge_by_themselves(monkeypatch, capsys):
     gpt = FULL_CHECKS + [{"name": "guard", "status": "completed", "conclusion": "success"}]
     for ref in ("chatgpt/fix-1", "chatgpt/automation/daily-maintenance"):
         assert decide(pr(ref), commits=[{"commit": {"message": "Fix"}}], checks=gpt)[0] == "person"
+    # nor a builder's branch of a component that has none, nor a reserved part's of no reserved part
     for ref in ("fix/1.1.22", "ui/1.1.22-desktops", "automation/verified-merge", "automation/update/",
-                "automation/autofix-main-2", "automation/daily-maintenance", "main"):
+                "automation/autofix-main-2", "automation/daily-maintenance", "main", "automation/builder/crates",
+                "automation/reserved/tool-no-such"):
         assert not merge.verified_branch(ref), ref
         assert decide(pr(ref), commits=[MAINT, FIX], files=CAND_FILES)[0] == "person", ref
-    # a person's pull request (ChatGPT's too) is not even read: main() finds none of the automation
+    # a person's pull request (ChatGPT's too) is not even read: the pass finds none of the automation
     calls = []
     for ref in ("fix/1.1.22", "chatgpt/fix-1"):
         person = dict(pr(ref), number=12)
         monkeypatch.setattr(merge, "api", lambda path: [person] if "pulls?state=open" in path else calls.append(path))
         monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a))
-        merge.main(["--repo", REPO, "--sha", "a" * 40])
-        assert "no pull request of the automation has this commit" in capsys.readouterr().out and not calls
+        assert merge.main(["--repo", REPO]) == 0
+        assert "#12" not in capsys.readouterr().out and calls == ["repos/%s/commits/main" % REPO]   # main's alone
+        calls.clear()
 
 
-def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0):
+def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0, said=()):
     calls = []
 
     def api(path):
         calls.append(("api", path))
         if path.startswith("repos/o/r/pulls?"):
             return [p]
+        if "/issues/7/comments?" in path:
+            return list(said)
+        if "/runs?created=" in path:
+            return {"workflow_runs": []}                  # no review, no plan, no round asked lately
         if "/pulls/7/commits?" in path:
             return [{k: v for k, v in c.items() if k != "files"} for c in commits]
         if "/pulls/7/files?" in path:
@@ -646,9 +683,12 @@ def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0):
         if "/check-runs" in path:
             return {"check_runs": checks}
         if "/actions/workflows/" in path and "/runs?head_sha=" in path:
-            return {"workflow_runs": [{"conclusion": "success"}] * ran}       # each workflow ran on it, or none
+            # each ran on it, or none
+            return {"workflow_runs": [{"status": "completed", "conclusion": "success"}] * ran}
         if path.startswith("repos/o/r/compare/main..."):
             return {"behind_by": behind}                  # the refresh: up to date with main unless said
+        if path == "repos/o/r/commits/main":
+            return {"commit": {"committer": {"date": "2026-12-01T00:00:00Z"}}}      # main's newest commit
         raise AssertionError(path)
     monkeypatch.setattr(merge, "api", api)
     monkeypatch.setattr(merge, "gh", lambda *a: calls.append(("gh",) + a) or "[]")
@@ -656,7 +696,7 @@ def _main_world(monkeypatch, p, commits, files, checks, ran=1, behind=0):
                         else BASE.replace("return 1", "return 2"))
     # main's 1.1.19 is published and the candidate raises it to 1.1.20 (the version rule)
     monkeypatch.setattr(merge, "released", lambda *a: True)
-    monkeypatch.setattr(merge, "version_of_main", lambda: "1.1.19")
+    monkeypatch.setattr(merge, "version_of_main", lambda repo: "1.1.19")
     monkeypatch.setattr(merge, "gather_evidence", lambda repo, sha, ref="", commits=(): with_no_regression(VERIFIED))
     # the full automation: the AI reviewer approved this commit (tools/ai-review.py)
     monkeypatch.setattr(merge, "gather_review", lambda repo, n, sha: approved(sha))
@@ -673,7 +713,7 @@ def test_after_a_merge_the_release_notice_starts(monkeypatch):
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
     calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS)
-    assert merge.main(["--repo", "o/r", "--sha", sha]) == 0
+    assert merge.main(["--repo", "o/r"]) == 0
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     put = [c for c in flat if c.startswith("api -X PUT repos/o/r/pulls/7/merge")]
     assert len(put) == 1 and "merge_method=merge" in put[0] and "sha=" + sha in put[0], flat
@@ -691,33 +731,51 @@ def test_after_a_merge_the_release_notice_starts(monkeypatch):
 @pytest.mark.parametrize("check", ["rust-advisories", "sandbox"])
 def test_a_candidate_whose_own_security_check_failed_is_not_merged(monkeypatch, check):
     """Its own commit's advisories or sandbox failed: not merged, one informational comment (no one
-    named), retrying, its checks started again by the daily check."""
+    named), retrying, its checks started once more; the same failure after them goes to the AI fix, whatever
+    the check's conclusion (2026-12-21: a check timed out is no wait for ever either)."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
     calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, _with(check, conclusion="failure"), ran=0)
-    merge.main(["--repo", "o/r", "--sha", sha])
+    assert merge.main(["--repo", "o/r"]) == 0
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
-    assert not any("/merge" in c for c in flat), flat
     # Tests, Security and Arch Linux had not run on the commit: started on its branch (2026-12-07: a lost event
-    # left a pull request waiting for its Tests for ever)
-    for workflow in merge.RUNS:
-        assert "workflow run %s --repo o/r --ref %s" % (workflow, CAND) in flat
+    # left a pull request waiting for its Tests for ever), and nothing is judged before they end
+    assert flat == ["workflow run %s --repo o/r --ref %s" % (workflow, CAND) for workflow in sorted(merge.RUNS)]
+    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, _with(check, conclusion="failure"))
+    assert merge.main(["--repo", "o/r"]) == 0
+    flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
+    assert not any("/merge" in c or "autofix.yml" in c for c in flat), flat
+    assert [c for c in flat if c.startswith("workflow run")] == [
+        "workflow run %s --repo o/r --ref %s" % (workflow, CAND) for workflow in merge.RUNS]
     said = [c for c in flat if c.startswith("pr comment 7")]
     assert len(said) == 1 and "@o" not in said[0] and "the check %s did not pass" % check in said[0]
     assert merge.VERDICT % (sha, "retrying") in said[0] and merge.NEXT_MARK % "checks" in said[0]
-    # 2026-12-07: the daily check ran them again and the same failure is back: the AI fix, not a rerun for ever
-    note = {"id": 5, "body": merge.person_text("the check %s did not pass" % check, "o", sha, "checks"),
-            "updated_at": "2026-12-06T05:00:00Z"}
-    checks = [dict(c, started_at="2026-12-07T05:30:00Z") for c in _with(check, conclusion="failure")]
-    calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, checks)
-    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(("gh",) + a) or (json.dumps([note]) if "--jq" in a
-                                                                              else "[]"))
+    # a round of the fix still at work on the commit: nothing started beside it, its push wakes the judge
+    dated = dict(FIX, commit=dict(FIX["commit"], committer={"date": "2026-12-07T04:00:00Z"}))
+    calls = _main_world(monkeypatch, p, [MAINT, dated], CAND_FILES, _with(check, conclusion="failure"))
+    world = merge.api
+    monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": [
+        {"display_title": "AUTOMAT fix %s round 1" % CAND, "status": "in_progress"}]}
+        if "/automat-fix.yml/runs?" in path else world(path))
+    assert merge.main(["--repo", "o/r"]) == 0
+    assert not any(c[0] == "gh" and "workflow" in c[1:3] for c in calls), calls
+    # 2026-12-07: they ran again and the same failure is back: the AI fix, not a rerun for ever
     monkeypatch.setenv("GITHUB_RUN_ID", "99")
-    merge.main(["--repo", "o/r", "--sha", sha])
-    flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
-    assert "workflow run autofix.yml --repo o/r --ref main -f run_id=99 -f work=refused/" + sha in flat
-    assert any(c.startswith("api -X PATCH repos/o/r/issues/comments/5") and merge.NEXT_MARK % "fix" in c for c in flat)
+    for conclusion in ("failure", "timed_out"):
+        note = {"id": 5, "user": {"login": merge.BOT}, "body": merge.person_text(
+            "the check %s did not pass" % check, "o", sha, "checks", now=dt.datetime(2026, 12, 6, 5,
+                                                                                  tzinfo=dt.timezone.utc))}
+        checks = _with(check, conclusion=conclusion, started_at="2026-12-07T05:30:00Z")
+        calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, checks, said=[note])
+        monkeypatch.setattr(merge, "gh", lambda *a, **kw: calls.append(("gh",) + a) or (
+            json.dumps([note]) if "--jq" in a else "[]"))
+        assert merge.main(["--repo", "o/r"]) == 0
+        flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
+        assert [c for c in flat if c.startswith("workflow run")] == [
+            "workflow run autofix.yml --repo o/r --ref main -f run_id=99 -f work=refused/" + sha], flat
+        assert any(c.startswith("api -X PATCH repos/o/r/issues/comments/5") and merge.NEXT_MARK % "fix" in c
+                   for c in flat)
 
 
 def test_the_one_comment_is_edited_not_repeated(monkeypatch):
@@ -739,6 +797,11 @@ def test_the_one_comment_is_edited_not_repeated(monkeypatch):
     assert calls[-1][:4] == ("api", "-X", "PATCH", "repos/o/r/issues/comments/55")
     assert merge.VERDICT % ("d" * 40, "retrying") in calls[-1][-1]
     assert not any(c[:2] == ("pr", "comment") for c in calls[1:])
+    # the note is found past the first hundred comments (one list a page): never a second one (2026-12-21, #550)
+    monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a) or ("[]\n" + json.dumps(said) if "--jq" in a else ""))
+    calls.clear()
+    merge.tell_person("o/r", 7, "not fully verified: x", "owner", "d" * 40)
+    assert "--paginate" in calls[0] and calls[-1][:4] == ("api", "-X", "PATCH", "repos/o/r/issues/comments/55")
 
 
 def test_the_ledger_shows_a_held_candidate_as_retrying():
@@ -748,14 +811,10 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
     sha = "c" * 40
     base = {"sha": sha, "pr": 43, "runs": runs(), "skips": []}
     assert ledger._candidate_verdict({"candidate": base})[0] == "passed"
-    held = dict(base, merge={"sha": sha, "verdict": "person", "why": "not fully verified: build failed"})
+    held = dict(base, merge={"sha": sha, "why": "not fully verified: build failed"})
     state, reason, _url = ledger._candidate_verdict({"candidate": held})
     assert state == "retrying" and "build failed" in reason and "#43" in reason
-    held = dict(base, merge={"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"})
-    assert ledger._candidate_verdict({"candidate": held})[0] == "retrying"
-    blocked = dict(base, merge={"sha": sha, "verdict": "security", "why": "x"})
-    assert ledger._candidate_verdict({"candidate": blocked})[0] == "retrying"
-    older = dict(base, merge={"sha": "d" * 40, "verdict": "person", "why": "x"})      # an older commit's verdict
+    older = dict(base, merge={"sha": "d" * 40, "why": "x"})      # an older commit's verdict
     assert ledger._candidate_verdict({"candidate": older})[0] == "passed"
     # read back from the one comment (GET calls only)
     body = merge.person_text("not fully verified: build failed", "o", sha)
@@ -774,23 +833,34 @@ def test_the_ledger_shows_a_held_candidate_as_retrying():
             return [{"user": {"login": ledger.BOT}, "body": body}]
         raise RuntimeError("HTTP 404")
     cand_ = ledger.gather("o/r", api)["update_branches"][CAND]
-    assert cand_["merge"] == {"sha": sha, "verdict": "retrying", "why": "not fully verified: build failed"}
+    assert cand_["merge"] == {"sha": sha, "why": "not fully verified: build failed"}
 
 
 def test_arch_linux_runs_on_the_candidate(monkeypatch):
-    """Arch Linux must have passed on the commit: daily-maintenance.yml starts it on the candidate,
-    tools/automerge.py on any branch of the automation where it has not run (Tests and Security too; a run
-    waiting for an approval is no run; arch.yml's own merge-ready and hand-over:
-    test_the_token_rights_are_the_least_needed)."""
-    daily = (WORKFLOWS / "daily-maintenance.yml").read_text()
-    publish = daily.split("\n  publish:\n", 1)[1]
-    assert publish.count('gh workflow run arch.yml --ref "$BRANCH"') == 1
+    """Arch Linux must have passed on the commit: tools/automerge.py starts it, Tests and Security too, on any
+    branch of the automation where it has not run (a run waiting for an approval is no run; one still running is
+    left to run). Only the merge starts them (2026-12-21): the daily maintenance wakes it after its push.
+    (arch.yml's own merge-ready and hand-over: test_the_token_rights_are_the_least_needed)"""
+    publish = (WORKFLOWS / "daily-maintenance.yml").read_text().split("\n  publish:\n", 1)[1]
+    assert "gh workflow run arch.yml" not in publish and "gh workflow run tests.yml" not in publish
+    assert 'retry gh workflow run automerge.yml --ref main -f sha="$sha"' in publish
     calls = []
     monkeypatch.setattr(merge, "gh", lambda *a: calls.append(a))
-    ran = {"tests.yml": [], "security.yml": [{"conclusion": "action_required"}], "arch.yml": [{"conclusion": None}]}
+    ran = {"tests.yml": [], "security.yml": [{"conclusion": "action_required"}],
+           "arch.yml": [{"status": "in_progress", "conclusion": None, "run_started_at": merge.stamp()}]}
     monkeypatch.setattr(merge, "api", lambda path: {"workflow_runs": ran[path.split("/")[5]]})
-    assert merge.ensure_runs("o/r", CAND, "c" * 40) == ["tests.yml", "security.yml"]
-    assert calls == [("workflow", "run", w, "--repo", "o/r", "--ref", CAND) for w in ("tests.yml", "security.yml")]
+    runs = merge.commit_runs("o/r", CAND, "c" * 40, [])
+    assert runs == {"tests.yml": [], "security.yml": [], "arch.yml": ran["arch.yml"]}
+    again, owed = merge.owed_runs("o/r", [], runs, merge.RUNS)
+    assert merge.start_owed("o/r", CAND, again, owed) == ["security.yml", "tests.yml"]
+    assert calls == [("workflow", "run", w, "--repo", "o/r", "--ref", CAND) for w in ("security.yml", "tests.yml")]
+    # a lost run is started again once on a commit; then its verdict follows, however long ago (a job cancelled by
+    # its own time limit is a hang: never started again for ever with no AI)
+    lost = {"status": "completed", "conclusion": "cancelled", "created_at": merge.stamp()}
+    assert merge.owed_runs("o/r", [], {"arch.yml": [lost]}, merge.RUNS)[1] == ["arch.yml"]
+    for when in (merge.stamp(), "2026-12-07T10:00:00Z"):
+        twice = [dict(lost, created_at=when), dict(lost, conclusion="startup_failure")]
+        assert merge.owed_runs("o/r", [], {"arch.yml": twice}, merge.RUNS) == ([], [])
 
 
 def test_the_merge_and_the_candidates_agree_on_the_version_files():
@@ -812,25 +882,22 @@ def test_what_a_merge_needs_from_the_test_categories():
 
 
 def test_the_token_rights_are_the_least_needed():
-    """automerge.yml: nothing at the top; the judge, from main's own copy of the rules, with the right to
-    write the contents only for the merge; the hourly pass (2026-12-07) only reads and starts the judge; the
-    jobs that ask for the merge only start workflows."""
+    """automerge.yml: nothing at the top; the judge's one pass (2026-12-21), from main's own copy of the rules, with
+    the right to write the contents for the merge; the jobs that ask for the merge only start workflows."""
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert "\npermissions: {}\n" in am
     jobs = re.split(r"^  ([a-z-]+):\n", am.split("\njobs:\n", 1)[1], flags=re.M)
-    assert jobs[1::2] == ["unjudged", "merge"]
+    assert jobs[1::2] == ["merge"]
 
     def rights(job):
         return dict(re.findall(r"^      ([a-z-]+): (read|write)\b", job.split("permissions:\n", 1)[1]
                                .split("    steps:", 1)[0], re.M))
-    assert rights(jobs[4]) == {"contents": "write", "pull-requests": "write", "issues": "read", "actions": "write",
+    assert rights(jobs[2]) == {"contents": "write", "pull-requests": "write", "issues": "read", "actions": "write",
                                "checks": "read", "statuses": "read"}       # (read: the status of the two AI reviewers)
-    assert rights(jobs[2]) == {"contents": "read", "pull-requests": "read", "issues": "read", "checks": "read",
-                               "actions": "write"}
     assert am.count("contents: write") == 1
-    for job in (jobs[2], jobs[4]):
-        assert "ref: main" in job and "persist-credentials: false" in job and "python3 -I tools/automerge.py" in job
-    assert "secrets." not in jobs[2] and "pull_request_target" not in am
+    assert "ref: main" in jobs[2] and "persist-credentials: false" in jobs[2]
+    assert "python3 -I tools/automerge.py" in jobs[2]
+    assert "pull_request_target" not in am
     # hand-over and merge-ready of the three: one action decides which runs and branches ask (2026-12-07: three
     # copies had drifted; test_automation.py runs it), with the right to start workflows and to read that action;
     # a cancelled run is no failure (its gate runs and fails, and is not handed over)
@@ -1105,7 +1172,7 @@ def test_a_conflict_beyond_changelog_and_version_goes_to_a_person(tmp_path, monk
     conflict = "ike/resources/ubo-scriptlets.json: a conflict with main"
     monkeypatch.setattr(merge, "released", lambda *a: False)          # main's 1.1.19 not published: nothing to raise
     monkeypatch.setattr(merge, "refresh_branch", lambda repo_, ref, s, **kw: ("", conflict))
-    assert merge.main(["--repo", "o/r", "--sha", "c" * 40]) == 0
+    assert merge.main(["--repo", "o/r"]) == 0
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     assert not any("/merge" in c for c in flat), flat
     said = [c for c in flat if c.startswith("pr comment 7")]
@@ -1132,7 +1199,7 @@ def test_a_candidate_in_conflict_with_main_is_refreshed_before_any_check(monkeyp
     done = []
     monkeypatch.setattr(merge, "refresh_branch", lambda repo_, ref, s, **kw: done.append((ref, s, kw)) or
                         ("d" * 40, ""))
-    assert merge.main(["--repo", "o/r", "--sha", "c" * 40]) == 0
+    assert merge.main(["--repo", "o/r"]) == 0
     assert done == [("automation/update/ubo-scriptlets", "c" * 40, {})]
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     assert not any("/merge" in c for c in flat), flat
@@ -1140,12 +1207,12 @@ def test_a_candidate_in_conflict_with_main_is_refreshed_before_any_check(monkeyp
     done.clear()
     monkeypatch.setattr(merge, "api", lambda path: {"mergeable": True} if path == "repos/o/r/pulls/7"
                         else inner(path))
-    assert merge.main(["--repo", "o/r", "--sha", "c" * 40]) == 0 and done == []
+    assert merge.main(["--repo", "o/r"]) == 0 and done == []
     # the refresh stops on a real conflict of a rebuilt candidate: told once, rebuilt by the daily maintenance
     monkeypatch.setattr(merge, "api", lambda path: {"mergeable": False} if path == "repos/o/r/pulls/7"
                         else inner(path))
     monkeypatch.setattr(merge, "refresh_branch", lambda repo_, ref, s, **kw: ("", "x.json: a conflict with main"))
-    assert merge.main(["--repo", "o/r", "--sha", "c" * 40]) == 0
+    assert merge.main(["--repo", "o/r"]) == 0
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     assert any(c.startswith("pr comment 7") and "x.json: a conflict with main" in c for c in flat), flat
 
@@ -1298,11 +1365,11 @@ def test_the_refresh_is_pushed_to_its_branch_only_and_starts_what_decides(tmp_pa
 
 
 def test_after_a_merge_the_others_are_judged_again(monkeypatch):
-    """(c): the verified merge dispatches automerge.yml for every other open pull request of the
-    automation (not a person's, not a stranger's), so the candidates converge one after another; one
-    behind main is refreshed instead of merged. After a merge into main by another hand (a person's, a
-    session's: a push to main) every open one is judged again the same way, at once: they waited for the hourly
-    pass, and a fix of AUTOMAT reached its work 48 minutes late (2026-12-20, docs/automat/JAMS.md 61)."""
+    """(c): after the verified merge the same pass judges every other open pull request of the automation (not a
+    person's, not a stranger's), so the candidates converge one after another; one behind main is refreshed instead
+    of merged. One that cannot be judged stops none of the others, and the run ends red (2026-12-21). After a merge
+    into main by another hand (a person's, a session's: a push to main) the pass runs at once the same way: they
+    waited for the hourly pass, and a fix of AUTOMAT reached its work 48 minutes late (2026-12-20, JAMS.md 61)."""
     sha = "c" * 40
     p = dict(pr(CAND), head={"ref": CAND, "sha": sha, "repo": {"full_name": "o/r"}}, base={"ref": "main",
                                                                                          "sha": "b" * 40})
@@ -1312,32 +1379,39 @@ def test_after_a_merge_the_others_are_judged_again(monkeypatch):
                                       (12, "fix/1.1.23", "o/r", "3"),
                                       (13, DARK, "someone/r", "4"))]
     calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS)
-    world_api = merge.api
+    world_api, real = merge.api, merge.judge_pr
     monkeypatch.setattr(merge, "api", lambda path: [p] + others if path.startswith("repos/o/r/pulls?")
-                        else world_api(path))
-    assert merge.main(["--repo", "o/r", "--sha", sha]) == 0
-    flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
-    merged = [i for i, c in enumerate(flat) if c.startswith("api -X PUT repos/o/r/pulls/7/merge")]
-    again = [c for c in flat if c.startswith("workflow run automerge.yml")]
-    assert len(merged) == 1 and again == ["workflow run automerge.yml --repo o/r --ref main -f sha=" + "1" * 40,
-                                          "workflow run automerge.yml --repo o/r --ref main -f sha=" + "2" * 40]
-    assert merged[0] < flat.index(again[0])
-    del calls[:]
-    assert merge.main(["--repo", "o/r", "--others"]) == 0           # none was merged here: the candidate too
-    assert [" ".join(map(str, c[1:])) for c in calls] == [
-        "workflow run automerge.yml --repo o/r --ref main -f sha=" + s * 40 for s in "c12"]
+                        else [] if "/issues/10" in path else world_api(path))
+
+    def judge_pr(repo, pr, said, dry_run=False, now=None, main=None, full=True):
+        calls.append(("judged", pr["number"], main["merged"], full))
+        if pr["number"] == 108:
+            raise RuntimeError("HTTP 404")              # one that cannot be judged
+        return real(repo, pr, said, dry_run, now, main, full) if pr["number"] == 7 else "judged"
+    monkeypatch.setattr(merge, "judge_pr", judge_pr)
+    assert merge.main(["--repo", "o/r", "--sha", sha]) == 1       # woken for #7's commit: the others by their notes
+    flat = [" ".join(map(str, c[1:])) for c in calls if c[0] in ("gh", "judged")]
+    merged = flat.index(next(c for c in flat if c.startswith("api -X PUT repos/o/r/pulls/7/merge")))
+    assert [c for c in flat if c.split()[0] in ("7", "108", "109")] == [
+        "7 False True", "108 True False", "109 True False"]
+    assert merged < flat.index("108 True False")    # one merge a pass: the others then refreshed on the new main
+    assert not any(c.startswith("workflow run automerge.yml") for c in flat)
+    monkeypatch.setattr(merge, "judge_pr", real)
     workflow = (WORKFLOWS / "automerge.yml").read_text()
-    pushed, hourly = "if: github.event_name == 'push'\n", "if: github.event_name != 'push'\n"
-    assert "\n  push:\n    branches: [main]\n" in workflow and "github.event_name == 'push' || inputs.schedule" in workflow
-    assert workflow.index(hourly) < workflow.index('}}" --unjudged') < workflow.index(pushed) < workflow.index('}}" --others')
+    assert "\n  push:\n    branches: [main]\n" in workflow and "--others" not in workflow
     # behind main: refreshed (its tests start again), not merged and not left to a person
     calls = _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS, behind=1)
     asked = []
     monkeypatch.setattr(merge, "refresh_branch", lambda repo, ref, s: asked.append((ref, s)) or ("e" * 40, ""))
-    assert merge.main(["--repo", "o/r", "--sha", sha]) == 0
+    assert merge.main(["--repo", "o/r"]) == 0
     flat = [" ".join(map(str, c[1:])) for c in calls if c[0] == "gh"]
     assert asked == [(CAND, sha)] and not any("/merge" in c for c in flat), flat
     assert not any(merge.MARK in c for c in flat) and any(c.startswith("pr comment 7") for c in flat)
+    # after a merge of the same pass: refreshed on the new main whatever GitHub's compare says yet (one merge a pass)
+    _main_world(monkeypatch, p, [MAINT, FIX], CAND_FILES, FULL_CHECKS)
+    asked.clear()
+    assert merge.judge_pr("o/r", p, [], main={"sha": "", "merged": True}).startswith("verified, refreshed")
+    assert asked == [(CAND, sha)]
     am = (WORKFLOWS / "automerge.yml").read_text()
     assert "fetch-depth: 0" in am and am.count("contents: write") == 1
 

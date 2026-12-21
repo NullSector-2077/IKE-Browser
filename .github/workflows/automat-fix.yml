@@ -1188,17 +1188,12 @@ jobs:
             if retry gh pr create $draft --base main --head "$PUSH_BRANCH" --label "$labels" \
                 --title "$title" --body-file "$body"; then opened=yes; fi
           fi
-          # a push with the workflow's token starts no run by itself, and one with the owner's token only the open pull
-          # request's own runs: the rest is started here (the verified merge starts the pull request's own runs with
-          # the owner's token when GitHub asks for them)
-          # an untested fix on the branch (this one or an earlier one) is proven by the job that failed: the judge
-          # below decides what starts, that job's workflow alone and first, then Tests, Security and Arch Linux when
-          # it has passed there (tools/automerge.py first_runs; JAMS.md 52). Only with a pull request, found or
-          # just opened: the judge reads the commit through it
-          if [ -n "$pr${opened:-}" ] && git log --format=%B "origin/main..$new" | \
-              grep -q '^Proof: the failed job must pass on this commit'; then
-            echo "an untested fix: the judge starts its proof first, and the whole checks when it has passed on $new"
-          elif [ "$WORKFLOW_PUSH" != "yes" ] || [ -z "$pr" ]; then
+          # only the merge starts a commit's checks (tools/automerge.py start_owed, 2026-12-21): what decides first, the
+          # proof of an untested fix alone (first_runs; JAMS.md 52), then all the merge reads there, Arch Linux and
+          # Arch's testing packages on their own fix's branch included; a push with the owner's token starts the open
+          # pull request's own runs. It is woken below. With no pull request it cannot read the commit: the tests
+          # and Arch Linux start here
+          if [ -z "$pr${opened:-}" ]; then
             retry gh workflow run tests.yml --ref "$PUSH_BRANCH"
             retry gh workflow run security.yml --ref "$PUSH_BRANCH"
             # an earlier attempt of this branch fixed Arch Linux: Arch again for this one too
@@ -1208,9 +1203,11 @@ jobs:
                [ "$KIND" = "builder" ] || [ "$KIND" = "arch-testing" ] || [ "$REPAIR" = "yes" ]; then
               retry gh workflow run arch.yml --ref "$PUSH_BRANCH"
             fi
+            # WP10 (b): a fix for Arch's next packages merges only when it passes on testing too
+            if [ "$KIND" = "arch-testing" ]; then
+              retry gh workflow run arch-testing.yml --ref "$PUSH_BRANCH" || true
+            fi
           fi
-          # WP10 (b): a fix for Arch's next packages merges only when it passes on testing too
-          if [ "$KIND" = "arch-testing" ]; then retry gh workflow run arch-testing.yml --ref "$PUSH_BRANCH" || true; fi
           retry gh workflow run automerge.yml --ref main -f sha="$new" || true
           # WP11: the re-anchored builder: the daily maintenance applies the update on its branch
           if [ "$KIND" = "builder" ]; then

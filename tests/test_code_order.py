@@ -25,6 +25,10 @@ CODE = sorted((APP / "ike").glob("*.py")) + [APP / "ike_boot.py"] + TOOLS
 READERS = sorted(set(CODE + sorted((ROOT / "tests").glob("*.py")) + sorted((ROOT / "launcher").rglob("*"))
                      + sorted((APP / "ike" / "resources").glob("*.*")) + sorted((ROOT / ".github").rglob("*.yml"))))
 WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# Cyber QML's strip (ike/qml/) reads the Python side by name only through its three objects (qmltabs.py:
+# the bridge, the look, the rows): only those names count as used there
+QML_READERS = sorted((APP / "ike" / "qml").glob("*.qml"))
+QML_WORD = re.compile(r"\b(?:strip|look|rows)\.([A-Za-z_][A-Za-z0-9_]*)")
 
 
 def _trees():
@@ -86,6 +90,9 @@ CALLED_BY_OTHERS = {
     "http_open", "https_open",                              # urllib's
     "do_CONNECT",                                           # http.server's (tools/no-regression.py's proxy)
 }
+# what Qt Quick calls, in the one module that gives it to Qt Quick (its names are not read from Qt: Qt Quick
+# need not be installed where the test runs)
+CALLED_BY_QT_QUICK = {"ike.quickstrip": {"requestPixmap", "intercept", "create", "createRequest"}}
 
 
 def _defined(tree):
@@ -114,6 +121,9 @@ def test_nothing_is_defined_and_never_used():
                 continue
             for word in WORD.findall(text):
                 seen[word] = seen.get(word, 0) + 1
+    for path in QML_READERS:
+        for word in QML_WORD.findall(path.read_text(encoding="utf-8")):
+            seen[word] = seen.get(word, 0) + 1
     qt = _qt_names()
     dead = []
     for path, tree in _trees().items():
@@ -121,7 +131,8 @@ def test_nothing_is_defined_and_never_used():
         for name, _line in _defined(tree):
             counts[name] = counts.get(name, 0) + 1
         for name, line in _defined(tree):
-            if name.startswith("__") or name in qt or name in CALLED_BY_OTHERS or name.startswith("visit_"):
+            if name.startswith("__") or name in qt or name in CALLED_BY_OTHERS or name.startswith("visit_") \
+                    or name in CALLED_BY_QT_QUICK.get(_name(path), ()):
                 continue
             if seen.get(name, 0) <= counts[name]:           # written only where it is defined
                 dead.append("%s:%d %s" % (_name(path), line, name))
@@ -143,8 +154,9 @@ TWICE_ALLOWED = {
     frozenset({"ike.passwords:", "ike.userscripts:"}),
     # each tool runs alone (`python3 -I tools/x.py`, which imports nothing from tools/): one that uses
     # another loads it by its path, with a loader of its own
-    frozenset({"tools.ai-review:", "tools.ai-work:", "tools.autofix-plan:", "tools.maintenance-ledger:",
-               "tools.provider-check:", "tools.release-notice:", "tools.security-fix:", "tools.upstream-diff:"}),
+    frozenset({"tools.ai-review:", "tools.ai-work:", "tools.autofix-plan:", "tools.automerge:",
+               "tools.maintenance-ledger:", "tools.provider-check:", "tools.release-notice:", "tools.security-fix:",
+               "tools.upstream-diff:"}),
     frozenset({"tools.fix-guard:", "tools.sign-light:"}),
     frozenset({"tools.autofix-context:", "tools.autofix-reserve:"}),
     frozenset({"tools.autofix-plan:", "tools.inventory:"}),

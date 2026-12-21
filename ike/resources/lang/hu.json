@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Túl sok letöltés vár ellenőrzésre.",
 "Verify SHA-256 from clipboard": "SHA-256 ellenőrzése a vágólapról",
 "Verifying SHA-256": "SHA-256 ellenőrzése",
-"Verifying download": "Letöltés ellenőrzése"
+"Verifying download": "Letöltés ellenőrzése",
+"Interface": "Felület",
+"Classic": "Klasszikus",
+"Cyber QML (experimental, after a restart)": "Cyber QML (kísérleti, újraindítás után)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: az I.K.E. saját lapjai, amelyeket a Qt Quick rajzol. Ha az I.K.E. ezután nem záródik be szabályosan, a klasszikus felület magától visszatér.",
+"Tab shape": "Lapok alakja",
+"Facet": "Fazetta",
+"Line": "Vonal",
+"Chip": "Lapka",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Visszatért a klasszikus felület: az I.K.E. nem záródott be szabályosan, amíg a Cyber QML használatban volt.",
+"Cyber graphite": "Kibergrafit",
+"Icon lines": "Ikonok vonalai"
 }
 }

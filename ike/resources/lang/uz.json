@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Juda ko‘p yuklama tekshirishni kutmoqda.",
 "Verify SHA-256 from clipboard": "Almashish buferidagi SHA-256 qiymatini tekshirish",
 "Verifying SHA-256": "SHA-256 tekshirilmoqda",
-"Verifying download": "Yuklama tekshirilmoqda"
+"Verifying download": "Yuklama tekshirilmoqda",
+"Interface": "Interfeys",
+"Classic": "Klassik",
+"Cyber QML (experimental, after a restart)": "Cyber QML (tajribaviy, qayta ishga tushirilgandan keyin)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: I.K.E.ning Qt Quick chizgan oʻz varaqlari. Agar keyin I.K.E. odatdagidek yopilmasa, klassik interfeys oʻzi qaytadi.",
+"Tab shape": "Varaq shakli",
+"Facet": "Qirra",
+"Line": "Chiziq",
+"Chip": "Lavha",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Klassik interfeys qaytdi: Cyber QML ishlatilayotganda I.K.E. odatdagidek yopilmadi.",
+"Cyber graphite": "Kiber grafit",
+"Icon lines": "Belgi chiziqlari"
 }
 }

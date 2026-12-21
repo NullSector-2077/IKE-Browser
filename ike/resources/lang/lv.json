@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Pārāk daudz lejupielāžu gaida pārbaudi.",
 "Verify SHA-256 from clipboard": "Pārbaudīt SHA-256 no starpliktuves",
 "Verifying SHA-256": "Pārbauda SHA-256",
-"Verifying download": "Pārbauda lejupielādi"
+"Verifying download": "Pārbauda lejupielādi",
+"Interface": "Saskarne",
+"Classic": "Klasiskā",
+"Cyber QML (experimental, after a restart)": "Cyber QML (eksperimentāla, pēc restartēšanas)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: I.K.E. pašas cilnes, ko zīmē Qt Quick. Ja pēc tam I.K.E. neaizveras normāli, klasiskā saskarne atgriežas pati.",
+"Tab shape": "Cilņu forma",
+"Facet": "Šķautne",
+"Line": "Līnija",
+"Chip": "Plāksnīte",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Klasiskā saskarne ir atpakaļ: I.K.E. neaizvērās normāli, kamēr tika lietota Cyber QML.",
+"Cyber graphite": "Kibergrafīts",
+"Icon lines": "Ikonu līnijas"
 }
 }

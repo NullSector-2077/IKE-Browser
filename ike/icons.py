@@ -8,7 +8,7 @@ Three kinds of choice (setting "icon_theme"):
 """
 
 from PyQt6.QtCore import QByteArray, QRect, QRectF, QSize, Qt
-from PyQt6.QtGui import QGuiApplication, QIcon, QIconEngine, QPainter, QPalette, QPixmap
+from PyQt6.QtGui import QColor, QGuiApplication, QIcon, QIconEngine, QPainter, QPalette, QPixmap
 
 from .config import RES_DIR
 
@@ -32,8 +32,11 @@ class PaintedEngine(QIconEngine):
 
 _DIR = RES_DIR / "icons" / "fallback"
 _SETS_DIR = RES_DIR / "icons" / "sets"
-SETS = (("ike", "I.K.E."), ("lucide", "Lucide"), ("phosphor", "Phosphor"), ("phosphor-bold", "Phosphor Bold"),
+SETS = (("ike", "I.K.E."), ("cyber", "I.K.E. Cyber Icons"), ("lucide", "Lucide"), ("phosphor", "Phosphor"),
+        ("phosphor-bold", "Phosphor Bold"),
         ("breeze", "Breeze (KDE)"))       # 1.1.24: KDE's own, built by tools/build-breeze-icons.py
+# "cyber" (Cyber QML's set, I.K.E.'s own drawing, docs/cyber-qml/ICONS.md): 45-degree cuts and the octagon,
+# one stroke, the interface's colours; for the classic interface and Cyber QML alike
 _cache = {}
 _system_theme = None
 _set = None                 # name of the shipped set in use, if any
@@ -117,6 +120,31 @@ def _file(name, set_name):
     return _DIR / (name + ".svg")
 
 
+_lines = None       # the theme's colour of the icons' lines (themes.lines), None: the palette's
+
+
+def set_lines(colour):
+    """The one-colour icons draw their lines in colour from now on (None: in the palette's text colour)."""
+    global _lines
+    _lines = QColor(colour) if colour else None
+
+
+def lines_colour():
+    """The theme's colour of the icons' lines, None when they are drawn in the text colour."""
+    return QColor(_lines) if _lines is not None else None
+
+
+def _line_colour(mode):
+    """The colour a one-colour icon is painted in, in mode."""
+    # Normal only: Active is also a menu's highlighted row, over the accent, which a cyan line would melt into.
+    # Only a set shipped with I.K.E.: the desktop's icon theme draws its own icons in the text colour, and
+    # its few one-colour ones in the theme's lines made a toolbar half azure, half white (the owner, 2026-12-21)
+    if _lines is not None and _set is not None and mode == QIcon.Mode.Normal:
+        return QColor(_lines)
+    group, role = _GlyphEngine.ROLES.get(mode, _GlyphEngine.ROLES[QIcon.Mode.Normal])
+    return QGuiApplication.palette().color(group, role)
+
+
 class _GlyphEngine(QIconEngine):
     """A shipped glyph drawn in the palette's colours at the moment it is
     painted, so it follows a change of interface colours without a restart."""
@@ -138,8 +166,7 @@ class _GlyphEngine(QIconEngine):
 
     def pixmap(self, size, mode, state):
         from PyQt6.QtSvg import QSvgRenderer
-        group, role = self.ROLES.get(mode, self.ROLES[QIcon.Mode.Normal])
-        colour = QGuiApplication.palette().color(group, role).name()
+        colour = _line_colour(mode).name()
         key = (size.width(), size.height(), mode, colour)
         pm = self.pixmaps.get(key)
         if pm is None:
@@ -206,8 +233,7 @@ class _SymbolicEngine(QIconEngine):
         return _SymbolicEngine(self.icon)
 
     def pixmap(self, size, mode, state):
-        group, role = _GlyphEngine.ROLES.get(mode, _GlyphEngine.ROLES[QIcon.Mode.Normal])
-        colour = QGuiApplication.palette().color(group, role)
+        colour = _line_colour(mode)
         key = (size.width(), size.height(), mode, state, colour.rgba())
         pm = self.pixmaps.get(key)
         if pm is None:

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The merge of the automation's own fully verified pull requests (no AI here).
 
-Called by .github/workflows/automerge.yml when a check of a pull request ends
-(or by a dispatch from the automation's own Tests, Security and Arch Linux
-runs), from main's own copy of this file: a pull request cannot change the
-rules it is judged by, and no agent merges its own work.
+Called by .github/workflows/automerge.yml, from main's own copy of this file: a
+pull request cannot change the rules it is judged by, and no agent merges its
+own work. Each run is one pass over every open pull request of the automation
+(judge_all, 2026-12-21): whatever starts it (a check that ended, a dispatch, a
+push to main, the hour) only wakes it, and one queue holds every pass.
 
 **The verified merge** (2026-11-22, the owner's decision: "the workflow merges
 by itself when everything is green and verified, then the signing notice").
@@ -53,9 +54,9 @@ workflow's token (never to main), and Tests, Security and Arch Linux start on
 it again; when they pass it is judged again and merged. The merge accepts
 such a commit only when it is exactly that: two parents, the second one in
 main, and the tree this file computes again from them (refresh_problem).
-After every merge the other open pull requests of the automation are judged
-again (a dispatch of automerge.yml for each), so they converge one after
-another; release-ready.yml says once per version that it is ready to sign.
+After a merge the same pass judges the other open pull requests of the
+automation, so they converge one after another; release-ready.yml says once per
+version that it is ready to sign.
 
 Then it is merged with the workflow's token at exactly that commit, and the
 tests, the security tests and the Arch tests of main start; when they pass,
@@ -100,7 +101,7 @@ decide(), and for a pull request with a commit an AI wrote (ai_requirements):
 - a workflow an AI repaired where AUTOMAT found the error in its own steps (tools/automat-rules.py rule 10, the owner,
   2026-12-07, option A): every commit that touches it carries the workflow's line (ai_workflow), two reviewers of two
   other providers approved it (tools/ai-review.py WORKFLOW_REVIEWS), and the job that failed passed on this very
-  commit, its workflow started on the branch when it had not run there (failed_job_unproven, runs_of, ensure_runs);
+  commit, its workflow started on the branch when it had not run there (failed_job_unproven, runs_of, start_owed);
 - a reserved part an AI repaired on its own branch (tools/automat-rules.py rule 11, the owner, 2026-12-07: a tool of
   OWN_NEVER, a workflow of WORKFLOW_NEVER): every commit that touches it is the simple chain's with its line
   (reserved_there), within the limits no AI passes (fix-guard's danger checks), two reviewers of two other
@@ -111,20 +112,16 @@ decide(), and for a pull request with a commit an AI wrote (ai_requirements):
 
 Nothing waits for a person any more, and nothing is closed or dropped: a pull request that is not
 merged gets one informational comment (no action asked) saying why and what happens next
-(next_step): the automatic fix tries again with the reasons (at most its attempts of the day, again
-the next day: tools/autofix-plan.py), the candidate is rebuilt from main (the daily maintenance), its
-checks are started again once by the daily check (2026-12-07: a commit still not fully verified after
-that, or with a required test skipped, goes to the automatic fix), or main is merged in with the files in
+(next_step): the automatic fix tries again with the reasons (tools/autofix-plan.py), the candidate is rebuilt
+from main (the daily maintenance), its checks are started again once (2026-12-07: a commit still not fully
+verified after that, or with a required test skipped, goes to the automatic fix), or main is merged in with the files in
 conflict taken from main (refresh: "conflicts as main's") and the version files and CHANGELOG moved to main's
 unpublished version, or past main's published one ("version raised": an AI may never change the version, so a
 branch the daily maintenance does not rebuild gets the raise here, as tools/prepare-maintenance.py makes it). The
 ledger shows these as "retrying" (tools/maintenance-ledger.py reads the comment's
-verdict mark).
+verdict mark). A commit with a note is judged again when its checks ran since, and on each new day.
 
-    automerge.py --repo OWNER/NAME --sha HEAD_SHA [--dry-run]
-    automerge.py --repo OWNER/NAME --daily [--dry-run]      (the daily check: every open pull request of
-                                                            the automation is judged again, its checks or
-                                                            its fix started again as its last verdict says)
+    automerge.py --repo OWNER/NAME [--sha SHA] [--dry-run]      (SHA: the commit whose checks woke the pass)
 """
 
 import argparse
@@ -247,9 +244,17 @@ def wrapper_problem(f):
 
 # --- the verified merge (2026-11-22) ------------------------------------------------
 
-FIX_MAIN = "automation/autofix-main"
-UPDATE_PREFIX = "automation/update/"
-BUILDER_PREFIX = "automation/builder/"
+def _tool(name):
+    """A tool beside this file: also where a round runs main's tools from a copy (automat-fix.yml, JAMS.md 62)."""
+    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), Path(__file__).resolve().parent /
+                                                  (name + ".py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+RULES = _tool("automat-rules")          # AUTOMAT's rules and its branches (own_branch), loaded once
+FIX_MAIN, UPDATE_PREFIX, BUILDER_PREFIX = RULES.FIX_MAIN, RULES.UPDATE_PREFIX, RULES.BUILDER_PREFIX
 ARCH_TESTING_PREFIX = UPDATE_PREFIX + "arch-testing-"
 ARCH_TESTING_CHECK = "Arch Linux (testing)"
 # the owner's words: "tests, sandbox, Security, Arch Linux"
@@ -279,9 +284,8 @@ VERDICT = "<!-- automerge-verdict: %s %s -->"     # read back by tools/maintenan
 
 def verified_branch(ref):
     """A branch of the automation whose fully verified pull request merges by itself (a reserved part's repair:
-    judged the same way, merged only by the owner)."""
-    return ref == FIX_MAIN or proof_fix(ref) or reserved_ref(ref) or (ref.startswith(UPDATE_PREFIX) and len(ref) > len(UPDATE_PREFIX)) or \
-        (ref.startswith(BUILDER_PREFIX) and bool(_candidates().id_of_branch(ref)))
+    judged the same way, merged only by the owner): AUTOMAT's own branches, tools/automat-rules.py own_branch."""
+    return RULES.own_branch(ref)
 
 
 def _candidates():
@@ -290,19 +294,12 @@ def _candidates():
 
 def reserved_ref(ref):
     """Whether this is a reserved part's own repair branch (tools/automat-rules.py rule 11)."""
-    return bool(_tool("automat-rules").reserved_part(ref))
+    return bool(RULES.reserved_part(ref))
 
 
 def candidate_id(ref):
     """The full chain's candidate id of the branch (tools/update-candidates.py), or ""."""
     return _candidates().id_of_branch(ref) if ref.startswith((UPDATE_PREFIX, BUILDER_PREFIX)) else ""
-
-
-def _tool(name):
-    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), ROOT / "tools" / (name + ".py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 # rule 8 of tools/automat-rules.py (the owner, 2026-12-07): the weekly fingerprinting proof's own fix branch, where an
@@ -344,7 +341,7 @@ def failed_job_unproven(commits, evidence):
     """Why a fix is not proven on the job that failed, as a list (none when nothing is to prove): a workflow an AI
     repaired (rule 10) and a failure no test named (PROOF_NEEDED, an untested fix: passing the other checks is no
     proof that the failure is gone) both need that job passed on this very commit, its run started on the branch
-    when it had not run there (ensure_runs)."""
+    when it had not run there (start_owed)."""
     out = []
     proof = {j for j in proof_jobs(commits) if not gone(evidence, *j)}
     for jobs, said in ((workflow_jobs(commits), "whose step an AI repaired"),
@@ -362,12 +359,13 @@ def gone(evidence, path, job):
     """Whether an untested fix's failed job can no longer be replayed and fails nowhere: the run on this commit
     ended without it (the work it did is no longer planned there) and main's newest completed run has it passed or
     not at all (gather_evidence "main"). The proof is then the job's next run on main (tools/automat-memory.py
-    settle), never a block for ever; while it still fails on main, a fix that only left it out proves nothing."""
+    settle), never a block for ever; while it still fails on main, a fix that only left it out proves nothing. A run
+    on this commit that could not read its source is never judged here: the pass waits for its next try
+    (judge_pr)."""
     name = Path(path).name
     here = ((evidence or {}).get("runs") or {}).get(name) or {}
     main = ((evidence or {}).get("main") or {}).get(name)
-    blind = name in ((evidence or {}).get("unread") or ())     # no proof was given there: nothing was planned away
-    if not job or blind or not ended(here) or job in (here.get("jobs") or {}) or not isinstance(main, dict):
+    if not job or not ended(here) or job in (here.get("jobs") or {}) or not isinstance(main, dict):
         return False
     return ((main.get("jobs") or {}).get(job) or {}).get("conclusion", "success") == "success"
 
@@ -384,12 +382,11 @@ def ended(run):
 
 
 REPLAYING = "the failed job runs again on this commit: judged when it ends"
-UNREAD_PROOF = "the failed job did not run again on this commit (a component's source was not read): tried again"
 
 
 def replaying(commits, evidence):
     """Whether a job a fix must make pass (failed_job_unproven) is still running on this commit: the verdict waits
-    for it, never an AI fix for a job that has not ended (the daily check judges it again)."""
+    for it, never an AI fix for a job that has not ended (its end wakes the judge again)."""
     runs = (evidence or {}).get("runs") or {}
     mine = (runs.get(Path(path).name) or {} for path, _job in workflow_jobs(commits) | proof_jobs(commits))
     return any(run.get("status") is not None and not ended(run) for run in mine)
@@ -1016,8 +1013,6 @@ def decide(repo, pr, commits, files, checks, published=False, evidence=None,
     problems = verification_problems(evidence) + sees_less(ref, evidence) + failed_job_unproven(commits, evidence)
     if problems and replaying(commits, evidence):
         return "wait", REPLAYING
-    if problems and evidence.get("unread"):
-        return "wait", UNREAD_PROOF
     if problems:
         return "person", "not fully verified: %s" % "; ".join(problems[:6])
     return "merge", ""
@@ -1162,10 +1157,8 @@ def _checks_verdict(checks, ref):
     every check the merge needs passed; each check by its newest run (newest_checks)."""
     names = {}
     for c in newest_checks(checks):
-        if c.get("name") in OWN_JOBS or (c.get("name") or "").split(" / ")[-1] in OWN_JOBS:
-            continue                             # the automation's own reporting jobs (N7), also when called
-        if c.get("name") == PROOF_CHECK and not proof_fix(ref):
-            continue                             # the fingerprinting proof informs, it holds only its own fix (rule 8)
+        if not _counted(c, ref):
+            continue
         if c.get("status") != "completed":
             return "wait", "a check is still running: %s" % c.get("name")
         if c.get("conclusion") in BAD_CONCLUSIONS:
@@ -1477,24 +1470,33 @@ def judge(repo, pr, commits, files, checks, review=None, **kw):
 
 
 # what happens to a pull request that is not merged (never "a person looks", never closed):
-#   fix       the automatic fix tries again with this reason (its attempts of the day, again tomorrow)
+#   fix       the automatic fix tries again with this reason, asked at most once an hour for a commit (_start_next)
 #   rebuild   the daily maintenance rebuilds the candidate from main (its update applied again)
 #   refresh   main merged in, the version files and CHANGELOG moved to main's unpublished version, or past main's
 #             published one (no AI may change the version)
-#   checks    the daily check starts its Tests, Security and Arch Linux again
-#   judge     nothing to start: the daily check judges it again (a trial, a person's commit, a refresh that stopped,
-#             which the judging tries again)
+#   checks    not fully verified with every check passed: its first checks start once more on this commit
+#             (first_runs), never beside a round of the fix at work on it
+#   judge     nothing to start: judged again each day (a trial, a person's commit, a refresh that stopped, which the
+#             judging tries again)
 NEXT = {
-    "fix": "la correzione automatica riprova partendo da questo motivo (i tentativi di oggi, poi di nuovo domani, "
-           "con un altro assistente gratuito per primo)",
+    "fix": "la correzione automatica riprova partendo da questo motivo (con un altro assistente gratuito per primo), "
+           "a meno che un suo giro non sia già partito",
     "rebuild": "la manutenzione giornaliera ricostruisce questo candidato da `main`",
     "refresh": "`main` viene unito nel ramo e la versione portata a quella di `main` (o alla successiva, se quella "
                "di `main` è già pubblicata), senza AI; poi ripartono i test",
-    "checks": "il controllo giornaliero fa ripartire test, Security e Arch Linux su questo ramo",
-    "judge": "il controllo giornaliero la valuta di nuovo ogni giorno",
+    "checks": "i controlli ripartono una volta su questo commit (la prova di una correzione non testata per prima, "
+              "da sola), se un giro della correzione automatica non ci lavora già; se il risultato non cambia, prova "
+              "la correzione automatica",
+    "judge": "viene valutata di nuovo ogni giorno, e appena i suoi controlli ripartono",
 }
 NEXT_MARK = "<!-- automerge-next: %s -->"
 NEXT_RE = re.compile(r"<!-- automerge-next: (fix|rebuild|refresh|checks|judge) -->")
+# when the note was judged (GitHub's own time of a note is moved only by a change of its words)
+JUDGED_MARK = "<!-- automerge-judged: %s -->"
+JUDGED_RE = re.compile(r"<!-- automerge-judged: (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) -->")
+# main's head when the note was judged: a pass on the same main reads the note's commit no further (JAMS.md 61)
+MAIN_MARK = "<!-- automerge-main: %s -->"
+MAIN_RE = re.compile(r"<!-- automerge-main: ([0-9a-f]{40}) -->")
 VERSION_WHY = ("a second version raise", "CHANGELOG.md: a heading of another version", "CHANGELOG.md: more than")
 RAISE_WHY = "main's version is published already"
 FOREIGN_WHY = ("a trial", "a commit the automation did not write", "a commit the automatic fix did not write",
@@ -1511,8 +1513,8 @@ def rebuilt_daily(ref):
 
 
 def next_step(why, ref, has_ai, again=False):
-    """What happens next to a pull request the judge did not merge (a key of NEXT). again: its checks already
-    ran again on this commit after the same kind of verdict (checked_again)."""
+    """What happens next to a pull request the judge did not merge (a key of NEXT). again: the checks of this commit
+    ran once more after its note asked for it (step "checks": ran_after)."""
     if why.startswith(FOREIGN_WHY):
         return "judge"
     if why.startswith(VERSION_WHY) or "the version jumps" in why or "more than the version" in why:
@@ -1532,37 +1534,43 @@ def next_step(why, ref, has_ai, again=False):
 
 
 def recorded_step(notes, sha):
-    """(step, when): the next step the last note of this pull request recorded for this commit and when it was
-    written, or ("judge", "") (no note, or one of an older commit). notes: the bot's notes (MARK), oldest first."""
-    last = notes[-1] if notes else {}
+    """(step, when): the next step the note of this pull request recorded for this commit and when it was judged
+    (JUDGED_MARK; GitHub's time for a note written before the mark), or ("judge", "") (no note, or one of an older
+    commit). notes: the bot's notes (MARK), oldest first; the first is the one tell_person writes."""
+    last = notes[0] if notes else {}
     body = last.get("body") or ""
     step = NEXT_RE.search(body)
     if not step or VERDICT % (sha, "retrying") not in body:
         return "judge", ""
-    return step.group(1), last.get("updated_at") or last.get("created_at") or ""
+    judged = JUDGED_RE.search(body)
+    return step.group(1), judged.group(1) if judged else last.get("updated_at") or last.get("created_at") or ""
 
 
-def checked_again(repo, sha, step, when):
-    """Whether the checks of this commit started again after the note that asked for it (step "checks",
-    written at when): then the same verdict is no longer the runners' and goes to the AI fix."""
-    if step != "checks" or not when:
-        return False
+def stamp(now=None):
+    """GitHub's form of a moment (now when none is given)."""
+    import datetime
+    return (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+# a read of GitHub (api) that has not answered in this long is given up and counts as GitHub's own server error
+# (2026-12-21: with no limit a stuck gh held the job until its own time ran out); a write keeps no limit, never cut
+# half done
+API_SECONDS = 60
+NO_ANSWER_IN = "no answer in %d seconds" % API_SECONDS
+
+
+def gh(*args, data=None, timeout=None):
     try:
-        runs = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
-    except (RuntimeError, ValueError, AttributeError):
-        return False                              # not read: the checks again, as recorded
-    return any((c.get("name") or "").split(" / ")[-1] in VERIFIED_CHECKS and (c.get("started_at") or "") > when
-               for c in runs)
-
-
-def gh(*args, data=None):
-    out = subprocess.run(["gh", *args], capture_output=True, text=True, input=data)
+        out = subprocess.run(["gh", *args], capture_output=True, text=True, input=data, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("gh %s: %s" % (" ".join(args[:3]), NO_ANSWER_IN)) from None
     if out.returncode:
         raise RuntimeError("gh %s: %s" % (" ".join(args[:3]), out.stderr.strip()[:300]))
     return out.stdout
 
 
-BUSY = re.compile(r"\bHTTP 50[0234]\b")         # GitHub's own server errors: nothing about what was asked
+# GitHub's own server errors, and no answer at all: nothing about what was asked
+BUSY = re.compile(r"\bHTTP 50[0234]\b|%s" % NO_ANSWER_IN)
 
 
 def api(path):
@@ -1571,7 +1579,7 @@ def api(path):
     green candidate waited for the hourly pass); any other error is raised at once, as a third one is."""
     for wait in (5, 20, None):
         try:
-            return json.loads(gh("api", path))
+            return json.loads(gh("api", path, timeout=API_SECONDS))
         except RuntimeError as e:
             if wait is None or not BUSY.search(str(e)):
                 raise
@@ -1590,8 +1598,15 @@ def pages(path):
     return items
 
 
-def version_of_main():
-    m = re.search(r'^__version__ = "([^"]+)"', (ROOT / "ike" / "__init__.py").read_text("utf-8"), re.M)
+def version_of_main(repo=""):
+    """main's version as GitHub has it now (a pass that merged one pull request judges the next against the new
+    main), the checkout's when GitHub cannot be read."""
+    try:
+        text = file_at(repo, "ike/__init__.py", "main") if repo else ""
+    except (RuntimeError, ValueError, KeyError, TypeError) as e:
+        print("::warning::main's version could not be read from GitHub: %s" % str(e)[:200])
+        text = ""
+    m = re.search(r'^__version__ = "([^"]+)"', text or (ROOT / "ike" / "__init__.py").read_text("utf-8"), re.M)
     return m.group(1) if m else ""
 
 
@@ -1657,34 +1672,43 @@ def retrigger(repo, n):
             os.environ["GH_TOKEN"] = old
 
 
-def person_text(why, owner, sha, step="judge"):
+def person_text(why, owner, sha, step="judge", now=None, main_sha=""):
     """The one comment of a pull request that is not merged. Since the full automation it asks nothing
     of anyone: it says why and what the automation does next; only the missing token names the owner
-    (token_text)."""
+    (token_text). Its last lines say when it was judged (recorded_step) and on which main (noted_main)."""
     if why.startswith(TOKEN_WHY):
-        return token_text(owner, sha)
-    if step == "reserved":
-        return ("%s\n**Nota informativa.** Questa riparazione di una parte riservata è pronta: tutti i controlli "
+        text = token_text(owner, sha)
+    elif step == "reserved":
+        text = ("%s\n**Nota informativa.** Questa riparazione di una parte riservata è pronta: tutti i controlli "
                 "sono verdi e due revisori AI di altri fornitori l'hanno approvata. Non entra in `main` da sola: "
                 "aspetta la firma (`python3 tools/publish.py` la mostra e chiede prima di firmare). Finché è pronta "
                 "AUTOMAT non la riprova.\n%s" % (MARK, VERDICT % (sha or "-", "reserved")))
-    return ("%s\n**Nota informativa, non serve fare niente.** Questa pull request non è ancora entrata in `main`: "
-            "%s.\n\nCosa succede adesso: %s. Niente viene chiuso o abbandonato: AUTOMAT (la manutenzione "
-            "automatica) riprova finché passa.\n%s\n%s" % (MARK, why, NEXT.get(step, NEXT["judge"]), NEXT_MARK % step,
-                                 VERDICT % (sha or "-", "retrying")))
+    else:
+        text = ("%s\n**Nota informativa, non serve fare niente.** Questa pull request non è ancora entrata in `main`: "
+                "%s.\n\nCosa succede adesso: %s. Niente viene chiuso o abbandonato: AUTOMAT (la manutenzione "
+                "automatica) riprova finché passa.\n%s\n%s" % (MARK, why, NEXT.get(step, NEXT["judge"]),
+                                                                 NEXT_MARK % step, VERDICT % (sha or "-", "retrying")))
+    return text + "\n" + JUDGED_MARK % stamp(now) + ("\n" + MAIN_MARK % main_sha if main_sha else "")
 
 
 def notes(repo, n):
-    """The bot's notes on a pull request (MARK), oldest first: [{"id", "body", "updated_at"}]."""
-    said = json.loads(gh("api", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
-                         '[.[] | select(.user.login == "%s") | {id, body, updated_at}]' % BOT) or "[]")
+    """The bot's notes on a pull request (MARK), oldest first, every page read (a pull request retried for weeks has
+    more than a hundred comments): [{"id", "body", "updated_at"}]."""
+    out = gh("api", "--paginate", "repos/%s/issues/%d/comments?per_page=100" % (repo, n), "--jq",
+             '[.[] | select(.user.login == "%s") | {id, body, updated_at}]' % BOT) or ""
+    decoder, at, said = json.JSONDecoder(), 0, []
+    while out[at:].strip():                     # one list a page, one after another
+        at = len(out) - len(out[at:].lstrip())
+        page, at = decoder.raw_decode(out, at)
+        said += page
     return [c for c in said if MARK in (c.get("body") or "")]
 
 
-def tell_person(repo, n, why, owner, sha="", step="judge"):
-    """One comment per pull request (informational; the missing token names the owner); a later reason is
-    written into that same comment, never in a new one."""
-    body = person_text(why, owner, sha, step)
+def tell_person(repo, n, why, owner, sha="", step="judge", main_sha="", now=None):
+    """One comment per pull request (informational; the missing token names the owner); a later reason, or a later
+    judging, is written into that same comment, never in a new one: the first of its notes, the one recorded_step
+    reads. main_sha: main's head when it was judged (MAIN_MARK); now: when it was judged (JUDGED_MARK)."""
+    body = person_text(why, owner, sha, step, now, main_sha)
     mine = notes(repo, n)
     if mine:
         if mine[0].get("body") != body:
@@ -1744,37 +1768,17 @@ def still_in_main(repo, main, failed):
 
 def gather_evidence(repo, sha, ref="", commits=()):
     """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch, a workflow an
-    AI repaired: runs_of), with their jobs and steps, and the skipped tests of its Tests and Arch Linux runs
-    (tools/maintenance-ledger.py, GET calls only), or None. "unread": the workflows whose run on this commit gave
-    no proof of an untested fix because a source could not be read there (proof_runs)."""
+    AI repaired: runs_of), with their jobs and steps, main's own runs of the jobs an untested fix must make pass
+    (_main_runs), and the skipped tests of its Tests and Arch Linux runs (tools/maintenance-ledger.py, GET calls
+    only), or None."""
     led = _tool("maintenance-ledger")
     try:
         runs = {wf: led.run_info(repo, wf, led.gh_api, sha=sha) for wf in runs_of(ref, commits)}
         main = _main_runs(repo, proof_jobs(commits))
-        blind = sorted({name for name, _run, result in proof_runs(repo, sha, commits) if result == "unread"})
     except (RuntimeError, ValueError, KeyError) as e:
         print("the runs of the commit could not be read: %s" % str(e)[:200])
         return None
-    return {"runs": runs, "main": main, "unread": blind, "skips": led.commit_skips(repo, runs, led.gh_api)}
-
-
-def ensure_runs(repo, ref, sha, workflows=RUNS):
-    """Each workflow the merge reads started on the branch when none of its runs has this commit (the owner's rule:
-    tests, Security and Arch Linux on every commit; 2026-12-07: a lost event or dispatch left a pull request
-    waiting for its Tests for ever, and a run waiting for an approval is no run). The workflows started."""
-    started = []
-    for workflow in workflows:
-        try:
-            runs = api("repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=20" % (repo, workflow, sha))
-        except (RuntimeError, ValueError) as e:
-            print("::warning::the runs of %s on %s could not be read: %s" % (workflow, ref, str(e)[:200]))
-            continue
-        if any(r.get("conclusion") != "action_required" for r in (runs or {}).get("workflow_runs") or ()):
-            continue
-        if start(repo, workflow, ref):
-            print("%s started on %s: it had not run on %s" % (workflow, ref, sha[:10]))
-            started.append(workflow)
-    return started
+    return {"runs": runs, "main": main, "skips": led.commit_skips(repo, runs, led.gh_api)}
 
 
 def fetch_commit(sha, cwd=ROOT):
@@ -1866,36 +1870,12 @@ def refreshed_runs(repo, ref, sha, commit, cwd=ROOT):
     said = _out(cwd, "log", "--format=%B%x00", "origin/main..%s" % commit).split("\0")
     commits = [{"commit": {"message": message.strip()}} for message in said if message.strip()]
     try:
-        proven = all(result == "success" for _name, _run, result in proof_runs(repo, sha, commits))
+        proofs = proof_runs(repo, sha, commits)
     except PROOF_UNREAD:
-        proven = True
-    return runs_of(ref, commits) if proven else first_runs(repo, ref, commit, commits)
-
-
-def redispatch_others(repo, n):
-    """After a merge: every other open pull request of the automation is judged again (its last
-    commit), so the verified ones are refreshed and merged one after another without anyone. n: the one just
-    merged, 0 after a merge that was not the verified merge's own (a person's, a session's: --others)."""
-    try:
-        prs = api("repos/%s/pulls?state=open&per_page=100" % repo)
-    except (RuntimeError, ValueError) as e:
-        print("::warning::the other pull requests could not be read: %s" % str(e)[:200])
-        return []
-    asked = []
-    for p in prs or ():
-        head = p.get("head") or {}
-        sha = head.get("sha") or ""
-        if p.get("number") == n or (head.get("repo") or {}).get("full_name") != repo \
-                or not verified_branch(head.get("ref", "")) or not re.fullmatch(r"[0-9a-f]{40}", sha):
-            continue
-        try:
-            gh("workflow", "run", "automerge.yml", "--repo", repo, "--ref", "main", "-f", "sha=" + sha)
-            asked.append(p.get("number"))
-        except RuntimeError as e:
-            print("::warning::#%s could not be judged again: %s" % (p.get("number"), str(e)[:200]))
-    if asked:
-        print("judged again: %s" % ", ".join("#%s" % x for x in asked))
-    return asked
+        proofs = []
+    if all(result == "success" for _name, _run, result in proofs):
+        return runs_of(ref, commits)
+    return first_runs(ref, commits, [(name, {}, "") for name, _run, _result in proofs])   # no run there yet
 
 
 def reserved_ready(repo, read=None):
@@ -2022,15 +2002,20 @@ def gather_review(repo, n, sha):
     rv = _tool("ai-review")
     try:
         statuses = api("repos/%s/commits/%s/statuses?per_page=100" % (repo, sha))
-        comments = api("repos/%s/issues/%d/comments?per_page=100" % (repo, n))
+        comments = pages("repos/%s/issues/%d/comments" % (repo, n))
     except (RuntimeError, ValueError) as e:
         print("::warning::the AI review could not be read: %s" % str(e)[:200])
         return None
     mine = [x for x in statuses or () if x.get("context") == rv.STATUS and (x.get("creator") or {}).get("login") == BOT]
+    return {"status": bool(mine) and mine[0].get("state") == "success", "result": rv.result_in(comments, sha),
+            "when": _review_when(rv, comments, sha)}
+
+
+def _review_when(rv, comments, sha):
+    """When the newest review comment of this commit was written (GitHub's time), or "" (rv: tools/ai-review.py)."""
     when = [c.get("created_at") or "" for c in comments or () if (c.get("user") or {}).get("login") == BOT
             and (rv.MARK_RE.search((c.get("body") or "").split("\n", 1)[0]) or [None, ""])[1] == sha]
-    return {"status": bool(mine) and mine[0].get("state") == "success", "result": rv.result_in(comments, sha),
-            "when": max(when) if when else ""}
+    return max(when) if when else ""
 
 
 def start(repo, workflow, ref, *fields):
@@ -2043,10 +2028,10 @@ def start(repo, workflow, ref, *fields):
         return False
 
 
-def follow(repo, pr, sha, why, step, dry_run=False):
-    """The follow-up of a pull request that is not merged: its informational comment, and what the
-    automation starts at once (the fix with the reason, the rebuild, the refresh); the daily check
-    starts the rest (--daily). Returns the step taken."""
+def follow(repo, pr, sha, why, step, commits=(), dry_run=False, main=None):
+    """The follow-up of a pull request that is not merged: its informational comment, and what the automation starts
+    at once (_start_next): the fix with the reason, the rebuild, the refresh, or the commit's checks once more.
+    main: the pass's view of main, recorded in the note (main_now). Returns the step taken."""
     n, ref = pr["number"], pr["head"]["ref"]
     owner = repo.split("/")[0]
     if dry_run:
@@ -2068,67 +2053,64 @@ def follow(repo, pr, sha, why, step, dry_run=False):
             return "refresh"
         if step == "refresh":
             why, step = "%s; the refresh stopped: %s" % (why, bad), "rebuild" if rebuilt_daily(ref) else "judge"
-    if step == "rebuild":
-        start(repo, "daily-maintenance.yml", "main")
-    elif step == "fix":
-        start(repo, "autofix.yml", "main", "run_id=%s" % (os.environ.get("GITHUB_RUN_ID") or "0"),
-              "work=refused/%s" % sha)
-    tell_person(repo, n, why, owner, sha, step)
+    import datetime
+    # the note's moment before what it starts: a check started in the same second is read as run since (ran_after)
+    judged = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(seconds=1)
+    _start_next(repo, ref, sha, step, commits)
+    tell_person(repo, n, why, owner, sha, step, (main or {}).get("sha", ""), now=judged)
     return step
 
 
-FIX_RUN = re.compile(r"^AUTOMAT fix (automation/[A-Za-z0-9._/-]+) round \d+$")     # automat-fix.yml's run-name
+def _start_next(repo, ref, sha, step, commits):
+    """What the step starts: the rebuild; the fix with the reason, unless it was asked for this commit in the last
+    PLAN_AGAIN_HOURS (main moved inside the plan's window); the checks once more, the first ones only (first_runs: a
+    fix whose proof fails costs the proof alone, JAMS.md 52). Never beside the automatic fix at work on the commit:
+    judge_pr stops first (_at_work)."""
+    if step == "rebuild":
+        start(repo, "daily-maintenance.yml", "main")
+    elif step == "fix" and not asked_lately(repo, "autofix.yml", PLAN_TITLE % ("refused/" + sha), PLAN_AGAIN_HOURS):
+        start(repo, "autofix.yml", "main", "run_id=%s" % (os.environ.get("GITHUB_RUN_ID") or "0"),
+              "work=refused/%s" % sha)
+    elif step == "checks":
+        proofs = _proofs(repo, sha, commits)
+        for workflow in first_runs(ref, commits, proofs) if proofs is not None else ():
+            start(repo, workflow, ref)
 
 
-def fixing_branches(repo, hours=24, since="", unread=frozenset()):
-    """The branches an AUTOMAT fix ran on in the last hours, or since a moment GitHub wrote (automat-fix.yml's
-    runs, GET only; unread, none, when they cannot be read)."""
-    import datetime
-    since = since or (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=hours)).strftime(
-        "%Y-%m-%dT%H:%M:%SZ")
+def round_since(repo, ref, since, unread, running=False, now=None):
+    """Whether a round of AUTOMAT's fix started on this branch since this moment (GitHub's time; automat-fix.yml's
+    runs, GET only), running: and has not ended yet, started less than STUCK_AFTER_HOURS ago (GitHub has left runs
+    queued for ever: such a round holds nothing); unread when they cannot be read, False with no moment."""
+    if not since:
+        return False
     try:
         runs = api("repos/%s/actions/workflows/automat-fix.yml/runs?created=%%3E%%3D%s&per_page=100" % (repo, since))
     except (RuntimeError, ValueError) as e:
         print("::warning::the AUTOMAT fix's runs could not be read: %s" % str(e)[:200])
         return unread
-    titles = (FIX_RUN.match(str(r.get("display_title") or "")) for r in (runs or {}).get("workflow_runs") or ())
-    return {m.group(1) for m in titles if m}
+    title = _tool("automat-fix").ROUND_TITLE                            # automat-fix.yml's run-name
+    titles = (title.match(str(r.get("display_title") or "")) for r in (runs or {}).get("workflow_runs") or ()
+              if not running or (r.get("status") != "completed" and _hours_since(
+                  r.get("run_started_at") or r.get("created_at") or "", now, unread=0) < STUCK_AFTER_HOURS))
+    return ref in {m.group(1) for m in titles if m}
 
 
-def daily(repo, dry_run=False):
-    """The daily check's part (2026-11-22: nothing stays behind): every open pull request of the
-    automation is judged again, and what its last verdict left to the next day is started: its
-    checks again, or the automatic fix with the reason. One round a day, so nothing loops; a branch whose
-    AUTOMAT fix ran in the last 24 hours is "fixing": its chain runs its checks itself (fixing_branches)."""
-    rv = _tool("ai-review")
-    done, fixing = [], fixing_branches(repo)
-    for p, ref, sha, said in _automation_prs(repo):
-        mine = [c for c in said if (c.get("user") or {}).get("login") == BOT and MARK in (c.get("body") or "")]
-        if any(VERDICT % (sha, "reserved") in (c.get("body") or "") for c in mine):
-            done.append((p["number"], ref, "reserved"))    # ready: it waits for the owner, never retried (rule 11)
-            continue
-        step, when = recorded_step(mine, sha)
-        if checked_again(repo, sha, step, when):
-            step = "judge"                     # judged again: the same verdict now goes to the AI fix
-        review = rv.result_in(said, sha)
-        if review and review.get("verdict") == "reject":
-            step = "fix"
-        if step == "checks" and ref in fixing:
-            step = "fixing"                    # its own round runs them: not a second full round beside it
-        done.append((p["number"], ref, step))
-        if dry_run:
-            continue
-        if step == "checks":
-            for workflow in RUNS:
-                start(repo, workflow, ref)
-        elif step == "fix":
-            start(repo, "autofix.yml", "main", "run_id=%s" % (os.environ.get("GITHUB_RUN_ID") or "0"),
-                  "work=refused/%s" % sha)
-        elif step != "fixing":
-            start(repo, "automerge.yml", "main", "sha=" + sha)
-    for n, ref, step in done:
-        print("#%s (%s): %s" % (n, ref, step))
-    return done
+PLAN_TITLE = "Automatic fix: %s"          # autofix.yml's run-name: the work it was asked for
+PLAN_AGAIN_HOURS = 1
+REVIEW_TITLE = "AI review of %s"          # ai-review.yml's run-name: the commit it reviews
+
+
+def asked_lately(repo, workflow, title, hours, now=None):
+    """Whether a run of this workflow with this title (its run-name) was made in the last hours: a question already
+    asked, not asked again on every pass. True when GitHub cannot be read (asked on no doubt)."""
+    import datetime
+    since = stamp((now or datetime.datetime.now(datetime.timezone.utc)) - datetime.timedelta(hours=hours))
+    try:
+        runs = api("repos/%s/actions/workflows/%s/runs?created=%%3E%%3D%s&per_page=100" % (repo, workflow, since))
+    except (RuntimeError, ValueError) as e:
+        print("::warning::the runs of %s could not be read: %s" % (workflow, str(e)[:200]))
+        return True
+    return any(r.get("display_title") == title for r in (runs or {}).get("workflow_runs") or ())
 
 
 def _automation_prs(repo):
@@ -2140,27 +2122,13 @@ def _automation_prs(repo):
                 or not re.fullmatch(r"[0-9a-f]{40}", sha):
             continue
         try:
-            said = api("repos/%s/issues/%d/comments?per_page=100" % (repo, p["number"]))
+            said = pages("repos/%s/issues/%d/comments" % (repo, p["number"]))
         except (RuntimeError, ValueError):
             said = []
         yield p, ref, sha, said
 
 
-LOST_AFTER_HOURS = 0.5
-
-
-def _checks_ended(repo, sha):
-    """When the last check of this commit ended (GitHub's time), or None: none read, or one still running."""
-    try:
-        runs = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
-    except (RuntimeError, ValueError, AttributeError):
-        return None
-    runs = newest_checks(runs)
-    if not runs or any(r.get("status") != "completed" or not r.get("completed_at") for r in runs):
-        return None
-    return max(r["completed_at"] for r in runs)
-
-
+LOST_AFTER_HOURS = 0.5                               # a failure handed over at its end has had this long (hand_over)
 LOST = {"cancelled", "startup_failure", "stale"}   # a run that ended without judging the code
 STUCK_AFTER_HOURS = 3                                # a run still queued or running this long was lost
 
@@ -2181,24 +2149,6 @@ def _run_lost(repo, run, now=None):
     except (RuntimeError, ValueError, AttributeError):
         return False
     return not any(j.get("conclusion") in ("failure", "timed_out") for j in jobs)
-
-
-def lost_checks(repo, sha, workflows=RUNS, now=None):
-    """The workflows whose newest run on this commit was lost (_run_lost): started again on the branch, so a commit
-    whose checks an outage or a suspension cut short is judged after all. workflows: what the merge reads on this
-    commit (runs_of: the job an untested fix must make pass too; #550's was cancelled and never ran again). A
-    workflow with no run of its own on the commit is left alone (not every branch runs every one); runs waiting for
-    a person's approval are not counted."""
-    lost = []
-    for workflow in workflows:
-        try:
-            runs = api("repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=10" % (repo, workflow, sha))
-        except (RuntimeError, ValueError):
-            continue
-        mine = [r for r in (runs or {}).get("workflow_runs", []) if r.get("conclusion") != "action_required"]
-        if mine and _run_lost(repo, mine[0], now):
-            lost.append(workflow)
-    return lost
 
 
 # what reading a fix's proof from GitHub may raise: the caller then takes the side that starts or asks nothing new
@@ -2272,202 +2222,331 @@ def proof_runs(repo, sha, commits, now=None):
     return found
 
 
-def first_runs(repo, ref, sha, commits):
-    """The workflows to start on this commit now. An untested fix is proven by one job alone, the one that failed
+def first_runs(ref, commits, proofs):
+    """The workflows to start first on a commit. An untested fix is proven by one job alone, the one that failed
     (proof_jobs): when its workflow is not one of the checks every commit runs (RUNS), it runs first and by itself,
     and the others the merge reads (runs_of) start once it has ended and not badly (2026-12-20, PR #550: each of
     seven failed attempts ran Tests and Arch Linux whole, about 240 machine minutes that decided nothing, beside
     the proof, 20 to 30 minutes, that alone decided: docs/automat/JAMS.md 52). Passed, skipped, or ended without
-    the job: everything starts, and the merge's own rules judge (failed_job_unproven); a proof that could not read
-    its source is still to give (proof_again). When GitHub cannot be read: everything, as before."""
-    try:
-        proofs = proof_runs(repo, sha, commits)
-    except PROOF_UNREAD:
-        proofs = []
+    the job: everything, and the merge's own rules judge (failed_job_unproven); a proof that could not read its
+    source is still to give (start_owed). proofs: proof_runs of the commit, read (_proofs waits when it cannot)."""
     alone = {name for name, _run, result in proofs
              if name not in RUNS and (not result or result == "unread" or result in BAD_CONCLUSIONS)}
     return tuple(sorted(alone)) or runs_of(ref, commits)
 
 
-def proof_again(repo, sha, commits, now=None):
-    """The proofs of this commit that could not read their source, run once more when it is time (source_again):
-    the workflows whose run started again. Nothing when GitHub cannot be read."""
-    again = []
-    try:
-        for name, run, result in proof_runs(repo, sha, commits, now):
-            if _due(run, result, now):
-                gh("api", "-X", "POST", "repos/%s/actions/runs/%s/rerun" % (repo, run["id"]))
-                print("%s on %s could not read a component's source: run %s once more" % (name, sha[:10], run["id"]))
-                again.append(name)
-    except PROOF_UNREAD as e:
-        print("::warning::a proof that could not read its source was not run again: %s" % str(e)[:200])
-    return again
+def _counted(check, ref):
+    """Whether the merge reads this check: never the automation's own reporting jobs (N7), nor the fingerprinting
+    proof but on its own fix's branch (it informs, it holds only its own fix: rule 8)."""
+    name = check.get("name") or ""
+    return name not in OWN_JOBS and name.split(" / ")[-1] not in OWN_JOBS and (name != PROOF_CHECK or proof_fix(ref))
 
 
-def proof_owed(repo, sha, commits, now=None):
-    """Whether a workflow that must prove an untested fix has no run at all on this commit, or one that could not
-    read its source and is to run once more (source_again): the proof runs first and by itself (first_runs), so a
-    lost start, or a proof nobody asked again, would leave the commit with nothing running and nothing to judge.
-    False when GitHub cannot be read."""
-    try:
-        proofs = proof_runs(repo, sha, commits, now)
-    except PROOF_UNREAD:
-        return False
-    return any(not run or _due(run, result, now) for _name, run, result in proofs)
+def running(checks, ref, now=None):
+    """Whether a check the merge reads still runs on this commit (its newest run, newest_checks), started less than
+    STUCK_AFTER_HOURS ago: its end wakes the judge again, and nothing is decided meanwhile."""
+    return any(_counted(c, ref) and c.get("status") != "completed"
+               and _hours_since(c.get("started_at") or "", now) < STUCK_AFTER_HOURS for c in newest_checks(checks))
 
 
-def failed_proof(repo, ref, sha, commits):
-    """The id of the run on this commit in which a job an untested fix must make pass failed (proof_jobs), when no
-    round of AUTOMAT's fix started on the branch since: the failure is the fix's own and nobody acted on it (its
-    hand-over was lost, or the branch's copy of the workflow has none yet), so the plan reads that run
-    (tools/autofix-plan.py _daily_candidates). "" otherwise, and when GitHub cannot be read: never a round on a
-    doubt."""
-    try:
-        proofs = proof_runs(repo, sha, commits)
-    except PROOF_UNREAD:
-        return ""
-    for _name, run, result in proofs:
-        if result != "failure":
+def ran_after(checks, ref, when):
+    """Whether a check the merge reads started on this commit after this moment (the judging of its note)."""
+    return any(_counted(c, ref) and (c.get("started_at") or "") > when for c in newest_checks(checks))
+
+
+def commit_runs(repo, ref, sha, commits):
+    """{workflow: its runs on this commit, newest first} for each workflow the merge reads there (runs_of); a run
+    waiting for a person's approval is no run, and a workflow whose runs cannot be read is left out (GET only)."""
+    found = {}
+    for workflow in runs_of(ref, commits):
+        try:
+            runs = api("repos/%s/actions/workflows/%s/runs?head_sha=%s&per_page=20" % (repo, workflow, sha))
+        except (RuntimeError, ValueError) as e:
+            print("::warning::the runs of %s on %s could not be read: %s" % (workflow, ref, str(e)[:200]))
             continue
-        fixing = fixing_branches(repo, since=run.get("created_at") or "", unread=None)
-        if fixing is not None and ref not in fixing:
-            return str(run["id"])
+        found[workflow] = [r for r in (runs or {}).get("workflow_runs") or ()
+                           if r.get("conclusion") != "action_required"]
+    return found
+
+
+LOST_TRIES = 2          # the runs of one workflow on one commit a lost run is started again within (owed_runs)
+
+
+def owed_runs(repo, proofs, runs, first, now=None):
+    """(again, owed): what this commit's checks owe, the one place the judge decides it (until 2026-12-21 the judge of
+    one commit, the hourly pass and the daily check each had their own, and a commit whose judge's dispatch was lost
+    waited for the daily check: JAMS.md 77). again: the proofs of an untested fix that could not read their source
+    and are due to run once more [(workflow, run)] (source_again, JAMS.md 58); owed: each of the first ones
+    (first_runs, JAMS.md 52) that never ran on the commit (2026-12-07: a lost event or dispatch left a pull request
+    waiting for its Tests for ever), and each workflow the merge reads whose newest run was lost (_run_lost:
+    cancelled, never started, hanging, failed with no job of its own failed; JAMS.md 28 and 41) while it has fewer
+    than LOST_TRIES runs there; past them its verdict follows (a check cancelled by its own time limit is a hang,
+    a failure: never started again for ever with no AI). runs: commit_runs."""
+    again = [(name, run) for name, run, result in proofs if _due(run, result, now)]
+    owed = [w for w, mine in sorted(runs.items()) if (not mine and w in first) or (
+        mine and len(mine) < LOST_TRIES and _run_lost(repo, mine[0], now))]
+    return again, owed
+
+
+def start_owed(repo, ref, again, owed):
+    """What the commit's checks owe (owed_runs), started on its branch: the proofs run once more, the workflows
+    dispatched. The workflows started."""
+    started = []
+    for name, run in again:
+        try:
+            gh("api", "-X", "POST", "repos/%s/actions/runs/%s/rerun" % (repo, run["id"]))
+            print("%s on %s could not read a component's source: run %s once more" % (name, ref, run["id"]))
+            started.append(name)
+        except RuntimeError as e:
+            print("::warning::a proof that could not read its source was not run again: %s" % str(e)[:200])
+    return started + [w for w in owed if start(repo, w, ref)]
+
+
+def hand_over(repo, ref, proofs, dry_run=False, now=None):
+    """The run on this commit in which the job an untested fix must make pass failed (proof_runs), handed to the
+    automatic fix, whose plan reads it (tools/autofix-plan.py _daily_candidates), when nobody acted on it: it ended
+    LOST_AFTER_HOURS ago, no round of AUTOMAT's fix started on the branch since it was made (its hand-over was lost,
+    or the branch's copy of the workflow has none yet: JAMS.md 42; after a round that pushed nothing the ladder
+    goes on: the proof once more, then the fix, judge_commit), and it was not handed over in the last
+    PLAN_AGAIN_HOURS (the pass comes far more often). Never on a doubt. The id handed over, or ""."""
+    for _name, run, result in proofs:
+        rid = str(run.get("id") or "")
+        if result != "failure" or not rid or _hours_since(run.get("updated_at") or "", now) < LOST_AFTER_HOURS:
+            continue
+        if round_since(repo, ref, run.get("created_at") or "", unread=True) or \
+                asked_lately(repo, "autofix.yml", PLAN_TITLE % ("run/" + rid), PLAN_AGAIN_HOURS, now):
+            continue
+        if not dry_run:
+            start(repo, "autofix.yml", "main", "run_id=" + rid)
+        return rid
     return ""
 
 
-def unjudged(repo, dry_run=False, now=None):
-    """The hourly pass (2026-12-07: an outage of GitHub's lost the judge's runs that a fully checked fix's checks had
-    started, and the fix waited for the next daily check): every open pull request of the automation whose last
-    commit's checks all ended more than LOST_AFTER_HOURS ago, with no verdict for that commit, is judged now. A judge that
-    only waits (a review being written) leaves no verdict and is asked again the next hour, nothing more. Checks that
-    were themselves lost (lost_checks) start again first, on the pull request's own branch; a fix's proof that never
-    started, or could not read its source, is started by the judge (proof_owed), and its failed proof nobody acted on goes to the automatic
-    fix (failed_proof), with or without a verdict."""
-    asked = []
+def review_waits(repo, sha, said, now=None):
+    """Whether this commit's AI review is still to come: asked in the last REVIEW_AGAIN_HOURS and not written yet,
+    or written with no answer less than REVIEW_AGAIN_HOURS ago (said: the pull request's comments). The review's
+    own end wakes the judge."""
+    rv = _tool("ai-review")
+    result = rv.result_in(said, sha)
+    if result is None:
+        return asked_lately(repo, "ai-review.yml", REVIEW_TITLE % sha, REVIEW_AGAIN_HOURS, now)
+    return result.get("verdict") not in ("approve", "reject") and \
+        _hours_since(_review_when(rv, said, sha), now) < REVIEW_AGAIN_HOURS
+
+
+def _proofs(repo, sha, commits, now=None):
+    """proof_runs of the commit, read once a pass; None when GitHub cannot be read (an untested fix is then judged on
+    a later pass: a proof whose source notice could not be read is never taken for one that planned the job away,
+    JAMS.md 58)."""
+    try:
+        return proof_runs(repo, sha, commits, now)
+    except PROOF_UNREAD as e:
+        print("::warning::the proof of an untested fix could not be read: %s" % str(e)[:200])
+        return None
+
+
+def _committed(commits):
+    """When the pull request's last commit was made (GitHub's time), or ""."""
+    return (((commits or [{}])[-1].get("commit") or {}).get("committer") or {}).get("date") or ""
+
+
+def _checks_owed(repo, pr, commits, dry_run=False, now=None):
+    """(stop, lost). stop: what stops the judging of this commit before its verdict, as what was done, or "": its
+    proof's state not read (judged on a later pass), its failed proof nobody acted on (hand_over), what its checks
+    owe (owed_runs), started, unless a round of the automatic fix started since the commit still runs (it pushes
+    the next one and wakes the judge: a commit left for the AIs gets no checks beside them), a proof that could not
+    read its source waiting for its next try (JAMS.md 58), and a run of its checks not ended yet. What GitHub
+    refused to start is no stop: the verdict follows, and the next pass starts it again. lost: the workflows whose
+    newest run was lost LOST_TRIES times or more (a check they never made is waited for no more)."""
+    ref, sha = pr["head"]["ref"], pr["head"]["sha"]
+    proofs = _proofs(repo, sha, commits, now)
+    if proofs is None:
+        return "the proof of its fix could not be read: judged on a later pass", []
+    handed = hand_over(repo, ref, proofs, dry_run, now)
+    if handed:
+        return "its proof failed and nobody acted on it: run %s handed to the automatic fix" % handed, []
+    runs = commit_runs(repo, ref, sha, commits)
+    again, owed = owed_runs(repo, proofs, runs, first_runs(ref, commits, proofs), now)
+    if (again or owed) and round_since(repo, ref, _committed(commits), unread=False, running=True, now=now):
+        return "a round of the automatic fix works on this commit: its push wakes the judge", []
+    started = [name for name, _run in again] + owed if dry_run else start_owed(repo, ref, again, owed)
+    if started:
+        return "started: %s" % ", ".join(started), []
+    if any(result == "unread" for _name, _run, result in proofs):
+        return "its proof could not read a component's source: run once more when it is due", []
+    # a run not ended yet: a dispatch whose jobs wait for a runner shows no check (a hanging one is lost)
+    pending = [w for w, mine in sorted(runs.items())
+               if mine and mine[0].get("status") != "completed" and not _run_lost(repo, mine[0], now)]
+    lost = [w for w, mine in sorted(runs.items()) if len(mine) >= LOST_TRIES and _run_lost(repo, mine[0], now)]
+    return "its runs of %s have not ended" % ", ".join(pending) if pending else "", lost
+
+
+def _at_work(repo, ref, commits, now=None):
+    """Whether a round of the automatic fix started on the branch since the commit was made still runs, so that
+    nothing is started or decided beside it: its push wakes the judge; a round that ends without one wakes nothing,
+    and the hour's pass judges the commit. True when GitHub cannot be read."""
+    return round_since(repo, ref, _committed(commits), unread=True, running=True, now=now)
+
+
+def failed_lately(failed, now=None):
+    """Whether a check the merge reads failed less than LOST_AFTER_HOURS ago (failed: their newest runs that did not
+    pass): its own run hands it to the automatic fix's plan, whose round has then started (_at_work sees it), so the
+    judge starts nothing beside it until then (2026-12-21: the checks once more, about 240 runner minutes, ran
+    beside the plan's coming round). The hour's pass judges it."""
+    return any(_hours_since(c.get("completed_at") or "", now) < LOST_AFTER_HOURS for c in failed)
+
+
+CHECKS_AGAIN_HOURS = 1  # a note's checks once more that have not started since: started again (a lost dispatch)
+
+
+def _noted(mine, step, when, rerun, main, full, now=None):
+    """Whether this pass reads the commit no further: its note (mine, recorded_step's step and when) was judged
+    today (any day when the pass was woken for another commit: full false), its checks did not run since (rerun;
+    checks it started that have not begun CHECKS_AGAIN_HOURS later are started again), and main is the same (its
+    head in the note, MAIN_MARK; never after this pass's own merge: JAMS.md 61)."""
+    if not when or rerun or (main or {}).get("merged"):
+        return False
+    if step == "checks" and _hours_since(when, now) >= CHECKS_AGAIN_HOURS:
+        return False
+    head = MAIN_RE.search(mine[0].get("body") or "")
+    return bool(head) and head.group(1) == (main or {}).get("sha") and (when[:10] == stamp(now)[:10] or not full)
+
+
+def judge_pr(repo, pr, said, dry_run=False, now=None, main=None, full=True):
+    """One pull request's turn in the pass, the one ladder. A reserved part's repair that is ready waits for the owner.
+    A commit read no further (_noted) costs its checks' read: only its failed proof nobody acted on is handed
+    over (hand_over). Else: while a check runs or has not run nothing is decided (its end wakes the judge), but a
+    conflict with main is refreshed at once (GitHub runs no check of a pull request in conflict); what stops its
+    judging is done (_checks_owed); while a check waits (but one its runs, lost LOST_TRIES times, never made: the
+    ladder goes on, follow), one failed within the half hour (failed_lately), a round of the automatic fix is at
+    work on it (_at_work) or its AI review is being written, nothing more is read; anything else is judged
+    (judge_commit). said: its comments; main: the pass's view of main (main_now); full:
+    false when the pass was woken for another commit. Returns what was done."""
+    n, ref, sha = pr["number"], pr["head"]["ref"], pr["head"]["sha"]
+    mine = [c for c in said if (c.get("user") or {}).get("login") == BOT and MARK in (c.get("body") or "")]
+    if any(VERDICT % (sha, "reserved") in (c.get("body") or "") for c in mine):
+        return "ready, it waits for the owner's signature"            # never retried (rule 11)
+    checks = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
+    step, when = recorded_step(mine, sha)
+    rerun = bool(when) and ran_after(checks, ref, when)
+    noted = _noted(mine, step, when, rerun, main, full, now)
+    waits, busy = _checks_verdict(checks, ref), running(checks, ref, now)
+    waiting = bool(waits) and waits[0] == "wait"
+    failed = [c for c in newest_checks(checks) if _counted(c, ref) and c.get("conclusion") in BAD_CONCLUSIONS]
+    if noted and not waiting:
+        proofs = _proofs(repo, sha, pages("repos/%s/pulls/%d/commits" % (repo, n)), now) if failed else None
+        handed = hand_over(repo, ref, proofs or (), dry_run, now)
+        return "its proof failed and nobody acted on it: run %s handed over" % handed if handed else "judged today"
+    if (busy or waiting) and not noted and not dry_run and conflicts_with_main(repo, n, tries=2):
+        return _refresh_conflicting(repo, pr, sha, main)       # its checks would not run, or decide nothing
+    if busy:
+        return "a check runs: judged when it ends"
+    commits = pages("repos/%s/pulls/%d/commits" % (repo, n))
+    stopped, lost = _checks_owed(repo, pr, commits, dry_run, now)
+    if stopped or (waiting and not lost):
+        return stopped or "waiting: %s" % waits[1]
+    if failed_lately(failed, now):
+        return "a check failed within the half hour: the automatic fix's plan reads it first, judged on a later pass"
+    if _at_work(repo, ref, commits, now):
+        return "a round of the automatic fix is at work on this commit: its push wakes the judge"
+    again = step == "fix" or (step == "checks" and rerun)       # a fix recorded goes on to the fix (the old daily)
+    if waiting:         # a check its runs, lost LOST_TRIES times, never made (startup_failure): the ladder goes on
+        why = "%s: its runs of %s were lost %d times" % (waits[1], ", ".join(lost), LOST_TRIES)
+        return follow(repo, pr, sha, why, next_step(why, ref, bool(ai_commits(commits)), again or step == "checks"),
+                      commits, dry_run, main)
+    if ai_commits(commits) and review_waits(repo, sha, said, now):
+        return "its AI review is being written"
+    return judge_commit(repo, pr, commits, checks, again, dry_run, now, main)
+
+
+def judge_commit(repo, pr, commits, checks, again, dry_run=False, now=None, main=None):
+    """The verdict on the pull request's last commit, and what follows it: refreshed when it conflicts with main or
+    is behind it (always after a merge of this pass: one merge a pass, the others then refreshed on the new main),
+    merged when fully verified, the reserved part's repair left for the owner, else followed (follow, next_step).
+    again: next_step's. Returns what was done."""
+    n, ref, sha = pr["number"], pr["head"]["ref"], pr["head"]["sha"]
+    commits, files = _pr_contents(repo, pr, sha, commits)
+    main_version = version_of_main(repo)
+    given = dict(published=released(repo, "v" + main_version), main_version=main_version,
+                 sha_of=lambda path: _sha_at(repo, sha, path))
+    judged_from_git(commits, ref, sha)
+    has_ai = bool(ai_commits(not_taken_back(commits)))
+    if not dry_run and conflicts_with_main(repo, n):
+        return _refresh_conflicting(repo, pr, sha, main)
+    verdict = _judged(repo, pr, sha, commits, files, checks, given, dry_run, now)
+    if verdict is None:
+        return "the AI review is asked for %s" % sha[:10]
+    kind, why = verdict
+    said = {"merge": "fully verified: merge", "wait": "waiting: ", "person": "not merged: ",
+            "reserved": "ready, not merged: "}[kind] + why
+    if kind == "reserved" and not dry_run:
+        gh("api", "-X", "POST", "repos/%s/issues/%d/labels" % (repo, n), "-f", "labels[]=" + RESERVED_LABEL)
+        tell_person(repo, n, why, repo.split("/")[0], sha, "reserved")
+    if dry_run or kind in ("wait", "reserved"):
+        return said
+    if kind == "person":
+        step = follow(repo, pr, sha, why, next_step(why, ref, has_ai, again), commits, main=main)
+        return "%s; next: %s" % (said, step)
+    if (main or {}).get("merged") or behind_main(repo, sha):
+        return _refresh_behind(repo, pr, sha, main)
+    try:
+        merge_it(repo, pr, sha)
+    except RuntimeError as e:
+        if not EXPECTED_CHECK.search(str(e)):
+            raise
+        return _not_its_own_checks(repo, pr, sha, main)
+    return _merged(repo, pr)
+
+
+def main_now(repo):
+    """The pass's view of main: {"sha": its head ("" when it cannot be read: nothing is then read no further),
+    "merged": whether this pass merged into it}."""
+    try:
+        head = str(api("repos/%s/commits/main" % repo).get("sha") or "")
+    except (RuntimeError, ValueError, AttributeError) as e:
+        print("::warning::main's head could not be read: %s" % str(e)[:200])
+        head = ""
+    return {"sha": head if re.fullmatch(r"[0-9a-f]{40}", head) else "", "merged": False}
+
+
+def judge_all(repo, dry_run=False, now=None, woken=""):
+    """The one pass (2026-12-21, from the review of AUTOMAT's complexity): every open pull request of the
+    automation, each by the same ladder (judge_pr), whatever started the run (a check that ended, a dispatch, a push
+    to main, the hour: they only wake it). A pass woken for one commit (woken: its checks ended) judges that one in
+    full and reads the others' notes of earlier days no further: a new day is the hour's pass's, or main's. At most
+    one merge a pass: AUTOMAT's memory records it, main's checks start once, and the others are then behind main and
+    refreshed. A pull request that cannot be judged (GitHub, git, a fault of this file) is told in the log and the
+    others go on; the run then ends red. 0, or 1 when one could not be judged."""
+    bad, main = [], main_now(repo)
     for p, ref, sha, said in _automation_prs(repo):
         try:
-            commits = pages("repos/%s/pulls/%d/commits" % (repo, p["number"]))
-        except (RuntimeError, ValueError):
-            commits = None                     # its commits not read: the checks every branch has
-        lost = lost_checks(repo, sha, RUNS if commits is None else runs_of(ref, commits), now)
-        if lost:
-            asked.append((p["number"], ref))
-            print("#%d (%s): its checks were lost (%s): started again" % (p["number"], ref, ", ".join(lost)))
-            for workflow in lost if not dry_run else ():
-                start(repo, workflow, ref)
+            done = judge_pr(repo, p, said, dry_run, now, main, full=not woken or sha == woken)
+        except Exception as e:                  # one pull request never stops the others
+            print("::error::#%s (%s) could not be judged: %s: %s" % (p.get("number"), ref, type(e).__name__,
+                                                                     str(e)[:300]))
+            bad.append(p.get("number"))
             continue
-        if proof_owed(repo, sha, commits or (), now):
-            asked.append((p["number"], ref))
-            print("#%d (%s): the proof of its fix has no run on this commit, or could not read its source: judged "
-                  "now, which starts it" % (p["number"], ref))
-            if not dry_run:
-                start(repo, "automerge.yml", "main", "sha=" + sha)
-            continue
-        proof = failed_proof(repo, ref, sha, commits or ())
-        if proof:
-            asked.append((p["number"], ref))
-            print("#%d (%s): the proof of its fix failed (run %s) and no fix round came since: handed to the "
-                  "automatic fix" % (p["number"], ref, proof))
-            if not dry_run:
-                start(repo, "autofix.yml", "main", "run_id=" + proof)
-            continue
-        if any("automerge-verdict: %s " % sha in (c.get("body") or "") for c in said
-               if (c.get("user") or {}).get("login") == BOT):
-            continue
-        ended = _checks_ended(repo, sha)
-        if ended is None or _hours_since(ended, now) < LOST_AFTER_HOURS:
-            continue
-        asked.append((p["number"], ref))
-        print("#%d (%s): checks ended %s, no verdict: judged now" % (p["number"], ref, ended))
-        if not dry_run:
-            start(repo, "automerge.yml", "main", "sha=" + sha)
-    return asked
+        print("#%d (%s): %s" % (p["number"], ref, done))
+        if done.startswith("merged"):
+            main = dict(main_now(repo), merged=True)
+    return 1 if bad else 0
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--repo", required=True)
-    ap.add_argument("--sha", default="")
-    ap.add_argument("--daily", action="store_true", help="the daily check: every open pull request again")
-    ap.add_argument("--unjudged", action="store_true", help="the hourly pass: a checked pull request with no verdict")
-    ap.add_argument("--others", action="store_true", help="after a merge into main that was not the verified "
-                    "merge's own: every open pull request again")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--sha", default="", help="the commit whose checks ended and woke this pass, if any")
     a = ap.parse_args(argv)
-    if a.daily:
-        daily(a.repo, a.dry_run)
-        return 0
-    if a.others:
-        redispatch_others(a.repo, 0)
-        return 0
-    if a.unjudged:
-        unjudged(a.repo, a.dry_run)
-        return 0
-    if not re.fullmatch(r"[0-9a-f]{40}", a.sha):
-        print("not a commit: %s" % a.sha[:60])
-        return 0
-    # the pull request of this repository, on an allowed branch, whose last
-    # commit this is (a stranger's pull request on the same commit is not it: L5)
-    prs = [p for p in api("repos/%s/pulls?state=open&per_page=100" % a.repo)
-           if (p.get("head") or {}).get("sha") == a.sha
-           and ((p.get("head") or {}).get("repo") or {}).get("full_name") == a.repo
-           and verified_branch((p.get("head") or {}).get("ref", ""))]
-    if not prs:
-        print("no pull request of the automation has this commit as its last one")
-        return 0
-    pr = prs[0]
-    n, ref = pr["number"], pr["head"]["ref"]
-    commits, files = _pr_contents(a.repo, pr, a.sha)
-    main_version = version_of_main()
-    published = released(a.repo, "v" + main_version)
-    judged_from_git(commits, ref, a.sha)
-    if not a.dry_run:
-        proof_again(a.repo, a.sha, commits)
-        ensure_runs(a.repo, ref, a.sha, first_runs(a.repo, ref, a.sha, commits))
-    has_ai = bool(ai_commits(not_taken_back(commits)))
-    if not a.dry_run and conflicts_with_main(a.repo, n):
-        _refresh_conflicting(a.repo, pr, a.sha)
-        return 0
-    given = dict(published=published, main_version=main_version,
-                 sha_of=lambda path: _sha_at(a.repo, a.sha, path))
-    verdict = _judged(a.repo, pr, a.sha, commits, files, given, a.dry_run)
-    if verdict is None:
-        return 0
-    kind, why = verdict
-    print("#%d (%s): %s" % (n, ref, {"merge": "fully verified: merge", "wait": "waiting: ", "person": "not merged: ",
-                                     "reserved": "ready, not merged: "}[kind] + why))
-    if kind == "reserved":
-        if not a.dry_run:
-            gh("api", "-X", "POST", "repos/%s/issues/%d/labels" % (a.repo, n), "-f", "labels[]=" + RESERVED_LABEL)
-            tell_person(a.repo, n, why, a.repo.split("/")[0], a.sha, "reserved")
-        return 0
-    if a.dry_run or kind == "wait":
-        return 0
-    if kind == "person":
-        again = checked_again(a.repo, a.sha, *recorded_step(notes(a.repo, n), a.sha))
-        step = follow(a.repo, pr, a.sha, why, next_step(why, ref, has_ai, again))
-        print("#%d (%s): next: %s" % (n, ref, step))
-        return 0
-    if behind_main(a.repo, a.sha):
-        _refresh_behind(a.repo, pr, a.sha)
-        return 0
-    try:
-        merge_it(a.repo, pr, a.sha)
-    except RuntimeError as e:
-        if not EXPECTED_CHECK.search(str(e)):
-            raise
-        _not_its_own_checks(a.repo, pr, a.sha)
-        return 0
-    _merged(a.repo, pr)
-    return 0
+    return judge_all(a.repo, a.dry_run, woken=a.sha if re.fullmatch(r"[0-9a-f]{40}", a.sha) else "")
 
 
-def _pr_contents(repo, pr, sha):
+def _pr_contents(repo, pr, sha, commits):
     """The pull request's commits with their files (the automatic fix of main's too: 2026-12-07, without them a
     tool repaired, YouTube's blocking where AUTOMAT found the error, a new file or a test adapted never passed the
     merge there) and its files, with the whole files the danger checks read, before and after (N1)."""
     n = pr["number"]
-    commits = commit_files(repo, pages("repos/%s/pulls/%d/commits" % (repo, n)))
+    commits = commit_files(repo, commits)
     files = pages("repos/%s/pulls/%d/files" % (repo, n))
     base = (pr.get("base") or {}).get("sha", "")
     fg, rules = _fix_guard(), _tool("automat-rules")
@@ -2499,59 +2578,50 @@ def _sha_at(repo, sha, path):
         return ""
 
 
-def _refresh_conflicting(repo, pr, sha):
-    """A pull request in conflict with main, refreshed (main merged in) or followed."""
+def _refresh_conflicting(repo, pr, sha, main=None):
+    """A pull request in conflict with main, refreshed (main merged in) or followed: what was done."""
     # GitHub starts no pull_request run on a pull request in conflict with main, so nothing would ever judge
     # it (2026-11-28: the fix's CHANGELOG line against main's 1.1.31 notes). main merged in first,
     # as the refresh of a verified candidate does; the refreshed commit is then tested and judged in full
-    n, ref = pr["number"], pr["head"]["ref"]
+    ref = pr["head"]["ref"]
     commit, why = refresh_branch(repo, ref, sha)
     if why and CONFLICT in why and not rebuilt_daily(ref):
         commit, why = refresh_branch(repo, ref, sha, reset=True)
     if why:
         step = follow(repo, pr, sha, "it conflicts with main, and the refresh stopped: %s" % why,
-                      "rebuild" if rebuilt_daily(ref) else "judge")
-        print("#%d (%s): in conflict with main, not refreshed: %s; next: %s" % (n, ref, why, step))
-        return
-    print("#%d in conflict with main: refreshed (%s); its tests run now, then it is judged" % (n, commit[:10]))
+                      "rebuild" if rebuilt_daily(ref) else "judge", main=main)
+        return "in conflict with main, not refreshed: %s; next: %s" % (why, step)
+    return "in conflict with main: refreshed (%s); its tests run now, then it is judged" % commit[:10]
 
 
-def _judged(repo, pr, sha, commits, files, given, dry_run):
-    """The verdict (kind, why), read again for a while when a check still runs (another workflow's last job), so
-    that the deciding run does not end on "wait" for good (N7); None when the AI review was asked for. given:
-    judge()'s arguments, each round from them again (the evidence is read again too)."""
+def _judged(repo, pr, sha, commits, files, checks, given, dry_run, now=None):
+    """The verdict (kind, why) on the commit's checks (check-runs, read once a pass), or None when the AI review was
+    asked for: once per commit, again after REVIEW_AGAIN_HOURS when the reviewers did not answer (asked_lately: the
+    pass comes by far more often than that). given: judge()'s arguments; the evidence is read only once every check
+    passed, and the review once everything else holds."""
     n, ref = pr["number"], pr["head"]["ref"]
-    for _round in range(16):
-        checks = api("repos/%s/commits/%s/check-runs?per_page=100" % (repo, sha)).get("check_runs", [])
-        args = (repo, pr, commits, files, checks)
-        kw = dict(given)
-        kind, why = judge(*args, **kw)
-        if kind == "wait" and why == NO_EVIDENCE:
-            # every check passed: what they verified (security too: this commit's own sandbox and advisories)
-            kw.update(evidence=gather_evidence(repo, sha, ref, commits))
-            kind, why = judge(*args, **kw)
-            if kind == "wait" and why == NO_REVIEW:
-                # everything else holds: the AI reviewer (asked once per commit)
-                review = gather_review(repo, n, sha)
-                kind, why = judge(*args, review=review or {}, **kw)
-                # asked once per commit; when the reviewers did not answer (busy, out of quota), again
-                # after REVIEW_AGAIN_HOURS (the daily check judges every open pull request again)
-                stale = why.startswith(NO_ANSWER) and review is not None and _hours_since(review.get("when")) \
-                    >= REVIEW_AGAIN_HOURS
-                if kind == "wait" and (why == NO_REVIEW or stale) and not dry_run and review is not None:
-                    start(repo, "ai-review.yml", "main", "sha=" + sha)
-                    print("#%d (%s): the AI review is asked for %s" % (n, ref, sha[:10]))
-                    return None
-        # Arch Linux takes an hour: its own merge-ready job asks again when it ends
-        if kind != "wait" or dry_run or "Arch Linux" in why or why.startswith(("the AI review", "the status")) \
-                or why == NO_REVIEW or why.startswith(NO_ANSWER):
-            break
-        time.sleep(30)
+    args = (repo, pr, commits, files, checks)
+    kind, why = judge(*args, **given)
+    if kind != "wait" or why != NO_EVIDENCE:
+        return kind, why
+    # every check passed: what they verified (security too: this commit's own sandbox and advisories)
+    kw = dict(given, evidence=gather_evidence(repo, sha, ref, commits))
+    kind, why = judge(*args, **kw)
+    if kind != "wait" or why != NO_REVIEW:
+        return kind, why
+    review = gather_review(repo, n, sha)
+    kind, why = judge(*args, review=review or {}, **kw)
+    stale = why.startswith(NO_ANSWER) and review is not None and _hours_since(review.get("when"), now) \
+        >= REVIEW_AGAIN_HOURS
+    if kind == "wait" and (why == NO_REVIEW or stale) and review is not None and not dry_run and \
+            not asked_lately(repo, "ai-review.yml", REVIEW_TITLE % sha, REVIEW_AGAIN_HOURS, now):
+        start(repo, "ai-review.yml", "main", "sha=" + sha)
+        return None
     return kind, why
 
 
-def _refresh_behind(repo, pr, sha):
-    """Verified, but on an older main: main merged in (the refresh), then its tests again."""
+def _refresh_behind(repo, pr, sha, main=None):
+    """Verified, but on an older main: main merged in (the refresh), then its tests again. What was done."""
     n, ref = pr["number"], pr["head"]["ref"]
     commit, why = refresh_branch(repo, ref, sha)
     if why and CONFLICT in why and not rebuilt_daily(ref):
@@ -2560,38 +2630,37 @@ def _refresh_behind(repo, pr, sha):
         commit, why = refresh_branch(repo, ref, sha, reset=True)
     if why:
         step = follow(repo, pr, sha, "it is verified but behind main, and the refresh stopped: %s" % why,
-                      "rebuild" if rebuilt_daily(ref) else "judge")
-        print("#%d (%s): not merged: %s; next: %s" % (n, ref, why, step))
-        return
+                      "rebuild" if rebuilt_daily(ref) else "judge", main=main)
+        return "verified, not merged: %s; next: %s" % (why, step)
     gh("pr", "comment", str(n), "--repo", repo, "--body",
        "Verificata, ma indietro rispetto a `main`: `main` è stato unito nel ramo (%s, nessuna AI; CHANGELOG e "
        "versione risolti come deciso). Ripartono test, Security e Arch Linux; quando passano entra in `main` da "
        "sola." % commit[:10])
-    print("#%d refreshed with main (%s): its tests run again, then it is judged again" % (n, commit[:10]))
+    return "verified, refreshed with main (%s): its tests run again, then it is judged again" % commit[:10]
 
 
-def _not_its_own_checks(repo, pr, sha):
+def _not_its_own_checks(repo, pr, sha, main=None):
     """Verified, but its checks are not the pull request's own (see EXPECTED_CHECK): with the owner's token its
-    own runs are started and it merges when they pass; without it: retrying, one note."""
-    n, ref = pr["number"], pr["head"]["ref"]
+    own runs are started and it merges when they pass; without it: retrying, one note. What was done."""
+    n = pr["number"]
     if retrigger(repo, n):
-        print("#%d: verified; its own pull request runs were started with the owner's token" % n)
-        return
-    tell_person(repo, n, "%s (%s): the secret IKE_WORKFLOW_TOKEN is not set" % (
-        TOKEN_WHY, "Required status check is expected"), repo.split("/")[0], sha)
-    print("#%d (%s): verified, not merged: %s; retrying (the owner is told once)" % (n, ref, TOKEN_WHY))
+        return "verified; its own pull request runs were started with the owner's token"
+    why = "%s (%s): the secret IKE_WORKFLOW_TOKEN is not set" % (TOKEN_WHY, "Required status check is expected")
+    tell_person(repo, n, why, repo.split("/")[0], sha, main_sha=(main or {}).get("sha", ""))
+    return "verified, not merged: %s; retrying (the owner is told once)" % TOKEN_WHY
 
 
 def _merged(repo, pr):
-    """After the merge: AUTOMAT's memory told, and the other pull requests judged again."""
-    n, ref = pr["number"], pr["head"]["ref"]
-    print("merged #%d; the tests of main started (then the signing notice)" % n)
+    """After the merge: AUTOMAT's memory told; the pass goes on with the other pull requests (main merged into each
+    that is verified). What was done."""
+    ref = pr["head"]["ref"]
     if os.environ.get("GITHUB_OUTPUT") and ref.startswith("automation/"):
         # AUTOMAT's memory: this branch's fix solved its error (an AI's), and its row of failures ends (any
         # merge: the work is no longer pending for the priority of the free quotas, tools/ai-quota.py)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
             f.write("merged=%s\n" % ref)
-    redispatch_others(repo, n)
+    return "merged; the tests of main started (then the signing notice)"
+
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -106,6 +106,8 @@ class BrowserWindow(WindowBuild, WindowMenus, WindowLayout, WindowTabs, WindowNa
         themes.style_window(self, theme)
         self._themed = theme is not None
         self._opaque_toolbar()
+        if getattr(self, "qml_tabs", None) is not None:
+            self.qml_tabs.restyle()          # its icons and dividers follow a theme's lines, which no palette says
 
     # widget styles whose window background is one flat colour: there the
     # toolbar can paint its own (the same colour) and Qt stops a repaint of
@@ -242,4 +244,6 @@ class BrowserWindow(WindowBuild, WindowMenus, WindowLayout, WindowTabs, WindowNa
             page.deleteLater()
         for views in self.workspaces.values():
             views.clear()
+        if self.qml_tabs is not None:
+            self.qml_tabs.release()          # before the window's tab list goes: nothing of QML may ask it then
         super().closeEvent(event)

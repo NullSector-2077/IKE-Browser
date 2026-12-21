@@ -304,6 +304,9 @@ def test_an_answer_that_changes_nothing_that_runs_is_never_taken(tmp_path):
     two = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1,2 @@\n cmake -S a \\\n+  -DX=3.5 \\\n"
     assert fix.effect(one) == fix.effect(two) != fix.effect(one.replace("3.5", "3.10"))
     assert fix.effect("diff --git a/s.sh b/s.sh\n+# a comment\n") == ""
+    # the comment after the code is no part of it (JAMS.md 73), but after a backslash it ends the command
+    said = "diff --git a/s.sh b/s.sh\n--- a/s.sh\n+++ b/s.sh\n@@ -1 +1 @@\n-x=1\n+x=2%s\n"
+    assert fix.effect(said % "  # the newest") == fix.effect(said % "") != fix.effect(said % " \\  # the newest")
 
 
 def _commit(message, files):
@@ -898,6 +901,12 @@ def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_comm
     # a workflow whose run on a branch is no rehearsal (it writes issues, publishes): no proof there, main's next run
     assert rules.proof_lines(failure.replace("Daily maintenance candidate", "Daily component check"),
                              ROOT / ".github" / "workflows") == []
+    # a failed job whose name is not read here, alone or beside one that is: the whole run is to pass, never less
+    unread = "## Job `candidate [translate-runtime]` (failed step: Make the candidate)\n"
+    for text in (failure.replace("candidate (translate-runtime)", "candidate [translate-runtime]"),
+                 failure.replace("\n## What changed upstream", "\n" + unread + "\n## What changed upstream")):
+        assert rules.proof_lines(text, ROOT / ".github" / "workflows") == [
+            rules.PROOF_NEEDED + ": .github/workflows/daily-maintenance.yml, " + rules.WHOLE_RUN], text
     commits = [_commit(SIMPLE + lines[0] + "\n", ["tools/build-translate-runtime.sh"])]
     assert merge.runs_of("automation/autofix-main", commits) == merge.RUNS + ("daily-maintenance.yml",)
     job = "candidate (translate-runtime)"
@@ -968,7 +977,7 @@ def test_the_merge_reads_each_commits_files_on_the_fix_of_main_too(monkeypatch, 
     monkeypatch.setattr(merge, "file_at", lambda repo, path, ref: (old if path == RESERVED_FLOW and ref == "b" * 40 else
                                                                    old + "# x\n" if data else "x = %d;\n" % (ref == "a" * 40)))
     monkeypatch.setattr(merge, "environment_tests", lambda repo: {"tests/test_a.py::test_a"})
-    commits, files = merge._pr_contents("o/r", pr, "a" * 40)
+    commits, files = merge._pr_contents("o/r", pr, "a" * 40, listed["/commits"])
     assert commits[0]["files"] == [name] and (files[0].get("old_source") == old) == bool(data)
     assert "simple rules" not in merge.ai_requirements(pr, commits, files, None)[1]
 
@@ -1317,7 +1326,8 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     git("init", "-q")
     (tmp_path / "tools").mkdir()
     (tmp_path / "ike").mkdir()
-    shutil.copy(ROOT / "tools" / "automerge.py", tmp_path / "tools" / "automerge.py")
+    for tool in ("automerge.py", "automat-rules.py", "fix-guard.py"):       # the judge and the rules it reads
+        shutil.copy(ROOT / "tools" / tool, tmp_path / "tools" / tool)
     (tmp_path / "ike" / "__init__.py").write_text('__version__ = "1.0.0"\n')
     (tmp_path / "a.txt").write_text("one\n")
     git("add", "-A")

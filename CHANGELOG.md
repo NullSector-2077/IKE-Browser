@@ -1,9 +1,27 @@
 # Changelog
 
+## 1.2.4
+
+- Carbon and Cyber graphite paint their carbon fibre in the bookmarks bar too, as in the toolbar.
+- A theme's colour of icon lines (Cyber graphite's azure) paints the icons of a set shipped with I.K.E.
+  only: with the desktop's icons every icon keeps the text colour, none half azure, half white.
+- Cyber QML: menus, drop-down lists, drop-down boxes, buttons, text fields and Settings' chosen page take the
+  tabs' look, corners cut at 45 degrees and thin lines in the accent colour (cyber azure with Cyber graphite),
+  in every widget style, only with a Cyber theme (I.K.E. Cyber, Cyber graphite): with "Follow the system"
+  or another theme they stay as they were, and a change of theme shows at once. Only the drawing changes;
+  the classic interface is unchanged (docs/cyber-qml/ARCHITECTURE.md).
+
 ## 1.2.3
 
 - adblock-rust (AdBlock engine): 0.13.9 -> 0.13.10 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (libc 0.2.191 -> 0.2.192; psl 2.1.281 -> 2.1.282)
+- Cyber QML, an experimental interface (Settings, Appearance, last rows; Classic stays the default): the
+  tabs drawn by Qt Quick over the window's own tab list, in three shapes, with I.K.E. Cyber Icons. Its QML
+  reaches nothing on the network, a window whose strip cannot be made keeps the classic tabs, and a run that
+  does not end normally brings the classic interface back at the next start, said once
+  (docs/cyber-qml/).
+- In both interfaces: a dark grey theme, "Cyber graphite", with cyber azure lines; I.K.E. Cyber Icons among
+  the icon sets; and "Icon lines" in the theme editor, a theme's own colour for the icons' lines.
 
 ## 1.2.2
 

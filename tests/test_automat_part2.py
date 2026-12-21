@@ -213,26 +213,25 @@ def test_a_provider_spent_today_is_never_asked_and_nothing_is_kept_back_for_the_
     assert b.allows("Groq", 4000) == (True, "") and b.pick(["Groq", "Z.AI", "Nope"], 4000) == ["Groq", "Z.AI"]
     # spent today: never asked, for a fix or a review
     b.mark_spent("Groq", "429: the quota of the day")
-    assert b.allows("Groq", 10)[0] is False and "spent today" in b.allows("Groq", 10, "review")[1]
+    assert b.allows("Groq", 10)[0] is False and "spent today" in b.allows("Groq", 10)[1]
     assert b.pick(["Groq", "Z.AI"], 4000) == ["Z.AI"] and "spent today" in b.skipped["Groq"]
     # nothing is kept back for the reviewers (the reserve was removed on 2026-12-02, the owner's decision: ask,
     # and believe the provider's answer): a fix by Z.AI is asked although only Antigravity could review it today
     b.mark_spent("OpenRouter", "429")
-    assert b.allows("Z.AI", 4000) == (True, "") and b.allows("Z.AI", 4000, "review") == (True, "")
-    assert budget(available=["Groq", "Z.AI"]).allows("Groq", 4000) == (True, "")
+    assert b.allows("Z.AI", 4000) == (True, "")
 
 
 def test_a_request_larger_than_a_minutes_limit_is_never_sent_and_the_use_predicts_nothing():
     # a request larger than the provider's limit per minute would be refused at once: it is not sent
     groq = quota.load_limits()["providers"]["Groq"]
-    assert "larger than its limit per minute" in budget().allows("Groq", groq["tokens_per_minute"] + 1000, "review")[1]
+    assert "larger than its limit per minute" in budget().allows("Groq", groq["tokens_per_minute"] + 1000)[1]
     # whatever a candidate or a provider already used today, it is asked until it says its quota is over
     b = budget(pending=["automation/update/darkreader"])
     for _ in range(200):
         b.note("OpenRouter", 1000, "fix")
-    assert b.allows("OpenRouter", 1000) == (True, "") and b.allows("OpenRouter", 1000, "review") == (True, "")
+    assert b.allows("OpenRouter", 1000) == (True, "")
     full = budget({"schema": 1, "days": {TODAY: {"providers": {"Groq": {"requests": 10 ** 6, "tokens": 10 ** 9}}}}})
-    assert full.allows("Groq", 4000, "review") == (True, "")
+    assert full.allows("Groq", 4000) == (True, "")
 
 
 def test_the_live_headers_and_a_429_correct_the_budget():
@@ -251,7 +250,7 @@ def test_the_live_headers_and_a_429_correct_the_budget():
     assert b._p("Groq")["observed"]["requests"]["remaining"] == 990
     b.note("Groq", 3000, "fix")
     assert b.minute_limit("Groq", "tokens") == 12000
-    assert b.allows("Groq", 7000, "review")[0] is True                   # fits the minute limit the provider gave
+    assert b.allows("Groq", 7000)[0] is True                             # fits the minute limit the provider gave
     # nothing left, says the provider: spent today
     b.note("Groq", 10, "fix", headers=dict(groq, **{"x-ratelimit-remaining-requests": "0"}))
     assert "nothing is left today" in b.spent("Groq")
@@ -343,8 +342,7 @@ GOOD = json.dumps({"summary": "Corretto.", "fixable": True, "edits": [
 BROKEN = json.dumps({"summary": "x", "fixable": True, "edits": [
     {"file": "ike/window.py", "find": "    return 10\n", "replace": "    return (11\n"}]})
 ENV = {"GROQ_API_KEY": "gsk_TESTONLY", "ZAI_API_KEY": "zai_TESTONLY", "OPENROUTER_API_KEY": "sk-or-TESTONLY",
-       "AUTOFIX_GROQ_MODELS": "g1", "AUTOFIX_ZAI_MODELS": "z1", "AUTOFIX_OPENROUTER_MODELS": "o1:free",
-       "AUTOFIX_REVIEWERS": "Antigravity,Groq,Z.AI,OpenRouter"}
+       "AUTOFIX_GROQ_MODELS": "g1", "AUTOFIX_ZAI_MODELS": "z1", "AUTOFIX_OPENROUTER_MODELS": "o1:free"}
 
 
 class QuietTime:
@@ -461,6 +459,27 @@ def test_the_same_patch_twice_is_recognised():
     assert loop.check(memory.patch_hash(other)) == "tried"               # failed before for this error: told once
     assert loop.check(memory.patch_hash(a)) == "twice"
     assert loop.check(memory.patch_hash(other)) == "twice"               # sent again after being told
+    # 2026-12-21 (JAMS.md 73): a change that had failed its proof was taken again with other words in its comment.
+    # What a patch did is read without its comments, where a comment is sure, and the line whole in any doubt
+    did, sh = (lambda patch: memory.patch_hash(patch, comments=False)), a.replace("ike/x.py", "tools/x.sh")
+    for same_change in ("return 11  # one more", "return 11 #", "return 11\n+# why\n+  # and how"):
+        said = sh.replace("return 11", same_change)
+        assert did(said) == did(sh) and memory.patch_hash(said) != memory.patch_hash(sh), same_change
+    for another in ("return 11  #fff", "return 11#x # y", "return 11  # noqa", "#!/bin/sh", "return 11 \\  # why",
+                    "# return 11 \\", "return 12  # one more"):
+        assert did(sh.replace("return 11", another)) not in (did(sh), ""), another
+    assert did(sh.replace("return 11", "# return 11 \\")) != did(sh.replace("+    return 11\n", ""))    # no deleted line
+    for path, line in (("a.rs", "#[cfg(not(x))]"), ("a.c", "#include <b.h>"), ("a.css", "# x"), ("a.md", "# x")):
+        assert memory.code(line, path) == line and memory.code("// why", path) == ("" if path[2:] in "rsc" else "// why")
+        assert memory.code("a # b", path) == "a # b" and did("--- a/%s\n+++ /dev/null\n@@ -1 +0,0 @@\n-%s\n" % (path, line))
+    rust = sh.replace("tools/x.sh", "a.rs").replace("return 11", "#[cfg(x)]")
+    assert did(rust) != did(rust.replace("cfg(x)", "cfg(not(x))"))
+    assert did("--- a/x.sh\n+++ b/x.sh\n@@ -1 +1,2 @@\n+# only words\n") == "" != memory.patch_hash("+++ b/x.sh\n+# w\n")
+    # told once under any words, then not kept; the answer a rule refused for its comment may come again without it
+    new = sh.replace("return 11", "return 11  # now")
+    loop = route.Loop(tried=[did(sh)])
+    assert [loop.check(memory.patch_hash(p), did(p)) for p in (sh, new, other)] == ["tried", "twice", ""]
+    assert route.Loop(tried=[memory.patch_hash(new)]).check(memory.patch_hash(sh), did(sh)) == ""
 
 
 def test_the_reserves_go_on_when_a_model_repeats_its_patch(tmp_path):
@@ -479,7 +498,8 @@ def test_the_reserves_go_on_when_a_model_repeats_its_patch(tmp_path):
     patch = "--- a/ike/window.py\n+++ b/ike/window.py\n@@ -1,2 +1,2 @@\n def width():\n-    return 10\n+    return 11\n"
     tried.write_text(memory.patch_hash(patch) + "\n")
     better = GOOD.replace("return 11", "return 12")
-    out, seen, repo = reserves(tmp_path / "b", [GOOD, better], ["--tried", str(tried)])
+    out, seen, repo = reserves(tmp_path / "b", [GOOD.replace("return 11", "return 11  # so"), better],
+                               ["--tried", str(tried)])                       # under other words too (JAMS.md 73)
     assert out["result"] == "ok" and len(seen) == 2 and (repo / "ike/window.py").read_text().endswith("return 12\n")
     assert "already tried for this error" in seen[1][1]["messages"][-1]["content"]
 
@@ -664,7 +684,18 @@ def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix():
     memory.note(m2, "c", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "x", patch=patch, now=NOW)
     memory.note(m2, "c", sig, "no-fix", "Groq", "g", [], "y", now=NOW)
     assert "patch" not in m2["attempts"]["c@" + sig][0] and m2["attempts"]["c@" + sig][0]["ph"] == memory.patch_hash(patch)
-    assert memory.tried_hashes(m2, "c", sig) == [memory.patch_hash(patch)]
+    assert memory.tried_hashes(m2, "c", sig) == sorted({memory.patch_hash(patch), memory.patch_hash(patch, comments=False)})
+    # what it did is kept with it (JAMS.md 73), also of a record written before that, as its patch goes; never of
+    # an answer a rule refused: the rule may have refused its comment
+    said = patch.replace("short=False):", "short=False):  # why")
+    for outcome, known in (("no-fix", True), ("merge-refused", False)):
+        m3 = memory.empty()
+        memory.note(m3, "c", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "x", patch=said, now=NOW)
+        if known:
+            del m3["attempts"]["c@" + sig][0]["did"]
+        memory.note(m3, "c", sig, outcome, "Groq" if known else "", "g", [], "y", detail="refused", now=NOW)
+        assert memory.patch_hash(said) in memory.tried_hashes(m3, "c", sig)
+        assert (memory.patch_hash(patch) in memory.tried_hashes(m3, "c", sig)) is known, outcome
 
 
 # =====================================================================================================

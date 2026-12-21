@@ -435,7 +435,9 @@ ARCH_NOW = {"qt6-webengine": "6.140.0-1", "qt6-base": "6.12.0-5", "qt6-webchanne
             "breeze": "6.5.3-1", "oxygen": "6.5.3-1", "kvantum": "1.1.5-1", "plasma-integration": "6.5.3-1",
             "breeze-icons": "6.20.0-1", "ffmpeg": "2:8.0-3",
             # 1.1.33: the print window
-            "python-pyqt6-pdf": "6.140.1-1"}
+            "python-pyqt6-pdf": "6.140.1-1",
+            # Cyber QML: Qt Quick's modules
+            "qt6-declarative": "6.12.0-1"}
 
 
 def arch_site(versions, down=(), testing=None):
@@ -655,8 +657,8 @@ def test_the_arch_workflows():
     assert "permissions:\n  contents: read\n" in head and "pull_request_target" not in arch
     install = arch.split("- name: Arch's packages", 1)[1].split("- name:", 1)[0]
     # what is recorded is installed (qt6-base comes with python-pyqt6 and qt6-webengine,
-    # fontconfig with qt6-base)
-    brought = {"qt6-base", "fontconfig"}
+    # fontconfig with qt6-base, qt6-declarative with qt6-webengine)
+    brought = {"qt6-base", "fontconfig", "qt6-declarative"}
     # followed since 1.1.22 (the font allowlist, the widget styles and KDE's
     # theme, video); arch.yml installs them on branch fix/1.1.22, which this
     # branch must not touch: until it is merged they are recorded as "not
@@ -681,12 +683,10 @@ def test_the_arch_workflows():
     parts = re.split(r"^  ([a-z-]+):\n", daily.split("\njobs:\n", 1)[1], flags=re.M)
     jobs = dict(zip(parts[1::2], parts[2::2]))
     assert set(jobs) == {"check", "lists", "update-issue", "start-arch", "start-arch-testing", "ledger", "ai-work",
-                         "judge-again", "translate-artifacts"}
+                         "translate-artifacts"}
     # 2026-12-03: the Translation Engine's files of a version not signed yet built again before they expire; it
     # reads the artifacts and starts translate-engine.yml only, never a release's files
     assert "contents: write" not in jobs["translate-artifacts"] and "secrets." not in jobs["translate-artifacts"]
-    # AUTOMAT: the daily round over the open pull requests only reads them and starts workflows
-    assert "contents: write" not in jobs["judge-again"] and "secrets." not in jobs["judge-again"]
     # WP8, WP9: the AI work the ledger made due; it only starts workflows
     assert re.search(r"permissions:\n\s+actions: write .*\n\s+contents: read\n\s+steps:", jobs["ai-work"])
     assert "issues:" not in jobs["ai-work"] and "needs: ledger" in jobs["ai-work"]

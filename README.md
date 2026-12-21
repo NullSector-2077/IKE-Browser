@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.2.3** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.2.4** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -150,7 +150,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.2.3-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.2.4-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -372,14 +372,14 @@ sudo pacman -S --needed intel-media-driver
 ### Interface
 
 - Follows the system theme; light or dark interface; six ready-made
-  interface themes (I.K.E. Cyber, Neon city, Carbon, Aurora, Porcelain,
+  interface themes (I.K.E. Cyber, Cyber graphite, Neon city, Carbon, Aurora, Porcelain,
   High contrast), most with a picture painted once in their bars (circuit
   traces, a neon floor grid, carbon fibre, northern lights, a dot grid);
   your own colours and font, or a theme of your own made from a picture
   (its colours suggested from it, a veil that keeps the text readable,
   I.K.E.'s own copy of the picture without the file's other data); the
-  address bar's corners cut as the logo's octagon in every theme; icon sets (I.K.E., Lucide, Phosphor, Phosphor Bold,
-  Breeze) or the icon theme of your system.
+  address bar's corners cut as the logo's octagon in every theme; icon sets (I.K.E., I.K.E. Cyber Icons, Lucide, Phosphor,
+  Phosphor Bold, Breeze) or the icon theme of your system, and a theme's own colour for the icons' lines.
 - The ten default search engines as clean KDE Breeze pages, light or dark
   like the page (Settings > Appearance, off until you turn it on): KDE's
   shapes and colours, results in cards, the engine's name instead of its
@@ -406,6 +406,10 @@ sudo pacman -S --needed intel-media-driver
   switch, all off until you turn them on, with their own speed. The graphics
   card draws them: without one they do not play. They follow the interface
   effects setting, the desktop's reduced motion and the battery saver.
+- Cyber QML (experimental, Settings > Appearance, off until you choose it, after a restart): the tabs
+  drawn by Qt Quick in three shapes (facet, line, chip), across the top or down the side, with the same
+  tab list and features as the classic tabs; if a run with it does not close normally, the classic
+  interface comes back by itself (docs/cyber-qml/).
 - A short welcome at the first start: the language, how much I.K.E. blocks,
   the search engine and, if you want, I.K.E. as the default browser.
 

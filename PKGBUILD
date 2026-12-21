@@ -3,7 +3,7 @@
 # Builds I.K.E. from this repository. Run `makepkg -si` from a clone; the
 # sources are taken from the clone itself (no download).
 pkgname=ike-browser
-pkgver=1.2.3
+pkgver=1.2.4
 pkgrel=1
 pkgdesc="I.K.E. - Internet Kontrol Experience: private, independent web browser"
 arch=('x86_64')
@@ -11,7 +11,7 @@ url="https://github.com/NullSector-2077/IKE-Browser"
 license=('GPL-3.0-or-later')
 depends=('python' 'python-pyqt6' 'python-pyqt6-webengine' 'qt6-webengine' 'qt6-webchannel'
          'qt6-svg' 'python-cryptography' 'python-jeepney' 'hicolor-icon-theme' 'publicsuffix-list'
-         'python-pyqt6-pdf')
+         'python-pyqt6-pdf' 'qt6-declarative')
 makedepends=('rust' 'gcc')
 optdepends=('noto-fonts-cjk: Chinese, Japanese and Korean interface text'
             'noto-fonts: Arabic, Hebrew, Indic, Thai, Georgian, Armenian and other scripts'

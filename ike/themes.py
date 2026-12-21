@@ -23,6 +23,8 @@ from PyQt6.QtWidgets import QApplication
 from .i18n import T
 
 COLOURS = ("background", "text", "accent", "toolbar", "tabs")
+# a sixth colour a theme may give: the lines of the one-colour icons (the text's when it gives none)
+LINES = "lines"
 
 # names are translated when shown (see names())
 BUILTIN = {
@@ -30,7 +32,8 @@ BUILTIN = {
     # Carbon, Aurora and Porcelain took the places of Night, Forest and Paper (config.py moves
     # whoever had one of those to its successor)
     "ike": {"name": "I.K.E. Cyber", "background": "#0b1626", "text": "#e6f4ff", "accent": "#2fd3ff",
-            "toolbar": "#0a1a2c", "tabs": "#06101c", "second": "#ffc83d", "art": "circuit", "glow": 1.0},
+            "toolbar": "#0a1a2c", "tabs": "#06101c", "second": "#ffc83d", "art": "circuit", "glow": 1.0,
+            "cyber": True},
     "neon": {"name": "Neon city", "background": "#140a24", "text": "#f4eaff", "accent": "#ff3fd8",
              "toolbar": "#160929", "tabs": "#120720", "second": "#22e4ff", "art": "neon", "glow": 1.0},
     "carbon": {"name": "Carbon", "background": "#141414", "text": "#ececec", "accent": "#ffb020",
@@ -39,6 +42,10 @@ BUILTIN = {
                "toolbar": "#111a30", "tabs": "#0c1324", "second": "#a78bfa", "art": "aurora"},
     "porcelain": {"name": "Porcelain", "background": "#f4f6f9", "text": "#1d2532", "accent": "#1a6fae",
                   "toolbar": "#ffffff", "tabs": "#e8ecf1", "art": "dots"},
+    # Cyber QML's look (the owner, 2026-12-19: "grigio scuro non blu, le linee azzurro cyber")
+    "graphite": {"name": "Cyber graphite", "background": "#1c1d20", "text": "#e4e6ea", "accent": "#2ad4ff",
+                 "toolbar": "#222428", "tabs": "#17181b", "lines": "#58dcff", "art": "carbon", "glow": 0.6,
+                 "cyber": True},
     "contrast": {"name": "High contrast", "background": "#000000", "text": "#ffffff",
                  "accent": "#ffd400", "toolbar": "#000000", "tabs": "#000000"},
 }
@@ -62,6 +69,18 @@ def current(config):
     return None
 
 
+def cyber(theme):
+    """Is theme a Cyber one (I.K.E. Cyber, Cyber graphite)? Only with one does Cyber QML draw its menus,
+    lists and buttons with cut corners (cyberstyle; the owner, 2026-12-21)."""
+    return isinstance(theme, dict) and theme.get("cyber") is True
+
+
+def lines(theme):
+    """The colour of the icons' lines in theme (None: the text's, as the palette gives it)."""
+    colour = str((theme or {}).get(LINES) or "")
+    return colour if QColor.isValidColorName(colour) and colour.lower() != str(theme["text"]).lower() else None
+
+
 def valid(theme):
     return isinstance(theme, dict) and all(QColor.isValidColorName(str(theme.get(k, "")))
                                            for k in COLOURS)
@@ -71,7 +90,7 @@ def is_dark(theme):
     return QColor(theme["background"]).lightnessF() < 0.5
 
 
-def _mix(a, b, t):
+def mix(a, b, t):
     a, b = QColor(a), QColor(b)
     return QColor(round(a.red() + (b.red() - a.red()) * t),
                   round(a.green() + (b.green() - a.green()) * t),
@@ -96,24 +115,24 @@ def palette(theme, window=None, list_base=False):
     accent = QColor(theme["accent"])
     dark = QColor(theme["background"]).lightnessF() < 0.5
     # text fields: a little lighter than the window on dark themes, near white on light ones
-    base = _mix(theme["background"], theme["text"], 0.09) if dark \
-        else _mix(theme["background"], "#ffffff", 0.6)
+    base = mix(theme["background"], theme["text"], 0.09) if dark \
+        else mix(theme["background"], "#ffffff", 0.6)
     if list_base:
         base = bg
-    button = _mix(bg, text, 0.08)
+    button = mix(bg, text, 0.08)
     pal = QPalette()
     R, G = QPalette.ColorRole, QPalette.ColorGroup
     for group in (G.Active, G.Inactive, G.Disabled):
         dim = group == G.Disabled
-        fg = _mix(text, bg, 0.5) if dim else text
+        fg = mix(text, bg, 0.5) if dim else text
         roles = {
-            R.Window: bg, R.WindowText: fg, R.Base: base, R.AlternateBase: _mix(base, text, 0.04),
+            R.Window: bg, R.WindowText: fg, R.Base: base, R.AlternateBase: mix(base, text, 0.04),
             R.Text: fg, R.Button: button, R.ButtonText: fg, R.BrightText: _on(accent),
-            R.Highlight: _mix(accent, bg, 0.5) if dim else accent, R.HighlightedText: _on(accent),
-            R.ToolTipBase: base, R.ToolTipText: text, R.PlaceholderText: _mix(text, bg, 0.45),
-            R.Link: accent, R.LinkVisited: _mix(accent, text, 0.35),
-            R.Light: _mix(button, "#ffffff", 0.3), R.Midlight: _mix(button, "#ffffff", 0.15),
-            R.Mid: _mix(button, text, 0.25), R.Dark: _mix(button, "#000000", 0.35),
+            R.Highlight: mix(accent, bg, 0.5) if dim else accent, R.HighlightedText: _on(accent),
+            R.ToolTipBase: base, R.ToolTipText: text, R.PlaceholderText: mix(text, bg, 0.45),
+            R.Link: accent, R.LinkVisited: mix(accent, text, 0.35),
+            R.Light: mix(button, "#ffffff", 0.3), R.Midlight: mix(button, "#ffffff", 0.15),
+            R.Mid: mix(button, text, 0.25), R.Dark: mix(button, "#000000", 0.35),
             R.Shadow: QColor("#000000"),
         }
         try:
@@ -138,6 +157,7 @@ def apply(config, preview=None):
     """Apply the interface theme of config (or the preview theme) to the whole
     application. With "Follow the system" nothing is touched unless a theme
     was in use before, in which case the desktop's palette and font return."""
+    from . import icons
     app = QApplication.instance()
     theme = preview if preview is not None else current(config)
     if preview is None:
@@ -157,8 +177,10 @@ def apply(config, preview=None):
         if _original:
             app.setPalette(_original.pop("palette"))
             app.setFont(_original.pop("font"))
-        from . import icons
         icons.apply_scheme(config)
+    icons.set_lines(lines(theme))
+    from . import uistyle
+    uistyle.cyber_theme(cyber(theme))
     for w in app.topLevelWidgets():
         if hasattr(w, "apply_theme"):
             w.apply_theme(theme)

@@ -3,7 +3,6 @@ outside the automation (main, a person's pull request) starts no job of automerg
 filter must never leave out a branch tools/automerge.py would merge. No network."""
 
 import importlib.util
-import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,13 +20,16 @@ PREFIX = "automation/"
 
 
 def test_the_merge_job_starts_for_a_dispatch_or_an_automation_branch_only():
+    """Every run that is made is a pass (2026-12-21, JAMS.md 78): a "workflow_run" of a branch outside the
+    automation makes no run at all (a run made and then skipped replaced the pass waiting in the one queue), and
+    the job has no condition that skips it: a dispatch, AUTOMAT's clock's (JAMS.md 36), the hour and a push to
+    main judge every pull request alike."""
     wf = (ROOT / ".github/workflows/automerge.yml").read_text("utf-8")
-    job = wf.split("\njobs:\n", 1)[1].split("\n  merge:\n", 1)[1].split("    runs-on:", 1)[0]
-    cond = re.sub(r"\s+", " ", job.split("if: >-", 1)[1]).strip()
-    # a dispatch of AUTOMAT's clock stands in for the hourly pass, never a merge (JAMS.md 36)
-    assert cond == ("(github.event_name == 'workflow_dispatch' && !inputs.schedule) || "
-                    "(github.event.workflow_run.conclusion == 'success' "
-                    "&& startsWith(github.event.workflow_run.head_branch, '%s'))" % PREFIX)
+    trigger = wf.split("\n  workflow_run:\n", 1)[1].split("\n  workflow_dispatch:", 1)[0]
+    assert trigger.endswith('    branches: ["%s**"]' % PREFIX) and "branches-ignore" not in trigger
+    job = wf.split("\njobs:\n  merge:\n", 1)[1].split("    steps:", 1)[0]
+    assert "if:" not in job
+    assert "\nconcurrency:\n  group: automerge\n  cancel-in-progress: false\n" in wf
 
 
 def test_every_branch_that_merges_by_itself_passes_the_filter():

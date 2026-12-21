@@ -433,5 +433,3 @@ def test_a_failed_trial_ends_its_answers_record_and_the_round_is_wired_to_it(tmp
     assert "IKE_WORKFLOW_TOKEN" not in step and '"$t/automat-trial.py" make' in step and "tools/" not in step.split("run: |")[1]
     assert 'if [ -z "$workflow$part" ]; then echo "second=' in decide       # never beside a workflow's or a reserved repair
     assert '--answer "$RUNNER_TEMP/answers/answer-$SECOND/fix.patch"' in step and "/cancel" in step
-    # a trial's runs start nothing: the runs' own hand-over to the fix and the merge leaves its branch out
-    assert "automation/trial" not in (ROOT / ".github/actions/automat-dispatch/action.yml").read_text("utf-8")

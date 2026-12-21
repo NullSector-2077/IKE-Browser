@@ -1900,6 +1900,17 @@
 "Too many downloads are waiting for verification.": "Тексеруді күтіп тұрған жүктемелер тым көп.",
 "Verify SHA-256 from clipboard": "Алмасу буферінен SHA-256 мәнін тексеру",
 "Verifying SHA-256": "SHA-256 тексерілуде",
-"Verifying download": "Жүктеме тексерілуде"
+"Verifying download": "Жүктеме тексерілуде",
+"Interface": "Интерфейс",
+"Classic": "Классикалық",
+"Cyber QML (experimental, after a restart)": "Cyber QML (тәжірибелік, қайта іске қосқаннан кейін)",
+"Cyber QML: I.K.E.'s own tabs drawn by Qt Quick. If I.K.E. then does not close normally, the classic interface comes back by itself.": "Cyber QML: Qt Quick салған I.K.E.-дің өз қойындылары. Егер I.K.E. одан кейін қалыпты жабылмаса, классикалық интерфейс өздігінен қайтады.",
+"Tab shape": "Қойынды пішіні",
+"Facet": "Қыр",
+"Line": "Сызық",
+"Chip": "Тақташа",
+"The classic interface is back: I.K.E. did not close normally while Cyber QML was in use.": "Классикалық интерфейс қайтарылды: Cyber QML қолданылып тұрғанда I.K.E. қалыпты жабылмады.",
+"Cyber graphite": "Кибер графит",
+"Icon lines": "Белгіше сызықтары"
 }
 }
