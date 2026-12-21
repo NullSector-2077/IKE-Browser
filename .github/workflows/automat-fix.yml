@@ -1056,9 +1056,9 @@ jobs:
           # fails, the next round reads there whether one of them still stands (tools/automat-repair.py back).
           # A trial's answer was written for the failure of the round before, not for this round's
           if [ "$TRIAL" = passed ]; then
-            answered=$(python3 -I "$t/automat-trial.py" answered --out "$RUNNER_TEMP/context/trial")
+            answered=$(python3 -I "$t/automat-trial.py" answered --out "$RUNNER_TEMP/context/trial" || true)
           else
-            answered=$(python3 -I "$t/automat-memory.py" answered --failure "$RUNNER_TEMP/context/failure.md")
+            answered=$(python3 -I "$t/automat-memory.py" answered --failure "$RUNNER_TEMP/context/failure.md" || true)
           fi
           answered=$(printf '%s\n' "$answered" | grep -Ex 'Errors answered: [0-9a-f]{16}(,[0-9a-f]{16}){0,7}' || true)
           {

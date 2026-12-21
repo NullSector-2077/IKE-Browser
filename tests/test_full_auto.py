@@ -1173,8 +1173,12 @@ def test_the_error_signature_is_stable_across_runs(tmp_path, capsys):
         assert memory.signature(BUILD % other) != memory.signature(BUILD % LINK), other
     # a line that only says a command failed is the same whatever the error under it was: it marks none (PR #550,
     # attempt 23: a wrong option, the builder printed its usage and the log held the wrapper's two lines alone)
+    # nor does a job GitHub cut short (a time limit is a failure, never a step forward), nor a warning
     for none in ("ninja: build stopped: subcommand failed.", "all is well",
-                 "error: command '/usr/bin/gcc' failed with exit code 1", "error: the hook exited with status 2"):
+                 "error: command '/usr/bin/gcc' failed with exit code 1", "error: the hook exited with status 2",
+                 "##[error]The operation was canceled.", "SetuptoolsDeprecationWarning: setup.py install is deprecated",
+                 "##[error]The job running on runner x has exceeded the maximum execution time of 60 minutes.",
+                 "##[error]The runner has received a shutdown signal."):
         assert memory.marks(BUILD % none) == [], none
         assert memory.signature(BUILD % none) != memory.signature(BUILD % LINK), none
     # the plan's own notes are not the error, whatever they hold; an error said twice is one; the signature reads
