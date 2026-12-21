@@ -22,9 +22,8 @@
 # it: a check that ended, a dispatch, a push to main, the hour. Runs the automation started with its own token
 # send no "workflow_run": the Tests, Security and Arch Linux runs of its branches wake this one with a dispatch
 # when they pass (job merge-ready; review 2 of 1.1.19, H1). A "workflow_run" of any other branch (main, a
-# person's pull request) starts no job (2026-12-06): only branches of the automation merge by themselves
-# (tools/automerge.py verified_branch), and 146 of the 150 runs of one day came from other branches and found
-# nothing to merge.
+# person's pull request) makes no run at all (2026-12-06: 146 of the 150 runs of one day came from other branches
+# and found nothing to merge; 2026-12-21: a run made and skipped replaced the pass waiting in the queue).
 #
 # Everything automatic and verified converges into main (2026-11-22, the
 # owner's decision): several verified merges go into the same unpublished
@@ -58,9 +57,13 @@ name: Merge green fixes
 run-name: ${{ inputs.schedule && format('{0} (clock)', github.workflow) || '' }}
 
 on:
+  # every run created is a pass (JAMS.md 78): only the runs of the automation's own branches wake it, whatever
+  # their end (a failure too: the judge hands it over when nobody did); a run that was made and then skipped
+  # replaced a waiting pass in the queue
   workflow_run:
     workflows: ["Tests", "Security", "Arch Linux", "Fingerprinting proof"]
     types: [completed]
+    branches: ["automation/**"]
   workflow_dispatch:
     inputs:
       sha:
@@ -93,9 +96,6 @@ concurrency:
 
 jobs:
   merge:
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'automation/'))
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:

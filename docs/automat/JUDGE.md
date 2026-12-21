@@ -113,7 +113,8 @@ the network: the daily check's notice on the run) is neither: no proof was given
 the fix's commit it is "unread" (`proof_runs`): the judge starts nothing else for it, the run goes once more, at
 once the first time, then half an hour after its last try (`owed_runs`, by any pass of the judge), and
 meanwhile the pull request is not judged (`judge_pr`: the job is not "gone", no person and no AI round is asked); after
-a day it is read as any run without the job. On main such a run tells nothing of the jobs it lacks (`_main_runs`),
+a day it is read as any run without the job. When GitHub cannot be read about the proof at all, the pull request
+is judged on a later pass, never as if the job were gone. On main such a run tells nothing of the jobs it lacks (`_main_runs`),
 so `gone` does not answer from it (JAMS.md 58).
 
 A commit without such a line is judged as before, so PR #540 is neither blocked nor changed by this.

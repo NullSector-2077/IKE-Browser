@@ -1434,11 +1434,18 @@ left free (21, the old recipes, 2026-12-07).
   there, one whose run was lost, a proof due to run once more) and started in one (`start_owed`). The workflows
   that pushed a commit no longer start its checks: they wake the judge, which does (only the merge starts a
   commit's checks; a round of the fix with no pull request still starts its own, which the judge cannot read).
-  The daily check's job `judge-again` is gone: a new day judges a commit again in the same pass.
+  The daily check's job `judge-again` is gone: a new day judges a commit again in the same pass. A lost run is
+  started again once on a commit (`LOST_TRIES`): lost again, the verdict says so and its follow-up goes on, never
+  a start on every pass. A pass costs few requests: a pull request judged today, whose checks did not run since
+  and with no newer `main` (`main_now`, entry 61), is read no further than its comments and check runs; one whose
+  check runs or waits, no further than its proof (`_checks_owed`); a proof whose state GitHub could not give
+  waits for a later pass (`_proofs` None: never read as a job gone, entry 58). The comments are read page by page.
 - **Guard**: `tests/test_full_auto.py`,
   `test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_on` (lost, hanging, never started,
-  a proof alone first, nothing beside a running round of the fix) and
-  `test_the_pass_judges_a_commit_once_a_day_and_again_when_its_checks_ran`.
+  a proof alone first, nothing beside a running round of the fix, what each kind of pull request costs),
+  `test_the_pass_judges_a_commit_once_a_day_and_again_when_its_checks_ran` (and when `main` moved) and
+  `test_an_untested_fixs_proof_runs_first_and_by_itself` (the proof unread: judged on a later pass);
+  `tests/test_merge_and_mail.py`, `test_arch_linux_runs_on_the_candidate` (a lost run started once).
 - **Rule**: what a commit owes is decided in one place and every wake reaches it.
 
 ### 78. Two passes of the judge could merge two pull requests into one main side by side (2026-12-21, from the review of AUTOMAT's complexity)
@@ -1452,10 +1459,15 @@ left free (21, the old recipes, 2026-12-07).
   judgment.
 - **Done**: one queue for the whole workflow (`concurrency: automerge`): every run is a pass over every pull
   request (entry 77), so a waiting run replaced by a newer one loses nothing, and two passes never judge side by
-  side. After a merge the same pass goes on to the others, which are then behind `main` and refreshed first.
+  side. That holds only when every run made is a pass: the runs that end on other branches make no run at all
+  (`workflow_run` with `branches: automation/**`, no job left skipped, which had replaced the waiting pass), and
+  AUTOMAT's clock counts no cancelled run as its hour's pass (`tools/automat-clock.py counts`). One merge a
+  pass: after it the others are judged against the new `main` (its version read from GitHub, not the checkout)
+  and refreshed, so AUTOMAT's memory records each merge (`merged=`, one a run) and `main`'s checks start once.
 - **Guard**: `tests/test_merge_and_mail.py`, `test_the_workflows_are_wired` (one group, no `--sha`, one job)
-  and `test_after_a_merge_the_others_are_judged_again` (the order, and one pull request that cannot be judged
-  stops none of the others: the run ends red).
+  and `test_after_a_merge_the_others_are_judged_again` (the order, one merge a pass, and one pull request that
+  cannot be judged stops none of the others: the run ends red); `tests/test_automerge_trigger.py` (the branches,
+  no skipping condition); `tests/test_automat_clock.py` (a cancelled pass is no pass).
 - **Rule**: what decides against `main` runs one at a time.
 
 ### 79. A failed check waited for the daily check, beside the plan that already had its run (2026-12-21, from the review of AUTOMAT's complexity)
@@ -1468,19 +1480,29 @@ left free (21, the old recipes, 2026-12-07).
   the fix from `ai-review.yml` itself, beside the judge's own follow-up of the same verdict.
 - **Cause**: the same rule, "it needs a fix and no round came since", written in four places (`failed_proof`,
   the daily check's step, `ai-review.yml`'s dispatch, the judge's follow-up), each with its own clock.
-- **Done**: one rule. A failed check is the plan's (`next_step` "plan": no rerun beside it); `hand_over` hands
-  any failure of a commit's checks that nobody acted on to the automatic fix with its run: ended half an hour
-  ago, no round of the fix since its run was made (`round_since`; never on a doubt) and not asked about it in
-  the last hour (the run's name, `PLAN_TITLE`). The judge's follow-up starts the fix only when no round started
-  since its last judging. `ai-review.yml` only wakes the judge with its verdict, and the judge asks a review
-  again after six hours without an answer (`REVIEW_TITLE`).
+- **Done**: one rule. A failed check is the plan's (`next_step` "plan": no rerun beside it). The plan's answer
+  to each failed run is read from its own run (`plan_answer`: the jobs `rerun`, `simple`, `security-update`,
+  `report` and its step "Tell the owner"), and `hand_over` gives the automatic fix only a failure it never
+  answered (its hand-over lost, its plan ended badly) or answered "ask again later": ended half an hour ago, no
+  round of the fix since (`round_since`; never on a doubt), not asked in the last hour (`PLAN_TITLE`). A plan
+  that answered (run once more, given to the AIs, told the owner, nothing to do) is never asked again: the
+  first version handed the same told run over every hour, a comment each time, on the branches whose plan
+  answers with an issue (`automation/autofix-main`, `automation/reserved/*`). A failure still the commit's
+  newest a day after its "plan" verdict, with no round since, has its checks started once (`_past` stale, the
+  old daily rerun); when they fail again the judge's own fix follows only if the plan gave the failure to no AI
+  and no round started since (`plan_verdict` "nobody"), and waits while the plan has not answered.
+  `ai-review.yml` only wakes the judge with its verdict, and the judge asks a review again after six hours
+  without an answer (`REVIEW_TITLE`).
 - **Guard**: `tests/test_merge_and_mail.py`, `test_a_candidate_whose_own_security_check_failed_is_not_merged`
-  (the plan's step, then the fix when the checks ran again), `tests/test_full_auto.py`,
-  `test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_on` and
-  `test_the_review_workflow_keeps_keys_and_token_apart`.
-- **Rule**: one failure, one answer; the plan that has the run decides.
-- **Still open**: a plan that declines a failure (GitHub's own trouble, an issue) is asked again once an hour
-  while the failure stays the commit's newest; it answers the same and costs no AI.
+  (the plan's step, the day-old rerun, then the fix only when the plan told and nobody fixed),
+  `tests/test_full_auto.py`, `test_the_automatic_fixs_answer_to_a_failure_is_read_from_its_run` (each job, and
+  the names held in `autofix.yml`), `test_every_pass_starts_what_a_commit_owes_and_hands_over_what_nobody_acted_on`
+  and `test_the_review_workflow_keeps_keys_and_token_apart`.
+- **Rule**: one failure, one answer; the plan that has the run decides, and what it answered is read, not asked
+  again.
+- **Still open**: a plan that answers "ask again later" (a source down) is asked again once an hour while the
+  failure stays the commit's newest; nobody is told and no AI is asked. The answer is read by `autofix.yml`'s job
+  and step names: the guard holds them.
 
 ### 85. Only the judge read GitHub's passing server error again, and no read had a time limit (2026-12-21, from the review of AUTOMAT's complexity)
 
