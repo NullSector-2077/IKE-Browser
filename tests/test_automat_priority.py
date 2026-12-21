@@ -266,7 +266,7 @@ class FakePRs:
     def __call__(self, path, *a):
         self.calls.append(path)
         if path.startswith("repos/o/r/pulls?state=open"):
-            return [{"head": {"ref": ref, "sha": sha}} for ref, sha in self.open]
+            return [{"head": {"ref": pr[0], "sha": pr[1], "repo": {"full_name": (pr[2:] or ["o/r"])[0]}}} for pr in self.open]
         if path.startswith("repos/o/r/actions/runs?head_sha="):
             sha = path.split("head_sha=", 1)[1].split("&", 1)[0]
             if self.runs.get(sha) == "error":
@@ -297,15 +297,16 @@ def test_the_pending_real_work_is_also_read_from_the_open_pull_requests():
     api = FakePRs([("automation/update/adblock", sha(1)), ("automation/update/darkreader", sha(2)),
                    ("automation/update/security-x", sha(3)), ("automation/update/lists-2026-11-24", sha(4)),
                    (CI_WORK, sha(6)), ("chatgpt/fix", sha(7)),
-                   ("automation/builder/darkreader", sha(8))],
+                   ("automation/builder/darkreader", sha(8)), ("automation/update/qt", sha(9), "stranger/r")],
                   {sha(1): green, sha(2): green + [{"status": "completed", "conclusion": "failure"}],
                    sha(3): [{"status": "in_progress", "conclusion": None}], sha(4): [],
                    sha(6): [{"status": "completed", "conclusion": "failure"}], sha(8): "error"})
     prs = quota.pending_from_prs("o/r", api)
-    # not green: failed, still running, no run yet, runs not readable; the CI's and people's branches never
+    # not green: failed, still running, no run yet, runs not readable; the CI's and people's branches never, nor
+    # a fork's pull request from a branch named as the automation's (docs/automat/JAMS.md 72)
     assert prs["pending"] == ["automation/builder/darkreader", "automation/update/darkreader",
                               "automation/update/lists-2026-11-24", "automation/update/security-x"]
-    assert "chatgpt/fix" not in prs["open"] and CI_WORK in prs["open"]
+    assert "chatgpt/fix" not in prs["open"] and CI_WORK in prs["open"] and "automation/update/qt" not in prs["open"]
     assert not any(sha(6) in c for c in api.calls)                              # no run read for class 3
     # the memory's rows: a closed pull request leaves them out, an open one or none at all keeps them
     mem = memory_with((REAL, 1, TODAY), ("automation/update/gone", 1, TODAY), ("automation/update/adblock", 1, TODAY))

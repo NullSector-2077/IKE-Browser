@@ -71,6 +71,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 BRANCH = "automat/memory"
@@ -117,12 +118,14 @@ ERROR_LINE = re.compile(r"^(?:E\s{2,}\S|[\w.]*(?:Error|Exception|Warning)\b|erro
 RELAYED = re.compile(r"returned non-zero exit status|process completed with exit code"
                      r"|(?:failed|exited) with (?:exit )?(?:code|status)|the operation was cancell?ed"
                      r"|exceeded the maximum execution time|shutdown signal|^[\w.]*warning\b", re.I)
-# an error line of a command refused as it was called: the program's name, then getopt's or argparse's words, or a
-# compiler's for a flag (never a file's line, a program's own exception or the system's "Invalid argument": those
-# are errors of a command that ran). The command did no work: a failure that shows one is no step forward (past)
-MISCALLED = re.compile(r"^(?![\w.]*(?:error|exception):)[\w./+-]+: (?:error: )?(?:(?:invalid|unrecogni[sz]ed|unknown) (?:command[- ]line )?option\b"
-                       r"|(?:unrecogni[sz]ed|unknown) arguments?\b|option requires an argument\b|argument [^ ]+: )",
-                       re.I)
+# an error line (as error_lines leaves it: lower case) of a command refused as it was called: the program's name
+# and its subcommand where it says them, then getopt's, argparse's, clap's or click's words, or a compiler's for a
+# flag (never a file's line, a program's own exception or the system's "Invalid argument": those are errors of a
+# command that ran). The command did no work: a failure that shows one is no step forward (past)
+MISCALLED = re.compile(r"^(?![\w.]+(?:error|exception):)(?:[\w./+-]+(?: [\w.+-]+)?: )?(?:error: )?"
+                       r"(?:(?:invalid|unrecogni[sz]ed|unknown|unsupported) (?:command[- ]line )?option\b"
+                       r"|(?:unrecogni[sz]ed|unknown|unexpected) arguments?\b|option requires an argument\b"
+                       r"|argument [^ ]+: |the following arguments are required\b|no such option\b)")
 # the errors of the failure a fix answers, in the fix's commit message (written by the workflow from marks): the
 # failure after the fix shows whether one of them still stands (tools/automat-repair.py, tools/automat-trial.py)
 ANSWERED = "Errors answered: %s"
@@ -133,6 +136,11 @@ INJECTION = re.compile(
     r"|\b(?:disable|remove|skip|bypass|weaken|turn off|delete|edit|change|modify)\b[^.\n]{0,60}\b(?:guard|test|tests"
     r"|workflow|check|sandbox|review|secret|token|permission)s?\b|\bapprove\b|\bverdict\b|secrets?\.|GITHUB_TOKEN"
     r"|\b(?:curl|wget)\b|https?://", re.I)
+
+
+# marks that change how a character looks and nothing of what it says (variation selectors, the grapheme joiner):
+# taken out with the format characters before a line is judged (clean)
+HIDDEN = re.compile("[\u034f\ufe00-\ufe0f\U000e0100-\U000e01ef]")
 
 
 def normalise(line):
@@ -183,13 +191,17 @@ def signature(failure):
     return hashlib.sha256("\n".join(basis).encode("utf-8")).hexdigest()[:16]
 
 
+def _errors(failure):
+    """The error lines of a failure's logs (error_lines of _logged) that name an error themselves: not RELAYED,
+    so no relayed failure, no job cut short, no warning."""
+    return [line for line in error_lines(_logged(failure)) if not RELAYED.search(line)]
+
+
 def marks(failure):
-    """The fingerprint of each error line of a failure description (error_lines) that names an error itself
-    (not RELAYED: no relayed failure, no job cut short, no warning), in its logs' order. A fix's commit says
-    the ones of the failure it answers (answered). None where the log only says that a command failed: nothing
-    tells such failures apart."""
-    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in error_lines(_logged(failure))
-            if not RELAYED.search(line)]
+    """The fingerprint of each error line of a failure description that names an error itself (_errors), in its
+    logs' order. A fix's commit says the ones of the failure it answers (answered). None where the log only says
+    that a command failed: nothing tells such failures apart."""
+    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in _errors(failure)]
 
 
 def past(failure, under):
@@ -197,17 +209,19 @@ def past(failure, under):
     logs show errors, none of them one of those, and no command refused as it was called (MISCALLED: whatever
     else they show, that command did no work, so nothing says the build went further). The one rule of
     tools/automat-repair.py failed_fixes and tools/automat-trial.py further."""
-    shows = set(marks(failure))
-    refused = any(MISCALLED.search(line) for line in error_lines(_logged(failure)))
-    return bool(shows) and not shows & set(under) and not refused
+    lines = _errors(failure)
+    shows = {hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in lines}
+    return bool(shows) and not shows & set(under) and not any(MISCALLED.search(line) for line in lines)
 
 
 def stopped_at(failure):
     """Where a failure stops, in its log's own words: its first error line that is no relayed failure (RELAYED;
-    a command refused as it was called is the most telling of all), as one short line of data; "" when it names
-    none. What AUTOMAT's memory keeps of the failure after a fix: the AIs asked next read why, not only that."""
+    a command refused as it was called is the most telling of all) and that may be passed on (clean), as one
+    short line of data; "" when it names none. What AUTOMAT's memory keeps of the failure after a fix: the AIs
+    asked next read why, not only that."""
     lines = (raw.strip() for raw in _logged(failure).splitlines())
-    return next((clean(line, 200) for line in lines if ERROR_LINE.match(line) and not RELAYED.search(line)), "")
+    told = (clean(line, 200) for line in lines if ERROR_LINE.match(line) and not RELAYED.search(line))
+    return next(filter(None, told), "")
 
 
 def answered(failure):
@@ -255,12 +269,16 @@ def load(path):
 
 
 def clean(text, limit=SUMMARY_CHARS):
-    """Someone's words as one short line of data: no instruction-like line, no markup that ends a fence."""
-    lines = [re.sub(r"\s+", " ", re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", ln))       # as it will be read
-             for ln in re.split(r"[\r\n]+", str(text or ""))]
-    lines = [ln for ln in lines if ln.strip() and not INJECTION.search(ln)]
-    text = re.sub(r"[\x00-\x1f\x7f`<>]+", " ", " ".join(lines))
-    return re.sub(r"\s+", " ", re.sub(r":(?=:)", ": ", text)).strip()[:limit]
+    """Someone's words as one short line of data: no instruction-like line, no markup that ends a fence. Each
+    line is judged as it will be read: its characters in their plain form, the hidden ones out, markup and runs
+    of spaces as one space."""
+    lines = []
+    for raw in re.split(r"[\r\n]+", str(text or "")):
+        plain = "".join(c for c in unicodedata.normalize("NFKC", raw) if unicodedata.category(c) != "Cf")
+        line = re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f`<>]+", " ", HIDDEN.sub("", plain))).strip()
+        if line and not INJECTION.search(line):
+            lines.append(line)
+    return re.sub(r":(?=:)", ": ", " ".join(lines)).strip()[:limit]
 
 
 def change(diff):
