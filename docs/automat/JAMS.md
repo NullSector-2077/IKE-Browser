@@ -1605,11 +1605,15 @@ left free (21, the old recipes, 2026-12-07).
   its workflows, hours late ("Release ready", due at 08:13, at 17:52), and only one of them was the clock's.
 - **Cause**: the clock (JAMS.md 36, 43) ticked when one of AUTOMAT's runs ended or at its own times. The runs of
   the other scheduled workflows that GitHub did start ended with no tick.
-- **Done**: `automat-clock.yml` ticks when any scheduled workflow ends, besides AUTOMAT's runs and its own times.
-  The runs it starts itself send no event (a dispatch with the workflow's token), so no tick starts another.
+- **Done**: `automat-clock.yml` ticks when a run of any scheduled workflow that GitHub's schedule started ends,
+  besides AUTOMAT's runs and its own times. Their other runs tick nothing: in its first twenty minutes every end
+  ticked it, "Release ready" after nearly every run, sixteen ticks of a dozen reads of GitHub's API each. A
+  skipped tick never takes the place of one waiting (the one-at-a-time group is the job's). The runs it starts
+  itself send no event (a dispatch with the workflow's token), so no tick starts another.
 - **Guard**: `tests/test_automat_clock.py`,
   `test_the_clock_ticks_after_automat_s_runs_and_at_its_own_times_and_starts_on_main`: the list is every
-  scheduled workflow's name, read from the files, so a new one cannot be left out.
+  scheduled workflow's name, read from the files, so a new one cannot be left out; only AUTOMAT's own runs tick
+  it whatever started them.
 - **Rule**: every run GitHub does start is a chance for the clock.
 
 ### 90. The log named the library that was too new, not the function (2026-12-21, PR #550)
