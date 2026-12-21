@@ -5,13 +5,13 @@
 # work since are started here by dispatch, on main; GitHub's own scheduled runs go first, and a workflow turned
 # off stays off. It ticks at its own times too (JAMS.md 43): with nothing running no run ends, and the hourly
 # judge's missed time waited for GitHub alone, which started about one scheduled time in four. Every scheduled
-# workflow's end ticks it as well (JAMS.md 89): a day GitHub started a scheduled run every hour or two, none of
-# them the clock's. No loop, no runner kept waiting.
+# workflow's run GitHub's schedule started ticks it as well (JAMS.md 89): a day GitHub started a scheduled run every
+# hour or two, none of them the clock's. No loop, no runner kept waiting.
 name: AUTOMAT clock
 
 on:
   workflow_run:
-    # AUTOMAT's runs, and every scheduled workflow: each run GitHub's schedule does start is a tick (JAMS.md 89)
+    # AUTOMAT's runs, and every scheduled workflow's run GitHub's schedule started (JAMS.md 89; `tick`'s `if`)
     workflows: ["Tests", "Security", "Arch Linux", "Arch Linux (testing)", "Automatic fix", "AUTOMAT fix",
                 "Merge green fixes", "Branch cleanup", "Daily component check", "Daily maintenance candidate",
                 "Fingerprinting proof", "Automation health", "Release ready"]
@@ -22,13 +22,19 @@ on:
 
 permissions: {}
 
-# one tick at a time; GitHub keeps one waiting and drops the rest, which would only say the same
-concurrency:
-  group: automat-clock
-  cancel-in-progress: false
-
 jobs:
   tick:
+    # of the other workflows only the runs of their schedule: each of their ends ticked it, "Release ready" after
+    # nearly every run, a dozen reads of GitHub's API each time for nothing (JAMS.md 89)
+    if: >-
+      github.event_name != 'workflow_run' || github.event.workflow_run.event == 'schedule' ||
+      contains(fromJSON('["Tests", "Security", "Arch Linux", "Automatic fix", "AUTOMAT fix"]'),
+      github.event.workflow_run.name)
+    # one tick at a time; GitHub keeps one waiting and drops the rest, which would only say the same. Here, not
+    # on the workflow: a run whose tick is skipped never takes the place of one waiting
+    concurrency:
+      group: automat-clock
+      cancel-in-progress: false
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
