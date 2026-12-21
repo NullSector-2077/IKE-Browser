@@ -2848,6 +2848,114 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "mkdir -p \"$work/fixed-$tag\"; if ! PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair --plat \"$PLATFORM\" \\; -w \"$work/fixed-$tag\" \"$work\"",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "a37ebd7624fec93b",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "candidate",
+    "ph": "a37ebd7624fec93b",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La creazione del runtime di traduzione falliva su Ubuntu 26.04 perch\u00e9 auditwheel non riesce a riparare la wheel per manylinux_2_39_x86_64 a causa dei simboli glibc pi\u00f9 recenti del runner. Ho aggiunto in tools/build-translate-runtime.sh un ripiego che, se auditwheel repair fallisc"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix (error): it wrote again a patch that had already failed",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 il runner Ubuntu 26.04 ha una glibc troppo recente: auditwheel non riesce a riparare la wheel per manylinux_2_39 a causa di simboli versionati troppo nuovi. Non \u00e8 un errore del codice di I.K.E., ma dell'ambiente di build; non si "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: an edit lacks file, find or replace",
+    "files": [],
+    "model": "flint-v1.1-free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenCode",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multip",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "aad441c5a535b505",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "outcome": "candidate",
+    "ph": "aad441c5a535b505",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La costruzione del runtime di traduzione fallisce a causa di simboli versionati troppo recenti nella libreria ctranslate2. La soluzione \u00e8 quella di disabilitare la creazione di questi simboli. _(Una riserva (Cloudflare / @cf/meta/llama-4-scout-17b-16e-instruct) ha preparato una c"
+   },
+   {
+    "attempt": 0,
+    "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multip",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "9171f70f0a3d8bf0",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-musica:free",
+    "outcome": "candidate",
+    "ph": "9171f70f0a3d8bf0",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 il compilatore usa simboli troppo recenti per la piattaforma manylinux richiesta. Ho aggiunto -fno-gnu-unique alle flag del compilatore per evitare questo problema. _(Una riserva (Routeway / gemma-4-26b-a4b-it-musica:free) ha pre"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_38_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "1bb9447cc13d08be",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1306106..2c531cb 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_38_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "15c598e38326355d",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La manutenzione falliva perch\u00e9 il motore di traduzione (ctranslate2) non si poteva confezionare per i sistemi pi\u00f9 vecchi: i simboli che usa sono troppo nuovi per la versione di sistema richiesta (manylinux_2_39). Le prove precedenti hanno provato a chiedere una versione di sistem",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@e2bc2dd6dd0c696d": [
@@ -3556,9 +3664,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T14:41:47Z",
+   "at": "2026-12-21T15:31:30Z",
    "date": "2026-12-21",
-   "n": 69,
+   "n": 72,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
