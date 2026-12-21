@@ -854,13 +854,13 @@ def test_arch_linux_runs_on_the_candidate(monkeypatch):
     again, owed = merge.owed_runs("o/r", [], runs, merge.RUNS)
     assert merge.start_owed("o/r", CAND, again, owed) == ["security.yml", "tests.yml"]
     assert calls == [("workflow", "run", w, "--repo", "o/r", "--ref", CAND) for w in ("security.yml", "tests.yml")]
-    # a lost run is started again at once on a commit, then once an hour (an outage: never on every pass)
+    # a lost run is started again once on a commit; then its verdict follows, however long ago (a job cancelled by
+    # its own time limit is a hang: never started again for ever with no AI)
     lost = {"status": "completed", "conclusion": "cancelled", "created_at": merge.stamp()}
     assert merge.owed_runs("o/r", [], {"arch.yml": [lost]}, merge.RUNS)[1] == ["arch.yml"]
-    twice = [lost, dict(lost, conclusion="startup_failure")]
-    assert merge.owed_runs("o/r", [], {"arch.yml": twice}, merge.RUNS) == ([], [])
-    twice[0] = dict(lost, created_at="2026-12-07T10:00:00Z")
-    assert merge.owed_runs("o/r", [], {"arch.yml": twice}, merge.RUNS)[1] == ["arch.yml"]
+    for when in (merge.stamp(), "2026-12-07T10:00:00Z"):
+        twice = [dict(lost, created_at=when), dict(lost, conclusion="startup_failure")]
+        assert merge.owed_runs("o/r", [], {"arch.yml": twice}, merge.RUNS) == ([], [])
 
 
 def test_the_merge_and_the_candidates_agree_on_the_version_files():
