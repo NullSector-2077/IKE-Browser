@@ -2724,6 +2724,131 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: no usable fix (error): the checks refused it: s what it downloads or trusts, a host name (ctranslate2.libs) (libs_dir = tmp / \"ctranslate2.libs\") - tools/build-translate-runtime.sh: a changed line touches what it downloads or trusts, a host name (re.search) (m =",
+    "files": [],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Antigravity",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "versions = python_versions if python_versions else [f\"python{sys.version_info.major}.{sys.version_info.minor}\"]; subprocess.run([\"bash\", str(Path(root) / SCRIPT",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "804e1162b948370f",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "candidate",
+    "ph": "804e1162b948370f",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il test falliva perch\u00e9 lo script translate-update.py lanciava bash con una lista vuota di versioni Python, provocando un errore di subprocess. Ho modificato il comando per usare la versione corrente di Python se la lista \u00e8 vuota, evitando il crash. _(Una riserva (Groq / openai/gp"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Z.AI / glm-4.5-flash) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "glm-4.5-flash",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Z.AI",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "La costruzione del runtime di traduzione fallisce perch\u00e9 il sistema di build (Ubuntu 26.04 con glibc 2.43) \u00e8 troppo recente per la piattaforma target (manylinux_2_39_x86_64, glibc 2.39). Auditwheel non pu\u00f2 riparare la ruota perch\u00e9 contiene simboli troppo recenti. Non \u00e8 possibile "
+   },
+   {
+    "attempt": 0,
+    "change": "PATH=\"$env/bin:$PATH\" LD_LIBRARY_PATH=\"$work/prefix/lib\" auditwheel repair \\",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "db1e2900c65652d0",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "candidate",
+    "ph": "db1e2900c65652d0",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il comando auditwheel repair fallisce perch\u00e9 la piattaforma manylinux_2_39 non \u00e8 compatibile con la glibc 2.43 di Ubuntu 26.04. Il fix aggiunge l'opzione --plat manylinux_2_43_x86_64 al comando auditwheel repair in tools/build-translate-runtime.sh, che \u00e8 valido per glibc 2.43 ma "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-21",
+    "detail": "no-patch: it answered that it cannot be fixed in the code: La riserva (Kilo / reflection/beam-contributor) dice che il problema non si corregge nel codice, e nessun'altra l'ha corretto.",
+    "files": [],
+    "model": "reflection/beam-contributor",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Kilo",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il build del runtime di traduzione fallisce perch\u00e9 il runner Ubuntu 26.04 ha una glibc troppo recente (2.43) e auditwheel non riesce a riparare la wheel per manylinux_2_39. Non \u00e8 un problema del codice di I.K.E.: serve un toolchain pi\u00f9 vecchio o una versione di auditwheel che sup"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_28_x86_64 # glibc 2.28 (Ubuntu 18.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "4a1c98fdd92bbdec",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "@cf/qwen/qwen2.5-coder-32b-instruct",
+    "outcome": "candidate",
+    "ph": "da9547aab05b2a2d",
+    "proof": "untested",
+    "provider": "Cloudflare",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il fallimento \u00e8 causato da simboli troppo recenti nel processo di compilazione di ctranslate2. Ho aggiunto una flag per specificare una versione pi\u00f9 vecchia di manylinux per auditwheel. _(Una riserva (Cloudflare / @cf/qwen/qwen2.5-coder-32b-instruct) ha preparato una correzione.)"
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_40_x86_64 # glibc 2.40 (Ubuntu 26.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "35a8e5074597c772",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-meromero:free",
+    "outcome": "candidate",
+    "ph": "e21e0b1df5897a35",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Il processo di build falliva perch\u00e9 auditwheel non riusciva a riparare il wheel di CTranslate2 a causa di simboli troppo recenti per la piattaforma manylinux_2_39. Ho aggiornato la piattaforma a manylinux_2_40_x86_64 per riflettere la glibc pi\u00f9 recente del builder (Ubuntu 26.04)."
+   },
+   {
+    "attempt": 0,
+    "change": "PLATFORM=manylinux_2_42_x86_64 # glibc 2.42 (Ubuntu 26.04, the builder); Arch Linux's is newer",
+    "date": "2026-12-21",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "84f4a7b4ee5b9e22",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "iceman-free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1306106..0937e57 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_42_x86_64  # glibc 2.42 (Ubuntu 26.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "ph": "fc909c105e84a49b",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "c23ef6f2776c8ef9",
+    "summary": "Nel lavoro che prepara il motore di traduzione (translate-runtime) la costruzione si \u00e8 fermata: il programma che sistema la ruota Python (auditwheel) non riusciva a prepararla per il sistema previsto (manylinux 2.39) perch\u00e9 il computer che la costruisce ora (Ubuntu 26.04) usa una",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@e2bc2dd6dd0c696d": [
@@ -3432,9 +3557,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T13:51:24Z",
+   "at": "2026-12-21T14:23:04Z",
    "date": "2026-12-21",
-   "n": 65,
+   "n": 68,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
