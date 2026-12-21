@@ -136,8 +136,10 @@ def lines_colour():
 
 def _line_colour(mode):
     """The colour a one-colour icon is painted in, in mode."""
-    # Normal only: Active is also a menu's highlighted row, over the accent, which a cyan line would melt into
-    if _lines is not None and mode == QIcon.Mode.Normal:
+    # Normal only: Active is also a menu's highlighted row, over the accent, which a cyan line would melt into.
+    # Only a set shipped with I.K.E.: the desktop's icon theme draws its own icons in the text colour, and
+    # its few one-colour ones in the theme's lines made a toolbar half azure, half white (the owner, 2026-12-21)
+    if _lines is not None and _set is not None and mode == QIcon.Mode.Normal:
         return QColor(_lines)
     group, role = _GlyphEngine.ROLES.get(mode, _GlyphEngine.ROLES[QIcon.Mode.Normal])
     return QGuiApplication.palette().color(group, role)

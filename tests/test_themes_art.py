@@ -87,6 +87,7 @@ def test_each_theme_paints_its_bars_once_and_nothing_else(run_ike):
             meant = bar in themeart.KINDS.get(_art(key), ())
             assert all(counts) if meant else not any(counts), (key, bar, counts)
         assert out["bars"][key] == [b in themeart.KINDS.get(_art(key), ()) for b in themeart.BARS], key
+        assert out["bars"][key][1] == out["bars"][key][0], key     # the bookmarks bar dressed as the toolbar
         assert all(out["kept"][key]) or not any(out["bars"][key]), key       # repainted from the kept picture
         assert out["timers"][key] == out["timers_system"], key                 # no timer of its own
     assert out["back"] == [None, None, None, False]

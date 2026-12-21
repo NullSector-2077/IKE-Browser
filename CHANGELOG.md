@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.4
+
+- Carbon and Cyber graphite paint their carbon fibre in the bookmarks bar too, as in the toolbar.
+- A theme's colour of icon lines (Cyber graphite's azure) paints the icons of a set shipped with I.K.E.
+  only: with the desktop's icons every icon keeps the text colour, none half azure, half white.
+
 ## 1.2.3
 
 - adblock-rust (AdBlock engine): 0.13.9 -> 0.13.10 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
