@@ -5,6 +5,9 @@
 - Carbon and Cyber graphite paint their carbon fibre in the bookmarks bar too, as in the toolbar.
 - A theme's colour of icon lines (Cyber graphite's azure) paints the icons of a set shipped with I.K.E.
   only: with the desktop's icons every icon keeps the text colour, none half azure, half white.
+- Cyber QML: menus, drop-down lists, drop-down boxes and buttons take the tabs' look, corners cut at 45
+  degrees and thin lines in the accent colour (cyber azure with Cyber graphite), in every widget style. Only
+  the drawing changes; the classic interface is unchanged (docs/cyber-qml/ARCHITECTURE.md).
 
 ## 1.2.3
 

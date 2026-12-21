@@ -7,7 +7,7 @@ import re
 from xml.etree import ElementTree
 
 import pytest
-from conftest import APP
+from conftest import APP, screen
 
 from ike.config import INTERFACE_CHOICES
 
@@ -72,6 +72,8 @@ INTERFACE = """
         out["strip"] = w.qml_tabs is not None
         out["quick"] = sorted(m for m in sys.modules if m.startswith(("PyQt6.QtQuick", "PyQt6.QtQml")))
         out["tabbar"] = w.tabbar.isVisible()
+        from ike import cyberstyle
+        out["cyber_drawn"] = cyberstyle.on()            # menus, lists and buttons as before
         out["refused"] = any(type(f).__name__ == "NoQuick" for f in sys.meta_path)
         told = []
         ike._desktop_notify = told.append
@@ -107,7 +109,8 @@ def test_the_classic_interface_loads_nothing_of_qt_quick(run_ike, tmp_path, chos
         with pytest.raises(AssertionError, match="without results"):
             run_ike(INTERFACE, settings={"interface": chosen}, env=env)
     out = run_ike(INTERFACE, settings={"interface": chosen}, env=env, keep_profile=broken == "crash")
-    assert out == {**out, "interface": "classic", "chosen": kept, "strip": False, "quick": [], "tabbar": True}
+    assert out == {**out, "interface": "classic", "chosen": kept, "strip": False, "quick": [], "tabbar": True,
+                   "cyber_drawn": False}
     assert out["refused"] is bool(broken) and out["fell_back"] is (broken == "crash")
     assert len(out["told"]) == (broken == "crash")         # said once, not at every check
     assert out["shape_shown"] == [kept == "cyber-qml", True] and out["saved"] == ["cyber-qml", "chip"]
@@ -138,6 +141,54 @@ def test_a_window_whose_strip_cannot_be_made_keeps_the_classic_tabs(run_ike, tmp
     """ % str(broken), settings={"interface": "cyber-qml"})
     assert out["first"] and out["private"] and out["classic"] and out["tabs"] >= 2
     assert "Cyber QML's tabs could not be made here" in out["_stderr"]
+
+
+def test_menus_lists_and_buttons_take_the_tabs_cut_corners(run_ike, tmp_path):
+    """Cyber QML draws Qt's widgets as its tabs (ike/cyberstyle.py): the ☰ menu's panel with its corners cut at
+    45 degrees (where a rounded panel is opaque, 3 px in from a corner, it is see-through) and an accent edge,
+    a drop-down list beside its box (under it, or over it where the screen ends) on such a panel, its rows as tall as a menu's and their texts in from its
+    edge, and the dialog's default button edged in the accent; only drawing, the same entries and rows."""
+    out = run_ike("""
+        from PyQt6.QtCore import QPoint
+        from PyQt6.QtWidgets import QComboBox, QPushButton
+
+        def hue(c):
+            return c.blue() - c.red() > 60 and c.green() - c.red() > 40
+
+        def steps(ike, qapp, out):
+            from ike import uistyle
+            win = ike.windows[0]
+            yield 600
+            menu = win.menu_btn.menu()
+            menu.popup(win.mapToGlobal(QPoint(300, 60)))
+            yield 400
+            img, sh = menu.grab().toImage(), uistyle.IkeStyle.menu_shadow()
+            out["menu"] = [qapp.style().own_menus(), img.pixelColor(sh + 3, sh + 3).alpha(),
+                           hue(img.pixelColor(img.width() // 2, sh))]
+            menu.hide()
+            dlg = win.open_settings("appearance")
+            yield 600
+            box = dlg.interface
+            box.showPopup()
+            yield 400
+            view = box.view()
+            panel = view.window().grab().toImage()
+            first = view.visualRect(view.model().index(0, 0))
+            out["list"] = [view.property("ike_cyber_list"), hue(panel.pixelColor(panel.width() // 2, 0)),
+                           not view.window().geometry().intersects(box.geometry().translated(   # its edge's pixel
+                               box.mapToGlobal(QPoint(0, 0)) - box.pos()).adjusted(0, 2, 0, -2)),
+                           first.height() >= uistyle.menu_row_height(view.fontMetrics()), view.model().rowCount()]
+            box.hidePopup()
+            ok = [b for b in dlg.findChildren(QPushButton) if b.isDefault() and b.isVisible()][0]
+            pic = ok.grab().toImage()
+            out["button"] = [hue(pic.pixelColor(pic.width() // 2, 0)), pic.pixelColor(0, 0) != pic.pixelColor(
+                pic.width() // 2, pic.height() // 2)]
+            dlg.close()
+    """, settings={"interface": "cyber-qml", "ui_scheme": "theme:graphite"}, env=screen(tmp_path, 1400, 1000))
+    own, corner, edge = out["menu"]
+    assert own and edge and corner < 60, out["menu"]
+    assert out["list"] == [True, True, True, True, 2], out["list"]
+    assert out["button"] == [True, True], out["button"]
 
 
 # ----------------------------------------------------------------------

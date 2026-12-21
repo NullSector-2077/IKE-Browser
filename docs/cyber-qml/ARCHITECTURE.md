@@ -111,9 +111,22 @@ Qt Quick keeps the compiled form of I.K.E.'s three QML files in `~/.cache/ike-br
 (`.qmlc` files, made from the package's own code; no page, title or user data goes there, private
 windows included).
 
+## Menus, drop-down lists and buttons
+
+What stays Qt Widgets takes the tabs' look in a Cyber QML run (`ike/cyberstyle.py`, turned on once by
+`IkeApp` before the first window): every menu, the panels that open as menus (the shield, the site
+information) and the address bar's suggestions are drawn by I.K.E. in every widget style, Breeze too,
+on a panel whose corners are cut at 45 degrees and edged in the accent (`polish.paint_popup_panel`,
+`polish._rounded_mask`), the row under the pointer an accent outline with cut corners; a drop-down list
+opens beside its box on the same panel, its rows as tall as a menu's (up to `LIST_ROWS` before it
+scrolls); push buttons and drop-down boxes are plates with cut corners whose edge takes the accent
+under the pointer, with the keyboard on them, or for a dialog's default button. `uistyle.IkeStyle`
+asks `cyberstyle.on()` at each of these places, so the classic interface draws exactly as before. Only
+the drawing changes: no entry, row or option is moved, added or removed.
+
 ## Not converted (yet)
 
-Main menu, Settings, the protection panel, downloads, bookmarks and history stay classic in this
-step: they are Qt Widgets dialogs and menus whose options, search, shortcuts and accessibility
-already work; converting them is proposed one by one with prototypes and measures, never all at
-once (see REVIEW.md).
+Main menu, Settings, the protection panel, downloads, bookmarks and history stay Qt Widgets in this
+step (drawn as above): they are dialogs and menus whose options, search, shortcuts and accessibility
+already work; converting them to QML is proposed one by one with prototypes and measures, never all
+at once (see REVIEW.md).
