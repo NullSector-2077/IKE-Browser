@@ -2395,12 +2395,12 @@
     "attempt": 0,
     "change": "CMAKE_POLICY_VERSION_MINIMUM=3.5 cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof failed, tried beside the fix a round took (Groq / qwen/qwen3.8-27b)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "qwen/qwen3.8-27b",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "e09855f0bfb3d0a4",
     "proof": "untested",
     "provider": "Groq",
@@ -2475,13 +2475,12 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_41_x86_64 # glibc 2.41+ (Ubuntu 26.04 builder); Arch Linux's is newer",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its tests failed after it (error c23ef6f2776c8ef9)",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.8-flash",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1306106..228a9fc 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_41_x86_64  # glibc 2.41+ (Ubuntu 26.04 builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "outcome": "tests-failed",
     "ph": "fe9a22af39701e93",
     "proof": "untested",
     "provider": "Antigravity",
@@ -3198,9 +3197,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T02:51:11Z",
+   "at": "2026-12-21T03:22:24Z",
    "date": "2026-12-21",
-   "n": 60,
+   "n": 61,
    "sig": "c23ef6f2776c8ef9",
    "since": "2026-12-21"
   },
