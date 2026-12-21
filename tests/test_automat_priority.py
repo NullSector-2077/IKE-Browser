@@ -666,7 +666,6 @@ def test_a_long_lived_branch_is_never_closed_and_a_closed_row_is_marked_never_de
     while their fix fails before it publishes: they stay pending; a row of another branch is only marked, so the
     row (its error signature and dates) stays."""
     memory = load("automat-memory")
-    assert memory.LONG_LIVED == quota.LONG_LIVED
     long_lived = ("automation/autofix-main", "automation/audit")
     mem = memory_with(*[(ref, 3, TODAY) for ref in long_lived + ("automation/update/adblock",)])
     api = FakePRs([], {}, closed=set(long_lived) | {"automation/update/adblock"})
@@ -682,16 +681,13 @@ def test_a_long_lived_branch_is_never_closed_and_a_closed_row_is_marked_never_de
     def down(path, *a):
         raise RuntimeError("down")
     assert quota.closed_branches("o/r", down, ["automation/update/adblock"], mem) == []
-    # the memory: marked, never deleted; never a long-lived branch
+    # the memory: marked, never deleted; a long-lived branch's mark is never read (its fix that retries stays
+    # pending)
     memory.closed(mem, list(long_lived) + ["automation/update/adblock"], now=NOW)
     for ref in long_lived + ("automation/update/adblock",):
         assert mem["streak"][ref]["sig"] == "s", ref
-    assert mem["streak"]["automation/update/adblock"]["closed"] == TODAY + "T12:00:00Z"
-    assert not any("closed" in mem["streak"][ref] for ref in long_lived)
+        assert mem["streak"][ref]["closed"] == TODAY + "T12:00:00Z", ref
     assert quota.pending_work(mem, None, NOW) == sorted(long_lived)
-    # a long-lived row with a mark (by hand, an old file) is still pending
-    mem["streak"]["automation/autofix-main"]["closed"] = TODAY + "T12:00:00Z"
-    assert "automation/autofix-main" in quota.pending_work(mem, None, NOW)
     # failing again after the close clears the mark: pending again, and the row goes on
     memory.note(mem, "automation/update/adblock", "s", "tests-failed", provider="Groq", now=NOW)
     assert "automation/update/adblock" in quota.pending_work(mem, None, NOW)
