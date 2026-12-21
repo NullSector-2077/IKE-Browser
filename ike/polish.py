@@ -33,7 +33,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QProxyStyle, QStyle, QStyledItemDelegate, QStyleOptionTab, QToolButton, QWidget
 
-from . import effects, toolpress
+from . import cyberstyle, effects, toolpress
 from .icons import PaintedEngine
 
 PARTS = {
@@ -2245,7 +2245,9 @@ def _base_style_name():
 
 def native_popup_style(name):
     """True for a widget style (by its name) that draws the menus' own
-    rounded frame and has the compositor draw their shadow."""
+    rounded frame and has the compositor draw their shadow (none in Cyber QML)."""
+    if cyberstyle.on():
+        return False             # Cyber QML: I.K.E. draws every popup, with the tabs' cut corners
     name = (name or "").lower()
     return name in ("breeze", "oxygen") or "kvantum" in name
 
@@ -2268,7 +2270,10 @@ def translucent_popups():
 
 def paint_popup_panel(p, rect, palette, shadow):
     """The rounded panel of a popup inside rect, its light shadow around it
-    (shadow px), and the separators' colour on its edge."""
+    (shadow px), and the separators' colour on its edge (Cyber QML: cyberstyle's panel)."""
+    if cyberstyle.on():
+        cyberstyle.paint_panel(p, rect, palette, shadow)
+        return
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
     inner = QRectF(rect).adjusted(shadow + 0.5, shadow + 0.5, -shadow - 0.5, -shadow - 0.5)
@@ -2286,6 +2291,9 @@ def paint_popup_panel(p, rect, palette, shadow):
 
 
 def _rounded_mask(widget, shadow):
+    if cyberstyle.on():
+        cyberstyle.mask(widget, shadow)
+        return
     from PyQt6.QtGui import QPainterPath, QRegion
     path = QPainterPath()
     path.addRoundedRect(QRectF(widget.rect()).adjusted(shadow, shadow, -shadow, -shadow), RADIUS, RADIUS)
