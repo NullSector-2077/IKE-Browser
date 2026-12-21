@@ -1336,6 +1336,46 @@ left free (21, the old recipes, 2026-12-07).
   `tools/automation-health.py`) still count pull requests by branch name: they are reports, nothing is decided
   from them.
 
+### 73. A change that had failed was taken again because its comment had other words (2026-12-21, #550)
+
+- **Sign**: attempt 27 of #550 (`PLATFORM=manylinux_2_41_x86_64`) failed its proof and was taken back. The
+  next round took the very same change as attempt 28: two providers had written it, with other words in the
+  comment at the end of the line. Its proof could only fail the same way, twenty-five minutes and a round of
+  nine AIs for nothing, while another answer of that round named another value.
+- **Cause**: the memory knows a failed patch by its fingerprint (`tools/automat-memory.py patch_hash`), and
+  the fingerprint reads the changed lines whole, comments included: the same change under another comment
+  was a new patch. `tools/automat-fix.py effect`, which counts the answers that agree, read a comment its own
+  way (any line that begins with `#` or `//`, in any kind of file: a Rust attribute, a C `#include`).
+- **Done**: one reading of a changed line's comment, `tools/automat-memory.py code(line, path)`, by the
+  file's kind (the list `tools/automat-fix.py _what_runs` already had, now kept there once), and the line
+  whole in any doubt: another kind of file, a comment a tool reads, a backslash at the line's end or before
+  the comment (a commented line inside a continued command is no deleted line). Each record keeps, beside
+  the fingerprint of its patch as written (`ph`, unchanged), what the patch did without its comments (`did`).
+  A patch whose own tests or proof failed is known by both; an answer a rule or a reviewer refused only as
+  it was written, since what they refused may be its comment. "Twice in one attempt" goes by the patch as
+  written, as before. A record published before this change gets its `did` as it fails. In the same change,
+  from the review of AUTOMAT's complexity: a failure with a failed job that is not read
+  (`tools/automat-rules.py failed_jobs`, a job name `_JOB` does not know) asks the whole run to pass on an
+  untested fix; that job's proof was not asked at all (no job has such a name today).
+- **Guard**: `tests/test_automat_part2.py`, `test_the_same_patch_twice_is_recognised` (the same change under
+  other comments did the same; a `#` that starts no comment, a comment a tool reads, a backslash, another
+  kind of file and a removed file's lines are kept; told once under any words, then not kept; an answer
+  refused for its comment may come again without it), `test_the_reserves_go_on_when_a_model_repeats_its_patch`
+  (the asking tool tells a model that its change failed before, under other words too) and
+  `test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix` (a failed record keeps what it did, an older
+  one too; a refused one is known only as written); `tests/test_automat_fix.py` (two answers that differ in
+  a comment agree, never across a backslash; the whole run is asked when a job is not read). Each new line
+  was broken on purpose and a test noticed. The real memory was replayed: when attempt 28 fails, the same
+  value under new words is among the tried.
+- **Rule**: a change is what it does to the code, never what it says of itself; where it is not sure what is
+  a comment, the line counts whole.
+- **Still open**: a `#` between spaces inside a quoted text of a `#` file is read as a comment: two patches
+  that differ only after it did the same. A comment with no space after its `#`, one that ends a line with
+  `//`, a docstring's words and a line split in two still make another fingerprint. The attempts that failed
+  before this change and whose patch is no longer kept are known only as they were written. If a job name
+  is ever not read, the whole run of the rehearsal must be green, other components' candidates included:
+  the name is then to be added to `_JOB`.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

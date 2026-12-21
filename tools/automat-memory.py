@@ -48,8 +48,8 @@ Part 2 of AUTOMAT adds, still written only by the workflow:
   tools/ai-quota.py reads it for the priority of the free quotas (an update with many failed rounds asks after
   the others, long_retried);
 - **the patch's fingerprint** of each record (``ph``: patch_hash, the added and removed lines without what
-  changes between runs): a patch that was already tried and failed for this error is recognised before it is
-  tried again (tried_hashes, tools/automat-route.py).
+  changes between runs; ``did``: the same without its comments): a patch that was already tried and failed for
+  this error is recognised before it is tried again (tried_hashes, tools/automat-route.py).
 
     automat-memory.py signature --failure FILE
     automat-memory.py answered --failure FILE       (the commit line of the failure's errors; nothing: it names none)
@@ -241,18 +241,57 @@ def empty():
     return {"schema": SCHEMA, "attempts": {}, "solved": {}, "streak": {}}
 
 
-def patch_hash(diff):
+# whole-line comments by the file's kind: what is surely a comment there. Not .txt (a filter list's "##" line is a
+# rule), not CSS ("*" and "//" lines are selectors or rules), not a "/*" or "*" line elsewhere (code may follow it)
+HASH_COMMENTS = (".py", ".sh", ".bash", ".yml", ".yaml", ".toml", ".cfg", ".ini", ".cmake", ".install")
+SLASH_COMMENTS = (".js", ".mjs", ".rs", ".c", ".cc", ".cpp", ".h", ".ts")
+# a comment that a tool reads (a linter's, a formatter's, an encoding, a shell's interpreter) is never only a comment
+DIRECTIVE = re.compile(r"^#!|\b(?:noqa|type:\s*ignore|pragma|pylint|mypy|ruff|fmt|coding|shellcheck|eslint|prettier"
+                       r"|jshint|ts-(?:ignore|expect-error|nocheck)|istanbul|c8|nosec|NOLINT\w*|rustfmt|clippy)\b")
+
+
+def comment_marks(path):
+    """What starts a whole-line comment in a file of this kind (a script with no suffix is a shell's): () when
+    none is sure."""
+    return ("#",) if path.endswith(HASH_COMMENTS) or "." not in Path(path).name else \
+        ("//",) if path.endswith(SLASH_COMMENTS) else ()
+
+
+def code(line, path):
+    """A changed line without its comment, where one is sure (comment_marks): "" for a line of comment alone, and
+    a "#" file's line without the comment after its code. The line whole in any doubt: another kind of file, a
+    comment a tool reads (DIRECTIVE), and a backslash at the line's end or before the comment (the shell would
+    run something else: a commented line inside a continued command is no deleted line)."""
+    line, marks = line.strip(), comment_marks(path)
+    if not marks or DIRECTIVE.search(line) or line.endswith("\\"):
+        return line
+    if line.startswith(marks):
+        return ""
+    kept = re.split(r"\s+#(?:\s|$)", line, maxsplit=1)[0] if marks == ("#",) else line
+    return line if kept.endswith("\\") else kept
+
+
+def patch_hash(diff, comments=True):
     """The fingerprint of a patch: its added and removed lines (not the headers, the line numbers or
     the spaces at the ends), so the same change has the same fingerprint whoever wrote it. "" for an
-    empty patch."""
-    lines = []
+    empty patch. comments=False: without its comments (code), what the patch did whatever it says of itself;
+    "" when nothing but comments changed."""
+    lines, path, did = [], "", False
     for raw in (diff or "").split("\n"):
         if raw.startswith(("+++", "---")):
             lines.append(re.sub(r"^(\+\+\+|---) [ab]/", "", raw).strip())
+            path = path if lines[-1].endswith("/dev/null") else lines[-1]
         elif raw[:1] in ("+", "-"):
-            lines.append(raw[:1] + re.sub(r"\s+", " ", raw[1:]).strip())
+            lines.append(raw[:1] + re.sub(r"\s+", " ", raw[1:] if comments else code(raw[1:], path)).strip())
+            did = did or len(lines[-1]) > 1
     lines = [ln for ln in lines if len(ln) > 1]
-    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16] if lines else ""
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16] if lines and (comments or did) else ""
+
+
+def _prints(patch):
+    """A record's fingerprints of its patch: "ph" as it was written, "did" without its comments (tried_hashes)."""
+    found = {"ph": patch_hash(patch), "did": patch_hash(patch, comments=False)}
+    return {name: value for name, value in found.items() if value}
 
 
 def load(path):
@@ -416,7 +455,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
                 if r["outcome"] in REFUSED and r.get("patch"):
                     r["patch"] = r["patch"][:REFUSED_CHARS]   # it passed its tests: the next attempt keeps it
                 else:
-                    r.pop("patch", None)
+                    r.update(_prints(r.pop("patch", "")))     # (a record older than "did" gets it as its patch goes)
                 _failed(memory, component, r.get("sig") or key.split("@", 1)[-1], when, at)
     if outcome in ("review-rejected", "merge-refused", "tests-failed", "partial") and not provider:
         return bound(memory)                     # only the earlier attempt's ending was recorded
@@ -427,8 +466,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
         record["proof"] = clean(proof, 20)
     if jobs and outcome == "published":
         record["verify"] = [clean(v, 160) for v in jobs][:6]
-    if patch_hash(patch):
-        record["ph"] = patch_hash(patch)
+    record.update(_prints(patch))
     if change(patch):
         record["change"] = change(patch)
     if outcome == "published" and patch and len(patch) <= PATCH_CHARS:
@@ -575,8 +613,13 @@ def trial_failed(memory, component, fingerprint, detail):
 
 
 def tried_hashes(memory, component, sig):
-    """The fingerprints of the patches that already failed for this error of this component."""
-    return sorted({r["ph"] for r in memory["attempts"].get(_key(component, sig), []) if failed(r) and r.get("ph")})
+    """The fingerprints of the patches that already failed for this error of this component: as they were
+    written, and without their comments ("did") when their own tests or proof failed: that change fails under
+    any words (2026-12-21, JAMS.md 73). Not of an answer a rule or a reviewer refused: what they refused may be
+    its comment, and the same code may come again without it."""
+    mine = [r for r in memory["attempts"].get(_key(component, sig), []) if failed(r)]
+    return sorted({r["ph"] for r in mine if r.get("ph")} | {
+        r["did"] for r in mine if r.get("did") and r.get("outcome") not in REFUSED + ("review-rejected",)})
 
 
 def taken(memory, component, sig, proven):
