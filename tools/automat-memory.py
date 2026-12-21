@@ -48,8 +48,8 @@ Part 2 of AUTOMAT adds, still written only by the workflow:
   tools/ai-quota.py reads it for the priority of the free quotas (an update with many failed rounds asks after
   the others, long_retried);
 - **the patch's fingerprint** of each record (``ph``: patch_hash, the added and removed lines without what
-  changes between runs): a patch that was already tried and failed for this error is recognised before it is
-  tried again (tried_hashes, tools/automat-route.py).
+  changes between runs or says nothing to the machine, its comments): a patch that was already tried and
+  failed for this error is recognised before it is tried again (tried_hashes, tools/automat-route.py).
 
     automat-memory.py signature --failure FILE
     automat-memory.py answered --failure FILE       (the commit line of the failure's errors; nothing: it names none)
@@ -241,18 +241,31 @@ def empty():
     return {"schema": SCHEMA, "attempts": {}, "solved": {}, "streak": {}}
 
 
-def patch_hash(diff):
-    """The fingerprint of a patch: its added and removed lines (not the headers, the line numbers or
-    the spaces at the ends), so the same change has the same fingerprint whoever wrote it. "" for an
-    empty patch."""
-    lines = []
+def code(line):
+    """A changed line's code, without its comment ("" for a line of comment alone; "#!" starts none): the one
+    reading of a comment for the fingerprint, the approach the AIs are shown and the answers that agree
+    (tools/automat-fix.py effect). A "#" inside a quoted text, between spaces, is read as a comment too."""
+    line = re.split(r"\s+#(?:\s|$)", line.strip(), maxsplit=1)[0]
+    return "" if line.startswith(("#", "//")) and not line.startswith("#!") else line
+
+
+def patch_hash(diff, comments=False):
+    """The fingerprint of a patch: its added and removed lines (not the headers, the line numbers, the
+    spaces or the comments), so the same change has the same fingerprint whoever wrote it and whatever it
+    says of itself. Line by line, on purpose: the same words put in another command are another change,
+    never refused as tried. "" for an empty patch, or one of comments alone. comments: with them, the patch
+    as it was written (tools/automat-route.py Loop: an answer sent again without the comment a rule refused
+    is another answer)."""
+    lines, changed = [], 0
     for raw in (diff or "").split("\n"):
+        body = raw[1:].strip() if comments else code(raw[1:])
         if raw.startswith(("+++", "---")):
             lines.append(re.sub(r"^(\+\+\+|---) [ab]/", "", raw).strip())
-        elif raw[:1] in ("+", "-"):
-            lines.append(raw[:1] + re.sub(r"\s+", " ", raw[1:]).strip())
+        elif raw[:1] in ("+", "-") and body:
+            lines.append(raw[:1] + re.sub(r"\s+", " ", body))
+            changed += 1
     lines = [ln for ln in lines if len(ln) > 1]
-    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16] if lines else ""
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()[:16] if changed else ""
 
 
 def load(path):
@@ -265,6 +278,8 @@ def load(path):
         return empty()
     if not isinstance(data.get("streak"), dict):
         data["streak"] = {}
+    for record in (r for records in data["attempts"].values() for r in records if r.get("patch")):
+        record["ph"] = patch_hash(record["patch"])           # as patch_hash reads a patch today, while it is kept
     return data
 
 
@@ -285,7 +300,7 @@ def change(diff):
     """What a patch adds, as one short line: an attempt's approach in its own code. Its author's summary says
     the error again first, and what was done about it is cut off (2026-12-05, a simulated Qt update)."""
     added = [raw[1:].strip() for raw in (diff or "").split("\n") if raw.startswith("+") and not raw.startswith("+++")]
-    return "; ".join(filter(None, (clean(ln) for ln in added if not ln.startswith(("#", "//")))))[:CHANGE_CHARS]
+    return "; ".join(filter(None, (clean(code(ln)) for ln in added)))[:CHANGE_CHARS]
 
 
 def _short(text, limit=LINE_WORDS):

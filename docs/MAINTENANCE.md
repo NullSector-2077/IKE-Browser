@@ -495,10 +495,11 @@ the branch judges it). The old `try_verdict`, unused since the job `try` was
 removed, was removed on 2026-12-07.
 
 **Going in circles** (`tools/automat-route.py` Loop, `tools/autofix-reserve.py
---tried`). The fingerprint of each patch (its added and removed lines) is
-compared with the ones of this attempt and with those that already failed for
-this error: a patch that already failed is told to the model once, the same
-patch twice stops the attempt, and that is recorded.
+--tried`). The fingerprint of each patch (its added and removed lines, without
+their comments: `tools/automat-memory.py code`, docs/automat/JAMS.md 73) is
+compared with those that already failed for this error: a patch that already
+failed is told to the model once. The same patch twice in one attempt, as it
+was written, is not kept and the next model is asked.
 
 (2026-12-03, cleanup of the simple chain: the reserve's old modes were removed: the inner loop with its
 strict format, cheap checks and rounds, the routing by kind of task, the rotation of `--first`/`--order`, and
