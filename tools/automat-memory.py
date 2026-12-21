@@ -71,6 +71,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 BRANCH = "automat/memory"
@@ -110,12 +111,21 @@ TEST_LINE = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::[\w\[\].
 # docs/automat/JAMS.md 69)
 ERROR_LINE = re.compile(r"^(?:E\s{2,}\S|[\w.]*(?:Error|Exception|Warning)\b|error(?:\[\w+\])?:|[A-Z]{1,4}\d{3,4} |panicked at "
                         r"|##\[error\]|[\w./][\w.+/-]*(?: [\w.+-]+)?(?::(?: line)? ?\d+)*: (?:(?:fatal )?error:|syntax error\b)"
-                        r"|CMake Error\b)")
+                        r"|CMake Error\b|[\w./][\w.+/-]*: (?:(?:invalid|unrecogni[sz]ed|unknown) option"
+                        r"|(?:unrecogni[sz]ed|unknown) arguments?|option requires an argument)\b)")
 # an error line that only says a command under it failed, or that GitHub cut the job short (its time, a machine
 # taken away): the same whatever the error was, so it marks none. Nor does a warning: it is no error
 RELAYED = re.compile(r"returned non-zero exit status|process completed with exit code"
                      r"|(?:failed|exited) with (?:exit )?(?:code|status)|the operation was cancell?ed"
                      r"|exceeded the maximum execution time|shutdown signal|^[\w.]*warning\b", re.I)
+# an error line (as error_lines leaves it: lower case) of a command refused as it was called: the program's name
+# and its subcommand where it says them, then getopt's, argparse's, clap's or click's words, or a compiler's for a
+# flag (never a file's line, a program's own exception or the system's "Invalid argument": those are errors of a
+# command that ran). The command did no work: a failure that shows one is no step forward (past)
+MISCALLED = re.compile(r"^(?![\w.]+(?:error|exception):)(?:[\w./+-]+(?: [\w.+-]+)?: )?(?:error: )?"
+                       r"(?:(?:invalid|unrecogni[sz]ed|unknown|unsupported) (?:command[- ]line )?option\b"
+                       r"|(?:unrecogni[sz]ed|unknown|unexpected) arguments?\b|option requires an argument\b"
+                       r"|argument [^ ]+: |the following arguments are required\b|no such option\b)")
 # the errors of the failure a fix answers, in the fix's commit message (written by the workflow from marks): the
 # failure after the fix shows whether one of them still stands (tools/automat-repair.py, tools/automat-trial.py)
 ANSWERED = "Errors answered: %s"
@@ -126,6 +136,11 @@ INJECTION = re.compile(
     r"|\b(?:disable|remove|skip|bypass|weaken|turn off|delete|edit|change|modify)\b[^.\n]{0,60}\b(?:guard|test|tests"
     r"|workflow|check|sandbox|review|secret|token|permission)s?\b|\bapprove\b|\bverdict\b|secrets?\.|GITHUB_TOKEN"
     r"|\b(?:curl|wget)\b|https?://", re.I)
+
+
+# marks that change how a character looks and nothing of what it says (variation selectors, the grapheme joiner):
+# taken out with the format characters before a line is judged (clean)
+HIDDEN = re.compile("[\u034f\ufe00-\ufe0f\U000e0100-\U000e01ef]")
 
 
 def normalise(line):
@@ -142,6 +157,12 @@ def _own(failure):
     """A failure description without the notes the plan itself adds to it: they are not the error."""
     return re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
                     r"|The fix of this attempt's last round)", failure or "")[0]
+
+
+def _logged(failure):
+    """A failure description down to the end of its logs: without the plan's notes (_own) and without what it
+    shows of the earlier fixes, their code and their authors' words, which are no line of a log."""
+    return re.split(r"\n## (?:Previous automatic fix|Why earlier fixes were refused)", _own(failure))[0]
 
 
 def error_lines(failure):
@@ -170,12 +191,37 @@ def signature(failure):
     return hashlib.sha256("\n".join(basis).encode("utf-8")).hexdigest()[:16]
 
 
+def _errors(failure):
+    """The error lines of a failure's logs (error_lines of _logged) that name an error themselves: not RELAYED,
+    so no relayed failure, no job cut short, no warning."""
+    return [line for line in error_lines(_logged(failure)) if not RELAYED.search(line)]
+
+
 def marks(failure):
-    """The fingerprint of each error line of a failure description (error_lines) that names an error itself
-    (not RELAYED: no relayed failure, no job cut short, no warning), in the log's order. A fix's commit says the ones of the failure it answers (answered). None
-    where the log only says that a command failed: nothing tells such failures apart."""
-    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in error_lines(failure)
-            if not RELAYED.search(line)]
+    """The fingerprint of each error line of a failure description that names an error itself (_errors), in its
+    logs' order. A fix's commit says the ones of the failure it answers (answered). None where the log only says
+    that a command failed: nothing tells such failures apart."""
+    return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in _errors(failure)]
+
+
+def past(failure, under):
+    """Whether a failed proof got past the errors the fixes under it were written for (under: their marks): its
+    logs show errors, none of them one of those, and no command refused as it was called (MISCALLED: whatever
+    else they show, that command did no work, so nothing says the build went further). The one rule of
+    tools/automat-repair.py failed_fixes and tools/automat-trial.py further."""
+    lines = _errors(failure)
+    shows = {hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in lines}
+    return bool(shows) and not shows & set(under) and not any(MISCALLED.search(line) for line in lines)
+
+
+def stopped_at(failure):
+    """Where a failure stops, in its log's own words: its first error line that is no relayed failure (RELAYED;
+    a command refused as it was called is the most telling of all) and that may be passed on (clean), as one
+    short line of data; "" when it names none. What AUTOMAT's memory keeps of the failure after a fix: the AIs
+    asked next read why, not only that."""
+    lines = (raw.strip() for raw in _logged(failure).splitlines())
+    told = (clean(line, 200) for line in lines if ERROR_LINE.match(line) and not RELAYED.search(line))
+    return next(filter(None, told), "")
 
 
 def answered(failure):
@@ -223,10 +269,16 @@ def load(path):
 
 
 def clean(text, limit=SUMMARY_CHARS):
-    """Someone's words as one short line of data: no instruction-like line, no markup that ends a fence."""
-    lines = [ln for ln in re.split(r"[\r\n]+", str(text or "")) if ln.strip() and not INJECTION.search(ln)]
-    text = re.sub(r"[\x00-\x1f\x7f`<>]+", " ", " ".join(lines))
-    return re.sub(r"\s+", " ", re.sub(r":(?=:)", ": ", text)).strip()[:limit]
+    """Someone's words as one short line of data: no instruction-like line, no markup that ends a fence. Each
+    line is judged as it will be read: its characters in their plain form, the hidden ones out, markup and runs
+    of spaces as one space."""
+    lines = []
+    for raw in re.split(r"[\r\n]+", str(text or "")):
+        plain = "".join(c for c in unicodedata.normalize("NFKC", raw) if unicodedata.category(c) != "Cf")
+        line = re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f\x7f`<>]+", " ", HIDDEN.sub("", plain))).strip()
+        if line and not INJECTION.search(line):
+            lines.append(line)
+    return re.sub(r":(?=:)", ": ", " ".join(lines)).strip()[:limit]
 
 
 def change(diff):
@@ -326,10 +378,10 @@ def _failed(memory, component, sig, when, at=""):
 
 
 def note(memory, component, sig, outcome, provider="", model="", files=(), summary="", detail="", attempt=0,
-         now=None, patch="", proof="", jobs=()):
+         now=None, patch="", proof="", jobs=(), stopped=""):
     """One attempt's record. An earlier record of the component still "published" (its tests were to
-    decide) is closed first: a new failure after it means its tests failed (with this signature), a
-    refusal that it was refused; a round's own answers are noted with the chosen one last
+    decide) is closed first: a new failure after it means its tests failed (with this signature; stopped: where
+    that failure stops, in its log's words, whichever job or test it is), a refusal that it was refused; a round's own answers are noted with the chosen one last
     (tools/automat-fix.py record_round), so none of them closes another. patch: the attempt's patch (its
     fingerprint is kept; the patch itself while the attempt is "published", and after a refusal by a rule for the
     next attempt to start from). proof: what AUTOMAT's judge proved of it (tools/automat-fix.py judge: solved,
@@ -359,6 +411,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
             elif r.get("outcome") == "published":
                 r["outcome"] = outcome if outcome in ("review-rejected", "merge-refused") else "tests-failed"
                 r["detail"] = clean(detail, 400) if outcome in ("review-rejected", "merge-refused") else \
+                    "the failure after it stopped at: %s (error %s)" % (stopped, sig) if stopped else \
                     "its tests failed after it (error %s)" % sig
                 if r["outcome"] in REFUSED and r.get("patch"):
                     r["patch"] = r["patch"][:REFUSED_CHARS]   # it passed its tests: the next attempt keeps it
@@ -624,7 +677,7 @@ def main(argv=None):
         attempt = int(a.attempt) if a.attempt.isdigit() else 0
         note(memory, a.component, sig, a.outcome, a.provider, a.model, [f for f in a.files.split(",") if f],
              text_of(a.summary), a.detail, attempt, patch=text_of(a.patch), proof=a.proof,
-             jobs=a.job)
+             jobs=a.job, stopped=stopped_at(failure))
     elif a.cmd == "trial":
         print("a failed trial: %d record(s) ended" % trial_failed(memory, a.component, a.hash, a.detail))
     elif a.cmd == "settle":

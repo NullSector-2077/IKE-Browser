@@ -293,7 +293,9 @@ def pending_from_prs(repo, api, limits=None):
     (automation/update/*, automation/builder/*, automation/autofix-main) whose last
     commit has a run that is not green (failed, cancelled, or still running; only the newest run of each
     workflow counts): {"pending": [...], "open": [...]},
-    where "open" is every branch of the automation with an open pull request. GET calls only; a branch whose
+    where "open" is every branch of the automation with an open pull request. This repository's own branches
+    alone: a fork's pull request is no work of the automation, whatever its branch is called
+    (docs/automat/JAMS.md 72). GET calls only; a branch whose
     runs cannot be read counts as pending (rather wait than starve real work)."""
     out = {"pending": [], "open": []}
     for page in range(1, 6):
@@ -301,7 +303,8 @@ def pending_from_prs(repo, api, limits=None):
         for pr in prs:
             head = pr.get("head") or {}
             ref, sha = str(head.get("ref") or ""), str(head.get("sha") or "")
-            if not ref.startswith("automation/") or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", ref):
+            if not ref.startswith("automation/") or not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", ref) \
+                    or (head.get("repo") or {}).get("full_name") != repo:
                 continue
             out["open"].append(ref)
             if priority_of(ref, limits) > UPDATE or not re.fullmatch(r"[0-9a-f]{40}", sha):

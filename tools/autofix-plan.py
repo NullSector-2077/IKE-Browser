@@ -341,31 +341,17 @@ def earlier_fixes(branch):
     return "".join(part for part in re.split(r"(?m)^(?=commit [0-9a-f]{40} )", diff) if part[7:47] not in gone)
 
 
-def previous_fix(branch, repo):
-    """The earlier automatic fixes of a branch and the agent's last summary, for
-    a second attempt: it starts from them instead of exploring again."""
+def previous_fix(branch):
+    """The earlier automatic fixes of a branch, for a second attempt: it starts from them instead of exploring
+    again. Read from git alone, never from the pull request's comments: anyone may write one (until 2026-12-21
+    the newest comment that held a heading of the old chain's report was shown to the AIs as its agent's words,
+    whoever had written it, docs/automat/JAMS.md 71)."""
     diff = earlier_fixes(branch)
     if not diff:
         return ""
-    summary = ""
-    try:
-        owner = repo.split("/")[0]
-        prs = gh_api("repos/%s/pulls?state=open&head=%s:%s" % (repo, owner, branch))
-        if prs:
-            comments = gh_api("repos/%s/issues/%s/comments?per_page=100" % (repo, prs[0]["number"]))
-            for c in reversed(comments):
-                body = c.get("body") or ""
-                if "### Summary of the agent" in body:
-                    summary = body.split("### Summary of the agent", 1)[1].split("### Automatic checks")[0]
-                    break
-    except RuntimeError:
-        pass
-    text = ("\n## Previous automatic fix (the tests above failed after it)\n\n"
+    return ("\n## Previous automatic fix (the tests above failed after it)\n\n"
             "Start from this fix: correct only what the logs above show. Do not explore again "
             "and do not undo it unless it is the cause.\n\n```diff\n%s\n```\n" % newest_fixes(diff).replace("```", "'''"))
-    if summary.strip():
-        text += "\nWhat the agent wrote about it:\n\n%s\n" % summary.strip()[:2000]
-    return text
 
 
 def clean_log(text):
@@ -1362,7 +1348,7 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None):
         Path(out_dir).mkdir(parents=True, exist_ok=True)
         (Path(out_dir) / "failure.md").write_text(
             "# A fix that passed the tests was refused\n\n- Branch: %s\n- Commit: %s\n%s%s%s" % (
-                branch, sha, reserved_fix(plan, run, [], {})[1], notes, previous_fix(branch, repo) if api is gh_api
+                branch, sha, reserved_fix(plan, run, [], {})[1], notes, previous_fix(branch) if api is gh_api
                 else ""), "utf-8")
     return plan
 
@@ -1457,14 +1443,17 @@ PROOF_NOTE = (
 
 
 
-def security_prs(repo):
-    """{isolated branch: pull request number} of the open pull requests of the security fixes."""
+def own_prs(repo, prefix):
+    """{isolated branch: pull request number} of the open pull requests of this repository's own branches that
+    begin with prefix (the security fixes', the fixes' for Arch's testing packages). Never a fork's: anyone may
+    open a pull request from a branch of any name, and one named as AUTOMAT's would hold back the fix it
+    seems to be (docs/automat/JAMS.md 72)."""
     owner, out = repo.split("/")[0], {}
     for pr in gh_api("repos/%s/pulls?state=open&per_page=100" % repo):
         head = pr.get("head") or {}
         ref = head.get("ref") or ""
-        if ref.startswith(SECURITY_PREFIX) and ((head.get("repo") or {}).get("full_name") == repo or
-                                                (head.get("user") or {}).get("login") == owner):
+        if ref.startswith(prefix) and ((head.get("repo") or {}).get("full_name") == repo or
+                                       (head.get("user") or {}).get("login") == owner):
             out[ref] = str(pr.get("number"))
     return out
 
@@ -1702,11 +1691,9 @@ def _failed_run(repo, run_id, event):
         names = {j.get("name") for j in failed if j.get("name") not in reporting}
         run["_newer"], run["_again"] = newer, bool(names) and names <= set(run["_before"])
     if run["name"] == ARCH_TESTING and branch == "main":
-        run["_arch_testing_open"] = {p["head"]["ref"]: p["number"]
-                                     for p in gh_api("repos/%s/pulls?state=open&per_page=100" % repo)
-                                     if (p.get("head") or {}).get("ref", "").startswith(ARCH_TESTING_PREFIX)}
+        run["_arch_testing_open"] = own_prs(repo, ARCH_TESTING_PREFIX)
     if run["name"] == SECURITY:
-        run["_security_prs"] = security_prs(repo)
+        run["_security_prs"] = own_prs(repo, SECURITY_PREFIX)
         run["_security_locks"] = security_locks(repo, [*run["_security_prs"], "main"])
         advisories = [j for j in failed if j["name"] == "rust-advisories"]
         run["_advisories"] = advisories_in_log(repo, advisories[0]) if advisories else []
@@ -1783,7 +1770,7 @@ def _failure_text(repo, run, failed, plan, arch):
     # it is still there (1.1.18: two plans of main side by side could each push)
     plan["push_tip"] = tip(plan["push_branch"]) if plan["push_branch"] else ""
     if plan["action"] == "fix" and run["_own_branch"] and run["_attempts"]:
-        parts.append(previous_fix(branch, repo))
+        parts.append(previous_fix(branch))
         parts.append(refusal_notes(pr_comments(repo, branch), run["_tip"]))
     if plan["security"] == "true" and plan["action"] == "fix":
         parts.insert(1, SECURITY_NOTE)
