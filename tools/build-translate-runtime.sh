@@ -51,7 +51,7 @@ build() {
 
 git clone -q --depth 1 --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"
 cmake -S "$work/onednn" -B "$work/onednn-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-  -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+  -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_CXX_FLAGS="-fno-math-errno" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \
   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE="CONVOLUTION;REORDER" \
   -DONEDNN_BUILD_GRAPH=OFF
@@ -67,7 +67,7 @@ for sub in "spdlog v$SPDLOG_VERSION" "cpu_features v$CPU_FEATURES_VERSION"; do
 done
 cmake -S "$work/ct2" -B "$work/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_PREFIX_PATH="$work/prefix" \
-  -DCMAKE_CXX_FLAGS="-march=x86-64 -msse4.1" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
+  -DCMAKE_CXX_FLAGS="-march=x86-64 -msse4.1 -fno-math-errno" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF
 build "$work/ct2-build"
 strip --strip-unneeded "$work"/prefix/lib/libctranslate2.so.*.*.*
