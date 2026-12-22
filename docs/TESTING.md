@@ -332,7 +332,7 @@ ruff check .
 ```
 
 GitHub runs both on every pull request to `main` and every push to `main`
-(`.github/workflows/tests.yml`, Ubuntu 24.04 with the packages of
+(`.github/workflows/tests.yml`, on the Ubuntu its `runs-on` names, with the packages of
 `tools/test-requirements.txt`, the Chromium sandbox off as on the runner it
 cannot start), then builds the Arch package with `makepkg` and keeps it as the run's `ike-browser-package`
 download. The whole suite against the installed copy runs on Arch Linux

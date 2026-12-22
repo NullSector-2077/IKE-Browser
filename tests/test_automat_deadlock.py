@@ -379,8 +379,8 @@ def test_the_watchdog_reaches_the_signing_notice_and_the_reserves_message(tmp_pa
     reserve = load("autofix-reserve")
     reserve.time = p2.QuietTime()
     out, seen = run_reserve(reserve, tmp_path / "w", [], ENV, ["--quota-state", str(path), "--candidate", CANDIDATE])
-    assert seen == [] and out["no_provider"] is True and "niente deve rimanere indietro" in out["watchdog"]
-    assert out["watchdog"] in out["message"]
+    assert seen == [] and out["no_provider"] is True
+    assert "ATTENZIONE (niente deve rimanere indietro)" in out["message"] and CANDIDATE in out["message"]
 
 
 def test_the_proofs_of_the_deadlock_stay_protected_and_documented():

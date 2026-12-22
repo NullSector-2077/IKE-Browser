@@ -16,10 +16,7 @@ A test file that failed also brings in the I.K.E. modules it names ("from ike
 import lookalike", "ike.shields") and, since 1.1.19, the page scripts it names
 ("fingerprint.js"), as the cause is often there; when the failure names no line
 outside the tests, the code its own distinctive words point at (words_places,
-2026-12-02: a page script's error); and so do the files of
-I.K.E. the latest commits changed (autofix trial 4: the reserves, which cannot
-open files, were given only the failing tests and could not see the code that
-broke them). A program of AUTOMAT's that a failed command ran (a build script
+2026-12-02: a page script's error). A program of AUTOMAT's that a failed command ran (a build script
 under tools/, 2026-12-07) comes first among the files involved (ran_tool), and
 before it the reserved part the plan found the error in (reserved_at_fault,
 rule 11: the one file its repair changes). On a
@@ -41,8 +38,6 @@ AROUND = 30                 # lines before and after a place
 MAX_PLACES = 8
 MAX_LINES = 700             # all excerpts together
 MAX_RELATED = 12
-RECENT_COMMITS = 4          # the latest commits looked at (first parent)
-MAX_RECENT = 6
 
 
 def _tool(name):
@@ -319,21 +314,6 @@ def kept_fixes(repo, shown):
             % "\n\n".join(fixes).replace("```", "` ` `"))
 
 
-def recent_changes(repo, commits=RECENT_COMMITS):
-    """Files of I.K.E. (ike/, tests/, tools/) the latest commits changed, the
-    newest first; a merge counts as its changes to the first parent; [] when
-    git cannot tell."""
-    found = []
-    for line in _git_log(repo, "-n", str(commits), "--first-parent", "-m", "--format=", "--name-only",
-                         "HEAD").splitlines():
-        p = line.strip()
-        if (p.startswith(("ike/", "tests/", "tools/")) and p not in found and not never_changed(p)
-                and not p.startswith(("tests/data/", "tools/build-")) and (repo / p).is_file()
-                and not (repo / p).is_symlink()):
-            found.append(p)
-    return found[:MAX_RECENT]
-
-
 PURPOSE_CHARS = 400
 PURPOSE_FILES = 6
 
@@ -560,7 +540,7 @@ def job(repo, failure):
     return text, list(dict.fromkeys(path for path, _line, _why in lines))
 
 
-def build(repo, failure, recent=True):
+def build(repo, failure):
     first = watched(failure, repo)
     # the places AUTOMAT's watch marked normal (they also come while tests pass) are not the error's, nor are
     # the names their errors say are missing
@@ -613,9 +593,7 @@ def build(repo, failure, recent=True):
     # AUTOMAT's playbook (tools/automat-playbook.py, 2026-11-27): what this kind of failure means in I.K.E.; the
     # files where its fix belongs come first among the files involved
     advice, advised = _playbook_advice(failure)
-    related = [p for p in advised if (repo / p).is_file() and p not in related] + related
-    recent = [p for p in recent_changes(repo) if p not in related] if recent else []
-    related = (related + recent)[:MAX_RELATED]
+    related = ([p for p in advised if (repo / p).is_file() and p not in related] + related)[:MAX_RELATED]
     parts, used = [], 0
     for path, line in found[:MAX_PLACES]:
         start, end, body = excerpt(repo, path, line)
@@ -633,10 +611,6 @@ def build(repo, failure, recent=True):
     text += same_names
     text += kept_fixes(repo, list(dict.fromkeys([path for path, _line in found[:MAX_PLACES]] + related)))
     text += purposes(repo, [path for path, _line in found])
-    recent = [p for p in recent if p in related]
-    if recent:
-        text += ("\nChanged by the latest commits (the cause is often there): %s\n"
-                 % ", ".join("`%s`" % p for p in recent))
     if related:
         text += "\nFiles involved: %s\n" % ", ".join("`%s`" % p for p in related)
     if advice:
@@ -649,7 +623,6 @@ def main(argv=None):
     ap.add_argument("--repo", default=".")
     ap.add_argument("--failure", help="default: REPO/.autofix/failure.md")
     ap.add_argument("--out-dir", help="default: REPO/.autofix")
-    ap.add_argument("--no-recent", action="store_true", help="not the files of the latest commits")
     ap.add_argument("--no-job", action="store_true", help="never the precise job: the code around the failure")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
@@ -659,7 +632,7 @@ def main(argv=None):
         failure = failure_file.read_text("utf-8", errors="replace")
     except OSError:
         failure = ""
-    text, related = (not a.no_job and job(repo, failure)) or build(repo, failure, recent=not a.no_recent)
+    text, related = (not a.no_job and job(repo, failure)) or build(repo, failure)
     out.mkdir(parents=True, exist_ok=True)
     (out / "context.md").write_text(text, "utf-8")
     (out / "related.txt").write_text("".join(p + "\n" for p in related), "utf-8")

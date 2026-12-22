@@ -30,7 +30,7 @@ def test_a_file_is_fixed_from_its_excerpt_and_no_answer_is_refused_for_the_file_
     (tmp_path / "ike" / "other.py").write_text("y = 1\n")
     failure = ('Traceback (most recent call last):\n  File "/srv/ike/window.py", line %d, in tab\n'
                "AttributeError: 'QWebEnginePage' object has no attribute 'recentlyAudible'\n") % (lines + 1)
-    text, related = context.build(tmp_path, failure, recent=False)
+    text, related = context.build(tmp_path, failure)
     assert related[0] == "ike/window.py" and "%d  page.recentlyAudible()" % (lines + 1) in text
     assert "ike/window.py" not in reserve.files_shown(tmp_path, related)     # too large to be shown whole
     edit = {"file": "ike/window.py", "find": "%d  page.recentlyAudible()" % (lines + 1),

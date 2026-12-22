@@ -24,9 +24,7 @@ For each model in turn:
     an answer that cannot be applied     -> once more, told what was wrong, then the next model
     a fix the checks refuse (--checker)  -> undone; the next model is told why
     the same patch twice (--tried)       -> undone; the next model
-    "no fix possible in the code"        -> the next model; stop when models of two
-                                            providers say so (1.1.19: two of one provider
-                                            stopped the chain before the last one)
+    "no fix possible in the code"        -> the next model (one model's word is not enough)
     any other malformed answer or error  -> undone; the next model
 
 What a model writes reaches the log only through for_log(): one line, and no
@@ -65,8 +63,8 @@ The outcome goes to --status (JSON: result, model, message in Italian, and what 
 "stops") and the Italian summary to .autofix/summary.md. Keys never reach a file or the log.
 
     autofix-reserve.py --workdir DIR --prompt FILE --status FILE --checker tools/automat-rules.py
-                       [--simple] [--youtube] [--own] [--proof] [--workflow] [--reserved PATH] [--lint]
-                       [--related FILE] [--tried FILE]
+                       [--youtube] [--own] [--proof] [--workflow] [--reserved PATH] [--lint]
+                       [--tried FILE]
                        [quota options]
     autofix-reserve.py ping OUT.json
 """
@@ -86,18 +84,18 @@ import urllib.request
 from pathlib import Path
 
 
-def _registry():
-    """tools/ai-providers.py next to this script (both come from main in the
-    workflow): the one place for the providers' order, models and limits."""
+@functools.lru_cache(maxsize=None)
+def _tool(name):
+    """A tool next to this script (all come from main in the workflow)."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "ike_ai_providers", Path(__file__).resolve().parent / "ai-providers.py")
+    spec = importlib.util.spec_from_file_location("ike_" + name.replace("-", "_"),
+                                                  Path(__file__).resolve().parent / (name + ".py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-REGISTRY = _registry()
+REGISTRY = _tool("ai-providers")          # the one place for the providers' order, models and limits
 # name, endpoint, key variable, models variable, default models, characters of
 # failure + code sent, tokens of the answer (tools/ai-providers.py, RESERVES)
 PROVIDERS = tuple(tuple(p) for p in REGISTRY.RESERVES)
@@ -120,7 +118,7 @@ def simple_rules():
     """The rules of AUTOMAT's simple chain as the AI reads them, written from tools/automat-rules.py's own lists
     and limits (one place: the text and the checks cannot drift apart; 2026-12-03, the old prompt said "at most 5
     files, never the ad blocker, a test may change" while the checks said 8 files, the wrapper may, never a test)."""
-    r = _simple()
+    r = _tool("automat-rules")
     yt = ("YouTube's ad blocking (%s) may change in this run" % ", ".join(r.YOUTUBE)
           if SIMPLE["youtube"] else "never YouTube's ad blocking (%s): the error is not there" % ", ".join(r.YOUTUBE))
     tools = ("never a tool under tools/" if not SIMPLE["own"] else
@@ -179,37 +177,11 @@ def _adapt_rule(tests):
             % ", ".join(tests))
 
 
-@functools.lru_cache(maxsize=1)
-def _simple():
-    """tools/automat-rules.py next to this script (both from main in the workflow)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("ike_automat_rules", Path(__file__).resolve().parent /
-                                                  "automat-rules.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def _why_not(path, **more):
     """Why AUTOMAT's simple rules do not let this run's fix change the file ("" when they do)."""
-    return _simple().allowed_path(path, youtube=SIMPLE["youtube"], own=SIMPLE["own"], proof=SIMPLE["proof"],
-                                  workflow=SIMPLE["workflow"], reserved=SIMPLE["reserved"], **more)
-
-
-def editable(path):
-    """Whether AUTOMAT's simple rules let a fix change this file."""
-    return not _why_not(path)
-
-
-@functools.lru_cache(maxsize=None)
-def _tool(name):
-    """A tool next to this script (all come from main in the workflow)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("ike_" + name.replace("-", "_"),
-                                                  Path(__file__).resolve().parent / (name + ".py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _tool("automat-rules").allowed_path(
+        path, youtube=SIMPLE["youtube"], own=SIMPLE["own"], proof=SIMPLE["proof"], workflow=SIMPLE["workflow"],
+        reserved=SIMPLE["reserved"], **more)
 
 
 def _git(workdir, *args, text=True):
@@ -958,7 +930,8 @@ def apply_edits(workdir, edits):
                 raise ValueError("%s may not be created: %s" % (path, why))
             if (workdir / path).exists() or (workdir / path).is_symlink() or path in new:
                 raise ValueError("%s is there already: a file that exists is changed with find and replace" % path)
-            if _simple().ADDED_TEST.match(path) and any(_simple().ADDED_TEST.match(x) for x in new):
+            added = _tool("automat-rules").ADDED_TEST
+            if added.match(path) and any(added.match(x) for x in new):
                 raise ValueError("%s: only one new test tests/test_ai_<name>.py may be created" % path)
             created.add(path)
             new[path] = e["create"] if e["create"].endswith("\n") else e["create"] + "\n"
@@ -970,7 +943,7 @@ def apply_edits(workdir, edits):
             path = path[2:]
         if ".." in Path(path).parts or Path(path).is_absolute() or not (workdir / path).is_file():
             raise ValueError("%s is not a file of the repository (a new file is made with \"create\")" % path)
-        why = _why_not(path, adapt=_simple().listed(SIMPLE["adapt"]))
+        why = _why_not(path, adapt=_tool("automat-rules").listed(SIMPLE["adapt"]))
         if why:                             # AUTOMAT's simple rules say why, as the next answer must hear it
             raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (path, why))
         current = new.get(path)
@@ -1015,9 +988,8 @@ def files_shown(workdir, related):
     return out
 
 
-NOTES = re.compile(r"\n(?=## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                   r"|The fix of this attempt's last round|Every error of the failed step"
-                   r"|Why earlier fixes were refused|Previous automatic fix))")
+# where each note AUTOMAT added after a failure's logs begins (tools/automat-memory.py NOTES, EARLIER: the one list)
+NOTES = re.compile(r"\n(?=## (?:%s|%s))" % (_tool("automat-memory").NOTES, _tool("automat-memory").EARLIER))
 
 
 def failure_within(failure, room):
@@ -1562,7 +1534,8 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         return 0
     a = _options(argv)
     SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), proof=bool(a.proof), workflow=bool(a.workflow),
-                  reserved=a.reserved if _simple().reserved_branch(a.reserved or "") else "", adapt=a.adapt or "")
+                  reserved=a.reserved if _tool("automat-rules").reserved_branch(a.reserved or "") else "",
+                  adapt=a.adapt or "")
     workdir = Path(a.workdir)
     failure, context, related = _failure_files(workdir / ".autofix")
     precise = context.startswith(JOB)
@@ -1614,7 +1587,6 @@ def _options(argv):
     ap.add_argument("--status", required=True)
     ap.add_argument("--total-timeout", type=int, default=TOTAL_TIMEOUT)
     ap.add_argument("--checker", help="tools/automat-rules.py from main: each fix is checked")
-    ap.add_argument("--related", help="accepted, not used: the files involved are read from .autofix/related.txt")
     ap.add_argument("--lint", action="store_true", help="ruff on each fix (its safe fixes first)")
     ap.add_argument("--quota-limits", help="tools/ai-quota.json (the free quotas, as data)")
     ap.add_argument("--quota-state", help="quota.json of the data branch (today's use)")
@@ -1626,7 +1598,6 @@ def _options(argv):
     ap.add_argument("--quota-pending", help="the plan's list of the real updates still pending (open pull requests "
                                             "whose checks are not green, and the memory's rows)")
     ap.add_argument("--tried", help="the fingerprints of the patches that already failed for this error")
-    ap.add_argument("--simple", action="store_true", help="accepted: AUTOMAT's simple rules are the only ones")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
     ap.add_argument("--proof", action="store_true", help="the weekly fingerprinting proof's own fix branch (rule 8)")
@@ -1746,8 +1717,7 @@ def _ask_provider(ch, entry, asking):
 
 
 def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
-    """The chain after one model's outcome: True when it stops here (a fix, or two providers that say it cannot
-    be fixed)."""
+    """The chain after one model's outcome: True when it stops here (a fix)."""
     provider, url, key, _model, budget, tokens = entry
     ch.outcomes.append(outcome)
     if outcome == "ok":
@@ -1770,16 +1740,10 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
         # smallest request is larger than its limit per minute: none of its models is asked in this run
         ch.skip.add(provider)
     if outcome == "none":
-        # 1.1.18: one model's word is not enough (a weak free model gives up on
-        # a plain fix); the chain stops when two different models agree
+        # 1.1.18: one model's word is not enough (a weak free model gives up on a plain fix): the next one is
+        # asked too, and when nobody fixes it the status says "none" with these words (_final_status)
         ch.said_none.append(ch.used)
         ch.none_summary = said
-        # 1.1.19 (autofix trial 4): two models of one provider (Z.AI's two
-        # Flash models) stopped the chain before OpenRouter was asked
-        if len({u.split(" / ")[0] for u in ch.said_none}) >= 2:
-            print("  two providers say it cannot be fixed in the code: no other model is asked", flush=True)
-            ch.result = "none"
-            return True
         print("  says it cannot be fixed in the code: the next model is asked too", flush=True)
     if outcome == "auth":
         # final review of 1.1.18: a refused key read as "no fix found"; the
@@ -1826,8 +1790,7 @@ def _final_status(ch, a, keys, spend, auto):
         message += " Non gratuite in questo run (fatturazione o costo nella risposta): %s." % ", ".join(
             sorted(set(ch.not_free)))
     status = {"result": result, "model": ch.used, "message": message, "why": LAST["why"],
-              "no_provider": no_provider and result not in ("ok", "none"),
-              "not_free": sorted(set(ch.not_free)), "stops": dict(ch.stops)}
+              "no_provider": no_provider and result not in ("ok", "none"), "stops": dict(ch.stops)}
     if spend is not None:
         _quota_status(status, spend, a, bool(ch.outcomes))
     return status
@@ -1838,7 +1801,6 @@ def _quota_status(status, spend, a, answered):
     the watchdog when this run asked nobody either."""
     message = status["message"]
     spend.result = "no-provider" if status["no_provider"] else ("answered" if answered else "")
-    status["budget"] = {n: for_log(w, 200) for n, w in sorted(spend.skipped.items())}
     if spend.skipped:
         message += " Non interpellati per la quota gratuita: %s." % "; ".join(
             "%s (%s)" % (n, for_log(w, 160)) for n, w in sorted(spend.skipped.items()))
@@ -1851,7 +1813,6 @@ def _quota_status(status, spend, a, answered):
             "automation/") else "automation/update/" + a.candidate)
         warn = quota.stuck_text(seen, spend.now)
         if warn:
-            status["watchdog"] = warn
             status["message"] = message = message + " " + warn
             print("::warning title=AUTOMAT watchdog::%s" % for_log(warn, 400), flush=True)
     if a.quota_usage:
