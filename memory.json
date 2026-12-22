@@ -1,12 +1,111 @@
 {
- "attempts": {},
+ "attempts": {
+  "automation/autofix-main@bdba72d08fb83e48": [
+   {
+    "attempt": 0,
+    "change": "-DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "did": "92d1f5d626a75179",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "ineffective",
+    "ph": "92d1f5d626a75179",
+    "proof": "no-effect",
+    "provider": "Antigravity",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La compilazione di CTranslate2 4.9.4 \u00e8 fallita durante il linking a causa di definizioni multiple di simboli nei kernel AVX/AVX2 e kernels.cc quando viene passata l'opzione -msse4.1 tramite CMAKE_CXX_FLAGS (GCC con SSE4.1 definisce __SSE4_1__ che interferisce con le definizioni d"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix: the checks refused it: Patch refused by AUTOMAT's rules: - tools/translate-update.py: the file does not parse (unexpected indent, line 522)",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DCT2_BUILD_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "6345cc5a1591f536",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "openrouter/free",
+    "outcome": "candidate",
+    "ph": "6345cc5a1591f536",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build del runtime di traduzione fallisce: CTranslate2 4.9.4 definisce le funzioni vettoriali AVX/AVX2/AVX-512 sia in kernels.cc che nei file kernels_avx.cc/kernels_avx2.cc/kernels_avx512.cc, causando simboli duplicati al link. La causa \u00e8 che CMake compila tutti i file kernels_"
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF \\; -DCMAKE_EXE_LINKER_FLAGS=\"-fuse-ld=gold\" \\; -DCMAKE_SHARED_LINKER_FLAGS=\"-fuse-ld=",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "e1821d80ccf0507f",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "candidate",
+    "ph": "e1821d80ccf0507f",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La compilazione di CTranslate2 4.9.4 fallisce perch\u00e9 il linker (ld.bfd) trova definizioni multiple delle stesse funzioni template (per AVX/AVX2) in kernels_avx.cc, kernels_avx2.cc e src/cpu/kernels.cc. Questo \u00e8 un bug noto di CTranslate2 4.9.4 dove le istanziazioni template per C"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in tools/build-translate-runtime.sh (must be exactly once, or say its \"line\"; copied without the line numbers); it began with ' -DCMAKE_PREFIX_PATH=\"$work/prefix\" -DCMAKE_",
+    "files": [],
+    "model": "gemma-4-26b-a4b-it-luminous:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Routeway",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DWITH_AVX=OFF -DWITH_AVX2=OFF -DWITH_AVX512=OFF",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "c92d69b172297199",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.7-flash",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 879fee3..f96d65b 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -57,7 +57,7 @@ done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n-  -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n+  -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DWITH_AVX=OFF -DWITH_AVX2=OFF -DWITH_AVX512=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n \n",
+    "ph": "c92d69b172297199",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build fallisce perch\u00e9 CTranslate2 compila sia i kernel generici che quelli specifici per AVX/AVX2, causando conflitti di simboli. Ho aggiunto i flag -DWITH_AVX=OFF -DWITH_AVX2=OFF -DWITH_AVX512=OFF per disabilitare i kernel specifici e usare solo quelli generici (SSE4.1), riso",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
+   }
+  ]
+ },
  "schema": 1,
  "solved": {},
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T02:32:42Z",
+   "at": "2026-12-22T03:37:46Z",
    "date": "2026-12-22",
-   "n": 0,
+   "n": 3,
    "sig": "bdba72d08fb83e48",
    "since": "2026-12-22"
   }
