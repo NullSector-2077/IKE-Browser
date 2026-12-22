@@ -12,7 +12,7 @@
 #          fault: no AI), the code at the error with the lines around it; kept with what it was made from
 #          (tools/automat-fix.py prepared).
 # ask:     one job per free provider, at once, as soon as base is ready: what base prepared, nothing of the branch
-#          run there; that provider answers (tools/autofix-reserve.py --simple). The keys are in that one step;
+#          run there; that provider answers (tools/autofix-reserve.py). The keys are in that one step;
 #          its only output is the patch.
 # check:   one job per provider, no key, a token that only reads: AUTOMAT's simple rules, ruff, the failing tests,
 #          I.K.E.'s start, against base's preparation when this machine is the same (else prepared again here);
@@ -594,9 +594,8 @@ jobs:
           found="$(cat "$RUNNER_TEMP/found" 2> /dev/null || true)"
           # shellcheck disable=SC2086
           python3 -I tools/autofix-reserve.py --workdir "$copy" --prompt .github/autofix/prompt.md \
-              --status "$b/reserve.json" --simple $found --lint --checker tools/automat-rules.py --total-timeout 600 \
-              --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
-              --adapt "$copy/.autofix/adapt.txt" \
+              --status "$b/reserve.json" $found --lint --checker tools/automat-rules.py --total-timeout 600 \
+              --tried "$copy/.autofix/tried.txt" --adapt "$copy/.autofix/adapt.txt" \
               --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
               --quota-memory "$c/memory.json" --quota-pending "$c/pending" \
               --candidate "$PUSH_BRANCH" || true

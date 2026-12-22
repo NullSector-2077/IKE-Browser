@@ -388,7 +388,7 @@ def test_the_reserves_ask_only_whom_the_budget_allows_and_leave_their_use(tmp_pa
                                 "--quota-usage", str(usage), "--candidate", "automation/update/crates"])
     assert out["result"] == "ok" and out["model"] == "Z.AI / z1"
     assert [host for host, _body in seen] == ["api.z.ai"]                # Groq, spent today, was never called
-    assert "spent today" in out["budget"]["Groq"] and "Non interpellati per la quota gratuita: Groq" in out["message"]
+    assert "Non interpellati per la quota gratuita: Groq (spent today" in out["message"]
     delta = json.loads(usage.read_text())
     assert delta["calls"] == [{"provider": "Z.AI", "requests": 1, "tokens": 1234, "purpose": "fix"}]
     assert delta["observed"]["Z.AI"]["requests"]["remaining"] == 41 and delta["candidate"] == "automation/update/crates"

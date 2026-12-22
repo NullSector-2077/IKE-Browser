@@ -801,16 +801,16 @@ def test_the_reserves_never_touch_other_files_and_skip_missing_keys(repo, tmp_pa
         assert json.loads(status.read_text())["result"] == "error", path
     assert (repo / "ike/updater.py").read_text() == "CHECK = True\n"
     assert not (repo.parent / "evil.py").exists()
-    # "cannot be fixed in the code" from two providers: stop, no third one asked
-    # (1.1.19: two models of one provider go on to the next provider)
+    # "cannot be fixed in the code" never stops the others: every model is asked (1.1.19: two models of one
+    # provider go on to the next provider), and when nobody fixes it the result says so
     seen = []
     no = json.dumps({"summary": "Un server era giù.", "fixable": False, "edits": []})
     reserve.main(["--workdir", str(repo), "--prompt", str(prompt), "--status", str(status)],
                  env={"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1,g2", "ZAI_API_KEY": "z",
                       "AUTOFIX_ZAI_MODELS": "z1", "OPENROUTER_API_KEY": "k2", "AUTOFIX_OPENROUTER_MODELS": "o1:free"},
-                 opener=_opener([no, no, no], seen))
+                 opener=_opener([no, no, no, no], seen))
     assert json.loads(status.read_text())["result"] == "none"
-    assert [s[1] for s in seen] == ["g1", "g2", "z1"], seen            # OpenRouter, a third provider: not asked
+    assert [s[1] for s in seen] == ["g1", "g2", "z1", "o1:free"], seen
 
 
 def test_zai_is_the_third_reserve():
@@ -855,8 +855,7 @@ def test_a_refused_reserve_fix_goes_to_the_next_model_with_the_reason(repo, tmp_
     prompt.write_text("RULES")
     status = tmp_path / "status.json"
     checker = str(ROOT / "tools/automat-rules.py")
-    args = ["--workdir", str(repo), "--prompt", str(prompt), "--status", str(status),
-            "--checker", checker, "--related", str(repo / ".autofix/related.txt")]
+    args = ["--workdir", str(repo), "--prompt", str(prompt), "--status", str(status), "--checker", checker]
     env = {"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1, g2"}
     # refused by the checks (a key in the added lines): undone, the next model is told why and fixes it
     huge = json.dumps({"summary": "x", "edits": [{"file": "ike/window.py", "find": "    return 10\n",
@@ -1245,16 +1244,6 @@ def test_an_answer_without_edits_is_asked_again_and_a_short_limit_is_waited_out(
     out = json.loads(status.read_text())
     assert out["result"] == "ok" and out["model"] == "Groq / g1", out
     assert len(seen) == 3 and 8 in slept
-    git(repo, "checkout", "-q", "--", ".")
-    # an explicit "fixable": false of two providers still ends it (1.1.19: two
-    # models of one provider no longer do, autofix trial 4)
-    no = json.dumps({"summary": "Un server era giù.", "fixable": False, "edits": []})
-    seen = []
-    reserve.main(["--workdir", str(repo), "--prompt", str(prompt), "--status", str(status)],
-                 env={"GROQ_API_KEY": "k", "OPENROUTER_API_KEY": "k2"}, opener=_opener([no, no, no, no], seen))
-    assert json.loads(status.read_text())["result"] == "none"
-    asked = [s[0] for s in seen]
-    assert any("groq" in u for u in asked) and any("openrouter" in u for u in asked), asked
 
 
 def _run_reserves(repo, tmp_path, answers, env, seen=None):
@@ -1277,7 +1266,7 @@ NOT_FIXABLE = json.dumps({"summary": "Non si corregge.", "fixable": False, "edit
 
 def test_one_model_giving_up_does_not_stop_the_reserves(repo, tmp_path):
     """1.1.18: one model answering "fixable": false stopped the whole chain;
-    now the next one is asked, and only two models agreeing stop it."""
+    now the next one is asked."""
     seen = []
     out = _run_reserves(repo, tmp_path, [NOT_FIXABLE, GOOD],
                         {"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1, g2"}, seen)
@@ -1289,7 +1278,7 @@ def test_one_model_giving_up_does_not_stop_the_reserves(repo, tmp_path):
                         {"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1, g2"})
     assert out["result"] == "none" and out["model"] == "Groq / g1", out
     assert "Non si corregge." in (repo / ".autofix/summary.md").read_text()
-    # the same model twice is not two opinions
+    # nor does the same model saying it twice
     seen = []
     out = _run_reserves(repo, tmp_path, [NOT_FIXABLE, NOT_FIXABLE, GOOD],
                         {"GROQ_API_KEY": "k", "AUTOFIX_GROQ_MODELS": "g1, g1, g2"}, seen)
@@ -2197,13 +2186,6 @@ def test_a_check_younger_than_its_period_is_not_reported_as_never_run():
     runs = dict(ok, **{"arch.yml": []})
     assert health.problems(now, runs, [], True, main_protected=True, born=young) == []
     assert health.problems(now, runs, [], True, main_protected=True, born=old) == ["`arch.yml` has never run on schedule."]
-
-
-def test_two_models_of_one_provider_do_not_stop_the_chain():
-    """Autofix trial 4: Z.AI's two Flash models said "not in the code" and
-    OpenRouter was never asked. Only two providers agreeing stop the chain."""
-    text = (ROOT / "tools" / "autofix-reserve.py").read_text()
-    assert 'len({u.split(" / ")[0] for u in ch.said_none}) >= 2' in text
 
 
 def test_the_reserves_see_the_page_scripts_a_test_names(tmp_path):

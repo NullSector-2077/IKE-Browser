@@ -18,7 +18,7 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
              a compiler, a builder) is given as its log says it. The tests an answer may adapt: those of a real
              update (rule 6 of tools/automat-rules.py) and those GitHub's machines broke (rule 9: the list the
              job prep read from GitHub's runs, beside the failure, ENV_LIST)
-    ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
+    ask      every provider at once, one job each (tools/autofix-reserve.py)
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the failing
              tests (a skipped test proves nothing: tools/autofix-inner.py ran), I.K.E.'s start (an answer that
              only takes the branch back to main's code: no-effect, never taken; with no test named:

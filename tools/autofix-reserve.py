@@ -24,9 +24,7 @@ For each model in turn:
     an answer that cannot be applied     -> once more, told what was wrong, then the next model
     a fix the checks refuse (--checker)  -> undone; the next model is told why
     the same patch twice (--tried)       -> undone; the next model
-    "no fix possible in the code"        -> the next model; stop when models of two
-                                            providers say so (1.1.19: two of one provider
-                                            stopped the chain before the last one)
+    "no fix possible in the code"        -> the next model (one model's word is not enough)
     any other malformed answer or error  -> undone; the next model
 
 What a model writes reaches the log only through for_log(): one line, and no
@@ -65,8 +63,8 @@ The outcome goes to --status (JSON: result, model, message in Italian, and what 
 "stops") and the Italian summary to .autofix/summary.md. Keys never reach a file or the log.
 
     autofix-reserve.py --workdir DIR --prompt FILE --status FILE --checker tools/automat-rules.py
-                       [--simple] [--youtube] [--own] [--proof] [--workflow] [--reserved PATH] [--lint]
-                       [--related FILE] [--tried FILE]
+                       [--youtube] [--own] [--proof] [--workflow] [--reserved PATH] [--lint]
+                       [--tried FILE]
                        [quota options]
     autofix-reserve.py ping OUT.json
 """
@@ -1613,7 +1611,6 @@ def _options(argv):
     ap.add_argument("--status", required=True)
     ap.add_argument("--total-timeout", type=int, default=TOTAL_TIMEOUT)
     ap.add_argument("--checker", help="tools/automat-rules.py from main: each fix is checked")
-    ap.add_argument("--related", help="accepted, not used: the files involved are read from .autofix/related.txt")
     ap.add_argument("--lint", action="store_true", help="ruff on each fix (its safe fixes first)")
     ap.add_argument("--quota-limits", help="tools/ai-quota.json (the free quotas, as data)")
     ap.add_argument("--quota-state", help="quota.json of the data branch (today's use)")
@@ -1625,7 +1622,6 @@ def _options(argv):
     ap.add_argument("--quota-pending", help="the plan's list of the real updates still pending (open pull requests "
                                             "whose checks are not green, and the memory's rows)")
     ap.add_argument("--tried", help="the fingerprints of the patches that already failed for this error")
-    ap.add_argument("--simple", action="store_true", help="accepted: AUTOMAT's simple rules are the only ones")
     ap.add_argument("--youtube", action="store_true", help="AUTOMAT found the error in YouTube's ad blocking")
     ap.add_argument("--own", action="store_true", help="AUTOMAT found the error in its own tools (rule 7)")
     ap.add_argument("--proof", action="store_true", help="the weekly fingerprinting proof's own fix branch (rule 8)")
@@ -1745,8 +1741,7 @@ def _ask_provider(ch, entry, asking):
 
 
 def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
-    """The chain after one model's outcome: True when it stops here (a fix, or two providers that say it cannot
-    be fixed)."""
+    """The chain after one model's outcome: True when it stops here (a fix)."""
     provider, url, key, _model, budget, tokens = entry
     ch.outcomes.append(outcome)
     if outcome == "ok":
@@ -1769,16 +1764,10 @@ def _after_outcome(ch, outcome, said, entry, plan, spend, opener):
         # smallest request is larger than its limit per minute: none of its models is asked in this run
         ch.skip.add(provider)
     if outcome == "none":
-        # 1.1.18: one model's word is not enough (a weak free model gives up on
-        # a plain fix); the chain stops when two different models agree
+        # 1.1.18: one model's word is not enough (a weak free model gives up on a plain fix): the next one is
+        # asked too, and when nobody fixes it the status says "none" with these words (_final_status)
         ch.said_none.append(ch.used)
         ch.none_summary = said
-        # 1.1.19 (autofix trial 4): two models of one provider (Z.AI's two
-        # Flash models) stopped the chain before OpenRouter was asked
-        if len({u.split(" / ")[0] for u in ch.said_none}) >= 2:
-            print("  two providers say it cannot be fixed in the code: no other model is asked", flush=True)
-            ch.result = "none"
-            return True
         print("  says it cannot be fixed in the code: the next model is asked too", flush=True)
     if outcome == "auth":
         # final review of 1.1.18: a refused key read as "no fix found"; the
@@ -1825,8 +1814,7 @@ def _final_status(ch, a, keys, spend, auto):
         message += " Non gratuite in questo run (fatturazione o costo nella risposta): %s." % ", ".join(
             sorted(set(ch.not_free)))
     status = {"result": result, "model": ch.used, "message": message, "why": LAST["why"],
-              "no_provider": no_provider and result not in ("ok", "none"),
-              "not_free": sorted(set(ch.not_free)), "stops": dict(ch.stops)}
+              "no_provider": no_provider and result not in ("ok", "none"), "stops": dict(ch.stops)}
     if spend is not None:
         _quota_status(status, spend, a, bool(ch.outcomes))
     return status
@@ -1837,7 +1825,6 @@ def _quota_status(status, spend, a, answered):
     the watchdog when this run asked nobody either."""
     message = status["message"]
     spend.result = "no-provider" if status["no_provider"] else ("answered" if answered else "")
-    status["budget"] = {n: for_log(w, 200) for n, w in sorted(spend.skipped.items())}
     if spend.skipped:
         message += " Non interpellati per la quota gratuita: %s." % "; ".join(
             "%s (%s)" % (n, for_log(w, 160)) for n, w in sorted(spend.skipped.items()))
@@ -1850,7 +1837,6 @@ def _quota_status(status, spend, a, answered):
             "automation/") else "automation/update/" + a.candidate)
         warn = quota.stuck_text(seen, spend.now)
         if warn:
-            status["watchdog"] = warn
             status["message"] = message = message + " " + warn
             print("::warning title=AUTOMAT watchdog::%s" % for_log(warn, 400), flush=True)
     if a.quota_usage:
