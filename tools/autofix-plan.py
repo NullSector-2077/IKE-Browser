@@ -1679,7 +1679,7 @@ def arch_failure(failed, green, changes, logs):
     """The part of failure.md for an Arch-only failure: what changed, what was
     tested, the failed tests and the files the logs name."""
     out = ["\n## Arch Linux: an incompatibility with Arch's own packages\n\n",
-           "\"Tests\" (Ubuntu, Python 3.13, PyPI's Qt) passed on this commit; \"Arch Linux\" failed with Arch "
+           "\"Tests\" (Ubuntu, its own Python, PyPI's Qt) passed on this commit; \"Arch Linux\" failed with Arch "
            "Linux's own Python, Qt, PyQt and Qt WebEngine, which users get with `pacman -Syu`. Adapt I.K.E.'s "
            "code (ike/ and its own page scripts) so that it works with the versions below and still with those "
            "of \"Tests\"; never the package, the engine, the builders, the workflows or the tests.\n\n"]

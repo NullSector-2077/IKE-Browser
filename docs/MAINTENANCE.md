@@ -1493,7 +1493,7 @@ snapshot of real rules (`tests/data/filter-lists-snapshot.txt`), offline;
 
 ### Arch Linux's own packages
 
-`Tests` runs on Ubuntu with Python 3.13 and PyPI's Qt; users run Arch's
+`Tests` runs on Ubuntu with its own Python and PyPI's Qt; users run Arch's
 Python, Qt, PyQt and Qt WebEngine, which `pacman -Syu` updates at any time,
 outside I.K.E.'s releases. These are followed as components too
 (`ARCH_PACKAGES` in `tools/check-components.py`): `qt6-webengine`,

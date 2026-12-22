@@ -210,6 +210,16 @@ decisions, status) and CHANGELOG.md.
   the old one is removed in the same change. A test is never weakened to make
   it shorter, and AUTOMAT's AIs still never remove a test (tier B): cutting
   duplicates is the agents' work in their own pull requests.
+- **What describes a component is current with it** (the owner's order of
+  2026-12-22, for every change, every agent and AUTOMAT: "quando uno va a
+  leggere il repo tutto deve essere aggiornato"): a version or a number an
+  update moves is written once, by the tool that moves it (the pin, the
+  translation runtime's licence line, the generated parts of
+  docs/THIRD-PARTY.md, I.K.E.'s own version in README.md and PKGBUILD), so the
+  update carries it by itself. Everything else that describes the component
+  names the place where it is pinned, never the number: no document, comment
+  or message repeats it. A dated remark about one version (what a release
+  changed, the least version that works) is history and stays as written.
 - **AUTOMAT works on real maintenance only** (the owner's definitive
   decision of 2026-12-19): the AIs take care only of I.K.E.'s real
   maintenance, its updates and the fixes needed to integrate them. No free
@@ -226,5 +236,12 @@ decisions, status) and CHANGELOG.md.
   or protected code is told to the owner in capitals, above the signing
   command (`tools/release-notice.py ai_banner`) and while signing (the
   owner, 2026-12-07: "voglio avvisi chiari scritti in stampatello").
+- **AUTOMAT rests while its code is changed** (the owner's order of
+  2026-12-22, for every Claude session that follows AUTOMAT: "ogni volta che
+  facciamo modifiche non deve girare a vuoto"): before changing AUTOMAT's code
+  to answer a jam of an open candidate, switch off what drives the candidate
+  (`autofix.yml`, `automat-fix.yml`, `automat-clock.yml`, `automerge.yml`) and
+  stop its runs; switch them on again once, when every change is merged. No
+  round, proof or request to an AI is spent on code that is about to change.
 - Do not stop for small things; keep going. If the owner interrupts, stop and
   wait.
