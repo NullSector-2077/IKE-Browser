@@ -463,6 +463,105 @@
     ]
    }
   ],
+  "automation/update/adblock@d022c806498eaa7e": [
+   {
+    "change": "return _GHIDE.sub(fix, text)",
+    "date": "2026-12-22",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "did": "f10e89429873db3e",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "ineffective",
+    "ph": "f10e89429873db3e",
+    "proof": "no-effect",
+    "provider": "Antigravity",
+    "sig": "d022c806498eaa7e",
+    "summary": "Ripristinato il valore di ritorno originale della funzione sanitize in ike/blocker.py per evitare la disattivazione incontrollata di tutte le regole contenenti l'opzione $popup. _(Una riserva (Antigravity / gemini-3.6-flash) ha preparato una correzione.)_"
+   },
+   {
+    "change": "return _GHIDE.sub(fix, text)",
+    "date": "2026-12-22",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "did": "f10e89429873db3e",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "ineffective",
+    "ph": "f10e89429873db3e",
+    "proof": "no-effect",
+    "provider": "Groq",
+    "sig": "d022c806498eaa7e",
+    "summary": "Il blocco annunci si spegneva su ogni sito: la correzione automatica che aveva aggiunto una riga per disattivare i filtri popup li commentava tutti, non solo quelli rotti. Ho tolto quella riga e sono tornato alla correzione che sistemava solo i filtri con i domini negati. _(Una r"
+   },
+   {
+    "change": "return _GHIDE.sub(fix, text)",
+    "date": "2026-12-22",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "did": "f10e89429873db3e",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "ineffective",
+    "ph": "f10e89429873db3e",
+    "proof": "no-effect",
+    "provider": "OpenRouter",
+    "sig": "d022c806498eaa7e",
+    "summary": "Il test fallisce perch\u00e9 la funzione sanitize commenta (disabilita) tutte le regole che contengono l'opzione $popup . I revisori AI hanno bocciato questa modifica perch\u00e9 $popup \u00e8 una funzionalit\u00e0 standard di ad-blocking per bloccare popup e popunder, e disabilitarla indebolisce si"
+   },
+   {
+    "change": "return _GHIDE.sub(fix, text)",
+    "date": "2026-12-22",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "did": "f10e89429873db3e",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "ineffective",
+    "ph": "f10e89429873db3e",
+    "proof": "no-effect",
+    "provider": "Kilo",
+    "sig": "d022c806498eaa7e",
+    "summary": "Il problema era la riga che commentava tutte le regole con $popup, indebolendo il blocco dei popup. Ho ripristinato il comportamento originale: sanitize corregge solo il bug del generichide e lascia invariate le regole popup, cos\u00ec il motore le gestisce normalmente. _(Una riserva "
+   },
+   {
+    "change": "text = _GHIDE.sub(fix, text); return re.sub(; r\"^(?![!])(?!@@)(?=[^\\n]*\\$[^\\n]*(? ![~])\\bpopup\\b)([^\\n]*\\$[^\\n]*\\bdomain=[^\\n]*)$\",; r\"! \\1\", text, flags=re.M)",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "2ade7fc6853dda1a",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "iceman-free",
+    "outcome": "candidate",
+    "ph": "802d9cfd84ef89ab",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "d022c806498eaa7e",
+    "summary": "Il programma che aggiorna le liste dei filtri (la parte che blocca le pubblicit\u00e0) disattivava tutte le regole che bloccano le finestre a comparsa, non solo quella che dava problemi: cos\u00ec la pubblicit\u00e0 veniva bloccata peggio. Ho ristretto la correzione: ora viene disattivata solo "
+   },
+   {
+    "change": "return re.sub(r\"^(?![!\\n])(.*\\$popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "5b9975f9a63d1419",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "published",
+    "patch": "diff --git a/ike/blocker.py b/ike/blocker.py\nindex e1b94c3..38a57c6 100644\n--- a/ike/blocker.py\n+++ b/ike/blocker.py\n@@ -110,7 +110,7 @@ def sanitize(text):\n         if not kept:\n             return \"! \" + line\n         return head + \"domain=\" + \"|\".join(kept) + sep + rest\n-    return re.sub(r\"^(?![!\\n])(.*\\$~?popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)\n+    return re.sub(r\"^(?![!\\n])(.*\\$popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)\n \n \n def list_path(url):\n",
+    "ph": "5b9975f9a63d1419",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "d022c806498eaa7e",
+    "summary": "Il codice disabilitava tutte le regole con l'opzione $popup, inclusi quelli con $~popup che sono eccezioni. Ho corretto la regex per disabilitare solo le regole con $popup, mantenendo quelle con $~popup attive. _(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzione.)_"
+   }
+  ],
   "automation/update/adblock@de3b4a8e9cb3de7b": [
    {
     "change": "def _is_popup_rule(rule):; return \"$popup\" in rule and \"$~popup\" not in rule; original_block_rule = getattr(self, \"_block_rule\", None); def block_rule(rule):; i",
@@ -542,13 +641,13 @@
    {
     "change": "return re.sub(r\"^(?![!\\n])(.*\\$~?popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)",
     "date": "2026-12-22",
-    "detail": "solved",
+    "detail": "The verified merge did not take it: the AI reviewers rejected the fix: Cloudflare: Q1 no; Q2 no; Q3 yes: return re.sub(r\"^(?![!\\n])(.*\\$~?popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M) : This line comments out (disables) every filter rule containing the $popup option. The test failure indicates that a rule with $popup was expected to be 'dropped' (i.e., disabled/co; Groq: Q1 no; Q2",
     "did": "71de07e5ff637332",
     "files": [
      "ike/blocker.py"
     ],
     "model": "gemini-3.6-flash",
-    "outcome": "published",
+    "outcome": "merge-refused",
     "patch": "diff --git a/ike/blocker.py b/ike/blocker.py\nindex c4e43a4..e1b94c3 100644\n--- a/ike/blocker.py\n+++ b/ike/blocker.py\n@@ -110,7 +110,7 @@ def sanitize(text):\n         if not kept:\n             return \"! \" + line\n         return head + \"domain=\" + \"|\".join(kept) + sep + rest\n-    return _GHIDE.sub(fix, text)\n+    return re.sub(r\"^(?![!\\n])(.*\\$~?popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)\n \n \n def list_path(url):\n",
     "ph": "71de07e5ff637332",
     "proof": "solved",
@@ -572,10 +671,10 @@
    "since": "2026-12-22"
   },
   "automation/update/adblock": {
-   "at": "2026-12-22T11:54:39Z",
+   "at": "2026-12-22T14:17:59Z",
    "date": "2026-12-22",
-   "n": 3,
-   "sig": "de3b4a8e9cb3de7b",
+   "n": 8,
+   "sig": "d022c806498eaa7e",
    "since": "2026-12-22"
   }
  }
