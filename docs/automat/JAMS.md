@@ -1934,6 +1934,48 @@ left free (21, the old recipes, 2026-12-07).
   the reviewer of another provider still judge an answer the rule lets through; this one's proof was stopped
   with AUTOMAT before it ended, so what it would have shown is not known.
 
+### 103. The reviewers judged a fix on a failure that was not its own (2026-12-22, PR #624, attempt 2)
+
+- **Sign**: an update of the blocking engine made one test fail; the first fix passed the tests and was
+  refused by the reviewers, with reasons; the second answered those reasons, passed the tests, and was
+  refused again by two reviewers with the same words: "the reported failure is a fingerprint-config rk
+  mismatch across presets, unrelated", so the change was "broader than any justified fix". No such failure
+  existed. What they had been shown as the failure (kept in the artifact `ai-review-request` of the review's
+  run) was a title, "A fix that passed the tests was refused", with nothing under it, and five rows headed
+  "What Nothing gets worse found changed in the fingerprinting": the session's report key at each level.
+- **Cause**: two things, each harmless alone. `tools/ai-review.py` showed the failure of the round that made
+  the last attempt. A round started by a refusal keeps the reasons, as the plan's notes, and no failure; the
+  notes are never shown to a reviewer, so only the title was left. The test that had failed, which says why
+  the change exists at all, belonged to the round before. And the fingerprinting rows held every row "not
+  the same", those a person accepted too: the report key is drawn anew at every start, the owner accepted its
+  rows once for good, and since then the same five rows stood in every review of every fix, under a title
+  that calls them a change. With a real failure beside them the reviewers passed them by (the first fix's
+  review); with nothing else to read, they took them for the failure.
+- **Done**: `tools/ai-review.py` `tests_run`: the failure shown is the last one the tests gave, the round of
+  the newest attempt not made after a refusal (the name its commit carries, `REFUSAL` in
+  `tools/automat-rules.py`, written by `tools/autofix-plan.py` `plan_refused`); the request's first line says
+  so. `fingerprint_rows` leaves out a row a person accepted: main's own list is the one read, so no change
+  brings it. The rows the comparison passed by itself, or found changed or worse, are shown as before.
+- **Guard**: `tests/test_full_auto.py`, `test_the_reviewers_read_the_failure_the_simple_chains_run_kept`: a
+  third attempt made after a refusal, whose round kept the title and the reasons; the failure of the tests is
+  still the one shown, neither the title nor the reasons, and the refusal's round is not asked for.
+  `tests/test_no_regression.py`, `test_the_reviewers_see_the_fingerprinting_rows`: a row a person accepted
+  beside one the comparison found; only the second is shown, and nothing when the first is alone. Both fail on
+  the old step. On GitHub's own data, read only: the old step gives for that commit exactly the 981 bytes the
+  review's run kept; the corrected one gives the failed test, its assertion and no row.
+- **Rule**: who judges a change is shown the failure the change answers, not the last thing that happened to
+  the branch. What is shown under a title must be what the title says: a row that is there on every pull
+  request says nothing about this one, and takes room from what does.
+- **Still open**: the verdict already given on that commit was formed on the wrong failure, and its reasons
+  would be the next round's "why earlier fixes were refused": it is retracted by hand once, as the wrong
+  leftovers of entry 101 were (no code can tell a verdict formed on wrong evidence from another). The report
+  key is still compared as a fixed value and accepted by the list at every run, so the step "Fingerprinting
+  unchanged" of `tests.yml` never passes and nothing reads it any more: comparing the key by its shape in
+  `tools/no-regression.py` would end both and see more (a weaker key would show); it changes the judge and
+  waits for its own change. The test that failed belongs to the tests no AI may adapt: when an update changes
+  what such a test holds as true (here, which rules the engine drops), the AIs can only make I.K.E. behave as
+  before; whether that is wanted is the reviewers' question, and the owner's when it comes back.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

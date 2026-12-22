@@ -1408,7 +1408,7 @@ def plan_refused(repo, work, out_dir, api=None, tip_of=None, attempts_of=None):
     attempts_of = attempts_of or autofix_commits
     m = REFUSED_WORK.match(work or "")
     plan = {"action": "skip", "reason": "", "kind": "", "checkout": "", "push_branch": "", "attempt": "0",
-            "workflow": "Review", "findings": "", "head_sha": "", "branch": "", "push_tip": ""}
+            "workflow": RULES.REFUSAL, "findings": "", "head_sha": "", "branch": "", "push_tip": ""}
     if not m:
         plan["reason"] = "not a refused fix's work: %s" % (work or "")[:80]
         return plan

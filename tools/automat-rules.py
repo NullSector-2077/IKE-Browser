@@ -128,6 +128,9 @@ ADDED_TEST = re.compile(r"^tests/test_ai_[a-z0-9_]{1,60}\.py$")
 # line of the commit that names the tests adapted there (written by automat-fix.yml, never by an AI)
 ADAPT_ON = ("automation/update/",)
 ADAPTED = "Tests adapted to the update: "
+# what an attempt's commit names as the failure it answered when that was no workflow's: a refusal of the fix
+# before it, which had passed its tests (tools/autofix-plan.py plan_refused writes it, tools/ai-review.py reads it)
+REFUSAL = "Review"
 # rule 9: AUTOMAT's fix branches, where a test proven broken by GitHub's machines may be adapted, and its line
 ENV_ON = ("automation/autofix-main", "automation/update/", "automation/builder/")
 ADAPTED_ENV = "Tests adapted to GitHub's machines: "
