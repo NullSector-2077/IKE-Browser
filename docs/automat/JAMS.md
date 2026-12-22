@@ -1813,7 +1813,10 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_automat_fix.py`,
   `test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit` (no tool copied, the proof
   lines written before the work tree is made);
-  `tests/test_automat_trial.py::test_the_trial_is_made_in_the_branchs_work_tree_by_mains_own_tools`.
+  `tests/test_automat_trial.py::test_the_trial_is_made_in_the_branchs_work_tree_by_mains_own_tools`;
+  `tests/test_full_auto.py::test_with_the_owners_token_the_pull_requests_own_runs_are_started` (the job's
+  checkout is main's and stays so, and in the work tree only git, the shell and main's tools by their own
+  path run, never a file of the tree).
 - **Rule**: main's tools run from main's checkout, whole; the code they judge goes beside them, never over them.
 
 ## Prepared responses (what Claude does, in order)
