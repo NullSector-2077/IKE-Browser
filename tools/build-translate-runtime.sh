@@ -84,7 +84,7 @@ for python in "$@"; do
   # the libraries it needs (CTranslate2's, GCC's OpenMP) copied next to it, found through its RPATH; refused,
   # the log says why: which versioned symbols of which library are too new, the tag they hold the wheel to
   # (its error alone does not name them, and a fix read from the log is a guess without them: JAMS.md 88)
-  if ! PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" # auditwheel repair (disabled to avoid glibc symbol errors) --plat "$PLATFORM" \
+  if ! PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel repair --plat "$PLATFORM" \
       -w "$work/fixed-$tag" "$work"/raw-$tag/ctranslate2-*.whl; then
     PATH="$env/bin:$PATH" LD_LIBRARY_PATH="$work/prefix/lib" auditwheel show "$work"/raw-$tag/ctranslate2-*.whl >&2
     # and the functions behind it: each one the wheel's libraries and CTranslate2's take from glibc at a version
