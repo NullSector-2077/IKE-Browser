@@ -264,6 +264,8 @@ USAGE = REFUSED + "\nusage: ninja [options] [targets...]"     # usage: an error 
     (LINK, None, LINK, "failed", "the fix"),         # the trial's log cannot be read
     (LINK, USAGE, LINK, "failed", "the fix"),        # PR #550, attempts 23 and 25: a command refused as it was called
     (LINK, PACK + "\n" + REFUSED, LINK, "failed", "the fix"),              # whatever else the log shows beside it
+    # but a refusal of what a fix under the two wrote (the earlier fix's one word here; docs/automat/JAMS.md 101)
+    (LINK, PACK + "\nx.py: error: argument --mode: invalid choice: 'true' (choose from 'on')", LINK, "passed", "the fix"),
     (USAGE, PACK, LINK, "passed", "the fix"),        # PR #550, round 23: the fix stopped sooner (a wrong option)
     (None, PACK, LINK, "passed", "the fix"),         # the fix's log cannot be read: the trial's own says where it stopped
     # the branch was brought up to date since: the fix's failure is read on the commit the round works on, never

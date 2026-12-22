@@ -29,6 +29,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -142,18 +143,46 @@ def asked_under(commit, cwd=ROOT):
     return set().union(*(asked(message) for _sha, message in _fixes(merge, commit, cwd)))
 
 
+def _changed(merge, sha, cwd):
+    """{file: [(sign, text)]} of the lines a commit added and took away."""
+    patch = merge._out(cwd, "diff-tree", "-p", "--no-commit-id", "-r", sha)
+    return merge._tool("automat-rules").changed_lines(patch)
+
+
 def _rewrote(merge, newer, older, cwd):
     """Whether the fix newer took away or changed a line the fix older wrote (the same file, the same words; a
     line with no letter or digit says nothing). The same fix never rewrites itself."""
     if newer == older:
         return False
-    lines = merge._tool("automat-rules").changed_lines
 
     def written(sha, sign):
-        patch = merge._out(cwd, "diff-tree", "-p", "--no-commit-id", "-r", sha)
-        return {(name, text.strip()) for name, changed in lines(patch).items() for s, text in changed
+        return {(name, text.strip()) for name, changed in _changed(merge, sha, cwd).items() for s, text in changed
                 if s == sign and any(c.isalnum() for c in text)}
     return bool(written(newer, "-") & written(older, "+"))
+
+
+def _words(merge, sha, cwd):
+    """The words a commit wrote: those of the lines it added that no line it took away has. Four characters or
+    more: a shorter one says nothing of whose a refusal is."""
+    def words(sign):
+        return {word for changed in _changed(merge, sha, cwd).values() for s, text in changed if s == sign
+                for word in re.findall(r"[\w.+-]{4,}", text)}
+    return words("+") - words("-")
+
+
+def anothers(commit, cwd=ROOT):
+    """For tools/automat-memory.py past: whether a command refused in this commit's own proof is another fix's
+    doing. It is when what the command says it refuses (tools/automat-memory.py refused) names a word that a fix
+    under this commit wrote (the branch's AI fixes its tree held, _fixes of its parent) and no word this commit
+    wrote itself: the command refuses what that fix put there, whatever this one changed (2026-12-22, PR #550,
+    docs/automat/JAMS.md 101: the fix that repaired the link came out because the packager then refused the tag
+    the fix under it had written). A refusal that names nobody's word stays this commit's, as before."""
+    def whose(text):
+        merge = _merge()
+        names, own = merge._tool("automat-memory").names, _words(merge, commit, cwd)
+        return not names(text, own) and any(names(text, _words(merge, sha, cwd) - own)
+                                            for sha, _message in _fixes(merge, commit + "^", cwd))
+    return whose
 
 def failed_fixes(commit, proved, shown=None, cwd=ROOT):
     """(the branch's newest AI fixes that come out, newest first; the fix that ends them because it got past, or
@@ -169,7 +198,8 @@ def failed_fixes(commit, proved, shown=None, cwd=ROOT):
     it in place (docs/automat/JAMS.md 69, 70); it ends the walk. So does the first fix whose proof did not fail: it
     passed (a later failure of the same job is not its own), or nothing says it failed, or its tests judged it;
     and a fix of what GitHub runs (_github_runs). Where nothing says what a fix answered or what its failure
-    shows, it comes out as any failed fix."""
+    shows, it comes out as any failed fix. A command refused for what a fix under it wrote is that fix's
+    doing (anothers): the fix above it is read by the errors alone."""
     merge, out, through = _merge(), [], -1
     memory, fixes = merge._tool("automat-memory"), _fixes(merge, commit, cwd)
     asked = [memory.asked(message) for _sha, message in fixes]
@@ -179,7 +209,7 @@ def failed_fixes(commit, proved, shown=None, cwd=ROOT):
         log = shown(sha, message) if shown and asked[i] else ""
         again = [j for j in range(i, len(fixes)) if asked[j] & set(memory.marks(log))
                  and not _rewrote(merge, sha, fixes[j][0], cwd)]
-        if i > through and memory.past(log, set().union(*asked[i:])):
+        if i > through and memory.past(log, set().union(*asked[i:]), anothers(sha, cwd)):
             return out, sha
         out.append(sha)
         through = max([through] + again)
