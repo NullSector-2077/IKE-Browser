@@ -244,6 +244,9 @@ def test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked(world
 
 
 A, B, C = "a=9\nb=1\nc=1\n", "a=9\nb=9\nc=1\n", "a=9\nb=9\nc=9\n"
+TAG = "plat=manylinux_2_43\n"                                 # a tag the packager does not know, and its refusal
+TAGGED = "a=1\nb=1\nc=1\n" + TAG
+CHOICE = "auditwheel repair: error: argument --plat: invalid choice: 'manylinux_2_43' (choose from 'manylinux_2_41')"
 PAST = {
     # PR #550: the fix repaired the link, the build then stopped at the packaging
     "it got past the error it answered": ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK, WRAP])], 0, 1),
@@ -287,6 +290,30 @@ PAST = {
         ([UPDATE, fix(1, A, asked=[REFUSED], shows=[PACK, WRAP])], 0, 1),
     "no effect under a fix that got past: the walk ends at that one":
         ([UPDATE, fix(1, A, asked=[LINK], shows=[LINK]), fix(2, B, asked=[LINK], shows=[PACK])], 0, 2),
+    # 2026-12-22, #550, attempts 42 and 43 (docs/automat/JAMS.md 101): 42 wrote a tag the packager does not know
+    # and its own proof never ended; 43 repaired the link above it, the build went on to the packager, which
+    # refused the tag, and 43 came out as "no step forward" while 42 stayed. A command that refuses what a fix
+    # under it wrote is that fix's doing
+    "a command refuses what the fix under it wrote: the fix that got past its own error stays":
+        ([UPDATE, fix(1, TAGGED, proof="", asked=[PACK]), fix(2, "a=9\nb=1\nc=1\n" + TAG, asked=[LINK],
+                                                              shows=[CHOICE, WRAP])], 0, 2),
+    "that fix's own proof had failed further on too: both stay":
+        ([UPDATE, fix(1, TAGGED, asked=[CMAKE], shows=[LINK]), fix(2, "a=9\nb=1\nc=1\n" + TAG, asked=[LINK],
+                                                                 shows=[PACK, CHOICE])], 0, 2),
+    "the error it answered stands beside that refusal: it comes out":
+        ([UPDATE, fix(1, TAGGED, proof="", asked=[PACK]), fix(2, "a=9\nb=1\nc=1\n" + TAG, asked=[LINK],
+                                                              shows=[LINK, CHOICE])], 1, None),
+    "the fix itself wrote what the command refuses: it comes out":
+        ([UPDATE, fix(1, TAGGED, asked=[PACK], shows=[CHOICE, WRAP])], 1, None),
+    "it changed the word of the fix under it to the one refused, the old one among the choices: it comes out":
+        ([UPDATE, fix(1, "a=1\nb=1\nc=1\nplat=manylinux_2_41\n", proof="", asked=[PACK]),
+          fix(2, TAGGED, asked=[PACK], shows=[CHOICE])], 1, None),
+    "the fix under it wrote the program's name and the argument's, not what is refused: it comes out":
+        ([UPDATE, fix(1, "a=1\nb=1\nc=1\nauditwheel repair --plat x\n", proof="", asked=[PACK]),
+          fix(2, "a=9\nb=1\nc=1\nauditwheel repair --plat x\n", asked=[LINK], shows=[CHOICE])], 1, None),
+    "a word that only begins like the one the fix under it wrote is not that word: it comes out":
+        ([UPDATE, fix(1, "a=1\nb=1\nc=1\nplat=manylinux\n", proof="", asked=[PACK]),
+          fix(2, "a=9\nb=1\nc=1\nplat=manylinux\n", asked=[LINK], shows=[CHOICE])], 1, None),
     "never a fix whose proof passed, whatever a log says":
         ([UPDATE, fix(1, A, proof="passed", asked=[LINK], shows=[LINK])], 0, None),
     "never down through a fix whose proof passed":

@@ -1290,7 +1290,8 @@ left free (21, the old recipes, 2026-12-07).
   to there. A fix that answered an error named
   only in the plan's sections after the logs (no longer read) says nothing of it and comes out as any failed
   fix. A refused command the code under the fixes already showed keeps a fix that got past another error from
-  staying: it comes out, as before jam 69.
+  staying: it comes out, as before jam 69 (closed by entry 101 where a fix of the branch wrote what the command
+  refuses; a refusal that names nobody's word still takes the newest fix out).
 
 ### 71. A stranger's comment could reach the AIs as the agent's own words (2026-12-21, found by a review)
 
@@ -1852,6 +1853,46 @@ left free (21, the old recipes, 2026-12-07).
   workflow's own lines after an accepted repair of a workflow and of a tool: each commits its one file.
 - **Rule**: a line of a step is proven by running it, on each kind of input its rule names; its spelling in a
   test proves nothing.
+
+### 101. The fix that repaired the error came out, and the one that broke the next command stayed (2026-12-22, PR #550, attempts 42 and 43)
+
+- **Sign**: attempt 43 gave the base of the translator's build one processor to build for; three AIs of nine had
+  written that very change, from the compiler's own defaults in the log (entry 96). Its proof linked the
+  library, the step that had failed for days, and went on to the packaging, where the packager refused its
+  command line: `auditwheel repair: error: argument --plat: invalid choice: 'manylinux_2_43_x86_64' (choose from
+  'manylinux_2_41_x86_64', ...)`. One minute later the next round said "a046b8e56f04: an AI's fix whose own
+  proof failed, taken back", pushed the take-back and recorded the answer as failed: the branch held attempt 42
+  alone, and a proof of it started.
+- **Cause**: the tag the packager refused was written by attempt 42, the fix under attempt 43, whose own proof
+  had been cancelled with AUTOMAT's pause and never judged it. The rule of entry 70 read any command refused
+  as it was called as "no step forward" for the newest fix (`tools/automat-memory.py` `past`: "that command did
+  no work, so nothing says the build went further"), whoever had written what the command refuses. Entry 70
+  said so itself under "Still open". A build stops at its first error: what a fix under the newest one broke
+  further on is seen only once the newest one gets the build there.
+- **Done**: `past` takes from its caller whose a refusal is. `tools/automat-memory.py` `refused` gives what each
+  refused command says it refuses, the words it quotes and the options it repeats after its refusal, never the
+  program's name nor the argument's; `tools/automat-repair.py` `anothers` says that a refusal is another fix's
+  doing when it names a word a fix under the judged commit wrote (the lines it added, four characters or more)
+  and none the judged commit wrote. The judged fix is then read by the errors alone: its own errors gone and
+  another shown, it stays, and the AIs are asked for the refused command with it in place. One rule for the
+  take-back (`failed_fixes`) and for the second answer tried beside a fix (`tools/automat-trial.py` `further`).
+  Run on the real commit with its real proof: main's rule takes attempt 43 back, this one says "stays: its own
+  proof failed further on".
+- **Guard**: `tests/test_automat_repair.py`, `test_a_fix_whose_proof_failed_further_on_stays` (seven cases: the
+  fix under it wrote what is refused and was never judged, or had failed further on itself; the newest's own
+  error stands beside the refusal; the newest wrote the refused word itself, or changed the older word to it
+  with the old one among the choices; the fix under it wrote only the program's and the argument's names; a
+  word that only begins the same); `tests/test_automat_trial.py`, a trial whose log shows such a refusal;
+  `tests/test_full_auto.py`, `test_the_error_signature_is_stable_across_runs` (what sixteen refusals name, and
+  `past` with the caller's answer either way). The first two and the last fail on the old rule.
+- **Rule**: a failure is laid on the fix that wrote what failed, not on the last one to arrive. When nothing
+  says whose it is, the newest fix answers for it, as before.
+- **Still open**: a refusal that quotes nothing (`expected one argument`, a missing argument) or names a word
+  shorter than four characters is nobody's, so the newest fix comes out. A fix under the newest one that made
+  another error than a refused command further on (a wrong value the program accepts and then fails on) is not
+  told apart either: the newest fix stays there already, since that error is no refused command. What the
+  wrong take-back of attempt 43 left behind, the branch without it and its record as failed, is not undone by
+  this rule: it reads the fixes that are on the branch.
 
 ## Prepared responses (what Claude does, in order)
 

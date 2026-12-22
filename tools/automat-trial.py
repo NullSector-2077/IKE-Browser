@@ -213,11 +213,12 @@ def failure(repo, sha, message):
     return "\n".join(logs) if logs and None not in logs else ""
 
 
-def further(root, beside, message, fix_log, trial_log):
+def further(root, beside, tip, message, fix_log, trial_log):
     """Whether the trial, its proof failed as the fix's did, got past where the fix did not (trial_log, fix_log: what
     the two failed proofs say, failure): the trial's failure shows errors, none of them one the branch's fixes
     were written for (tools/automat-repair.py asked_under: the fix's own too) and no command refused as it was
-    called (tools/automat-memory.py past), and the fix's failure does not say
+    called (tools/automat-memory.py past; a command that refuses what a fix under the two wrote is that fix's
+    doing, tools/automat-repair.py anothers), and the fix's failure does not say
     the same of the fix (a fix that got past stays on the branch by itself, tools/automat-repair.py failed_fixes).
     A build stops at its first error: the next one is seen only by the answer that got past (2026-12-20, PR #550:
     the link repaired, the packaging then failed, and that answer was thrown away as failed while the fix beside
@@ -226,8 +227,10 @@ def further(root, beside, message, fix_log, trial_log):
     memory = _tool("automat-memory")
     if not memory.asked(message):
         return False                         # the fix does not say what it answered: nothing to get past
-    under = _tool("automat-repair").asked_under(beside, root)
-    return memory.past(trial_log, under) and not memory.past(fix_log, under)
+    repair = _tool("automat-repair")
+    under = repair.asked_under(beside, root)
+    return memory.past(trial_log, under, repair.anothers(tip, root)) and \
+        not memory.past(fix_log, under, repair.anothers(beside, root))
 
 
 def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=time.sleep, memory=None):
@@ -255,7 +258,7 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
         errors, mine = mem.ANSWERED_LINE.search(message), failure(repo, tip, message) if said == "failed" else ""
         # a trial that failed further on than the fix is taken as one that passed: its change is the round's answer
         beside = TRIAL_LINE.search(message).group(1)
-        past = bool(mine) and further(root, beside, message, failure(repo, checkout, message), mine)
+        past = bool(mine) and further(root, beside, tip, message, failure(repo, checkout, message), mine)
         who = {"result": "passed" if past else said, "provider": provider, "model": "%s / %s" % (provider, model),
                "answer": answer.group(1) if answer else "", "answered": errors.group(0) if errors else "",
                "stopped": mem.stopped_at(mine)}
