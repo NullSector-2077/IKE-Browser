@@ -940,6 +940,31 @@ def test_the_rules_ike_does_not_apply_count_its_own_rewriting(rewriting, unread,
         sorted(set(unread) | {long[:tool.RULE_KEPT]})
 
 
+def test_two_runs_of_one_job_read_the_very_same_lists(tmp_path):
+    """The candidate's engine and main's are compared rule by rule (JAMS.md 104): a list that changed between two
+    downloads would set rules of two texts against each other. The first run keeps what it read, the second reads
+    it from there; what could not be read is kept nowhere and asked again."""
+    tool = load_tool()
+    asked, pages = [], {"https://a.example/list.txt": b"||one.example^\n"}
+
+    def get(url):
+        asked.append(url)
+        if url not in pages:
+            raise OSError("unreachable")
+        return pages[url]
+    first, second = tool.kept(get, tmp_path / "lists"), tool.kept(get, tmp_path / "lists")
+    assert first("https://a.example/list.txt") == b"||one.example^\n"
+    pages["https://a.example/list.txt"] = b"||two.example^\n"                  # the list moved meanwhile
+    assert second("https://a.example/list.txt") == b"||one.example^\n" and len(asked) == 1
+    for read in (first, second):
+        with pytest.raises(OSError):
+            read("https://b.example/list.txt")
+    assert len(asked) == 3 and len(list((tmp_path / "lists").iterdir())) == 1
+    text = (ROOT / ".github" / "workflows" / "tests.yml").read_text()
+    step = text.split("- name: Today's lists in both engines", 1)[1].split("\n      - name: ", 1)[0]
+    assert step.count('--lists-kept "$RUNNER_TEMP/lists"') == 2
+
+
 @needs_engine
 def test_the_default_lists_in_the_bundled_engine():
     tool = load_tool()

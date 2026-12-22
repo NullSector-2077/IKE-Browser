@@ -79,7 +79,7 @@ those rules silently), are component findings, never a failure of the code;
 a list that cannot be downloaded is "unreachable". Each list's report also
 names the rules I.K.E. does not apply (not_applied), its own rewriting
 counted: tools/filter-lists.py compare reads them, rule by rule, against
-main's.
+main's (with --lists-kept DIR both runs read the very same lists).
 Needs git, and for the scriptlets Node.js; uses only crates.io, PyPI,
 registry.npmjs.org and github.com (no API token).
 """
@@ -1385,13 +1385,32 @@ def scriptlet_library(scr, path=None):
     return lib
 
 
+def read_list(url):
+    """One address of a filter list, read from the network."""
+    return fetch_source(url, timeout=60)
+
+
+def kept(get, folder):
+    """`get`, with every address read once: what it gave is kept in `folder` and read from there the next time. Two
+    runs of one job, a candidate's engine and main's (tests.yml), then read the very same lists, so that
+    tools/filter-lists.py compare sets them against each other rule by rule; what could not be read is asked again."""
+    def read(url):
+        path = Path(folder) / hashlib.sha256(url.encode("utf-8")).hexdigest()[:32]
+        if not path.is_file():
+            data = get(url)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        return path.read_bytes()
+    return read
+
+
 def download_list(url, get=None):
     """A filter list as ike/blocker.py downloads it: HTTPS only, at most
     LIST_MAX_BYTES, not empty or binary, with the "!#include" sub-lists next to
     it, one level deep. (text, [sub-lists that could not be downloaded]);
     raises SourceUnreachable (or OSError) when the list itself cannot be read,
     ValueError when it is not a usable list."""
-    get = get or (lambda u: fetch_source(u, timeout=60))
+    get = get or read_list
     if not url.startswith("https://"):
         raise ValueError("filter lists must use HTTPS")
     data = get(url)
@@ -2066,6 +2085,9 @@ def main(argv=None):
     ap.add_argument("--filter-lists", metavar="FILE",
                     help="only check the default filter lists in the bundled engine; JSON to FILE "
                          "(--markdown: its section)")
+    ap.add_argument("--lists-kept", metavar="DIR",
+                    help="with --filter-lists: every list is read once and kept in DIR, and read from there by "
+                         "the next run (two engines compared on the very same lists)")
     ap.add_argument("--only", metavar="ID",
                     help="only this candidate (WP5: adblock, crates, pyo3, crate-major-<crate>, ubo-scriptlets, "
                          "darkreader, breeze-icons, test-qt, test-tools, test-libs, or another entry of "
@@ -2081,7 +2103,7 @@ def main(argv=None):
         print(record_arch(args.record_arch, root), end="")
         return 0
     if args.filter_lists:
-        info = check_filter_lists(root)
+        info = check_filter_lists(root, get=kept(read_list, args.lists_kept) if args.lists_kept else None)
         write_lists_report(info, args.filter_lists, args.markdown)
         print(lists_markdown(info), end="")
         return 0
