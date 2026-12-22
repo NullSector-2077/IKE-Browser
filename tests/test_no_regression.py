@@ -1390,17 +1390,21 @@ def test_round_eight_the_matrix_meets_every_combination_of_a_changes_values():
     assert not axes.read_measured("screen.orientation", "===", "portrait-primary")
 
 
-def test_the_reviewers_see_the_fingerprinting_rows():
+def test_the_reviewers_see_what_the_checks_measured_on_the_commit():
     """N5: what "Nothing gets worse" found changed in the fingerprinting on an AI's commit is added to what
-    the two reviewers read (the artifact tests-checks of its run of tests.yml)."""
+    the reviewers read (the artifact tests-checks of its run of tests.yml); since 2026-12-22 (JAMS.md 104) with
+    what it compared in all and, when the engine or I.K.E.'s adapter changed, the filter lists rule by rule: two
+    reviewers had refused a fix for "disabling rules" main's engine had never read, which only the measure says."""
     import io
     import zipfile
     review = load("ai-review")
 
-    def report(*rows):
+    def report(*rows, lists="", **more):
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as z:
-            z.writestr("no-regression/report.json", json.dumps({"fingerprint_review": list(rows)}))
+            z.writestr(review.REPORT_FILE, json.dumps(dict(more, fingerprint_review=list(rows))))
+            if lists:
+                z.writestr(review.LISTS_FILE, lists)
         return buf.getvalue()
     canvas = {"key": "fingerprint/strict/canvas", "detail": "the noise is smaller", "passed_by": ""}
     # accepted by a person on main's own list (the session's report key, new at every start): there on every
@@ -1417,15 +1421,30 @@ def test_the_reviewers_see_the_fingerprinting_rows():
         if path.endswith("/artifacts/9/zip"):
             return packed[0]
         raise AssertionError(path)
-    text = review.fingerprint_rows("o/r", "a" * 40, api)
-    assert text.startswith(review.FINGERPRINT_TITLE) and "fingerprint/strict/canvas: the noise is smaller" in text
-    assert "/rk" not in text
+    text = review.measured("o/r", "a" * 40, api)
+    assert text.startswith(review.MEASURED_TITLE) and review.FINGERPRINT_TITLE in text
+    assert "- fingerprint/strict/canvas: the noise is smaller" in text and "/rk" not in text
     packed[0] = report(key)
-    assert review.fingerprint_rows("o/r", "a" * 40, api) == ""
+    assert review.measured("o/r", "a" * 40, api) == ""
+    # the lists rule by rule, and "Nothing gets worse" by what it compares, said before the rows
+    lists = ("### The default filter lists in this commit's engine (against main's)\n\n**passed: every rule main "
+             "applies is applied here**\n\n- EasyList: unread 0.0% (main's engine 3.3%); every rule main applies is "
+             "applied here (not applied here: 2100; on main: 2300)\n")
+    packed[0] = report(canvas, key, lists=lists, verdict="pass", compared={"blocking": 652, "fingerprinting": 3113},
+                       sections={"fingerprinting": {"worse": 0, "evidence": 0, "accepted": 5, "stricter": 0,
+                                                    "changed": 1}})
+    text = review.measured("o/r", "a" * 40, api)
+    assert text.index("The default filter lists in this commit's engine") < text.index('"Nothing gets worse" (pass)') \
+        < text.index(review.FINGERPRINT_TITLE) and "\n#" not in text[1:]
+    assert "not applied here: 2100; on main: 2300" in text
+    assert "ad and tracker blocking, 652 values compared: none worse or changed" in text
+    assert "the fingerprinting surface, 3113 values compared: 5 accepted by a person, 1 changed" in text
+    assert text in review.failure_shown("# Failure to fix\nFAILED tests/test_x.py::test_y\n", 1, text)
+    assert "the automation's own tools measured on this commit against" in review.system_of(review.LIGHT_REJECT)
 
     def down(path, raw=False):
         raise RuntimeError("down")
-    assert review.fingerprint_rows("o/r", "a" * 40, down) == ""
+    assert review.measured("o/r", "a" * 40, down) == ""
 
 
 def test_the_fourth_review_sites_keys_frames_and_fonts():

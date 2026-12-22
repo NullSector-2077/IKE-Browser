@@ -76,7 +76,10 @@ into the bundled AdBlock engine (vendor/adblock, built from ike-adblock/) and
 read for the scriptlets they use: rules the engine cannot read, and
 scriptlet names the bundled uBlock Origin library does not know (I.K.E. drops
 those rules silently), are component findings, never a failure of the code;
-a list that cannot be downloaded is "unreachable".
+a list that cannot be downloaded is "unreachable". Each list's report also
+names the rules I.K.E. does not apply (not_applied), its own rewriting
+counted: tools/filter-lists.py compare reads them, rule by rule, against
+main's.
 Needs git, and for the scriptlets Node.js; uses only crates.io, PyPI,
 registry.npmjs.org and github.com (no API token).
 """
@@ -1309,6 +1312,8 @@ LIST_EXAMPLES = 8
 # every rule the engine does not read (at most this many per list), for the
 # classification of the findings (tools/filter-lists.py, WP8)
 LIST_UNREAD_KEEP = 4000
+# a rule as the engine's report writes it: its first characters (ike-adblock/src/lib.rs parse_report)
+RULE_KEPT = 300
 # Scriptlet names the default lists use that are not uBlock Origin's
 # builtinScriptlets but its own resources (web_accessible_resources, also
 # usable with +js): tools/build-ubo-scriptlets.mjs takes only the
@@ -1445,6 +1450,45 @@ def list_scriptlets(text, lib, scr, trusted):
     return out
 
 
+def not_applied(text, sanitize, parse_report):
+    """The rules of a list I.K.E. does not apply, as the list writes them (each cut at RULE_KEPT): those its own
+    rewriting does not pass on as written (ike/blocker.py sanitize: dropped, or changed) and those its engine does
+    not read of what the rewriting gives it. The engine's unread share alone counted a rule the rewriting drops
+    nowhere: a fix that made the rewriting drop rules showed no loss, and one that dropped only rules main's
+    engine never read could not show that either (2026-12-22, PR #624: docs/automat/JAMS.md 104)."""
+    def rules(lines):
+        return {ln.strip()[:RULE_KEPT] for ln in lines.splitlines()
+                if ln.strip() and not ln.strip().startswith(("!", "[Adblock", "# ")) and ln.strip() != "#"}
+    given = sanitize(text)
+    unread = {rule for _kind, rule, _why in parse_report(given, False, given.count("\n") + 1)["examples"]}
+    return sorted((rules(text) - rules(given)) | unread)
+
+
+def engine_reading(name, text, parse_report, sanitize=None):
+    """What the engine reads of one list, for its row of the report, and the finding about it ("" when none): the
+    counts, the rules it does not read (at most LIST_UNREAD_KEEP) and their share; with I.K.E.'s own rewriting
+    (sanitize), the list as this run read it, so that two runs compare rules of the same text only, and the rules
+    I.K.E. does not apply (not_applied). A report that fails is the row's error."""
+    try:
+        rep = parse_report(text, False, LIST_UNREAD_KEEP)
+        row = dict({k: rep[k] for k in ("lines", "comments", "network", "cosmetic", "unsupported", "errors")},
+                   examples=[list(x) for x in rep["examples"][:LIST_EXAMPLES]],
+                   unread=[list(x) for x in rep["examples"]])
+        rules = rep["network"] + rep["cosmetic"] + rep["unsupported"] + rep["errors"]
+        share = (rep["unsupported"] + rep["errors"]) / rules if rules else 0.0
+        row["unread_share"] = round(share, 4)
+        if sanitize:
+            row.update(text=hashlib.sha256(text.encode("utf-8")).hexdigest()[:16],
+                       not_applied=not_applied(text, sanitize, parse_report))
+        if share > LIST_UNREAD_SHARE:
+            return row, "%s: the engine cannot read %.0f%% of its rules (%d unsupported, %d with errors)" % (
+                name, share * 100, rep["unsupported"], rep["errors"])
+        return row, ""
+    except Exception as e:
+        row = {"error": "parse report: %s: %s" % (type(e).__name__, str(e)[:200])}
+        return row, "%s: the engine failed while reading it (%s)" % (name, row["error"])
+
+
 def check_filter_lists(root=ROOT, get=None, library=None, lists=None):
     """The default filter lists in the bundled engine and scriptlets (see above)."""
     config, scr = ike_modules(root)
@@ -1485,21 +1529,9 @@ def check_filter_lists(root=ROOT, get=None, library=None, lists=None):
         text = scr.preprocess(text)
         texts.append((entry["name"], text))
         if parse_report:
-            try:
-                rep = parse_report(text, False, LIST_UNREAD_KEEP)
-                row.update({k: rep[k] for k in ("lines", "comments", "network", "cosmetic", "unsupported",
-                                                "errors")}, examples=[list(x) for x in rep["examples"][:LIST_EXAMPLES]],
-                           unread=[list(x) for x in rep["examples"]])
-                rules = rep["network"] + rep["cosmetic"] + rep["unsupported"] + rep["errors"]
-                share = (rep["unsupported"] + rep["errors"]) / rules if rules else 0.0
-                row["unread_share"] = round(share, 4)
-                if share > LIST_UNREAD_SHARE:
-                    out["findings"].append("%s: the engine cannot read %.0f%% of its rules (%d unsupported, %d "
-                                           "with errors)" % (entry["name"], share * 100, rep["unsupported"],
-                                                             rep["errors"]))
-            except Exception as e:
-                row["error"] = "parse report: %s: %s" % (type(e).__name__, str(e)[:200])
-                out["findings"].append("%s: the engine failed while reading it (%s)" % (entry["name"], row["error"]))
+            read, finding = engine_reading(entry["name"], text, parse_report, getattr(blocker, "sanitize", None))
+            row.update(read)
+            out["findings"] += [finding] if finding else []
         if row["group"] == "consent":
             row["scriptlets"] = None          # I.K.E. runs no scriptlets of the cookie lists (ike/blocker.py)
             continue

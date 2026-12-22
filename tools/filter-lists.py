@@ -70,6 +70,7 @@ CLASS_TEXT = {"supported": "supported", "harmless": "unsupported but harmless",
               "person": "owner informed"}
 LIST_UNREAD_SHARE = 0.25       # as tools/check-components.py
 SHARE_RISE = 0.05              # unread share risen by more than 5 points since the day before
+LOST_SHOWN = 5                 # the rules main applies and a candidate does not: how many a line names
 EXAMPLES = 3
 # uBlock Origin's own resources used as scriptlets: as tools/check-components.py
 KNOWN_UNRUN_SCRIPTLETS = ("noeval", "nofab", "popads-dummy", "popads.net", "fingerprint2")
@@ -352,13 +353,26 @@ def gone(row):
     return row.get("state") == "unreachable" and bool(GONE.search(row.get("error") or ""))
 
 
+def rules_lost(base, cand):
+    """The rules of one list main applies and the candidate does not, from the two rows of
+    tools/check-components.py --filter-lists (not_applied: the rules I.K.E. does not apply, its own
+    rewriting counted); None when the two runs cannot be compared rule by rule: a row without them
+    (I.K.E.'s rewriting could not be loaded), or a list whose text changed between the two readings."""
+    mine, theirs = cand.get("not_applied"), base.get("not_applied")
+    if not isinstance(mine, list) or not isinstance(theirs, list) or cand.get("text") != base.get("text"):
+        return None
+    return sorted(set(mine) - set(theirs))
+
+
 def compare(base, cand, rise=SHARE_RISE):
     """(verdict, lines) of a candidate's engine against main's on the same lists (both runs of
     tools/check-components.py --filter-lists, the same day). "fail": the candidate's engine does not
-    load or build from them, refuses or fails on a list main's engine reads, or leaves a list's
-    unread share higher by more than `rise`; "unverified": a list could not be downloaded in either
-    run (not verified today, tried again), or there were no lists (nothing compared is never passed);
-    else "pass". A list its host no longer publishes in both runs (gone) is said and holds nothing
+    load or build from them, refuses or fails on a list main's engine reads, leaves a list's unread
+    share higher by more than `rise`, or does not apply a rule main applies (rules_lost: what I.K.E.'s
+    own rewriting drops counts, which the engine's share never saw; 2026-12-22, docs/automat/JAMS.md
+    104); "unverified": a list could not be downloaded in either run or compared rule by rule (not
+    verified today, tried again), or there were no lists (nothing compared is never passed); else
+    "pass". A list its host no longer publishes in both runs (gone) is said and holds nothing
     (2026-12-07: until then a list removed upstream left every engine update "not verified" for ever)."""
     lines, verdict = [], "pass"
     b_eng, c_eng = (base or {}).get("engine") or {}, (cand or {}).get("engine") or {}
@@ -375,7 +389,7 @@ def compare(base, cand, rise=SHARE_RISE):
     if not c_rows:
         return "unverified", ["no lists were checked"]
     refused_b = {f.split(":", 1)[0] for f in (base or {}).get("findings") or () if "the engine refused" in f}
-    unverified = []
+    unverified, unpaired = [], []
     for row in c_rows:
         b = b_rows.get(row.get("url"))
         name = row.get("name", "?")
@@ -385,20 +399,34 @@ def compare(base, cand, rise=SHARE_RISE):
         if row.get("error", "").startswith("parse report") and not b.get("error", "").startswith("parse report"):
             verdict = "fail"
             lines.append("%s: the candidate's engine fails while reading it (%s)" % (name, row["error"][:160]))
-        share_b, share_c = b.get("unread_share"), row.get("unread_share")
+        share_b, share_c, said = b.get("unread_share"), row.get("unread_share"), []
         if isinstance(share_b, (int, float)) and isinstance(share_c, (int, float)) and share_c > share_b + rise:
             verdict = "fail"
-            lines.append("%s: unread %.1f%% with the candidate's engine, %.1f%% with main's" % (
-                name, share_c * 100, share_b * 100))
+            said.append("unread %.1f%% with the candidate's engine, %.1f%% with main's" % (share_c * 100, share_b * 100))
         elif isinstance(share_c, (int, float)) and isinstance(share_b, (int, float)):
-            lines.append("%s: unread %.1f%% (main's engine %.1f%%)" % (name, share_c * 100, share_b * 100))
+            said.append("unread %.1f%% (main's engine %.1f%%)" % (share_c * 100, share_b * 100))
+        lost = rules_lost(b, row)
+        if lost is None:
+            unpaired.append(name)
+        elif lost:
+            verdict = "fail"
+            said.append("%d rule(s) main applies are not applied here (dropped by I.K.E.'s rewriting or not read by "
+                        "this engine): %s" % (len(lost), "; ".join(lost[:LOST_SHOWN])))
+        else:
+            said.append("every rule main applies is applied here (not applied here: %d; on main: %d)" % (
+                len(row["not_applied"]), len(b["not_applied"])))
+        lines += ["%s: %s" % (name, "; ".join(said))] if said else []
     for f in (cand or {}).get("findings") or ():
         if "the engine refused" in f and f.split(":", 1)[0] not in refused_b:
             verdict = "fail"
             lines.append(f[:200])
-    if unverified and verdict == "pass":
+    if (unverified or unpaired) and verdict == "pass":
         verdict = "unverified"
+    if unverified:
         lines.append("not downloaded today, so not compared: %s" % ", ".join(unverified[:12]))
+    if unpaired:
+        lines.append("not compared rule by rule (the list changed between the two readings, or I.K.E.'s rewriting "
+                     "could not be loaded): %s" % ", ".join(unpaired[:12]))
     return verdict, lines
 
 
@@ -424,8 +452,9 @@ def main(argv=None):
         verdict, lines = compare(read(a.base), read(a.candidate))
         if a.markdown:
             text = ["### The default filter lists in this commit's engine (against main's)", "",
-                    "**%s**" % {"pass": "passed: no list is read worse than with main's engine",
-                                "fail": "failed: the candidate's engine reads today's lists worse",
+                    "**%s**" % {"pass": "passed: no list is read worse than with main's engine, and every rule main "
+                                        "applies is applied here",
+                                "fail": "failed: this commit reads or applies today's lists worse than main",
                                 "unverified": "not verified"}[verdict], ""] + ["- " + x for x in lines]
             Path(a.markdown).write_text("\n".join(text) + "\n", "utf-8")
         print(verdict)

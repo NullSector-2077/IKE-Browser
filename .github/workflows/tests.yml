@@ -597,10 +597,14 @@ jobs:
         run: |
           python3 tools/check-components.py --filter-lists "$RUNNER_TEMP/candidate.json" > /dev/null
           python3 "$RUNNER_TEMP/main/tools/check-components.py" --filter-lists "$RUNNER_TEMP/main.json" > /dev/null
+          # kept with the results (the artifact tests-checks): the AI reviewers of this commit read it
+          # (tools/ai-review.py measured)
+          mkdir -p "$RUNNER_TEMP/test-results/filter-lists"
           verdict=$(python3 tools/filter-lists.py compare --base "$RUNNER_TEMP/main.json" \
-                    --candidate "$RUNNER_TEMP/candidate.json" --markdown "$RUNNER_TEMP/compare.md")
+                    --candidate "$RUNNER_TEMP/candidate.json" \
+                    --markdown "$RUNNER_TEMP/test-results/filter-lists/compare.md")
           echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
-          cat "$RUNNER_TEMP/compare.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/test-results/filter-lists/compare.md" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Filter lists in this engine
         id: filter-lists
         if: steps.engines.outputs.same == 'true' || steps.lists.outputs.verdict == 'pass' || steps.lists.outputs.verdict == 'fail'

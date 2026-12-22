@@ -206,9 +206,15 @@ The reviewers read the last failure of the tests the change answers: the start a
 the artifact `fix-context` of the run that made that attempt (`tests_run`, `failure_of`, `failure_shown`), and
 how many attempts the change holds. An attempt made after a refusal answered reasons, not a failure, and its
 round kept none: it is passed over (2026-12-22: the reviewers of such an attempt read a title with nothing
-under it, `docs/automat/JAMS.md` 103). The fingerprinting rows of "Nothing gets worse" follow, without those
-a person accepted on main's own list, which no change brings. Until 2026-12-05 the old chain's artifact was
-looked for, so they saw no failure at all and rejected a green Qt fix as larger than the failure.
+under it, `docs/automat/JAMS.md` 103). After the failure comes what AUTOMAT's own tools measured on the commit
+against main (`measured`, from the artifact `tests-checks` of its run of `tests.yml`): the default filter lists
+rule by rule when the engine or I.K.E.'s adapter changed, "Nothing gets worse" by what it compares, and its
+fingerprinting rows that are not the same or stricter, without those a person accepted on main's own list,
+which no change brings. A reviewer who reads only the change cannot know what main did with what it touches:
+two refused a fix for "disabling rules" that main's engine had never read (2026-12-22, `docs/automat/JAMS.md`
+104); their instructions say what the measure is and that it measures nothing else. Until 2026-12-05 the old
+chain's artifact was looked for, so they saw no failure at all and rejected a green Qt fix as larger than the
+failure.
 
 **What a commit of an AI needs to merge** (`ai_requirements`), on top of the
 verified merge (since 2026-12-03, the old chain's gate removed): every AI commit is AUTOMAT's simple chain's
@@ -2254,6 +2260,14 @@ gets today's default filter lists checked in its own engine, on its own
 commit, against `main`'s engine on the same lists (`tests.yml`, the step
 "Filter lists in this engine", `tools/filter-lists.py compare`): an engine
 that reads them worse fails; a list not downloaded leaves it not verified.
+Since 2026-12-22 the comparison is also rule by rule, with I.K.E.'s own
+rewriting counted (`tools/check-components.py` `not_applied`: what
+`ike/blocker.py` `sanitize` does not pass on as the list writes it, and what
+the engine does not read of the rest): a rule `main` applies that the
+candidate does not fails it, whoever drops it; a list whose text changed
+between the two readings is not verified. The engine's unread share alone
+never saw what the rewriting drops (`docs/automat/JAMS.md` 104). The result
+is kept with the job's results, and the AI reviewers of the commit read it.
 
 The licence files (`docs/THIRD-PARTY.md`, `licenses/RUST-CRATES.txt`,
 `licenses/NOTICE.ubo-scriptlets`) are written again by `tools/third-party.py`
