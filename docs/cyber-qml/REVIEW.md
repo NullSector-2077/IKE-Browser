@@ -1,5 +1,8 @@
 # Review dossier
 
+> Reviewed and merged with pull request #573 on 2026-12-21, released in 1.2.3. Kept as the record
+> of that review; what came later (1.2.4) is in CHANGELOG.md and ARCHITECTURE.md.
+
 For the review in the AUTOMAT conversation before anything reaches `main`. The branch,
 the exact commit and the pull request are named in the pull request itself.
 

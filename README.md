@@ -371,7 +371,7 @@ sudo pacman -S --needed intel-media-driver
 
 ### Interface
 
-- Follows the system theme; light or dark interface; six ready-made
+- Follows the system theme; light or dark interface; seven ready-made
   interface themes (I.K.E. Cyber, Cyber graphite, Neon city, Carbon, Aurora, Porcelain,
   High contrast), most with a picture painted once in their bars (circuit
   traces, a neon floor grid, carbon fibre, northern lights, a dot grid);
@@ -446,18 +446,20 @@ automatically, not yet by native speakers: corrections are welcome
 
 ## Updates
 
-- Filter lists and Dark Reader's site lists update themselves once a day and
-  are checked before use.
+- Filter lists, Dark Reader's site lists, Brave's debounce list and Mozilla's
+  revocation lists update themselves once a day and are checked before use.
 - I.K.E. itself, the AdBlock engine included, updates from the latest signed
   GitHub release (Settings → Updates: automatic by default, or ask, or off at
   your own risk); see [docs/UPDATES.md](docs/UPDATES.md).
 - The web engine updates with the system (`sudo pacman -Syu`); the Chrome
   version I.K.E. presents to sites is the engine's own, so it changes with
   the system's `qt6-webengine`.
-- The components inside I.K.E. (the AdBlock engine, the uBlock Origin
-  scriptlets, Brave's debounce list, KDE's Breeze icons) are checked every
-  day by the automatic maintenance, which prepares and tests a candidate
-  release ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)).
+- The components inside I.K.E. (the AdBlock engine and its Rust libraries,
+  the uBlock Origin scriptlets, Dark Reader's lists, Brave's debounce list,
+  KDE's Breeze icons) and those of the I.K.E. Translation Engine (CTranslate2,
+  its libraries, the models) are checked every day by the automatic
+  maintenance, which prepares and tests a candidate release
+  ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)).
 
 ## External services
 
@@ -527,6 +529,7 @@ run where the page cannot reach them. A small C launcher starts it.
 - [docs/TRANSLATING.md](docs/TRANSLATING.md): translating the interface.
 - [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md): third-party components and their licences.
 - [docs/automat/](docs/automat/): AUTOMAT's scenarios and the research on its AI providers.
+- [docs/cyber-qml/](docs/cyber-qml/README.md): Cyber QML, the experimental interface, and the I.K.E. Cyber Icons.
 - [study/cyber-effects/](study/cyber-effects/REPORT.md): the Cyber Effects study (in Italian).
 - [docs/review/](docs/review/README.md): reviews, audits and studies.
 - [ROADMAP.md](ROADMAP.md): working rules, decisions and planned work.
@@ -557,8 +560,11 @@ I.K.E. stands on the work of these projects, each under its own licence:
 The filter lists are not shipped: the browser downloads them from their
 maintainers. The translation engine and its models are not in the package
 either: I.K.E. downloads them from its own release only when you ask, checked
-against the hashes of the signed update. The same list is in Help → About; the complete one, with every
-Rust library of the engine, the new tab picture and the icons, is
+against the hashes of the signed update. Help → About lists the components
+of the package and the filter lists; Settings → Language and translation
+lists each installed translation model with its licence and its credit. The
+complete list, with every Rust library of the engine, the new tab picture
+and the icons, is
 [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md), kept up to date by the daily
 maintenance.
 
