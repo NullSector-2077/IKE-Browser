@@ -483,6 +483,17 @@ def test_plan_logs_are_cleaned_and_cut():
 
 
 LINKED = "FAILED: [code=1] libx.so\n: && c++ -shared -o libx.so %s -lm\n" % ("a.o " * 400)
+# a build that prints its commands (cmake --build --verbose, as ninja writes them), stopped at the link: the file
+# built for AVX and the plain one define the same function; a third file no error names
+BUILT = "[%%d/4] /usr/bin/c++ -Dx_EXPORTS %s -msse4.1 -O3 -fPIC %%s-MD -MT %%s -MF %%s.d -o %%s -c /tmp/x/%%s\n" % (
+    " ".join("-I/tmp/x/include/%d" % n for n in range(90)))
+OBJECTS = ["CMakeFiles/x.dir/src/k.cc.o", "CMakeFiles/x.dir/k_avx.cc.o", "CMakeFiles/x.dir/src/other.cc.o"]
+LINK = ": && /usr/bin/c++ -fPIC -msse4.1 -O3 -shared -Wl,-soname,libx.so -o libx.so %s && :\n" % " ".join(OBJECTS)
+VERBOSE = "".join(BUILT % (n + 1, flag, o, o, o, src) for n, (o, flag, src) in enumerate(zip(
+    OBJECTS, ("", "-mavx ", ""), ("src/k.cc", "b/k_avx.cc", "src/other.cc")))) + "[4/4] " + LINK + (
+    "FAILED: libx.so \n" + LINK + "/usr/bin/ld: CMakeFiles/x.dir/k_avx.cc.o: in function `f(int)':\n"
+    "k_avx.cc:(.text+0x0): multiple definition of `f(int)'; CMakeFiles/x.dir/src/k.cc.o:k.cc:(.text+0x0): first "
+    "defined here\ncollect2: error: ld returned 1 exit status\nninja: build stopped: subcommand failed.\n")
 TWICE = "".join("b.cc:(.text+0x%d): multiple definition of `f%d(int)'; a.o: first defined here\n" % (n, n) for n in range(40))
 
 
@@ -490,6 +501,11 @@ TWICE = "".join("b.cc:(.text+0x%d): multiple definition of `f%d(int)'; a.o: firs
     # PR #550: the link's own command, thousands of characters before the end; its many errors, one kind
     (LINKED + TWICE, ["FAILED: [code=1] libx.so", ": && c++ -shared", "-lm", "`f0(int)'", "`f2(int)'",
                       "(and 37 more error lines like the ones above)"], ["`f30(int)'"]),
+    # JAMS.md 95: the link says two files define the same function, and how each was compiled says why (one got
+    # -mavx): the step's own commands that made the files the errors name, their two ends, never another file's
+    (VERBOSE, ["FAILED: libx.so", plan_tool.MADE, "[1/4] /usr/bin/c++ -Dx_EXPORTS -I/tmp/x/include/0",
+               "-O3 -fPIC -MD -MT CMakeFiles/x.dir/src/k.cc.o", "-O3 -fPIC -mavx -MD -MT CMakeFiles/x.dir/k_avx.cc.o",
+               "-o CMakeFiles/x.dir/k_avx.cc.o -c /tmp/x/b/k_avx.cc"], ["-c /tmp/x/src/other.cc", "include/45 "]),
     # the first error, then a whole log of work that goes on after it
     ("src/a.c:3:1: fatal error: zlib.h: No such file or directory\n    3 | #include <zlib.h>\n",
      ["zlib.h: No such file", "    3 | #include <zlib.h>"], []),
@@ -504,7 +520,8 @@ def test_every_error_of_the_whole_failed_step_reaches_the_ais(monkeypatch, log, 
     """The owner, 2026-12-22: "come fanno a risolvere le cose se automat non gli espone l'errore completo?" (JAMS.md
     94). The AIs read the end of the failed step's log; the first error, however long before it, comes in a note after
     it, whatever the program that says it, and reaches the AI with the smallest limit too. The failure's
-    signature and marks stay the ones of the log's end: the note is the plan's own."""
+    signature and marks stay the ones of the log's end: the note is the plan's own. A step the log's end holds whole
+    gets no note: it would say the same lines twice."""
     raw = ("##[group]Run bash build.sh\n\x1b[36;1mecho \"::error::never told\"\x1b[0m\n##[endgroup]\n" + log
            + "".join("later work %d %s\n" % (n, "x" * 200) for n in range(400)) + "##[error]Process completed with exit code 1.")
     monkeypatch.setattr(plan_tool, "raw_log", lambda repo, j: raw)
@@ -520,7 +537,10 @@ def test_every_error_of_the_whole_failed_step_reaches_the_ais(monkeypatch, log, 
         assert said in small and "later work 399" in small
     for said in told:
         assert said in note, note
-    assert not any(x in note for x in never + ["never told"]) and max(map(len, note.splitlines() or [""])) < 600
+    assert not any(x in note for x in never + ["never told"])
+    assert max(map(len, note.splitlines() or [""])) < plan_tool.STEP_MADE_CHARS + 40
+    short = raw.replace("".join("later work %d %s\n" % (n, "x" * 200) for n in range(400)), "")
+    assert plan_tool.step_errors("tests", short) == "" and all(x in plan_tool.clean_log(short) for x in told[:1])
 
 
 # --- the weekly health check -------------------------------------------------------
