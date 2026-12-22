@@ -142,13 +142,28 @@ def asked_under(commit, cwd=ROOT):
     return set().union(*(asked(message) for _sha, message in _fixes(merge, commit, cwd)))
 
 
+def _rewrote(merge, newer, older, cwd):
+    """Whether the fix newer took away or changed a line the fix older wrote (the same file, the same words; a
+    line with no letter or digit says nothing). The same fix never rewrites itself."""
+    if newer == older:
+        return False
+    lines = merge._tool("automat-rules").changed_lines
+
+    def written(sha, sign):
+        patch = merge._out(cwd, "diff-tree", "-p", "--no-commit-id", "-r", sha)
+        return {(name, text.strip()) for name, changed in lines(patch).items() for s, text in changed
+                if s == sign and any(c.isalnum() for c in text)}
+    return bool(written(newer, "-") & written(older, "+"))
+
 def failed_fixes(commit, proved, shown=None, cwd=ROOT):
     """(the branch's newest AI fixes that come out, newest first; the fix that ends them because it got past, or
     ""). A fix comes out when its own proof failed (proved(fix, its message) == "failed") and that failure
     (shown(fix, its message), what the proof's logs say) still holds an error it was written for
     (tools/automat-memory.py asked), or one a fix under it was written for: then every fix down to that one comes out with it, for
     that error stands again and the branch goes back to where it was asked (a fix may bring back what an earlier
-    one took away, or the earlier one had only hidden it by failing sooner). A fix whose failure shows errors,
+    one took away, or the earlier one had only hidden it by failing sooner). Not when the fix changed the very lines
+    the one that answered it wrote (_rewrote): it brought the error back itself, and taking it back alone puts that
+    work again as its proof left it (docs/automat/JAMS.md 92). A fix whose failure shows errors,
     none of them one of those, and no command refused as it was called (tools/automat-memory.py past) got past:
     the build stopped at another error, the fix stays and the next round is asked for that one with
     it in place (docs/automat/JAMS.md 69, 70); it ends the walk. So does the first fix whose proof did not fail: it
@@ -162,7 +177,8 @@ def failed_fixes(commit, proved, shown=None, cwd=ROOT):
         if proved(sha, message) != "failed" or _github_runs(merge, sha, cwd):
             break
         log = shown(sha, message) if shown and asked[i] else ""
-        again = [j for j in range(i, len(fixes)) if asked[j] & set(memory.marks(log))]
+        again = [j for j in range(i, len(fixes)) if asked[j] & set(memory.marks(log))
+                 and not _rewrote(merge, sha, fixes[j][0], cwd)]
         if i > through and memory.past(log, set().union(*asked[i:])):
             return out, sha
         out.append(sha)
