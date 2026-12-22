@@ -1667,6 +1667,35 @@ left free (21, the old recipes, 2026-12-07).
   before).
 - **Rule**: what a fix itself undid is taken back with that fix alone.
 
+### 93. The AIs were told that the way that worked had failed (2026-12-22, PR #550)
+
+- **Sign**: after the take-back of jam 92 the multiple definitions were back, and attempts 37 and 38 tried other
+  ways (no `-msse4.1`, `-fvisibility=hidden`). Nobody wrote attempt 26's `--allow-multiple-definition` again.
+- **Cause**: `tools/automat-memory.py` `prompt_section` showed the AIs only the failed answers and the errors
+  solved on main. Attempt 26 was recorded "partial" (it got past this error) and left out, while two other ways of
+  writing the same option were listed as FAILED, "do NOT repeat them".
+- **Done**: an answer that got past the very error asked about comes first in the memory the AIs read, "GOT PAST
+  THIS ERROR", with what it added and its author's words whole, and the text says what that means: the approach
+  works on this error, even where another way of writing it failed.
+- **Guard**: `tests/test_full_auto.py`, `test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructions`:
+  it comes first, an option at the end of a long command is there, another error's is not told.
+- **Rule**: what worked on an error is told as plainly as what failed.
+
+### 94. The AIs read only the end of the failed step's log (2026-12-22, PR #550, every failure)
+
+- **Sign**: the owner: "come fanno a risolvere le cose se automat non gli espone l'errore completo?". The translator's
+  failed step wrote about 120,000 characters; the AIs got the last 20,000, from the middle of a line. The link's own
+  command and the line that says which target failed were not there.
+- **Cause**: `tools/autofix-plan.py` `clean_log` keeps the last 160 lines (20,000 characters) and dropped the rest in
+  silence, whatever the failure; for a provider with a small limit the end was cut again.
+- **Done**: `step_errors`: after the logs a note, "Every error of the failed step", holds the errors of the whole step
+  from the first one, with the lines around each, whichever program says them. Of the errors of one kind three are
+  whole and the others counted; what does not fit is counted too. It is one of the plan's notes: a provider with a
+  small limit gets it from its start, and the failure's signature and marks stay the ones of the log's end.
+- **Guard**: `tests/test_automation.py`, `test_every_error_of_the_whole_failed_step_reaches_the_ais`: a link, a
+  compiler, a missing command, a test, a Rust panic, words that say no error.
+- **Rule**: what is left out of what an AI reads is said, and never the first error.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

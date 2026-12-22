@@ -360,10 +360,9 @@ def previous_fix(branch):
             "and do not undo it unless it is the cause.\n\n```diff\n%s\n```\n" % newest_fixes(diff).replace("```", "'''"))
 
 
-def clean_log(text):
-    """The part of a job's log that explains the failure: the step that failed
-    (from its "Run" line to its last error), without install and cleanup noise.
-    A log with no error marker keeps its last lines, as before."""
+def step_lines(text):
+    """The lines of a job's log that explain the failure: the whole step that failed (from its "Run" line to its
+    last error; the whole log when it has no error marker), without install and cleanup noise."""
     lines = [STAMP.sub("", ANSI.sub("", ln.lstrip("\ufeff"))) for ln in text.splitlines()]
     errors = [i for i, ln in enumerate(lines) if ln.startswith("##[error]")]
     if errors:
@@ -382,6 +381,63 @@ def clean_log(text):
         elif ln.startswith(("##[group]", "##[endgroup]")):
             continue
         keep.append(ln)
+    return keep
+
+
+# what says an error in any program's words (a compiler, a linker, a packager, the shell, a test), beside the lines
+# AUTOMAT's memory knows as errors (ERROR_LINE); and the lines that hold such words and say none: a build's progress,
+# a configure probe, the runner's own marker
+SAYS_ERROR = re.compile(r"\b(?:error|fatal|fail(?:ed|ure)|undefined|multiple definition|not found|no such file|cannot"
+                        r"|could not|unable to|traceback|panicked|exception|aborted|denied|refused|invalid|unsupported|unrecogni[sz]ed|mismatch"
+                        r"|too[- ]recent|killed|out of memory|timed? ?out|segmentation fault)\b", re.I)
+SAYS_NONE = re.compile(r"^(?:\[\d+/\d+\] |-- |\$ |##\[error\]Process completed)|\berrors?: 0\b"
+                       r"|\b(?:0|no) (?:errors?|failures?|failed)\b", re.I)
+# a line of the step's own script, as the runner prints it before running it (its colour): no output
+SCRIPT_LINE = re.compile(r"^\ufeff?(?:\d{4}-\d\d-\d\dT[\d:.]+Z )?\x1b\[36;1m")
+STEP_ERRORS = "Every error of the failed step"
+STEP_ERRORS_CHARS, STEP_LINE_CHARS, STEP_ALIKE = 16000, 500, 3
+
+
+def step_errors(name, text):
+    """The errors of the whole failed step of the job name, from its first one, each with the lines around it (one
+    before, four after): the log above is the step's end only, and the first error, the one that explains the others,
+    may be long before it (docs/automat/JAMS.md 94). Of the errors that differ only in a name, a number or a path
+    STEP_ALIKE are whole and the others counted; what does not fit is counted too, never left out in silence. A note
+    of its own after the logs: the errors' marks and signature stay the ones of the log's end. "" when none."""
+    memory = _tool("automat-memory")
+    lines = step_lines("\n".join(ln for ln in text.splitlines() if not SCRIPT_LINE.match(ln)))
+    alike, shown, more = {}, set(), 0
+    for i, line in enumerate(lines):
+        if SAYS_NONE.search(line) or not (memory.ERROR_LINE.match(line.strip()) or SAYS_ERROR.search(line)):
+            continue
+        kind = memory.normalise(re.sub(r"`[^`']*'|'[^']*'|\"[^\"]*\"|\S*(?:[:/_.]\S*)+", "N", line))
+        alike[kind] = alike.get(kind, 0) + 1
+        if alike[kind] <= STEP_ALIKE:
+            shown.update(range(max(0, i - 1), min(len(lines), i + 5)))
+        else:
+            more += 1
+    if not shown:
+        return ""
+    out, used, last, left = [], 0, -1, 0
+    for i in sorted(shown):
+        line = lines[i] if len(lines[i]) <= STEP_LINE_CHARS else "%s (... %d characters ...) %s" % (
+            lines[i][:STEP_LINE_CHARS // 2], len(lines[i]) - STEP_LINE_CHARS, lines[i][-STEP_LINE_CHARS // 2:])
+        used += len(line) + 1
+        if used > STEP_ERRORS_CHARS:
+            left += 1
+            continue
+        out += (["(...)"] if i != last + 1 else []) + [line]
+        last = i
+    counted = "".join("\n%s" % said % n for n, said in (
+        (more, "(and %d more error lines like the ones above)"), (left, "(%d more lines did not fit here)")) if n)
+    return "\n## %s `%s`, from its first line (%d lines in all)\n\n```text\n%s%s\n```\n" % (
+        STEP_ERRORS, name, len(lines), "\n".join(out).replace("```", "'''"), counted)
+
+
+def clean_log(text):
+    """The end of the failed step's log (step_lines), its last lines within the limits: what the failure's
+    signature and marks are read from. The errors before it: step_errors."""
+    keep = step_lines(text)
     tail = "\n".join(keep[-LOG_LINES:])
     # AUTOMAT's watch (tests/conftest.py, 2026-12-01): where each failing test's error happened, caught or not;
     # kept first whatever the log's length, so a long failure never cuts it off
@@ -418,18 +474,24 @@ def watch_sections(lines):
     return "\n".join(out) if len(out) > 1 else ""
 
 
-def job_log(repo, job, tries=LOG_TRIES, pause=10, sleep=None):
-    """The cleaned log of a failed job, or None. GitHub may answer 404 for a
+def raw_log(repo, job, tries=LOG_TRIES, pause=10, sleep=None):
+    """The whole log of a failed job, or None. GitHub may answer 404 for a
     few seconds after a run closes: asked again before giving up."""
     for n in range(tries):
         try:
-            return clean_log(gh_api("repos/%s/actions/jobs/%s/logs" % (repo, job["id"]), raw=True, tries=1))
+            return gh_api("repos/%s/actions/jobs/%s/logs" % (repo, job["id"]), raw=True, tries=1)
         except RuntimeError as e:
             if n + 1 == tries:
                 print("::warning::the log of job %s is not available: %s" % (job["name"], e))
                 return None
             (sleep or time.sleep)(pause)
     return None
+
+
+def job_log(repo, job):
+    """The end of a failed job's log (clean_log), or None."""
+    text = raw_log(repo, job)
+    return None if text is None else clean_log(text)
 
 
 def completed_run(repo, run_id, tries=40, pause=15, sleep=time.sleep):
@@ -1755,14 +1817,14 @@ def _failure_text(repo, run, failed, plan, arch):
     parts = ["# Failure to fix\n",
              "- Workflow: %s\n- Branch: %s\n- Commit: %s\n- Run: %s\n- Run attempt: %s\n" % (
                  run["name"], branch, run.get("head_sha", ""), run.get("html_url", ""), run.get("run_attempt") or 1)]
-    read, logs, by_job = 0, [], {}
+    read, logs, by_job, errors = 0, [], {}, []
     for job in failed:
         steps = [s["name"] for s in job.get("steps", []) if s.get("conclusion") == "failure"]
-        log = job_log(repo, job) if plan["action"] in ("fix", "issue", "update", "retry") else None
-        if log is None:
-            log = "(log not available)"
-        else:
+        raw = raw_log(repo, job) if plan["action"] in ("fix", "issue", "update", "retry") else None
+        log = "(log not available)" if raw is None else clean_log(raw)
+        if raw is not None:
             read += 1
+            errors.append(step_errors(job["name"], raw))
             logs.append(log)
             by_job[job["name"]] = log
         parts.append("\n## Job `%s` (failed step: %s)\n%s\nThe failed step's log:\n\n```text\n%s\n```\n"
@@ -1777,6 +1839,7 @@ def _failure_text(repo, run, failed, plan, arch):
     plan, reserved = reserved_fix(plan, run, failed, by_job)
     parts[1] += found + reserved
     parts[2:2] = [note for note, said in ((WORKFLOW_NOTE, found), (RESERVED_NOTE, reserved)) if said]
+    parts += errors                         # after every job's log: a note of the plan's (_own of AUTOMAT's memory)
     if arch and plan["action"] in ("fix", "issue", "retry"):
         parts.insert(2, arch_failure(arch[0], arch[1], run.get("_arch_changes") or [], "\n".join(logs)))
     # where the fix branch was when this plan was made: publish pushes only if
