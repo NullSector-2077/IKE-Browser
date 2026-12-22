@@ -1012,7 +1012,7 @@ def test_the_lists_check_writes_its_report(tmp_path, monkeypatch):
     tool = load_tool()
     monkeypatch.setattr(tool, "fetch_source", lambda url, timeout=60: served({UBO_URL: SNAPSHOT})(url))
     real = tool.check_filter_lists
-    monkeypatch.setattr(tool, "check_filter_lists", lambda root: real(_ike_root(), lists=LISTS[:2]))
+    monkeypatch.setattr(tool, "check_filter_lists", lambda root, get=None: real(_ike_root(), lists=LISTS[:2], get=get))
     out = tmp_path / "gh-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     assert tool.main(["--filter-lists", str(tmp_path / "lists.json"), "--markdown", str(tmp_path / "lists.md")]) == 0

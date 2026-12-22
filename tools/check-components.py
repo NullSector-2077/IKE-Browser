@@ -2068,6 +2068,24 @@ def tell_the_workflow(results, arch, counts):
             print("::notice::%s: source unreachable today, tried again tomorrow (the others go on)" % r["name"])
 
 
+def only_job(args, root):
+    """What an option that does one thing alone asks for (--record-arch, --filter-lists, --save-arch-tested), done;
+    False when none of them was given."""
+    if args.record_arch:
+        print(record_arch(args.record_arch, root), end="")
+    elif args.filter_lists:
+        info = check_filter_lists(root, get=kept(read_list, args.lists_kept) if args.lists_kept else None)
+        write_lists_report(info, args.filter_lists, args.markdown)
+        print(lists_markdown(info), end="")
+    elif args.save_arch_tested:
+        saved = save_arch_tested(args.save_arch_tested, args.repo)
+        run = (saved["tested"] or {}).get("run") or {}
+        print("last green Arch run on main with its versions: %s" % (run.get("url") or saved.get("error") or "none"))
+    else:
+        return False
+    return True
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--json", help="write the result as JSON to this file")
@@ -2099,18 +2117,7 @@ def main(argv=None):
     ap.add_argument("--root", default=str(ROOT), help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
     root = Path(args.root)
-    if args.record_arch:
-        print(record_arch(args.record_arch, root), end="")
-        return 0
-    if args.filter_lists:
-        info = check_filter_lists(root, get=kept(read_list, args.lists_kept) if args.lists_kept else None)
-        write_lists_report(info, args.filter_lists, args.markdown)
-        print(lists_markdown(info), end="")
-        return 0
-    if args.save_arch_tested:
-        saved = save_arch_tested(args.save_arch_tested, args.repo)
-        run = (saved["tested"] or {}).get("run") or {}
-        print("last green Arch run on main with its versions: %s" % (run.get("url") or saved.get("error") or "none"))
+    if only_job(args, root):
         return 0
     arch = None
     if args.arch:
