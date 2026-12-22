@@ -200,6 +200,128 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "c0bbddf5be8e10df",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-4-hydrogen",
+    "outcome": "candidate",
+    "ph": "c0bbddf5be8e10df",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La compilazione di CTranslate2 su Ubuntu 26.04 falliva al collegamento con errori di definizione multipla per le funzioni AVX/AVX2. Il compilatore GCC 15 di Ubuntu 26.04 attiva di default -march=x86-64-v3 (che include AVX e AVX2), facendo compilare quelle istruzioni anche nei fil"
+   },
+   {
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in tools/build-translate-runtime.sh (must be exactly once, or say its \"line\"; copied without the line numbers); it began with 'CXXFLAGS_EXTRA=\"-fno-gnu-unique\" # il linker",
+    "files": [],
+    "model": "qwen/qwen3.8-27b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "change": "-DENABLE_CPU_DISPATCH=ON -DCT2_CPU_DISPATCH=GENERIC -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "ee0ebb0436f142cc",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "ee0ebb0436f142cc",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build del runtime di traduzione fallisce per definizioni multiple di funzioni nei kernel CTranslate2. Il problema \u00e8 causato dall'attivazione simultanea di kernel generici e ottimizzati (AVX/AVX2) durante la compilazione. Ho risolto forzando la compilazione solo dei kernel gene"
+   },
+   {
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -mno-avx -mno-avx2\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "48347332e8b30274",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "candidate",
+    "ph": "48347332e8b30274",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build di CTranslate2 fallisce per definizioni multiple di funzioni: i kernel AVX/AVX2 (kernels_avx.cc, kernels_avx2.cc) definiscono le stesse funzioni template gi\u00e0 istanziate in kernels.cc. Il compilatore ha AVX/AVX2 abilitati di default (march=x86-64-v3), quindi kernels.cc li"
+   },
+   {
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -mno-avx -mno-avx2 -mno-avx512f\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "c69e0793efe3e623",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "candidate",
+    "ph": "c69e0793efe3e623",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build di CTranslate2 fallisce con errori 'multiple definition' durante il linking: le stesse funzioni template per AVX/AVX2 sono definite sia in kernels_avx.cc/kernels_avx2.cc (file generati per ISA specifiche) che in src/cpu/kernels.cc (kernel base). Questo accade perch\u00e9 il f"
+   },
+   {
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix: it wrote again a patch that had already failed",
+    "files": [],
+    "model": "gemma-4-26b-a4b-it-moonlight:free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Routeway",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "c0bbddf5be8e10df",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "deepseek-v4.1-flash-free",
+    "outcome": "candidate",
+    "ph": "c0bbddf5be8e10df",
+    "proof": "untested",
+    "provider": "BeatAPI",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La compilazione di CTranslate2 falliva perch\u00e9 il compilatore di Ubuntu 26.04 usa gi\u00e0 di serie istruzioni AVX/AVX2. Cos\u00ec il file base e quelli per AVX definivano le stesse funzioni e il montaggio del programma si fermava. Ho impostato la base a x86-64 con SSE4.1, lasciando che i f"
+   },
+   {
+    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "c0bbddf5be8e10df",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "iceman-free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex e4fbc35..047933e 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -67,7 +67,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n build \"$work/ct2-build\"\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "ph": "c0bbddf5be8e10df",
+    "proof": "untested",
+    "provider": "OpenCode",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Quando si preparava il motore di traduzione, la costruzione si fermava perch\u00e9 gli stessi pezzi venivano inclusi due volte. Il compilatore del computer usato per la costruzione attivava da solo istruzioni per computer pi\u00f9 nuovi anche nei pezzi che dovevano andare bene su tutti, co",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@c23ef6f2776c8ef9": [
@@ -287,14 +409,13 @@
     "attempt": 0,
     "change": "PLATFORM=manylinux_2_43_x86_64 # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is newer",
     "date": "2026-12-22",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: collect2: error: ld returned 1 exit status (error bdba72d08fb83e48)",
     "did": "b1d14a73ba9fc4a5",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "gemini-3.8-flash",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 994f725..86de954 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n+PLATFORM=manylinux_2_43_x86_64  # glibc 2.43 (Ubuntu 26.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n",
+    "outcome": "tests-failed",
     "ph": "70b2f9a8dbf8c659",
     "proof": "untested",
     "provider": "Antigravity",
@@ -310,10 +431,10 @@
  "solved": {},
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T05:08:58Z",
+   "at": "2026-12-22T11:21:09Z",
    "date": "2026-12-22",
-   "n": 5,
-   "sig": "c23ef6f2776c8ef9",
+   "n": 8,
+   "sig": "bdba72d08fb83e48",
    "since": "2026-12-22"
   }
  }
