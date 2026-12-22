@@ -1483,8 +1483,7 @@ seconds longer.
   colour for SVGs drawn with no colour (the text's) is now inherited from the
   page's root, no longer given to every svg, which cut the white the svg takes
   from its box (the number had the hexagon's colour: red on red, gold on gold).
-  The test:
-  `tests/test_dark_engine_badges.py`.
+  The test: `tests/test_dark_engine_badges.py`.
 
 ### Lighter
 
