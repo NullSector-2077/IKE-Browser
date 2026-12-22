@@ -155,7 +155,7 @@ PLAYBOOK = (
         "how": "If the fix is in that file, answer \"fixable\": false and name the file and the change "
                "it needs: the attempt is recorded and Claude is told. If the cause is in an ordinary module "
                "the traceback also names, fix it there.",
-        "never": "Never change a tier-B file, not even one line, not even to add a fallback.",
+        "never": "Never change ike/updater.py, not even one line, not even to add a fallback.",
     },
 )
 

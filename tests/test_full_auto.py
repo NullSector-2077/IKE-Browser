@@ -1215,7 +1215,16 @@ def test_with_the_owners_token_the_pull_requests_own_runs_are_started(monkeypatc
     assert re.findall(r"^\s*(\w+)", run, re.M) == ["auth", "git", "push"] and "AUTHORIZATION: basic $auth" in run
     assert "GH_TOKEN" not in push and "python" not in push and "GITHUB_ENV" not in push
     decide = af.split("\n  decide:\n", 1)[1]
-    assert "API_KEY" not in decide and "tools/security-fix.py" not in decide.split("- name: The push", 1)[1]
+    assert "API_KEY" not in decide
+    # main's tools only, the security report included: the job's checkout is main's and stays so (the branch's
+    # commit goes in a work tree beside it, never over it), and in that tree only git, the shell and main's tools
+    # by their own path run, never a file of the tree
+    assert "ref: main" in decide.split("- name:", 1)[0] and "working-directory" not in decide
+    assert not re.search(r"git (?:checkout|switch|reset)[^\n]*\$\{?(?:CHECKOUT|PUSH_BRANCH|NEW|new)\b", decide)
+    assert decide.count('cd "$RUNNER_TEMP/copy"') == 1 and "copy/tools" not in decide
+    inside = decide.split('cd "$RUNNER_TEMP/copy"', 1)[1].split("- name: The push", 1)[0]
+    ran = "\n".join(line for line in inside.splitlines() if not line.strip().startswith("#"))
+    assert not re.search(r"python3 (?!-I (?:-c |\"\$t/))|\b(?:bash|sh|source|eval)\s", ran)
     assert decide.count("persist-credentials: false") == 1 and "persist-credentials: true" not in af
     pr = decide.split("- name: The pull request and the tests of the fix", 1)[1]
     assert "GH_TOKEN: ${{ github.token }}" in pr and 'retry gh workflow run tests.yml --ref "$PUSH_BRANCH"' in pr

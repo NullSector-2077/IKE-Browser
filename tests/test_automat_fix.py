@@ -7,7 +7,6 @@ review." Every free AI at once; the first answer that passed is the fix; nobody 
 import importlib.util
 import json
 import re
-import shutil
 from pathlib import Path
 
 import pytest
@@ -906,7 +905,7 @@ def test_the_merge_takes_a_repaired_workflow_only_with_its_line_two_reviewers_an
     assert merge.failed_job_unproven([_commit("a person's commit\n" + rules.workflow_line(path, job), [])], None) == []
 
 
-def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit(tmp_path):
+def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit():
     """2026-12-07, PR #540: a fix of the translation runtime's build (no test named the error) would have merged on
     Tests alone, the build never made again. The decide step writes the failed jobs in the commit (a workflow whose
     run on a branch is a rehearsal), the merge starts that workflow on the branch and waits for that job's success;
@@ -957,17 +956,14 @@ def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_comm
     assert merge.failed_job_unproven([_commit("a person's commit\n" + lines[0], [])], None) == []
     step = WORKFLOW.read_text()
     assert "m.proof_lines(" in step and '"$proven" = untested' in step
-    # the lines are written from main's tools copied aside, and from that copy alone (2026-12-19, JAMS.md 40: a tool
-    # the rules load was not copied, the error was dropped and an untested fix got no line at all)
-    copied = re.search(r"for f in ([a-z. \\\n-]+); do\n +cp \"tools/\$f\" \"\$t/\"", step).group(1).replace("\\", "").split()
-    for name in copied:
-        shutil.copy(ROOT / "tools" / name, tmp_path / name)
-    spec = importlib.util.spec_from_file_location("trusted_rules", tmp_path / "automat-rules.py")
-    trusted = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(trusted)
-    assert trusted.proof_lines(failure, ROOT / ".github" / "workflows") == lines
-    assert trusted.proof_lines(failure.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job", 1),
-                               ROOT / ".github" / "workflows")              # a failing test: the whole run
+    assert rules.proof_lines(failure.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job", 1),
+                             ROOT / ".github" / "workflows")                # a failing test: the whole run
+    # the lines are written by main's own tools where they are, all of them, from main's workflows: the job copies
+    # no tool aside and puts the branch in a work tree of its own after them (2026-12-19, JAMS.md 40: a tool the
+    # rules load was not among those copied, the error was dropped and an untested fix got no line at all)
+    decide = step.split("\n  decide:\n")[1]
+    assert 'cp "tools/' not in decide and 't="$GITHUB_WORKSPACE/tools"' in decide
+    assert decide.index("m.proof_lines(") < decide.index('git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"')
     assert 'wait_round "the proof an untested fix needs could not be written"' in step
     assert '|| : > "$RUNNER_TEMP/proof"' not in step
 
@@ -1365,76 +1361,11 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["base"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
     assert "refresh_branch" in jobs["decide"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
-    # the refresh done: the round ends there, or goes on at once on the refreshed commit when main, merged in, has
-    # the same failure (left_by_main, JAMS.md 60); never both, and never the wait of a round that stopped short
+    # the refresh done: the round ends there (the refreshed commit's own checks say what is left), never with the
+    # wait of a round that stopped short
     step = jobs["decide"].split("if refreshed=$(")[1].split('wait_round "${refreshed:-not brought up to date}"')[0]
-    assert 'left=$(python3 -I tools/automat-fix.py left --github "$GITHUB_REPOSITORY"' in step
-    assert 'if [ -n "$commit" ] && [ "$left" = yes ] && retry gh workflow run automat-fix.yml --ref main' in step
-    for given in ('-f source_run="$SOURCE"', '-f failed_run="$FAILED"', '-f checkout="$commit"', '-f push_tip="$commit"',
-                  '-f round="$ROUND"', '-f attempt="$ATTEMPT"', '-f push_branch="$PUSH_BRANCH"',
-                  '-f workflow="$WORKFLOW"', '-f kind="$KIND"'):
-        assert given in step, given
-    assert step.rstrip().endswith("fi\n              exit 0\n            fi") and "wait_round" not in step
-
-
-_MAIN = "a" * 40
-_OWN = "# Failure to fix\n- Workflow: Daily maintenance candidate\n- Branch: main\n\n## Job `candidate (x)` (failed step: Make)\n"
-
-
-def _main_run(job="failure", step="Make", sha=_MAIN, name="candidate (x)", **more):
-    """Main's newest completed run as the judge reads it: one job, failed at one step, and any other job."""
-    jobs = {name: {"conclusion": job, "steps": {"Fetch": "success", step: "failure" if job != "success" else "success"}}}
-    jobs.update({n.replace("_", " "): {"conclusion": c, "steps": {"Make": c}} for n, c in more.items()})
-    return {"status": "completed", "conclusion": "failure", "head_sha": sha, "jobs": jobs if job else {}}
-
-
-@pytest.mark.parametrize("failure, main, left", [
-    (_OWN, _main_run(), True),
-    (_OWN, _main_run("timed_out"), True),
-    (_OWN, _main_run("cancelled"), False),                                   # stopped there, whatever its step says
-    (_OWN, _main_run(sha="b" * 40), False),                                  # the run of an older main
-    (_OWN, _main_run(step="Fetch"), False),                                  # it failed elsewhere there
-    (_OWN.replace(" (failed step: Make)", ""), _main_run(), False),          # no step to compare
-    (_OWN, _main_run("success"), False),                                     # main has it passed
-    (_OWN, _main_run(None), False),                                          # main no longer makes it, or stopped before
-    (_OWN, None, False),                                                     # not read, or its source unread
-    (_OWN, RuntimeError("GitHub did not answer"), False),
-    (_OWN + "## Job `candidate (y)` (failed step: Make)\n", _main_run(**{"candidate_(y)": "success"}), False),
-    (_OWN + "## Job `candidate (y)` (failed step: Make)\n", _main_run(**{"candidate_(y)": "failure"}), True),
-    (_OWN.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job"), _main_run(), False),      # the whole run's
-    ("- Workflow: Tests\n\n## Job `tests shard 3/8` (failed step: Make)\n", _main_run(name="tests shard 3/8"), False),
-    ("no workflow named\n", _main_run(), False),
-])
-def test_a_refresh_that_brings_the_same_failure_is_followed_by_the_round_at_once(tmp_path, monkeypatch, capsys,
-                                                                                failure, main, left):
-    """2026-12-20, PR #550 (docs/automat/JAMS.md 60): the fix's proof failed, the round found the branch behind
-    main, brought it up to date and ended; the whole tests and the proof then ran again on the refreshed commit to
-    say what main's own run of that job said already, and the AIs were asked an hour later. When each failed job
-    of a slow proof failed at the same step in main's own run of the very commit merged in, the refresh brought
-    that failure with it and the same round goes on at once on the refreshed commit. Tests, Security and Arch
-    Linux run again by themselves there and answer in minutes: they are waited for, as is any doubt."""
-    asked = []
-
-    def tool(name, root=ROOT, load=fix._tool):
-        found = load(name, root)
-        if name == "automerge":
-            def runs(repo, proofs):
-                asked.append((repo, sorted(proofs)))
-                if isinstance(main, Exception):
-                    raise main
-                return {Path(path).name: main for path, _job in proofs}
-            found._main_runs = runs
-            found._out = lambda _root, *asked: {("rev-parse", "origin/main^{commit}"): _MAIN}[asked]
-        return found
-    monkeypatch.setattr(fix, "_tool", tool)
-    (tmp_path / "failure.md").write_text(failure)
-    for path, said in ((tmp_path / "failure.md", "yes" * left), (tmp_path / "none.md", "")):
-        fix.main(["left", "--github", "o/r", "--failure", str(path)])       # the command the round's job decide runs
-        assert capsys.readouterr().out.strip() == said
-    if "FAILED tests" in failure or "Daily maintenance" not in failure:
-        assert asked == []                                  # nothing to compare: GitHub is not even asked
-    else:
-        assert asked[0][0] == "o/r" and asked[0][1][0] == ("daily-maintenance.yml", "candidate (x)")
+    assert step.rstrip().endswith('tee -a "$GITHUB_STEP_SUMMARY"\n              exit 0\n            fi')
+    assert "wait_round" not in step and "gh workflow run" not in step
 
 
 def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
@@ -1686,7 +1617,7 @@ def test_a_pushed_fix_starts_every_check_its_branch_needs():
     assert "gh workflow run arch.yml --ref \"$PUSH_BRANCH\"" in decide
     assert "gh workflow run arch-testing.yml --ref \"$PUSH_BRANCH\"" in decide
     assert "daily-maintenance.yml --ref main -f mode=builder" in decide
-    assert 'trusted/security-fix.py" report' in decide and '--title "$title"' in decide
+    assert "python3 -I tools/security-fix.py report" in decide and '--title "$title"' in decide
 
 
 mem = load("automat-memory")

@@ -1745,22 +1745,6 @@ def own_failure(run, job):
     return own.get("conclusion") in ("failure", "timed_out")
 
 
-def still_in_main(repo, main, failed):
-    """Whether main at this very commit has the same failure ({(workflow, job): the steps that failed}): for each
-    job, main's newest completed run of its workflow (_main_runs) is of that commit, and the job failed itself
-    there at those steps. Main merged into a branch brings that failure with it. False for a job with no step
-    named, a run of an older main, a run not read, a job that passed there, was not made or failed elsewhere,
-    and when no job is given (GitHub is not asked then)."""
-    runs = _main_runs(repo, set(failed)) if failed else {}
-
-    def same(path, job, steps):
-        run = runs.get(Path(path).name) or {}
-        there = ((run.get("jobs") or {}).get(job) or {}).get("steps") or {}
-        return bool(steps) and run.get("head_sha") == main and own_failure(run, job) \
-            and all(there.get(step) == "failure" for step in steps)
-    return bool(failed) and all(same(path, job, steps) for (path, job), steps in failed.items())
-
-
 def gather_evidence(repo, sha, ref="", commits=()):
     """The runs of Tests, Arch Linux and Security on this commit (and the proof's on its fix's branch, a workflow an
     AI repaired: runs_of), with their jobs and steps, main's own runs of the jobs an untested fix must make pass

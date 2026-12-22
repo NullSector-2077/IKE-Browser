@@ -12,8 +12,8 @@ own, automation/trial/<the fix's branch>:
            The workflow pushes it and starts that proof there (proofs). A trial has no pull request and is
            never merged. None beside a fix that made or removed a file (its trial could not take its place)
     read   the next round's job prep, in the failure's first round (a later one asks the AIs), when the fix's own
-           proof failed (on the branch's commit, or on the fix when the branch was only brought up to date since
-           and the proof has not ended there; another job of the same workflow failing is not it): what the
+           proof failed on the commit the round works on (the fix, or the branch brought up to date since;
+           another job of the same workflow failing is not it): what the
            trial's proof showed, waited for while it still runs (WAIT_MINUTES: a trial that outlived the fix's
            failure is the one worth waiting for).
            "passed": the round asks nobody, the trial's change is its one answer (fix.patch, reserve.json in
@@ -244,12 +244,8 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
         if not found:
             return ""
         tip, message, files = found
-        # the fix's own proof: on the branch's commit; where it has not ended there (the branch was only brought
-        # up to date and the round went on at once, tools/automat-fix.py left_by_main), on the fix itself
-        beside = TRIAL_LINE.search(message).group(1)
-        own = result(repo, checkout, message, 0)
-        at = checkout if own else beside
-        said = result(repo, tip, message, wait, sleep) if (own or result(repo, beside, message, 0)) == "failed" else ""
+        # the fix's own proof, on the commit the round works on: the failure the round was started for
+        said = result(repo, tip, message, wait, sleep) if result(repo, checkout, message, 0) == "failed" else ""
         if not said:
             return ""
         out = Path(out)
@@ -258,7 +254,8 @@ def read(repo, root, checkout, branch, workflow, out, wait=WAIT_MINUTES, sleep=t
         mem, answer = _tool("automat-memory"), ANSWER_LINE.search(message)
         errors, mine = mem.ANSWERED_LINE.search(message), failure(repo, tip, message) if said == "failed" else ""
         # a trial that failed further on than the fix is taken as one that passed: its change is the round's answer
-        past = bool(mine) and further(root, beside, message, failure(repo, at, message), mine)
+        beside = TRIAL_LINE.search(message).group(1)
+        past = bool(mine) and further(root, beside, message, failure(repo, checkout, message), mine)
         who = {"result": "passed" if past else said, "provider": provider, "model": "%s / %s" % (provider, model),
                "answer": answer.group(1) if answer else "", "answered": errors.group(0) if errors else "",
                "stopped": mem.stopped_at(mine)}

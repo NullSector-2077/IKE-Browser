@@ -271,14 +271,15 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
     # a build script (rule 7, 2026-12-07): how it builds may change, never what it downloads or trusts, never
     # for the builder's own processor (2026-12-20, PR #550: -msse4.1 changed to -march=native, JAMS 68) and never
     # with a check of the build switched off or taken away (2026-12-21, the same pull request, JAMS 74: the linker
-    # told to accept symbols defined twice, a copy in the place of the packaging check), nor with a part of what
-    # it builds switched off (2026-12-22, JAMS 96: the choice of the processor's instructions at run time)
+    # told to accept symbols defined twice, a copy in the place of the packaging check, in a script whose
+    # install line names the tool too), nor with a part of what it builds switched off, however the option is
+    # written (2026-12-22, JAMS 96: the choice of the processor's instructions at run time)
     script, hashed = "tools/build-x.sh", "a" * 64
     old = ("set -euo pipefail\nONEDNN_VERSION=3.1.1\ndeclare -A SPM_SHA256=(\n  [cp314]=%s\n)\n"
            'git clone -q --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"\n'
            'cmake -S "$work/onednn" -B "$work/build" -G Ninja \\\n  -DENABLE_CPU_DISPATCH=ON '
            '-DONEDNN_BUILD_GRAPH=OFF\n'
-           'echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n'
+           'echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n"$env/bin/pip" install -q wheel auditwheel\n'
            'rm -f "$work/old" || true\nauditwheel repair --plat "$PLATFORM" "$wheel"\n' % hashed)
     wheel = 'auditwheel repair --plat "$PLATFORM" "$wheel"\n'
     export = "set -euo pipefail\nexport CMAKE_POLICY_VERSION_MINIMUM=3.5\n"
@@ -306,9 +307,14 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
                                ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-msse4.1 -fpermissive"', CHECK_OFF),
                                ("GRAPH=OFF\n", "GRAPH=OFF ||true\n", CHECK_OFF),
                                (wheel, wheel.strip() + " || exit 0\n", CHECK_OFF),
-                               (wheel, 'cp "$wheel" "$out"\n', "a check of what the build made is taken away"),
+                               (wheel, 'cp "$wheel" "$out"\n', "is taken away, auditwheel repair"),
                                ("DISPATCH=ON", "DISPATCH=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),
                                ("DISPATCH=ON", "DISPATCH=0", PART_OFF), ("DISPATCH=ON", "DISPATCH=false", PART_OFF),
+                               ("DISPATCH=ON", "DISPATCH:BOOL=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),
+                               ("-DENABLE_CPU", "-D ENABLE_CPU", ""), ("DISPATCH=ON", "DISPATCH:BOOL=ON", ""),
+                               ("-DENABLE_CPU_DISPATCH=ON", "-D ENABLE_CPU_DISPATCH=OFF", PART_OFF),
+                               ("DISPATCH=ON", 'DISPATCH="OFF"', PART_OFF),
+                               ("-DENABLE_CPU_DISPATCH=ON", "'-DENABLE_CPU_DISPATCH=OFF'", PART_OFF),
                                ("GRAPH=OFF", "GRAPH=OFF -DWITH_AVX2=OFF", PART_OFF + ", WITH_AVX2"),
                                ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-msse4.1 -DCT2_USE_X=NO"', PART_OFF),
                                ("GRAPH=OFF", "GRAPH=OFF -Dtests=disabled", PART_OFF),
