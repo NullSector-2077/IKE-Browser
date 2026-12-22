@@ -159,7 +159,7 @@ def normalise(line):
 def _own(failure):
     """A failure description without the notes the plan itself adds to it: they are not the error."""
     return re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                    r"|The fix of this attempt's last round)", failure or "")[0]
+                    r"|The fix of this attempt's last round|Every error of the failed step)", failure or "")[0]
 
 
 def _logged(failure):

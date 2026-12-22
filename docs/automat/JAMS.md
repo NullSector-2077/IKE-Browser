@@ -1681,6 +1681,21 @@ left free (21, the old recipes, 2026-12-07).
   it comes first, an option at the end of a long command is there, another error's is not told.
 - **Rule**: what worked on an error is told as plainly as what failed.
 
+### 94. The AIs read only the end of the failed step's log (2026-12-22, PR #550, every failure)
+
+- **Sign**: the owner: "come fanno a risolvere le cose se automat non gli espone l'errore completo?". The translator's
+  failed step wrote about 120,000 characters; the AIs got the last 20,000, from the middle of a line. The link's own
+  command and the line that says which target failed were not there.
+- **Cause**: `tools/autofix-plan.py` `clean_log` keeps the last 160 lines (20,000 characters) and dropped the rest in
+  silence, whatever the failure; for a provider with a small limit the end was cut again.
+- **Done**: `step_errors`: after the logs a note, "Every error of the failed step", holds the errors of the whole step
+  from the first one, with the lines around each, whichever program says them. Of the errors of one kind three are
+  whole and the others counted; what does not fit is counted too. It is one of the plan's notes: a provider with a
+  small limit gets it from its start, and the failure's signature and marks stay the ones of the log's end.
+- **Guard**: `tests/test_automation.py`, `test_every_error_of_the_whole_failed_step_reaches_the_ais`: a link, a
+  compiler, a missing command, a test, a Rust panic, words that say no error.
+- **Rule**: what is left out of what an AI reads is said, and never the first error.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
