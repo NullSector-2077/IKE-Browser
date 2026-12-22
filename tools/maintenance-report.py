@@ -31,7 +31,7 @@ from pathlib import Path
 
 LIMITS = (
     "GitHub's runners have no desktop session and no graphics card: KDE Plasma, notifications, the default "
-    "browser setting and video decoding are **not verified** here (the owner tries them on CachyOS).",
+    "browser setting and video decoding are **not verified** here (the owner tries them).",
     "\"Arch Linux\" (arch.yml) runs on the candidate (since 2026-11-22): Arch's own Python, Qt and Qt WebEngine, "
     "the package built with makepkg and installed with pacman; again on `main` after the merge.",
     "A skipped test is not verified, never passed; the list above names each one with its reason.",

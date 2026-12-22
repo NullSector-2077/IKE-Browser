@@ -386,8 +386,8 @@ is still being retried or blocked; and the use of each provider's free quota
 and which providers said it is over. What could not be read is said as not read.
 
 **The traffic light** (`tools/sign-light.py`; the owner's security plan,
-point 1, 2026-11-30). The owner cannot judge a diff, so the notice starts by
-deciding for them, from programs and never from an AI, comparing `main` with
+point 1, 2026-11-30). A diff is not something to judge at signing time, so the notice starts by
+deciding, from programs and never from an AI, comparing `main` with
 the last published release:
 
 - 🔴 **do not sign**: a new host in what I.K.E. ships (its code, page

@@ -477,7 +477,7 @@ jobs:
         if: matrix.kind == 'styles'
         run: python3 tools/shard-tests.py collect --out out/collected.txt
       # The interface in the widget styles of Arch's desktops (1.1.22): every
-      # text, switch and the tab preview in each language, as the owner's KDE
+      # text, switch and the tab preview in each language, as KDE Plasma
       # (Breeze) and the others draw them; the run above used Qt's Fusion.
       # The icons and colours of every desktop I.K.E. follows (KDE, Papirus,
       # GNOME, Xfce, MATE, Cinnamon, LXQt, light and dark, and Qt alone) are
