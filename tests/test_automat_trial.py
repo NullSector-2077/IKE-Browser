@@ -126,33 +126,31 @@ def test_the_second_answer_is_one_commit_beside_the_fix_with_the_fixs_own_proof(
         assert bool(tried(world, beside=other)[0]) is made, proof
 
 
-def test_the_trial_runs_with_only_the_tools_the_round_copied_aside(world, tmp_path):
+def test_the_trial_is_made_in_the_branchs_work_tree_by_mains_own_tools(world, tmp_path):
     """2026-12-20, PR #550 (docs/automat/JAMS.md 62): the first real round with a second answer made no trial.
-    The job decide runs main's tools from a copy made before the branch is checked out, and the trial's tool
-    loaded one that was not among them (tools/automat-memory.py): the step ended on a traceback, "no second
-    answer is tried". The step's own commands are run here from a folder that holds only what the workflow
-    copies, so a tool one of them loads and the workflow leaves out fails this test."""
-    decide = WORKFLOW.split("\n  decide:\n")[1]
-    copied = decide.split('t="$RUNNER_TEMP/trusted"')[1].split("for f in ")[1].split("; do")[0].replace("\\", " ").split()
-    aside = tmp_path / "trusted"
-    aside.mkdir()
-    for name in copied:
-        (aside / name).write_text((ROOT / "tools" / name).read_text("utf-8"), "utf-8")
+    The job decide ran main's tools from a copy made by hand before the branch was checked out over them, and the
+    trial's tool loaded one that was not among them (tools/automat-memory.py): the step ended on a traceback, "no
+    second answer is tried". The job now leaves main's checkout as it is and puts the branch in a work tree of
+    its own, as the jobs base, ask and check do: the step's own commands are run here that way, from main's
+    checkout on a work tree beside it, and leave that checkout as it was."""
+    assert 'automat-trial.py make --root "$RUNNER_TEMP/copy" --checkout "$CHECKOUT"' in WORKFLOW.split("\n  decide:\n")[1]
+    tree = tmp_path / "copy"
+    world["git"]("worktree", "add", "-q", "--detach", str(tree), world["beside"])
+    main = world["git"]("rev-parse", "HEAD"), world["git"]("status", "--porcelain")
     status = tmp_path / "reserve.json"
     status.write_text(json.dumps({"model": SECOND}))
 
     def run(*args):
-        done = subprocess.run([sys.executable, "-I", str(aside / "automat-trial.py"), *map(str, args)],
+        done = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "automat-trial.py"), *map(str, args)],
                               cwd=world["repo"], capture_output=True, text=True)
         assert done.returncode == 0, done.stderr[-600:]
         return done.stdout.strip().splitlines()[-1]
-    commit = run("make", "--checkout", world["checkout"], "--beside", world["beside"], "--branch", FIX,
+    commit = run("make", "--root", tree, "--checkout", world["checkout"], "--beside", world["beside"], "--branch", FIX,
                  "--patch", world["patch"], "--answer", world["answer"], "--status", status)
     assert len(commit) == 40 and world["git"]("rev-parse", commit + "^") == world["checkout"]
     assert run("branch", "--branch", FIX) == "automation/trial/autofix-main"
     assert run("proofs", "--commit", commit) == "daily-maintenance.yml"
-    for used in set(re.findall(r'"\$t/([a-z-]+\.py)"|\$RUNNER_TEMP/trusted/([a-z-]+\.py)', decide)):
-        assert (used[0] or used[1]) in copied, used
+    assert main == (world["git"]("rev-parse", "HEAD"), world["git"]("status", "--porcelain"))
 
 
 
@@ -268,10 +266,9 @@ USAGE = REFUSED + "\nusage: ninja [options] [targets...]"     # usage: an error 
     (LINK, PACK + "\n" + REFUSED, LINK, "failed", "the fix"),              # whatever else the log shows beside it
     (USAGE, PACK, LINK, "passed", "the fix"),        # PR #550, round 23: the fix stopped sooner (a wrong option)
     (None, PACK, LINK, "passed", "the fix"),         # the fix's log cannot be read: the trial's own says where it stopped
-    # the branch was brought up to date since: the fix's failure is read where its proof ended, the commit the
-    # round works on or the fix itself, never the other one's log
+    # the branch was brought up to date since: the fix's failure is read on the commit the round works on, never
+    # in the log of the fix under it
     (PACK, PACK, LINK, "failed", "the branch's commit"),
-    (PACK, PACK, LINK, "failed", "the fix, the branch brought up to date since"),
 ])
 def test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer(monkeypatch, world, capsys, fixed, tried_,
                                                                            asked, said, on):
@@ -299,10 +296,8 @@ def test_a_trial_that_failed_further_on_than_the_fix_is_this_rounds_answer(monke
         main = world["commit"]("main goes on", {"README.md": "new\n"})
         git("checkout", "-q", "-f", "--detach", beside)
         checkout = world["commit"](REFRESH % main, {"README.md": "new\n"}, beside, main)
-        there = ("failure", "failure") if on == "the branch's commit" else None
-        at, other = {checkout: there, beside: ("failure", "failure")}, LINK
-    ended = 100 if on != "the fix, the branch brought up to date since" else 101
-    logs = {run: LOG % text for run, text in ((7, tried_), (ended, fixed), (201 - ended, other)) if text is not None}
+        at, other = {checkout: ("failure", "failure"), beside: ("failure", "failure")}, LINK
+    logs = {run: LOG % text for run, text in ((7, tried_), (100, fixed), (101, other)) if text is not None}
     got, _slept = reading(monkeypatch, world, runs(("failure", "failure")), checkout=checkout, at=at, logs=logs)
     assert got == said and trial.told(out) == {
         "result": said, "provider": "OpenCode", "model": SECOND, "answer": mem.patch_hash(world["answer"].read_text()),
@@ -353,13 +348,12 @@ def test_a_trial_is_read_only_where_it_still_answers_the_round(monkeypatch, worl
         merged = dict(files) if said else {SCRIPT: "PLATFORM=b\ncmake . -Wdev\n"}
         refreshed = world["commit"](REFRESH % main, merged, world["beside"], main)
         assert reading(monkeypatch, world, passed, checkout=refreshed)[0] == said, files
-        # the round went on at once after the refresh: the fix's proof failed on the fix itself and has no run, or
-        # has not ended, on the refreshed commit; where it passed there, another job failed and the trial is not read
+        # the fix's own proof is read on the commit the round works on, never on the fix under it: with no run
+        # there, none ended, or one that passed (another job failed), the trial is not this round's answer
         failed = ("failure", "failure")
-        for here, read in ((None, said), ((None, None), said), (("failure", "success"), ""), (failed, said)):
+        for here, read in ((None, ""), ((None, None), ""), (("failure", "success"), ""), (failed, said)):
             at = {refreshed: here, world["beside"]: failed}
             assert reading(monkeypatch, world, passed, checkout=refreshed, at=at)[0] == read, (files, here)
-        assert reading(monkeypatch, world, passed, checkout=refreshed, at={refreshed: None, world["beside"]: None})[0] == ""
     # a commit that only says it is a refresh, with the fix's own files, and no fix under it
     git("checkout", "-q", "-f", "--detach", world["checkout"])
     apart = world["commit"](REFRESH % mains[0], {SCRIPT: "PLATFORM=b\ncmake .\n", EXTRA: "false\n"})
@@ -430,6 +424,8 @@ def test_a_failed_trial_ends_its_answers_record_and_the_round_is_wired_to_it(tmp
     step = decide.split("- name: A second answer tried beside the fix")[1].split("- uses:")[0]
     assert decide.index("- name: The push") < decide.index("- name: A second answer tried beside the fix")
     assert "if: steps.fix.outputs.new != '' && steps.fix.outputs.second != ''" in step and "continue-on-error: true" in step
-    assert "IKE_WORKFLOW_TOKEN" not in step and '"$t/automat-trial.py" make' in step and "tools/" not in step.split("run: |")[1]
+    # main's own tool on the branch's work tree: the step never goes into that tree nor runs anything of it
+    assert "IKE_WORKFLOW_TOKEN" not in step and "python3 -I tools/automat-trial.py make --root" in step
+    assert "copy/tools" not in step and "cd " not in step.split("run: |")[1]
     assert 'if [ -z "$workflow$part" ]; then echo "second=' in decide       # never beside a workflow's or a reserved repair
     assert '--answer "$RUNNER_TEMP/answers/answer-$SECOND/fix.patch"' in step and "/cancel" in step

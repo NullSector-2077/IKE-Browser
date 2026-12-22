@@ -159,13 +159,11 @@ TWICE_ALLOWED = {
                "tools.upstream-diff:"}),
     frozenset({"tools.fix-guard:", "tools.sign-light:"}),
     frozenset({"tools.autofix-context:", "tools.autofix-reserve:"}),
-    frozenset({"tools.automerge:", "tools.publish:"}),
     frozenset({"tools.inventory:", "tools.maintenance-report:"}),
     # tools/publish.py runs on the owner's computer to sign and publish: it loads no other tool
     frozenset({"tools.publish:", "tools.translate-models:"}),
     # copied between tools that load nothing of each other before the rule reached tools/ (2026-12-06):
     # shared when one of them next changes, never copied again
-    frozenset({"tools.filter-lists:", "tools.provider-check:"}),
     frozenset({"tools.release-notice:", "tools.update-candidates:"}),
     frozenset({"tools.inventory:", "tools.maintenance-ledger:"}),
     frozenset({"tools.no-regression:", "tools.test-categories:"}),

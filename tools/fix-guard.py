@@ -339,14 +339,17 @@ OWN_CPU = re.compile(r"(?:-m(?:arch|tune|cpu)|\btarget-cpu)=native\b|-xHost\b")
 CHECK_OFF = re.compile(r"--allow-multiple-definition\b|\bmuldefs\b|--unresolved-symbols=ignore[\w-]*|--noinhibit-exec\b"
                        r"|--allow-shlib-undefined\b|--warn-unresolved-symbols\b|-fpermissive\b"
                        r"|\|\|\s*(?:true|:|exit\s+0)(?=\s*(?:$|[;)}]))")
-# the commands that check what a build made: a change never leaves a script without one it had (attempt 10 of that
-# pull request put a copy in the place of the packaging check)
-BUILD_CHECK = re.compile(r"\b(?:auditwheel|ctest|pytest|namcap|twine\s+check|cargo\s+test|make\s+(?:check|test))\b")
+# the commands that check what a build made: a change never leaves a script running one fewer times than it did
+# (attempt 10 of that pull request put a copy in the place of the packaging check). The tool with what it is told
+# to do, counted: the line that installs it names it too, and stayed (2026-12-22, the review of that pull request)
+BUILD_CHECK = re.compile(r"\b(?:auditwheel\s+repair|ctest|pytest|namcap|twine\s+check|cargo\s+test"
+                         r"|make\s+(?:check|test))\b")
 # nor by building less: an option of the build set off (cmake's and meson's -D<NAME>=OFF, in each word they read as
-# off) takes a part of what the users have away (2026-12-22, the same pull request, docs/automat/JAMS.md 96: four of
+# off and each way they read the option: -D NAME=OFF, -DNAME:BOOL=OFF, and in quotes, which _parts_off takes away)
+# takes a part of what the users have away (2026-12-22, the same pull request, docs/automat/JAMS.md 96: four of
 # six answers switched off the choice of the processor's instructions at run time, the link passed, and the answer
 # was kept as a step forward)
-PART_OFF = re.compile(r"(?<![\w-])-D(\w+)=(?:OFF|NO|FALSE|N|0|IGNORE|NOTFOUND|disabled)(?![\w.-])", re.I)
+PART_OFF = re.compile(r"(?<![\w-])-D\s*(\w+)(?::\w+)?=(?:OFF|NO|FALSE|N|0|IGNORE|NOTFOUND|disabled)(?![\w.-])", re.I)
 # a key or token in a change (one place for every checker: tools/automat-rules.py, tools/autofix-reserve.py)
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
                     r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
@@ -948,20 +951,21 @@ def _shell_commands(text):
 
 def _checks_off(old, new):
     """What a change of a script switches off of the build's own checks: each mark of CHECK_OFF it has more of
-    than before, and each checking command (BUILD_CHECK) the script had and no longer has. Taking a mark away,
-    or changing how a check is called, is never refused."""
-    def found(rx, text):
-        return collections.Counter(re.sub(r"\s+", "", m[0]) for cmd in _shell_commands(text) for m in rx.finditer(cmd))
-    more, gone = found(CHECK_OFF, new) - found(CHECK_OFF, old), set(found(BUILD_CHECK, old)) - set(found(BUILD_CHECK, new))
+    than before, and each checking command (BUILD_CHECK) the script runs fewer times than it did. Taking a mark
+    away, or changing how a check is called, is never refused."""
+    def found(rx, text, gap=""):
+        return collections.Counter(re.sub(r"\s+", gap, m[0]) for cmd in _shell_commands(text) for m in rx.finditer(cmd))
+    more = found(CHECK_OFF, new) - found(CHECK_OFF, old)
+    fewer = found(BUILD_CHECK, old, " ") - found(BUILD_CHECK, new, " ")
     return ["a line switches off a check of the build itself, %s" % mark for mark in sorted(more)] + \
-        ["a check of what the build made is taken away, %s" % tool for tool in sorted(gone)]
+        ["a check of what the build made is taken away, %s" % tool for tool in sorted(fewer)]
 
 
 def _parts_off(old, new):
     """The parts of what a script builds that a change switches off: each option (PART_OFF) off after it that was
     not off before, on or not named. One already off, and one switched on again, are never refused."""
     def off(text):
-        return {m[1] for cmd in _shell_commands(text) for m in PART_OFF.finditer(cmd)}
+        return {m[1] for cmd in _shell_commands(text) for m in PART_OFF.finditer(re.sub(r"[\"']", "", cmd))}
     return ["a line switches off a part of what it builds, %s" % part for part in sorted(off(new) - off(old))]
 
 

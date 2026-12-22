@@ -865,19 +865,6 @@ jobs:
           print("brought up to date with main: %s" % commit if commit else "not brought up to date: %s" % why)
           sys.exit(0 if commit else 1)' "$GITHUB_REPOSITORY" "$PUSH_BRANCH" "$CHECKOUT" "$RUNNER_TEMP/context/repair"); then
               echo "$refreshed" | tee -a "$GITHUB_STEP_SUMMARY"
-              # main, just merged in, has the same failure (the same job of a slow proof failed at the same step in
-              # main's own run of that commit): the refresh brought it along, and the tests and the proof on the
-              # refreshed commit would say so again an hour later with no AI asked (2026-12-20, JAMS.md 60). The
-              # same round goes on at once on that commit; any doubt ends the round here as before
-              commit=$(printf '%s' "$refreshed" | sed -n 's/^brought up to date with main: \([0-9a-f]\{40\}\)$/\1/p')
-              left=$(python3 -I tools/automat-fix.py left --github "$GITHUB_REPOSITORY" \
-                  --failure "$RUNNER_TEMP/context/failure.md" || true)
-              if [ -n "$commit" ] && [ "$left" = yes ] && retry gh workflow run automat-fix.yml --ref main \
-                  -f source_run="$SOURCE" -f failed_run="$FAILED" -f checkout="$commit" -f push_branch="$PUSH_BRANCH" \
-                  -f push_tip="$commit" -f workflow="$WORKFLOW" -f kind="$KIND" -f attempt="$ATTEMPT" -f round="$ROUND"; then
-                echo "main, merged in, has the same failure: the round goes on at once on the refreshed commit" \
-                    | tee -a "$GITHUB_STEP_SUMMARY"
-              fi
               exit 0
             fi
             wait_round "${refreshed:-not brought up to date}"
@@ -949,22 +936,17 @@ jobs:
           [ -n "$used" ] || used="$winner"
           git fetch -q origin "$CHECKOUT"
           git fetch -q origin "+refs/heads/$PUSH_BRANCH:refs/remotes/origin/$PUSH_BRANCH" 2> /dev/null || true
-          # main's own tools, before the branch's commit is checked out (its tools may be older)
-          t="$RUNNER_TEMP/trusted"
-          mkdir -p "$t"
-          for f in automat-rules.py fix-guard.py builder-anchor.py prepare-maintenance.py autofix-plan.py \
-              security-fix.py maintenance-report.py test-categories.py autofix-inner.py automat-trial.py \
-              automat-fix.py automerge.py automat-memory.py; do
-            cp "tools/$f" "$t/"
-          done
+          # main's own tools, whole and where they are: the branch's commit goes in a work tree of its own, as in
+          # the jobs base, ask and check (its tools may be older, and nothing of it runs here)
+          t="$GITHUB_WORKSPACE/tools"
           # what the judge proved of it; an untested fix (no test named the error) gets the lines of the failed jobs
           # it must make pass on its commit before the merge (tools/automat-rules.py PROOF_NEEDED, tools/automerge.py
-          # failed_job_unproven), read from main's workflows before the branch is checked out
+          # failed_job_unproven), read from main's workflows
           proven=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("verdict", ""))' \
               "$RUNNER_TEMP/verdicts/verdict-$winner/verdict.json")
           : > "$RUNNER_TEMP/proof"
           # never pushed without them: unwritten, the fix would merge on the other checks alone (2026-12-19, JAMS.md
-          # 40: the copy lacked a tool the rules load, the error was dropped and no fix got its lines)
+          # 40: a tool the rules load was missing, the error was dropped and no fix got its lines)
           if [ "$proven" = untested ] && ! python3 -I -c 'import importlib.util,sys
           s = importlib.util.spec_from_file_location("rules", sys.argv[1]); m = importlib.util.module_from_spec(s)
           s.loader.exec_module(m)
@@ -973,7 +955,8 @@ jobs:
             wait_round "the proof an untested fix needs could not be written"
             exit 0
           fi
-          git checkout -q --detach "$CHECKOUT"
+          git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"
+          cd "$RUNNER_TEMP/copy"
           # the same rules once more, on the very change that is committed (the check job already judged where
           # the error was, for YouTube's ad blocking, AUTOMAT's own tools and a workflow's own step: here only the
           # rest); no AI runs here
@@ -1157,7 +1140,7 @@ jobs:
           {
             echo "**Automatic fix, attempt $ATTEMPT** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), AUTOMAT's simple chain, round $ROUND: $HOW ($USED, $PROVEN)."
             echo
-            echo "The whole tests run on this branch now; when they are green and one other AI approved this commit, the verified merge takes it."
+            echo "The checks of this branch run on this commit now (where no test could judge the fix, the failed job itself first); when they are green and one other AI approved this commit, the verified merge takes it."
           } > "$body"
           title="Automatic fix: \"$WORKFLOW\" failed"
           if [ "$REPAIR" = "yes" ]; then
@@ -1173,8 +1156,8 @@ jobs:
           elif [ "$KIND" = "security" ]; then
             # WP6: a fix of a security finding on its isolated branch: the report in the candidate's format
             git log --format='%h %s' "origin/main..$new" > "$RUNNER_TEMP/commits.txt" || true
-            # main's copy (the step before kept it): this job runs no code of the branch, as it holds the owner's token
-            python3 -I "$RUNNER_TEMP/trusted/security-fix.py" report --out "$body" --branch "$PUSH_BRANCH" --run "$RUN_URL" \
+            # main's own tool (the checkout is main's): this job runs no code of the branch, as it holds the owner's token
+            python3 -I tools/security-fix.py report --out "$body" --branch "$PUSH_BRANCH" --run "$RUN_URL" \
               --autofix "$WORKFLOW" --commits "$RUNNER_TEMP/commits.txt" || true
             title="Security fix: \"$WORKFLOW\" failed on $PUSH_BRANCH"
           fi
@@ -1186,7 +1169,7 @@ jobs:
             {
               echo "**A reserved part repaired, attempt $ATTEMPT** after a failure of \"$WORKFLOW\" ([run]($RUN_URL)), AUTOMAT's simple chain, round $ROUND ($USED)."
               echo
-              echo "AUTOMAT found the error in a part no AI changes otherwise (tools/automat-rules.py rule 11). The whole tests run on this branch now, and two AIs of other providers review it. The verified merge never takes it: once ready, it waits for the owner's signature (tools/publish.py asks before signing). A workflow or an action is here as data only (.automat/reserved/): nothing of it runs before the owner approves it, and then tools/publish.py puts it in its file's place."
+              echo "AUTOMAT found the error in a part no AI changes otherwise (tools/automat-rules.py rule 11). The checks of this branch run on this commit now, and two AIs of other providers review it. The verified merge never takes it: once ready, it waits for the owner's signature (tools/publish.py asks before signing). A workflow or an action is here as data only (.automat/reserved/): nothing of it runs before the owner approves it, and then tools/publish.py puts it in its file's place."
             } > "$body"
             title="Reserved repair: \"$WORKFLOW\" failed (${PUSH_BRANCH#automation/reserved/})"
             labels="autofix,automat-reserved"
@@ -1247,17 +1230,17 @@ jobs:
           SECOND: ${{ steps.fix.outputs.second }}
         run: |
           retry() { n=1; until "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 15)); n=$((n + 1)); done; }
-          t="$RUNNER_TEMP/trusted"
           patch="$RUNNER_TEMP/verdicts/verdict-$SECOND/fix.patch"
           [ -s "$patch" ] || patch="$RUNNER_TEMP/answers/answer-$SECOND/fix.patch"
-          trial=$(python3 -I "$t/automat-trial.py" make --checkout "$CHECKOUT" --beside "$NEW" --branch "$PUSH_BRANCH" \
-              --patch "$patch" --answer "$RUNNER_TEMP/answers/answer-$SECOND/fix.patch" \
+          trial=$(python3 -I tools/automat-trial.py make --root "$RUNNER_TEMP/copy" --checkout "$CHECKOUT" \
+              --beside "$NEW" --branch "$PUSH_BRANCH" --patch "$patch" \
+              --answer "$RUNNER_TEMP/answers/answer-$SECOND/fix.patch" \
               --status "$RUNNER_TEMP/answers/answer-$SECOND/reserve.json" | tail -n 1)
           if ! printf '%s' "$trial" | grep -Eq '^[0-9a-f]{40}$'; then
             echo "no second answer is tried: $trial" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          to=$(python3 -I "$t/automat-trial.py" branch --branch "$PUSH_BRANCH")
+          to=$(python3 -I tools/automat-trial.py branch --branch "$PUSH_BRANCH")
           auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=$to&per_page=30" \
               --jq '.workflow_runs[] | select(.status != "completed") | .id' 2> /dev/null | while read -r old; do
@@ -1269,7 +1252,7 @@ jobs:
             exit 0
           fi
           started=yes
-          for workflow in $(python3 -I "$t/automat-trial.py" proofs --commit "$trial"); do
+          for workflow in $(python3 -I tools/automat-trial.py proofs --commit "$trial"); do
             retry gh workflow run "$workflow" --ref "$to" || started=""
           done
           if [ -z "$started" ]; then
