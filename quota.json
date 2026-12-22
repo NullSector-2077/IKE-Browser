@@ -1955,37 +1955,37 @@
      },
      "classes": {
       "2": {
-       "requests": 47,
-       "tokens": 233513
+       "requests": 48,
+       "tokens": 235929
       }
      },
      "observed": {
       "requests": {
-       "at": 1797952162,
+       "at": 1797958618,
        "limit": 100,
-       "mark": 47,
-       "model": "openai/gpt-oss-20b",
+       "mark": 48,
+       "model": "openai/gpt-oss-120b",
        "remaining": 98,
        "reset": 1728,
        "window": "day"
       },
       "tokens": {
-       "at": 1797952162,
+       "at": 1797958618,
        "limit": 8000,
-       "mark": 233513,
-       "model": "openai/gpt-oss-20b",
-       "remaining": 6465,
-       "reset": 12,
+       "mark": 235929,
+       "model": "openai/gpt-oss-120b",
+       "remaining": 5770,
+       "reset": 17,
        "window": "minute"
       }
      },
-     "requests": 47,
+     "requests": 48,
      "rounds": {
       "no-patch": 6,
       "patch": 7
      },
      "spent": "",
-     "tokens": 233513
+     "tokens": 235929
     },
     "Kilo": {
      "by": {
@@ -2000,17 +2000,17 @@
      },
      "classes": {
       "2": {
-       "requests": 30,
-       "tokens": 779522
+       "requests": 32,
+       "tokens": 786056
       }
      },
      "observed": {},
-     "requests": 30,
+     "requests": 32,
      "rounds": {
       "patch": 13
      },
      "spent": "",
-     "tokens": 779522
+     "tokens": 786056
     },
     "OpenCode": {
      "by": {
@@ -2053,18 +2053,18 @@
      },
      "classes": {
       "2": {
-       "requests": 57,
-       "tokens": 1839246
+       "requests": 60,
+       "tokens": 1849804
       }
      },
      "observed": {},
-     "requests": 57,
+     "requests": 60,
      "rounds": {
       "no-patch": 1,
       "patch": 12
      },
      "spent": "",
-     "tokens": 1839246
+     "tokens": 1849804
     },
     "Routeway": {
      "by": {
