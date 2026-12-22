@@ -522,7 +522,7 @@ tested again, and when everything is green it goes to main. Multiple errors, mul
 judge; a review, not too strict."
 
 1. **Find and isolate.** A failure of the tests goes to the plan (`tools/autofix-plan.py`: which branch, the
-   failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
+   failure), which hands every fix it decides to
    `automat-fix.yml`. There the failing tests run again on the branch's copy, once a round in the job `base`
    (no key; its result kept for the asks and the checks, docs/automat/PREPARE.md), with its built AdBlock engine
    (`tools/autofix-inner.py engine`: without it the tests that need it are skipped, and a skipped test counts
@@ -859,7 +859,7 @@ starts from the refused commit, whose code holds the fix.
 Since 2026-12-02 (the owner's decision: the old automatic fix never repaired anything by itself, the simple chain
 did on its first night) it takes every branch
 of the automation, `main`'s fix, the security fixes and the builders' repair included, failing tests named
-or not (`tools/automat-chain.json`). The old fix's jobs are removed step by step. Under the same rules ten real faults of November
+or not. The old fix's jobs are removed step by step. Under the same rules ten real faults of November
 (fixes on `main` whose own tests fail before them) can be repaired; under the old ones one could.
 
 ### AUTOMAT's watch: where the error happened (2026-12-01)

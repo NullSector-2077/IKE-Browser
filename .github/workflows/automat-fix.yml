@@ -2,8 +2,8 @@
 # tests, finds the error, isolates it with a part above and below and gives it to the AIs; the AIs fix it, that
 # part is tested again, and when everything is green it goes to main. The tests are the judge; a light review."
 #
-# Started by the automatic fix's plan (autofix.yml, job simple) for a failure whose branch uses the simple chain
-# (tools/automat-chain.json), and by itself for the next round. A round:
+# Started by the automatic fix's plan (autofix.yml, job simple) for every fix it decides, and by itself for the
+# next round. A round:
 #
 # prep:    no AI: the plan's failure, AUTOMAT's memory, what real work is pending, who can be asked, the tests
 #          GitHub's machines broke (tools/automat-rules.py rule 9).
