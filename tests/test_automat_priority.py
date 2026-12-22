@@ -598,7 +598,8 @@ def test_a_fix_of_the_ci_is_deferred_by_the_reserve_chain_with_no_model_asked(tm
                              "--quota-pending", str(pending), "--candidate", candidate], env=env, opener=opener) == 0
         result = json.loads(status.read_text("utf-8"))
         assert result["result"] == "budget" and result["no_provider"] is True        # the work waits: deferred
-        assert all("paused for real updates first" in why for why in result["budget"].values())
+        for name in ("Groq", "OpenRouter", "Z.AI"):         # each one's reason, as the message says it
+            assert re.search(re.escape(name) + r" \([^;]*paused for real updates first", result["message"]), name
         assert asked == [registry.OPENROUTER_KEY_INFO]                       # only the account was read
         assert json.loads(usage.read_text("utf-8"))["calls"] == []
 

@@ -506,7 +506,7 @@ the next model is asked.
 (2026-12-03, cleanup of the simple chain: the reserve's old modes were removed: the inner loop with its
 strict format, cheap checks and rounds, the routing by kind of task, the rotation of `--first`/`--order`, and
 the `--security`, `--builder`, `--lists`, `--allow-adblock`, `--auto` and `--tier-b` runs. The reserve has
-only AUTOMAT's simple rules now; `--simple` is still accepted.)
+only AUTOMAT's simple rules now.)
 
 **Stricter gate of the fingerprint protection** (2026-11-24; removed on 2026-12-03 with the old chain,
 the owner's decision: "remove the corrections the old chain needed"). It asked three reviewers and only
@@ -565,7 +565,7 @@ judge; a review, not too strict."
    an earlier answer, which the fix may have to correct or take away (2026-12-05, a simulated Qt update: a line a kept
    answer had put at the top of `ike/window.py` made the later answers fail, and no AI took it away). It says
    what was changed, never which change is right.
-2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
+2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py`), each with the failure,
    the code and AUTOMAT's memory of what was already tried and failed (never to be repeated): what `base`
    prepared, nothing of the branch run where the keys are.
 3. **The quick check.** Each answer on its own copy, with no key (against `base`'s preparation only when its

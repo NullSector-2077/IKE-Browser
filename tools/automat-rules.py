@@ -921,7 +921,7 @@ def main(argv=None):
     ap.add_argument("--reserved", default="", help="the reserved part of rule 11's branch (reserved_part)")
     ap.add_argument("--as-data", action="store_true",
                     help="once applied, a reserved workflow's new content kept as data (rule 11: keep_as_data)")
-    a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
+    a = ap.parse_args(argv)
     text = Path(a.patch).read_text("utf-8", errors="replace")
     if not text.strip():
         print("an empty patch: nothing to apply")
