@@ -56,7 +56,7 @@ for sub in "spdlog v$SPDLOG_VERSION" "cpu_features v$CPU_FEATURES_VERSION"; do
 done
 cmake -S "$work/ct2" -B "$work/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_PREFIX_PATH="$work/prefix" \
-  -DCMAKE_CXX_FLAGS="-msse4.1 -fvisibility=hidden" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
+  -DCMAKE_CXX_FLAGS="-msse4.1" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF
 cmake --build "$work/ct2-build" -j "$jobs" --target install
 strip --strip-unneeded "$work"/prefix/lib/libctranslate2.so.*.*.*
