@@ -2488,6 +2488,102 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -fvisibility-inlines-hidden\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "1e8f4610c3af70f3",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.8-flash",
+    "outcome": "candidate",
+    "ph": "1e8f4610c3af70f3",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La compilazione di CTranslate2 falliva in fase di link a causa di simboli duplicati delle funzioni template tra kernels.cc e kernels_avx*.cc quando compilati con GCC 15. Aggiungendo l'opzione -DCMAKE_POSITION_INDEPENDENT_CODE=ON alla configurazione di CTranslate2 e compilando le "
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/translate-update.py: the change adds the name shutil (nothing new may reach the network, the system, files or other code)",
+    "files": [],
+    "model": "openai/gpt-oss-120b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DCT2_AVX_KERNELS=OFF -DCT2_AVX2_KERNELS=OFF",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "8f3e5aaa267933ad",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "outcome": "candidate",
+    "ph": "8f3e5aaa267933ad",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build del runtime di traduzione fallisce in fase di link: CTranslate2 definisce le stesse funzioni CPU sia in kernels.cc che nei file kernels_avx.cc/kernels_avx2.cc, creando definizioni multiple. Si risolve disabilitando i kernel AVX/AVX2 al momento della compilazione di CTran"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix (error): it wrote again a patch that had already failed",
+    "files": [],
+    "model": "flint-v1.1-free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenCode",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -fvisibility=hidden\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "7de1f8bf6dad779f",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-darksoul:free",
+    "outcome": "candidate",
+    "ph": "7de1f8bf6dad779f",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build del runtime di traduzione falliva a causa di definizioni multiple di funzioni C++ durante la fase di link (multiple definition error). Questo accadeva perch\u00e9 le funzioni template di CTranslate2 venivano compilate sia in kernels.cc che nei file specifici per l'architettur"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -fvisibility=hidden\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "7de1f8bf6dad779f",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 879fee3..c7c4425 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -56,7 +56,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_CXX_FLAGS=\"-msse4.1 -fvisibility=hidden\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "ph": "7de1f8bf6dad779f",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La compilazione di CTranslate2 falliva con errori di 'multiple definition' per le funzioni AVX/AVX2 (exp, log, sin, cos, tanh, gelu, sigmoid, softmax, layer_norm, ecc.) perch\u00e9 i file kernels_avx.cc e kernels_avx2.cc definivano le stesse funzioni template gi\u00e0 presenti in src/cpu/k",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@c23ef6f2776c8ef9": [
@@ -4286,9 +4382,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T00:55:58Z",
+   "at": "2026-12-22T01:43:54Z",
    "date": "2026-12-22",
-   "n": 91,
+   "n": 93,
    "sig": "bdba72d08fb83e48",
    "since": "2026-12-22"
   },
