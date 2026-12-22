@@ -1996,7 +1996,9 @@ left free (21, the old recipes, 2026-12-07).
   the list writes them, its own rewriting counted (what `sanitize` does not pass on as written, and what the
   engine does not read of the rest), with the text the run read. `tools/filter-lists.py` `compare`: a rule main
   applies that the candidate does not is a failure, whoever drops it; a list whose text changed between the two
-  readings, or a run that could not load the rewriting, is not verified (never passed). `tests.yml` keeps the
+  readings, or a run that could not load the rewriting, is not verified (never passed). So that the text does
+  not change, the job reads every list once (`--lists-kept`): the second engine reads what the first read.
+  `tests.yml` keeps the
   comparison with the job's results, and `tools/ai-review.py` `measured` gives the reviewers, after the failure,
   what the checks measured on the commit against main: the lists rule by rule, "Nothing gets worse" by what it
   compares, the fingerprinting rows. Their instructions say what it is: a rule, a request or a value it shows
@@ -2013,7 +2015,8 @@ left free (21, the old recipes, 2026-12-07).
   two engines built here and each side's own rewriting: main does not apply 2,774 rules, 2,767 of them pop-up
   rules; the candidate with the AIs' fix does not apply 2,767 and loses none ("every rule main applies is
   applied here"); a made-up fix that also drops the rules with `third-party` loses 1,804 and fails, where the
-  engine's share still said 0.0%.
+  engine's share still said 0.0%. The whole step as the job runs it, on the twelve default lists of that day:
+  passed, a line a list, and what the reviewers read still holds the failed test's assertion.
 - **Rule**: a judge who cannot know a fact will decide by caution, and caution refuses a good fix as readily as
   a bad one. What can be measured is measured by the automation and given to whoever judges; what is left to
   judgement is only what no measure says.

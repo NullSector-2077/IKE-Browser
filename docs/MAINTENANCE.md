@@ -2265,7 +2265,9 @@ rewriting counted (`tools/check-components.py` `not_applied`: what
 `ike/blocker.py` `sanitize` does not pass on as the list writes it, and what
 the engine does not read of the rest): a rule `main` applies that the
 candidate does not fails it, whoever drops it; a list whose text changed
-between the two readings is not verified. The engine's unread share alone
+between the two readings is not verified, and so that it does not, the job
+reads every list once and both engines read that (`--lists-kept`). The
+engine's unread share alone
 never saw what the rewriting drops (`docs/automat/JAMS.md` 104). The result
 is kept with the job's results, and the AI reviewers of the commit read it.
 
