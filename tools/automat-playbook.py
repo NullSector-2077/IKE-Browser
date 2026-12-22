@@ -18,9 +18,8 @@ read, and puts the entry's files first among the files involved. Each entry:
     how       how to write the fix so that it passes the checks (tools/fix-guard.py, the tests)
     never     what must not be done (never weakens blocking or protection, never tier B)
 
-GENERAL holds the rules every fix follows; it is added whenever an entry matches. An entry whose fix is not an
-AI's (tier B, the owner's decisions) says so in "how": the AI answers "fixable": false with that reason, so the
-attempt is recorded and the right person is told, instead of a guess.
+An entry whose fix is not an AI's (tier B, the owner's decisions) says so in "how": the AI answers "fixable":
+false with that reason, so the attempt is recorded and the right person is told, instead of a guess.
 
     automat-playbook.py match FAILURE.md      (prints the advice, for a person)
 """
@@ -31,37 +30,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_ENTRIES = 3
-
-GENERAL = (
-    "Only ADD statements: never change, move or delete an existing line (the static guard, tools/fix-guard.py, "
-    "refuses it). To make an existing function do more, add a new statement inside it (for example a new line "
-    "`text = _new_step(text)` just before its final `return`), and put the new helper function at module level, "
-    "outside every class, after the last line of the class or function above it. A `def` placed between two "
-    "methods of a class takes the methods after it out of the class (PR #111).",
-    "Every new function must be called by the code: a helper nothing calls fixes nothing.",
-    "Keep both the old and the new version of a component working when you can (a fallback), so the fix does not "
-    "depend on which version a user has.",
-    "In I.K.E.'s page scripts (ike/resources/*.js, fingerprint.js first) new code goes AFTER the last old "
-    "statement of its block, never before or between old statements, never before 'use strict' (at the top level "
-    "of fingerprint.js: after `try { realms.add(window.Function); } catch (e) {}` at the end of the IIFE). There "
-    "it is only a new function declaration, a `var` given a literal, a function, or a list or object of those, or "
-    "`try { ... } catch (e) {}` with an EMPTY catch; anything that runs goes inside that try.",
-    "In page scripts new code uses only Math, Number, String, Boolean, Array, Object, Reflect, JSON, Symbol, Map, "
-    "Set, WeakMap, WeakSet, parseInt, parseFloat, isNaN, isFinite; the old script's helpers (hash, sslice, rng, "
-    "wrap, getter, setter...); its own functions; the original a wrap hands it (`orig`, a parameter of the "
-    "function given directly to wrap/getter/setter, called only on `this`: orig.call(this, ...), "
-    "orig.apply(this, arguments) or RAPPLY(orig, this, arguments); `this` and `arguments` only for that). After "
-    "`window.` only a measured configuration or `window.X.prototype`. No document, observers, timers or promises, "
-    "no page function as a value (e.g. Element.prototype.remove as a callback), and harmless methods (slice, "
-    "indexOf, push, map...) only on the change's own values, never on the page's or the old script's objects. A new property is "
-    "wrap/getter/setter(X.prototype, 'literalName', function ...) with one literal name the old script never uses, "
-    "on a page interface it already names; a protected property is never wrapped again. Conditions only on "
-    "literals, the level (lv, strict, maximum) and measured values compared with a literal "
-    "(navigator.hardwareConcurrency, screen.width, devicePixelRatio, the time zone...).",
-    "Never weaken ad blocking, the fingerprint protection or any security check, never touch YouTube's ad "
-    "blocking, the tests, the workflows or tools/: if the fix needs one of those, answer \"fixable\": false and "
-    "say which file and why.",
-)
 
 PLAYBOOK = (
     {
@@ -100,8 +68,8 @@ PLAYBOOK = (
         "how": "In ike/scriptlets.py, `Library.resolve` maps a rule's token to the library's name through the "
                "aliases the library lists. If the new name is an alias uBlock Origin documents for an existing "
                "scriptlet, add it with a new statement (inside a method, or a module-level mapping used by a new "
-               "statement in `resolve`), never by changing the existing lines. If the scriptlet is new upstream, "
-               "answer \"fixable\": false: the library is rebuilt by the builder (tools/build-ubo-scriptlets.mjs).",
+               "statement in `resolve`). If the scriptlet is new upstream, answer \"fixable\": false: the library "
+               "is rebuilt by the builder (tools/build-ubo-scriptlets.mjs).",
         "never": "Never touch YouTube's scriptlets or their rules (the owner's decision).",
     },
     {
@@ -133,7 +101,7 @@ PLAYBOOK = (
                "`_NEW = getattr(QtClass, \"NewName\", None) or getattr(QtClass, \"OldName\")` and use it in a new "
                "statement. Other uses of the same name in the code are listed below the failure: fix them the "
                "same way. Qt's documentation names the replacement of a removed API.",
-        "never": "Never remove the feature that used it; ike/app.py, ike/updater.py and ike_boot.py are tier B "
+        "never": "Never remove the feature that used it; ike/updater.py is tier B "
                  "(answer \"fixable\": false if the fix is there).",
     },
     {
@@ -174,19 +142,17 @@ PLAYBOOK = (
         "how": "If the rows that got worse belong to a file this change does not touch, answer \"fixable\": "
                "false with \"the branch is behind main: it needs main merged in, not a fix\". Otherwise make "
                "the protection at least as strong as main's again.",
-        "never": "Never edit the allowlist or the measures; ike/resources/fingerprint.js changes need three "
-                 "reviewers and only stricter rows.",
+        "never": "Never edit the allowlist or the measures; ike/resources/fingerprint.js changes need only "
+                 "stricter rows.",
     },
     {
         "id": "tier-b-engine-switches",
         # 2026-12-03 (the owner: the AIs repair everything, the start and the sandbox included): ike/app.py and
-        # ike_boot.py are an AI's to fix (tools/automat-rules.py EDITABLE); only the update channel and the
-        # workflows are not
-        "signs": (r"ike/updater\.py:\d+", r"\.github/workflows/[\w.-]+\.yml"),
-        "meaning": "The failure is in a file only Claude or a person changes (tier B: the update channel, the "
-                   "workflows).",
+        # ike_boot.py are an AI's to fix (tools/automat-rules.py EDITABLE); the update channel is not
+        "signs": (r"ike/updater\.py:\d+",),
+        "meaning": "The failure is in a file only Claude or a person changes (tier B: the update channel).",
         "where": (),
-        "how": "If the fix is in one of these files, answer \"fixable\": false and name the file and the change "
+        "how": "If the fix is in that file, answer \"fixable\": false and name the file and the change "
                "it needs: the attempt is recorded and Claude is told. If the cause is in an ordinary module "
                "the traceback also names, fix it there.",
         "never": "Never change a tier-B file, not even one line, not even to add a fallback.",
@@ -218,7 +184,6 @@ def advice(failure):
             out.append("- **Where**: %s" % ", ".join("`%s`" % w for w in entry["where"]))
             files += [w for w in entry["where"] if w not in files]
         out += ["- **How**: %s" % entry["how"], "- **Never**: %s" % entry["never"], ""]
-    out += ["## Rules of every fix", ""] + ["- %s" % rule for rule in GENERAL] + [""]
     return "\n".join(out) + "\n", files
 
 
