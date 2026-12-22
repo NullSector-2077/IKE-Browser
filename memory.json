@@ -231,13 +231,13 @@
    {
     "change": "-DENABLE_CPU_DISPATCH=ON -DCT2_CPU_DISPATCH=GENERIC -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
     "date": "2026-12-22",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof stopped at: collect2: error: ld returned 1 exit status, tried beside the fix a round took (Z.AI / glm-4.5-flash)",
     "did": "ee0ebb0436f142cc",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.5-flash",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "ee0ebb0436f142cc",
     "proof": "untested",
     "provider": "Z.AI",
@@ -306,14 +306,13 @@
    {
     "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
     "date": "2026-12-22",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: auditwheel repair: error: argument --plat: invalid choice: 'manylinux_2_43_x86_64' (choose from 'manylinux_2_41_x86_64', 'manylinux_2_40_x86_64', 'manylinux_2_39_x86_64', 'manylinux_2_38_x86_64', 'man (error a0924cc1cfa1372c)",
     "did": "c0bbddf5be8e10df",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "iceman-free",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex e4fbc35..047933e 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -67,7 +67,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n build \"$work/ct2-build\"\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "outcome": "tests-failed",
     "ph": "c0bbddf5be8e10df",
     "proof": "untested",
     "provider": "OpenCode",
@@ -431,9 +430,9 @@
  "solved": {},
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T11:21:09Z",
+   "at": "2026-12-22T11:39:55Z",
    "date": "2026-12-22",
-   "n": 8,
+   "n": 9,
    "sig": "bdba72d08fb83e48",
    "since": "2026-12-22"
   }
