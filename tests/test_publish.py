@@ -496,6 +496,15 @@ def test_a_signature_builds_a_neutral_package_and_stops_on_a_trace(monkeypatch, 
     (tmp_path / "stable.json").write_text('{"built": "%s"}' % Path.home())
     with pytest.raises(publish.Stop, match="stable.json: contiene il percorso"):
         publish.no_traces([tmp_path / "stable.json"])
+    with pytest.raises(publish.Stop, match="non riesco a leggere quello che sto per pubblicare"):
+        publish.no_traces([tmp_path / "not-there.json"])
+
+    def no_zstd(*options, data=None):
+        raise FileNotFoundError("zstd")
+    monkeypatch.setattr(build_traces, "_zstd", no_zstd)
+    built = ()
+    with pytest.raises(publish.Stop, match="non riesco a togliere dal pacchetto"):
+        publish.build_package("1.2.5", "1")
     src = (ROOT / "tools" / "publish.py").read_text("utf-8")
     body = src[src.index("def publish(a):"):]
     assert body.index("build_package(") < body.index('"make-release.py"') < body.index("no_traces(assets)") \

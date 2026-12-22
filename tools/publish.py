@@ -398,7 +398,10 @@ TRACES = {"folder": "contiene il percorso di una cartella di questo computer",
 def no_traces(files):
     """Stops when a file about to be published holds something of this computer (the owner's order of
     2026-12-01; tools/build-traces.py): a folder of the home or of the clone, makepkg's own list, a name."""
-    found = _tool("build-traces").traces(files, [Path.home(), ROOT])
+    try:
+        found = _tool("build-traces").traces(files, [Path.home(), ROOT])
+    except Exception as e:                       # a file that cannot be read is not published either
+        raise Stop("non riesco a leggere quello che sto per pubblicare (%s)" % e)
     if found:
         raise Stop("in quello che sto per pubblicare resta qualcosa di questo computer:\n%s\n"
                    "    Non pubblico niente. Non è un errore tuo: dillo a Claude, con queste righe."
@@ -425,7 +428,10 @@ def build_package(version, pkgrel):
     engine = ROOT / "pkg" / "ike-browser" / "usr" / "lib" / "ike-browser" / "vendor" / "adblock"
     if not (engine / "ike_adblock.abi3.so").is_file():
         raise Stop("makepkg non ha lasciato il motore dell'ad blocker in %s" % engine)
-    traces.neutral_package(pkg)
+    try:
+        traces.neutral_package(pkg)
+    except Exception as e:                       # zstd not there, a package that cannot be read: said plainly
+        raise Stop("non riesco a togliere dal pacchetto l'elenco che makepkg vi scrive (%s)" % e)
     no_traces([pkg])
     return pkg, engine
 
