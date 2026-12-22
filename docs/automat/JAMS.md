@@ -1413,7 +1413,8 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: an error is repaired where it is; the tool that found it is never told to look away.
 - **Still open**: the marks are a list, not a proof: a build can be made to look away in ways it does not
   name (a build option of the project itself, a Python tool's own call). The count reads the script's text: a
-  check named in an `echo` or in a comment at a line's end counts as run, and two lines that are the same
+  check named in an `echo` or another command's text counts as run (one left in a comment no longer does: it
+  occurred the day this was written, entry 102), and two lines that are the same
   count once; a check whose verdict is dropped (the `exit 1` after it taken away) or made empty by what it is
   told (attempts 20 and 34 asked for the tag `linux_x86_64`, which names no glibc) is not seen. Only the last
   occurred in the 62 real answers. The AI reviewer reads the rest.
@@ -1893,6 +1894,45 @@ left free (21, the old recipes, 2026-12-07).
   told apart either: the newest fix stays there already, since that error is no refused command. What the
   wrong take-back of attempt 43 left behind, the branch without it and its record as failed, is not undone by
   this rule: it reads the fixes that are on the branch.
+
+### 102. A check left as a comment at the end of its line counted as run (2026-12-22, PR #550, attempt 46)
+
+- **Sign**: the round asked for the packaging error (the wheel built on the builder's newer glibc does not hold
+  the tag it is given) took this answer as attempt 46: the line `if ! ... auditwheel repair --plat "$PLATFORM" \`
+  of `tools/build-translate-runtime.sh` became `if ! ... # auditwheel repair (disabled to avoid glibc symbol
+  errors) --plat "$PLATFORM" \`. The check of what the build made was switched off, and what followed it too:
+  the line after it, once its arguments, became a command of its own that is not found, so the branch that
+  stops the build was never taken. Other providers had answered the error itself in the same round (another
+  tag, the functions' older versions, a compiler's option).
+- **Cause**: the rule of entry 74 counts the lines that run a checking command before and after a change. It
+  read a script's commands with the comments that fill a whole line taken out, and joined a line ending in `\`
+  to the next before looking: the check's words after a `#` at the end of a line were still "the check, run",
+  and the count had not moved. Entry 74 named this under "Still open" in the morning; the first answer to do
+  it came in the afternoon.
+- **Done**: `tools/fix-guard.py` `_shell_run` reads a script as the shell runs it, for this count alone: each
+  line without its comment (`_uncommented`: a `#` that begins a word outside quotes, to the line's end), then
+  each continued line joined, for a comment continues nothing. The marks that switch a check off, the parts
+  switched off, the builder's own processor and what a script downloads or trusts are still read on every line,
+  comments too: those rules refuse what a change adds, and reading more is their safe side; a check is
+  counted only where it runs, which is the safe side of a rule that refuses what a change takes away.
+- **Guard**: `tests/test_automat_rules.py`,
+  `test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line`, eight rows: the answer's own shape
+  (the comment ending in `\`, the arguments on the next line), a check after `true #` and after `;#`, a
+  whole line made a comment (each refused); a comment beside the check that still runs, a `#` inside quotes,
+  `${#x}`, `$#` and an escaped quote before the check, a check written on two lines with a comment at its end
+  (each accepted). The first fails on the old rule. On the real files: the answer of attempt 46 is refused
+  ("a check of what the build made is taken away, auditwheel repair") and was accepted before; the link's fix
+  and the second answer of that round keep their verdict, as do the 62 real answers of entry 74 (13 refused,
+  49 accepted); in the repository's 24 scripts and workflows the same 21 checks are counted.
+- **Rule**: a rule that refuses what a change takes away counts a thing only where it works. What a rule itself
+  writes under "Still open" as "has not occurred" is the next answer's shortest way: a way through that costs
+  one line to close is closed when it is seen, not when it is used.
+- **Still open**: a check named in another command's text (`echo auditwheel repair`, `: auditwheel repair`, a
+  quoted argument) still counts as run, and so does one that can never be reached (`if false; then ...`):
+  telling them apart means reading the shell's grammar, and none occurred. A quote opened with `$'` and a
+  comment inside a here-document are read as any quote and any comment. The proof on the fix's own commit and
+  the reviewer of another provider still judge an answer the rule lets through; this one's proof was stopped
+  with AUTOMAT before it ended, so what it would have shown is not known.
 
 ## Prepared responses (what Claude does, in order)
 
