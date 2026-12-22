@@ -151,6 +151,7 @@ OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     "test-select", "test-categories", "shard-tests", "same-tree",
     # the signing, the release and the package, and what the owner reads before signing
     "publish", "make-release", "release-gate", "release-round", "release-notice", "sign-light", "pkgbuild-sync",
+    "build-traces",
     # what holds a key or a token in its own variables while it runs (the danger checks refuse a new line that
     # reads one or reaches out, not a line that passes on one already at hand)
     "autofix-reserve", "ai-quota", "upstream-diff", "opencode-cli",
