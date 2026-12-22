@@ -315,7 +315,8 @@ def _as_logged(workdir, failure, component, memory, root, wide):
                                      + mem.prompt_section(memory, component, sig), "utf-8")
     (auto / "tried.txt").write_text("\n".join(mem.tried_hashes(memory, component, sig)) + "\n", "utf-8")
     (auto / "tests.txt").write_text("", "utf-8")
-    (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(failure)) + rust_errors(failure)),
+    logged = mem._own(failure)               # once each: not again from the plan's note of the whole step's errors
+    (auto / "errors.txt").write_text("".join(e + "\n" for e in sorted(errors_in(logged)) + rust_errors(logged)),
                                      "utf-8")
     return _context(workdir, auto, root, wide, {"ok": True, "flaky": False, "tests": [], "signature": sig,
                                                 "untested": True, "why": ""})

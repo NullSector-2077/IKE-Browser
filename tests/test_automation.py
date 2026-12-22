@@ -439,7 +439,7 @@ def test_a_workflow_or_a_reserved_part_failing_again_is_repaired_by_an_ai(monkey
     the same way in a reserved part (a workflow of WORKFLOW_NEVER, a tool of OWN_NEVER in a daily workflow's log
     twice), the fix of main goes to that part's own branch, unless its pull request is open already."""
     rules = plan_tool._tool("automat-rules")
-    monkeypatch.setattr(plan_tool, "job_log", lambda repo, j, *a: log)
+    monkeypatch.setattr(plan_tool, "raw_log", lambda repo, j, *a: log)
     monkeypatch.setattr(plan_tool, "tip", lambda branch: "tip")
     monkeypatch.setattr(plan_tool, "local_actions", lambda sha, path, steps: [".github/actions/ike-test-env/action.yml"])
     monkeypatch.setattr(plan_tool, "open_pr", lambda repo, branch: run.get("_held", ""))
@@ -480,6 +480,47 @@ def test_plan_logs_are_cleaned_and_cut():
     assert "\x1b" not in out and "2026-11-17T" not in out
     assert out.endswith("line 1999") and "line 1000\n" not in out
     assert len(out) <= plan_tool.LOG_BYTES
+
+
+LINKED = "FAILED: [code=1] libx.so\n: && c++ -shared -o libx.so %s -lm\n" % ("a.o " * 400)
+TWICE = "".join("b.cc:(.text+0x%d): multiple definition of `f%d(int)'; a.o: first defined here\n" % (n, n) for n in range(40))
+
+
+@pytest.mark.parametrize("log, told, never", [
+    # PR #550: the link's own command, thousands of characters before the end; its many errors, one kind
+    (LINKED + TWICE, ["FAILED: [code=1] libx.so", ": && c++ -shared", "-lm", "`f0(int)'", "`f2(int)'",
+                      "(and 37 more error lines like the ones above)"], ["`f30(int)'"]),
+    # the first error, then a whole log of work that goes on after it
+    ("src/a.c:3:1: fatal error: zlib.h: No such file or directory\n    3 | #include <zlib.h>\n",
+     ["zlib.h: No such file", "    3 | #include <zlib.h>"], []),
+    ("bash: line 3: unzip: command not found\n", ["unzip: command not found"], []),
+    ("E   AttributeError: no attribute 'x'\nFAILED tests/test_a.py::test_x - AttributeError\n",
+     ["E   AttributeError: no attribute 'x'", "FAILED tests/test_a.py::test_x"], []),
+    ("thread 'main' panicked at src/lib.rs:9:5:\nboom\nKilled\n", ["panicked at src/lib.rs:9:5", "boom", "Killed"], []),
+    # what holds such words and says no error, and the step's own script
+    ("-- Looking for sys/x.h - not found\n[3/9] Building CXX object error.cc.o\nerrors: 0, updates: 1\n0 errors\n", [], []),
+])
+def test_every_error_of_the_whole_failed_step_reaches_the_ais(monkeypatch, log, told, never):
+    """The owner, 2026-12-22: "come fanno a risolvere le cose se automat non gli espone l'errore completo?" (JAMS.md
+    94). The AIs read the end of the failed step's log; the first error, however long before it, comes in a note after
+    it, whatever the program that says it, and reaches the AI with the smallest limit too. The failure's
+    signature and marks stay the ones of the log's end: the note is the plan's own."""
+    raw = ("##[group]Run bash build.sh\n\x1b[36;1mecho \"::error::never told\"\x1b[0m\n##[endgroup]\n" + log
+           + "".join("later work %d %s\n" % (n, "x" * 200) for n in range(400)) + "##[error]Process completed with exit code 1.")
+    monkeypatch.setattr(plan_tool, "raw_log", lambda repo, j: raw)
+    monkeypatch.setattr(plan_tool, "tip", lambda branch: "tip")
+    r = failed_run(_own_branch=False)
+    text = plan_tool._failure_text("o/r", r, [job("tests")], plan_tool.decide(r, [job("tests")], ""), None)[1]
+    end, _, note = text.partition("\n## %s `tests`" % plan_tool.STEP_ERRORS)
+    assert bool(note) == bool(told) and "later work 399" in end and not any(x in end for x in told)
+    memory, reserve = load("automat-memory"), load("autofix-reserve")
+    assert memory.signature(text) == memory.signature(end) and memory.marks(text) == memory.marks(end)
+    small = reserve.failure_within(text, 2000)
+    for said in told[:1]:
+        assert said in small and "later work 399" in small
+    for said in told:
+        assert said in note, note
+    assert not any(x in note for x in never + ["never told"]) and max(map(len, note.splitlines() or [""])) < 600
 
 
 # --- the weekly health check -------------------------------------------------------

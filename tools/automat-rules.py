@@ -355,7 +355,7 @@ REPLAYABLE = ("tests.yml", "arch.yml", "arch-testing.yml", "security.yml", "dail
 _JOB = re.compile(r"^## Job `([\w .()/,:+-]{1,120})`", re.M)
 # the plan's failure ends where the notes AUTOMAT adds begin (tools/automat-memory.py signature): never read past it
 _NOTES = re.compile(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                    r"|The fix of this attempt's last round|Every error of these tests)")
+                    r"|The fix of this attempt's last round|Every error of (?:these tests|the failed step))")
 
 
 def failed_jobs(failure, workflows=Path(".github/workflows")):
