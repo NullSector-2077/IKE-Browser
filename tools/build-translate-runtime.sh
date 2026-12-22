@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n
 SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major
 CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names
 SPM_VERSION=0.2.3
-PLATFORM=manylinux_2_31_x86_64  # glibc 2.31 (oldest supported, compatible with Arch Linux's newer glibc)
+PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer
 declare -A SPM_SHA256=(
   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2
   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612
@@ -51,7 +51,7 @@ build() {
 
 git clone -q --depth 1 --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"
 cmake -S "$work/onednn" -B "$work/onednn-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-  -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+  -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_CXX_FLAGS="-fno-math-errno" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \
   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE="CONVOLUTION;REORDER" \
   -DONEDNN_BUILD_GRAPH=OFF
@@ -67,7 +67,7 @@ for sub in "spdlog v$SPDLOG_VERSION" "cpu_features v$CPU_FEATURES_VERSION"; do
 done
 cmake -S "$work/ct2" -B "$work/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_PREFIX_PATH="$work/prefix" \
-  -DCMAKE_CXX_FLAGS="-march=x86-64 -msse4.1" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
+  -DCMAKE_CXX_FLAGS="-march=x86-64 -msse4.1 -fno-math-errno" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF
 build "$work/ct2-build"
 strip --strip-unneeded "$work"/prefix/lib/libctranslate2.so.*.*.*
