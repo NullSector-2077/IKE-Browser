@@ -409,17 +409,14 @@ def test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed():
     assert "automation/*" in jobs["prep"]                                                # only the automation's
 
 
-def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
+def test_the_plan_hands_every_fix_to_the_simple_chain():
     text = (ROOT / ".github" / "workflows" / "autofix.yml").read_text()
-    chain = json.loads((ROOT / "tools" / "automat-chain.json").read_text())
-    assert chain["simple"] and all(p.startswith("automation/") for p in chain["simple"])
-    # every branch of the automation since 2026-12-02 (the owner): main's fix, the security fixes and the builders
-    # included, a failing test named or not
-    assert "automation/" in chain["simple"] and "kind != \"builder\"" not in text and "fix.failing(" not in text
-    assert "automat-fix.yml" in text and "needs.plan.outputs.chain == 'simple'" in text
-    # the filter lists' branch too (2026-12-03: it had been left out of the simple chain)
-    chain_step = text.split("id: chain", 1)[1].split("run:", 1)[0]
-    assert "mode" not in chain_step.split("if:", 1)[1].split("\n", 1)[0]
+    # every fix the plan decides since 2026-12-02 (the owner): every branch of the automation, main's fix, the
+    # security fixes and the builders included, a failing test named or not; the filter lists' branch too
+    # (2026-12-03: it had been left out). The job asks for the plan's action and nothing else
+    simple = text.split("\n  simple:\n", 1)[1].split("\n  security-update:\n", 1)[0]
+    assert "\n    if: needs.plan.outputs.action == 'fix'\n" in simple and "automat-fix.yml" in simple
+    assert "kind != \"builder\"" not in text and "fix.failing(" not in text
 
 
 def test_several_errors_one_a_round_an_answer_that_takes_one_away_is_progress(tmp_path):

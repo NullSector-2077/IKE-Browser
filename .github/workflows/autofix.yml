@@ -13,9 +13,9 @@
 #   plan     (no AI)   what failed, where the fix goes, the end of the logs
 #   simple   (no AI)   hands the failure to AUTOMAT's simple chain, automat-fix.yml
 #                      (the owner, 2026-12-01 and 2026-12-02): every free AI at
-#                      once, a quick check, the next round at once; every branch
-#                      of the automation, a builder's re-anchoring and a review's
-#                      refusal included (tools/automat-chain.json)
+#                      once, a quick check, the next round at once; every fix
+#                      the plan decides, a builder's re-anchoring and a review's
+#                      refusal included
 #   rerun    (no AI)   a test that failed only once runs again before any AI
 #   security-update (no AI) a RustSec advisory with a fixed version (WP6):
 #                      cargo update (a direct crate's requirement raised when
@@ -102,8 +102,6 @@ jobs:
       work: ${{ steps.plan.outputs.work }}
       # "all": the whole run once more (a gate of the tests that failed alone), else its failed jobs
       rerun: ${{ steps.plan.outputs.rerun }}
-      # AUTOMAT's simple chain (2026-12-01): "simple" when this failure goes to automat-fix.yml instead
-      chain: ${{ steps.chain.outputs.chain }}
     steps:
       - name: Check out main (all branches, no credentials)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -163,24 +161,6 @@ jobs:
           if-no-files-found: error
           # as long as a waiting round of the simple chain may read it again (automat-fix.yml keeps its source run)
           retention-days: 90
-      # AUTOMAT's simple chain (the owner, 2026-12-01; tools/automat-chain.json): a failure on a branch it takes
-      # (since 2026-12-02 every branch of the automation, a builder's too, failing tests named or not) goes to
-      # automat-fix.yml (every free AI at once, a quick check, the next round at once)
-      - name: The chain
-        id: chain
-        if: steps.plan.outputs.action == 'fix'
-        env:
-          PUSH_BRANCH: ${{ steps.plan.outputs.push_branch }}
-        run: |
-          # every failure of the automation's branches, a failing test named or not (a build, a builder)
-          chain=$(python3 -I - "$PUSH_BRANCH" <<'PY'
-          import json, sys
-          prefixes = json.load(open("tools/automat-chain.json")).get("simple") or []
-          print("simple" if any(sys.argv[1].startswith(p) for p in prefixes) else "")
-          PY
-          )
-          echo "chain=$chain" >> "$GITHUB_OUTPUT"
-          if [ "$chain" = "simple" ]; then echo "AUTOMAT's simple chain takes this failure" | tee -a "$GITHUB_STEP_SUMMARY"; fi
 
   # A test that failed only once is run again before any AI is asked (audit of
   # #65, M5): GitHub runs the failed jobs again; if they fail again, the tests
@@ -211,10 +191,11 @@ jobs:
           fi
 
   # AUTOMAT's simple chain (2026-12-01): the plan's failure goes to automat-fix.yml (every free AI at once, a quick
-  # check, the next round at once, the first answer that passed pushed to the branch)
+  # check, the next round at once, the first answer that passed pushed to the branch). Every fix the plan decides
+  # (since 2026-12-02: every branch of the automation, a builder's too, a failing test named or not)
   simple:
     needs: plan
-    if: needs.plan.outputs.chain == 'simple'
+    if: needs.plan.outputs.action == 'fix'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
