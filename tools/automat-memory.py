@@ -51,18 +51,14 @@ Part 2 of AUTOMAT adds, still written only by the workflow:
   changes between runs; ``did``: the same without its comments): a patch that was already tried and failed for
   this error is recognised before it is tried again (tried_hashes, tools/automat-route.py).
 
-    automat-memory.py signature --failure FILE
     automat-memory.py answered --failure FILE       (the commit line of the failure's errors; nothing: it names none)
-    automat-memory.py prompt --memory FILE --component ID --failure FILE [--out FILE]
     automat-memory.py note --memory FILE --component ID --failure FILE --outcome OUTCOME [--provider P]
                            [--model M] [--files a,b] [--summary FILE] [--detail TEXT] [--attempt N]
                            [--proof VERDICT] [--job wf.yml|job]...
     automat-memory.py merged --memory FILE --component ID       (any merge: the row of failures ends)
     automat-memory.py settle --memory FILE --repo OWNER/NAME    (merged fixes whose failed job passed on main since)
     automat-memory.py closed --memory FILE --closed PENDING.json      (closed pull requests: marked, never deleted)
-    automat-memory.py tried --memory FILE --component ID --failure FILE   (the fingerprints already tried)
     automat-memory.py trial --memory FILE --component ID --hash FINGERPRINT --detail TEXT   (a candidate's failed trial)
-    automat-memory.py hash --patch FILE
 """
 
 import argparse
@@ -675,12 +671,10 @@ def prompt_section(memory, component, sig, budget=BUDGET_WORDS):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("signature", "answered", "prompt", "note", "merged", "closed", "tried", "hash",
-                                     "settle", "trial"))
+    ap.add_argument("cmd", choices=("answered", "note", "merged", "closed", "settle", "trial"))
     ap.add_argument("--memory")
     ap.add_argument("--component", default="")
     ap.add_argument("--failure")
-    ap.add_argument("--out")
     ap.add_argument("--outcome", default="published", choices=OUTCOMES)
     ap.add_argument("--provider", default="")
     ap.add_argument("--model", default="")
@@ -702,28 +696,15 @@ def main(argv=None):
         except OSError:
             return ""
     failure = text_of(a.failure).split("\n## AUTOMAT's memory of this error", 1)[0]
-    sig = signature(failure)
-    if a.cmd in ("signature", "answered"):
-        print(sig if a.cmd == "signature" else answered(failure))
-        return 0
-    if a.cmd == "hash":
-        print(patch_hash(text_of(a.patch)))
+    if a.cmd == "answered":
+        print(answered(failure))
         return 0
     memory = load(a.memory)
-    if a.cmd == "tried":
-        print("\n".join(tried_hashes(memory, a.component, sig)))
-        return 0
-    if a.cmd == "prompt":
-        section = prompt_section(memory, a.component, sig)
-        if a.out:
-            Path(a.out).write_text(section, "utf-8")
-        print("AUTOMAT's memory for %s@%s: %d words" % (a.component, sig, len(section.split())))
-        return 0
     if a.cmd == "note":
         attempt = int(a.attempt) if a.attempt.isdigit() else 0
-        note(memory, a.component, sig, a.outcome, a.provider, a.model, [f for f in a.files.split(",") if f],
-             text_of(a.summary), a.detail, attempt, patch=text_of(a.patch), proof=a.proof,
-             jobs=a.job, stopped=stopped_at(failure))
+        note(memory, a.component, signature(failure), a.outcome, a.provider, a.model,
+             [f for f in a.files.split(",") if f], text_of(a.summary), a.detail, attempt, patch=text_of(a.patch),
+             proof=a.proof, jobs=a.job, stopped=stopped_at(failure))
     elif a.cmd == "trial":
         print("a failed trial: %d record(s) ended" % trial_failed(memory, a.component, a.hash, a.detail))
     elif a.cmd == "settle":

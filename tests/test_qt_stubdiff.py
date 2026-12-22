@@ -62,8 +62,10 @@ def test_removed_added_and_the_sure_rename_are_found():
         return wheel(OLD if "6.9.0" in url else NEW)
     data = u.stub_compare({"name": "PyQt6-WebEngine", "old": "6.9.0", "new": "6.10.0"}, pypi, get_bytes)
     assert got == ["https://files.pythonhosted.org/linux-6.9.0.whl", "https://files.pythonhosted.org/linux-6.10.0.whl"]
-    assert data["removed"] == ["QtWebEngineCore.Gone", "QtWebEngineCore.QWebEnginePage.setFeaturePermission"]
-    assert data["added"] == ["QtWebEngineCore.QWebEnginePage.icon", "QtWebEngineCore.QWebEnginePage.setPermission"]
+    shown = {sign: [ln[3:].split("(")[0].strip() for ln in data["files"][0]["patch"].splitlines() if ln[:1] == sign]
+             for sign in "-+"}
+    assert shown["-"] == ["QtWebEngineCore.Gone", "QtWebEngineCore.QWebEnginePage.setFeaturePermission"]
+    assert shown["+"] == ["QtWebEngineCore.QWebEnginePage.icon", "QtWebEngineCore.QWebEnginePage.setPermission"]
     assert "renamed setFeaturePermission to setPermission" in data["notes"]
     assert u.rename_pairs([f["patch"] for f in data["files"]], data["notes"]) == [("setFeaturePermission",
                                                                                    "setPermission")]
@@ -75,11 +77,10 @@ def test_the_component_update_section_uses_the_stubs():
 
     def show(rev, path):
         return old_req if rev == "origin/main" else new_req
-    text, data = u.build("automation/update/test-qt", show, "AttributeError: 'QWebEnginePage' object has no "
-                         "attribute 'setFeaturePermission'", pypi, get_bytes=lambda url: wheel(
-                             OLD if "6.9.0" in url else NEW))
+    text = u.build("automation/update/test-qt", show, "AttributeError: 'QWebEnginePage' object has no "
+                   "attribute 'setFeaturePermission'", pypi, get_bytes=lambda url: wheel(
+                       OLD if "6.9.0" in url else NEW))
     assert "setFeaturePermission -> setPermission" in text and "PyPI wheels" in text
-    assert data["changes"][0]["renames"] == [["setFeaturePermission", "setPermission"]]
 
 
 def test_only_pythonhosted_is_read_as_bytes():

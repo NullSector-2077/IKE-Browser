@@ -80,15 +80,15 @@ def test_the_advice_reaches_the_context_and_its_files_come_first(tmp_path):
     (tmp_path / "ike-adblock" / "src").mkdir(parents=True)
     (tmp_path / "ike-adblock" / "src" / "lib.rs").write_text("fn x() {}\n")
     failure = "error[E0599]: no method named `x`\n --> somewhere\n"
-    text, related = ctx.build(tmp_path, failure, recent=False)
+    text, related = ctx.build(tmp_path, failure)
     assert related[0] == "ike-adblock/src/lib.rs" and "rust-wrapper-api" in text
     failure = "# Filter lists: possible security regression (network filter error: csp with content type)\n"
-    text, related = ctx.build(tmp_path, failure, recent=False)
+    text, related = ctx.build(tmp_path, failure)
     # the entry alone: the rules of a fix are told once, by the checks' own lists (tools/autofix-reserve.py
     # simple_rules), never by a second text that can drift from them
     assert "AUTOMAT's playbook" in text and "Rules of every fix" not in text
     assert "not fixable in I.K.E.'s adapter" in text.lower() or "Not fixable in I.K.E.'s adapter" in text
-    text, related = ctx.build(tmp_path, "nothing known here\n", recent=False)
+    text, related = ctx.build(tmp_path, "nothing known here\n")
     assert "AUTOMAT's playbook" not in text
 
 

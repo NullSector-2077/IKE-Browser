@@ -482,7 +482,7 @@ def test_the_context_says_what_each_file_of_the_traceback_is_for(tmp_path):
     assert "second paragraph" not in text and "plain.py" not in text and "missing" not in text
     long = ctx.purposes(tmp_path, ["ike/tabs.py"] * 3 + ["ike/n%d.py" % n for n in range(20)])
     assert len(long) < ctx.PURPOSE_FILES * (ctx.PURPOSE_CHARS + 80) + 200
-    built, _related = ctx.build(tmp_path, 'File "ike/tabs.py", line 8, in title\nAssertionError\n', recent=False)
+    built, _related = ctx.build(tmp_path, 'File "ike/tabs.py", line 8, in title\nAssertionError\n')
     assert "## What these files are for" in built and "The tab bar" in built
     assert ctx.purposes(tmp_path, ["ike/plain.py"]) == ""
 

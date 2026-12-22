@@ -481,7 +481,7 @@ by their two commits; the test packages from PyPI. Only api.github.com, crates.i
 pypi.org are asked, JSON only, the repository's token to GitHub alone. It is
 cut to a budget (the lines about the names the failure mentions first) and
 quoted as data: lines that look like instructions are left out, links cut,
-fences defused. The renames a program is sure of go to the recipes.
+fences defused. The renames a program is sure of come first in it.
 
 (2026-12-02: the plan no longer adds this to the failure; it was read by the old fix only.)
 
