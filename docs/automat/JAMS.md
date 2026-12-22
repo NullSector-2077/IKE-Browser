@@ -1696,6 +1696,25 @@ left free (21, the old recipes, 2026-12-07).
   compiler, a missing command, a test, a Rust panic, words that say no error.
 - **Rule**: what is left out of what an AI reads is said, and never the first error.
 
+### 95. The whole error still did not say why (2026-12-22, PR #550)
+
+- **Sign**: the first round that read the whole error (03:24 UTC, AUTOMAT's memory empty): of nine providers four
+  answered with a guess at the build's options (two options the project does not have, another linker, one that
+  only went back to an earlier commit). The link said that the plain kernels' file and the AVX one define the same
+  functions; nothing in the log said how either file had been compiled.
+- **Cause**: the build printed no command (ninja's "Building CXX object ..."), so the failed step's log held the
+  error and not what explains it. An AI of this chain can run nothing and open nothing.
+- **Done**: `tools/build-translate-runtime.sh`: each build prints the commands it runs (`cmake --build ...
+  --verbose`). `tools/autofix-plan.py` `made`: after the errors, the note of entry 94 holds the step's own commands
+  that wrote the files those errors name (a compiler's or a linker's `-o <file>`), four at most, the two ends of
+  each line. A command among the errors' lines names every file it reads, so it names none at fault. And no note
+  at all when the log's end is the whole step already (the audit of 2026-12-22: it said the same lines twice).
+- **Guard**: `tests/test_automation.py`, `test_every_error_of_the_whole_failed_step_reaches_the_ais`: a build that
+  prints its commands (the file compiled with another flag comes with that flag, another file's command does
+  not), and a step the log's end holds whole. `tests/test_translate_update.py`,
+  `test_the_builds_print_the_commands_they_run`.
+- **Rule**: an error is whole with what explains it: a build shows how it made what failed.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |

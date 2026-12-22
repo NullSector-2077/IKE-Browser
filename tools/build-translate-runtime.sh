@@ -44,7 +44,9 @@ cmake -S "$work/onednn" -B "$work/onednn-build" -G Ninja -DCMAKE_BUILD_TYPE=Rele
   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \
   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE="CONVOLUTION;REORDER" \
   -DONEDNN_BUILD_GRAPH=OFF
-cmake --build "$work/onednn-build" -j "$jobs" --target install
+# (each build prints the commands it runs: an error that names a file it made, a link's above all, is explained by
+# how that file was compiled, and AUTOMAT's AIs read those lines with the error: docs/automat/JAMS.md 95)
+cmake --build "$work/onednn-build" -j "$jobs" --target install --verbose
 
 git clone -q --depth 1 --branch "v$CT2_VERSION" --recurse-submodules --shallow-submodules \
   https://github.com/OpenNMT/CTranslate2.git "$work/ct2"
@@ -58,7 +60,7 @@ cmake -S "$work/ct2" -B "$work/ct2-build" -G Ninja -DCMAKE_BUILD_TYPE=Release -D
   -DCMAKE_INSTALL_PREFIX="$work/prefix" -DCMAKE_PREFIX_PATH="$work/prefix" \
   -DCMAKE_CXX_FLAGS="-msse4.1" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \
   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF
-cmake --build "$work/ct2-build" -j "$jobs" --target install
+cmake --build "$work/ct2-build" -j "$jobs" --target install --verbose
 strip --strip-unneeded "$work"/prefix/lib/libctranslate2.so.*.*.*
 
 for python in "$@"; do

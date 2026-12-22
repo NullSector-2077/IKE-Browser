@@ -342,6 +342,15 @@ TOO_NEW = ["newer than glibc 2.39 of the tag: exp2m1f (GLIBC_2.43)",
            "newer than glibc 2.39 of the tag: pthread_new (GLIBC_2.41)"]
 
 
+def test_the_builds_print_the_commands_they_run():
+    """docs/automat/JAMS.md 95: a link's error names the files at fault, not how each was compiled, and the AIs can
+    run nothing. Every build of AUTOMAT's own build scripts prints its commands, so the failed step's log holds
+    them (tools/autofix-plan.py made gives the AIs the ones of the files the errors name)."""
+    builds = [line for script in sorted((ROOT / "tools").glob("*.sh"))
+              for line in script.read_text("utf-8").splitlines() if line.startswith("cmake --build ")]
+    assert len(builds) >= 2 and all(line.endswith(" --verbose") for line in builds), builds
+
+
 @pytest.mark.parametrize("repairs, platform, told", [(False, "manylinux_2_39_x86_64", TOO_NEW),
                                                      (True, "manylinux_2_39_x86_64", []),
                                                      (False, "linux_x86_64", [])])
