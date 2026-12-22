@@ -1403,9 +1403,19 @@ left free (21, the old recipes, 2026-12-07).
   that installs it names it too (`pip install ... auditwheel`): attempt 10's own change, tried again, passed.
   The tool is now read with what it is told to do (`auditwheel repair`) and counted, and the test's script has
   the installing line as the real one does.
+- **Amended again** (the same day, the review of that change): the tool was then read only where its name
+  stood right before what it is told, so the same check called another way was read as taken away
+  (`"$env/bin/auditwheel" repair`, `auditwheel -v repair`, `"$AUDITWHEEL" repair`), and a good fix would have
+  been refused for it. The tool is read however it is called: by a path, by a variable of its name, in quotes,
+  with options before what it is told. Judged again, the 62 real answers to that script get the verdict they
+  had.
 - **Rule**: an error is repaired where it is; the tool that found it is never told to look away.
 - **Still open**: the marks are a list, not a proof: a build can be made to look away in ways it does not
-  name (a build option of the project itself, a Python tool's own call). The AI reviewer reads the rest.
+  name (a build option of the project itself, a Python tool's own call). The count reads the script's text: a
+  check named in an `echo` or in a comment at a line's end counts as run, and two lines that are the same
+  count once; a check whose verdict is dropped (the `exit 1` after it taken away) or made empty by what it is
+  told (attempts 20 and 34 asked for the tag `linux_x86_64`, which names no glibc) is not seen. Only the last
+  occurred in the 62 real answers. The AI reviewer reads the rest.
 
 ### 76. A reserved part's repair ran its checks, and their end went to nobody (2026-12-21, from the review of AUTOMAT's complexity)
 
@@ -1750,6 +1760,11 @@ left free (21, the old recipes, 2026-12-07).
   option passed, each one cmake reads as off: a blank after `-D`, the typed form (`-DNAME:BOOL=OFF`) and the
   option or its value in quotes. All are read now, and none is refused when it says ON.
 - **Rule**: a fix repairs what is built, it never builds less of it.
+- **Still open** (the review of that amendment tried each): the rule reads the words cmake and meson take as
+  off. An option left empty, given by a variable (`${X:-OFF}`), set to a word of the project's own (`NONE`), or
+  one that was on and is no longer named, is not seen; and an option whose "off" builds more
+  (`-DCMAKE_SKIP_RPATH=OFF`) is refused like any other. None of these occurred in the 62 real answers. The AI
+  reviewer reads the rest.
 
 ### 97. An update moved a version and left what described it behind (2026-12-22, every component)
 
@@ -1818,6 +1833,25 @@ left free (21, the old recipes, 2026-12-07).
   checkout is main's and stays so, and in the work tree only git, the shell and main's tools by their own
   path run, never a file of the tree).
 - **Rule**: main's tools run from main's checkout, whole; the code they judge goes beside them, never over them.
+
+### 100. A reserved tool's repair was never delivered (2026-12-22, the review of entry 99's change)
+
+- **Sign**: none in a real run. The review of entry 99's change ran the step that commits a fix on a made
+  repository, one case for each of its paths, and the repair of a reserved tool (rule 11,
+  `automation/reserved/tool-*`) ended there: `fatal: pathspec '.automat/reserved/' did not match any files`.
+  No commit, no push, no pull request, and no waiting round, since the stop was none of the step's own.
+- **Cause**: since rule 11 was written (2026-12-07) the step added the folder of proposals for every reserved
+  part. Only a workflow or an action is kept as a proposal (`tools/automat-rules.py` `keep_as_data`); a tool
+  is repaired in its own file and leaves no such folder, git refuses a path that matches nothing, and the
+  shell ends the step at the first command that fails. The tests read the line's spelling in the workflow and
+  the rules one function at a time; none ran the lines for a tool.
+- **Done**: `automat-fix.yml`, job decide: the folder is added where there is one. Run again on a made
+  repository: a reserved tool's repair is committed (its one file), pushed, and its pull request opened; a
+  reserved workflow's repair, a build script's fix, a fix of the browser's code and a security fix as before.
+- **Guard**: `tests/test_automat_rules.py::test_a_reserved_workflow_is_repaired_only_as_data` runs the
+  workflow's own lines after an accepted repair of a workflow and of a tool: each commits its one file.
+- **Rule**: a line of a step is proven by running it, on each kind of input its rule names; its spelling in a
+  test proves nothing.
 
 ## Prepared responses (what Claude does, in order)
 
