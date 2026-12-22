@@ -342,54 +342,6 @@
     "summary": ""
    },
    {
-    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
-    "date": "2026-12-22",
-    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
-    "did": "c0bbddf5be8e10df",
-    "files": [
-     "tools/build-translate-runtime.sh"
-    ],
-    "model": "reflection/beam-contributor",
-    "outcome": "ineffective",
-    "ph": "c0bbddf5be8e10df",
-    "proof": "no-effect",
-    "provider": "Kilo",
-    "sig": "bdba72d08fb83e48",
-    "summary": "La build falliva perch\u00e9 il compilatore predefinito su Ubuntu 26.04 usa march=x86-64-v3, quindi abilita AVX/AVX2 anche nella compilazione base. Questo faceva definire gli stessi simboli sia in kernels.cc sia nei file per AVX/AVX2, causando definizioni multiple al link. Ho forzato "
-   },
-   {
-    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
-    "date": "2026-12-22",
-    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
-    "did": "c0bbddf5be8e10df",
-    "files": [
-     "tools/build-translate-runtime.sh"
-    ],
-    "model": "big-pickle",
-    "outcome": "ineffective",
-    "ph": "c0bbddf5be8e10df",
-    "proof": "no-effect",
-    "provider": "OpenCode",
-    "sig": "bdba72d08fb83e48",
-    "summary": "Non si riusciva a preparare il motore di traduzione: la costruzione si fermava con un errore che diceva che lo stesso pezzo era definito pi\u00f9 volte. Succedeva perch\u00e9 sul sistema nuovo usato per costruirlo il programma che compila attiva da solo funzioni pensate per computer recent"
-   },
-   {
-    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
-    "date": "2026-12-22",
-    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
-    "did": "c0bbddf5be8e10df",
-    "files": [
-     "tools/build-translate-runtime.sh"
-    ],
-    "model": "hy4-flash-free",
-    "outcome": "ineffective",
-    "ph": "c0bbddf5be8e10df",
-    "proof": "no-effect",
-    "provider": "BeatAPI",
-    "sig": "bdba72d08fb83e48",
-    "summary": "La build del runtime si fermava nel collegamento: il compilatore del server attiva gi\u00e0 AVX2, quindi i file base e quelli AVX2 definivano le stesse funzioni due volte. Ho impostato come base x86-64 con SSE4.1, cos\u00ec AVX, AVX2 e AVX-512 restano solo nei file dedicati e il runtime va"
-   },
-   {
     "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True, cwd=Path(root))",
     "date": "2026-12-22",
     "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
