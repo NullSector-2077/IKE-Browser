@@ -549,7 +549,6 @@ jobs:
             echo "ready=yes" >> "$GITHUB_OUTPUT"
           fi
           python3 tools/automat-fix.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
-          echo "$PROVIDER" > "$b/provider.txt"
           python3 tools/automat-fix.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"
       # the answer taken from a trial, its proof passed or failed further on than the fix's (the job prep read it,
       # no key): in the AI's place, nobody is asked
@@ -1140,7 +1139,6 @@ jobs:
         if: steps.fix.outputs.new != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW_PUSH: ${{ steps.fix.outputs.workflow }}
           REPAIR: ${{ steps.fix.outputs.repair }}
           NEW: ${{ steps.fix.outputs.new }}
           USED: ${{ steps.fix.outputs.used }}

@@ -664,7 +664,7 @@ def test_the_memory_forgets_the_patch_of_a_merged_or_failed_fix():
     m = memory.empty()
     sig = memory.signature(failure)
     memory.note(m, "automation/update/test-libs", sig, "published", "Z.AI", "glm", ["ike/tabs.py"], "added the argument",
-                attempt=1, patch=patch, now=NOW, jobs=["tests.yml|"])
+                patch=patch, now=NOW, jobs=["tests.yml|"])
     assert m["attempts"]["automation/update/test-libs@" + sig][0]["patch"] == patch
     memory.merged(m, "automation/update/test-libs", now=NOW)
     memory.settle(m, {"tests.yml|": ("success", "9999-01-01T00:00:00Z")}, now=NOW)

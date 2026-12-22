@@ -194,11 +194,6 @@ def _why_not(path, **more):
                                   workflow=SIMPLE["workflow"], reserved=SIMPLE["reserved"], **more)
 
 
-def editable(path):
-    """Whether AUTOMAT's simple rules let a fix change this file."""
-    return not _why_not(path)
-
-
 @functools.lru_cache(maxsize=None)
 def _tool(name):
     """A tool next to this script (all come from main in the workflow)."""
