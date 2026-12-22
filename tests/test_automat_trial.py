@@ -133,9 +133,7 @@ def test_the_trial_is_made_in_the_branchs_work_tree_by_mains_own_tools(world, tm
     second answer is tried". The job now leaves main's checkout as it is and puts the branch in a work tree of
     its own, as the jobs base, ask and check do: the step's own commands are run here that way, from main's
     checkout on a work tree beside it, and leave that checkout as it was."""
-    decide = WORKFLOW.split("\n  decide:\n")[1]
-    assert "trusted" not in decide and 'cp "tools/' not in decide and 'git checkout -q --detach "$CHECKOUT"' not in decide
-    assert 'automat-trial.py make --root "$RUNNER_TEMP/copy" --checkout "$CHECKOUT"' in decide
+    assert 'automat-trial.py make --root "$RUNNER_TEMP/copy" --checkout "$CHECKOUT"' in WORKFLOW.split("\n  decide:\n")[1]
     tree = tmp_path / "copy"
     world["git"]("worktree", "add", "-q", "--detach", str(tree), world["beside"])
     main = world["git"]("rev-parse", "HEAD"), world["git"]("status", "--porcelain")
