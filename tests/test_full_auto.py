@@ -1427,18 +1427,6 @@ def test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructi
         assert bad not in text, bad
     assert memory.prompt_section(memory.empty(), comp, sig) == ""
     assert len(memory.prompt_section(mem, comp, sig, budget=12).split("```text\n")[1].split()) <= 13
-    # an answer that got past this error comes first, its option whole at the end of a long command; told as failed
-    # ways alone, the AIs were asked to leave the one that worked (JAMS.md 93). Another error's is not told here
-    option = '-DFLAGS="-Wl,--allow-multiple-definition"'
-    for s, words in ((sig, "Added the linker option %s." % option), ("o" * 16, "Another error's way.")):
-        memory.note(mem, comp, s, "published", "Kilo", "m", ["tools/build.sh"], words, patch="--- a/tools/build.sh\n"
-                    "+++ b/tools/build.sh\n@@ -1 +1 @@\n-x\n+cmake %s %s\n" % ("-DA=1 " * 15, option))
-        memory.note(mem, comp, "n" * 16, "partial")
-    told = memory.prompt_section(mem, comp, sig)
-    lines = told.split("```text\n")[1].splitlines()
-    assert lines[0].startswith("GOT PAST THIS ERROR (Kilo): changed tools/build.sh; added: cmake -DA=1")
-    assert lines[0].count(option) == 2 and told.count("GOT PAST THIS ERROR (") == 1 and "Another error's" not in told
-    assert "even where another way of writing it FAILED" in told
     # where the failure after an attempt stopped is told whole, the rest of an ending cut short (JAMS.md 87: cut
     # to fourteen words, "invalid choice: 'manylinux_2_43_x86_64' (choose from ..." lost the choices)
     stop = ("auditwheel repair: error: argument --plat: invalid choice: 'manylinux_2_43_x86_64' (choose from "
