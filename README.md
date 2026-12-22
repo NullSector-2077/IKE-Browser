@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.2.4** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.2.5** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -150,7 +150,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.2.4-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.2.5-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -385,7 +385,8 @@ sudo pacman -S --needed intel-media-driver
   shapes and colours, results in cards, the engine's name instead of its
   logo, no pop-ups, sponsored results or self-promotion, from a small local
   style sheet; the results themselves stay as they are.
-- A new tab page with a clock, the weather for a city you choose, tiles of
+- A new tab page with a clock, the weather for a city you choose (from
+  Open-Meteo, named under it), tiles of
   your bookmarks or most visited sites, the trackers and ads blocked this
   month, short friendly messages worked out in the page itself, and I.K.E.'s
   photo of the Earth or your own picture as background.
@@ -477,7 +478,7 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The sites of the installed search engines | once per engine, until its icon is known | a plain request for the site's icon (favicon.ico), nothing else |
 | Encrypted DNS provider | only if you turn DNS over HTTPS on | the names of the sites you visit |
 | The project's GitHub releases (github.com and its download servers) | only when you ask to download a translation model or the engine | a plain download, checked against the SHA-256 hash in the signed update |
-| Open-Meteo (open-meteo.com), free, no account, no key | weather on the new tab page, only after you choose a city | finding the city: its name, once; then only the city's rounded coordinates, asking for the current weather (one request), at most every 30 minutes and only when a new tab is open. Your location is never asked. Can be switched off in Settings → New tab page |
+| Open-Meteo (open-meteo.com), free, no account, no key | weather on the new tab page, only after you choose a city | finding the city: its name, once; then only the city's rounded coordinates, asking for the current weather (one request), at most every 30 minutes and only when a new tab is open. Your location is never asked. Its name under the weather is a link to its site: nothing is sent unless you click it. Can be switched off in Settings → New tab page |
 | The pages you chose to watch | at the interval you chose, only while I.K.E. is open | a normal page load, like a private window: without your cookies |
 | The sites of your user scripts | once a day, if automatic updates are on | a plain download of each script |
 | GitHub (github.com and its download servers) | once a day, unless I.K.E. updates are off | a plain download of the latest release's signed manifest, and of the update when you install it |
