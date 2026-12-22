@@ -3378,13 +3378,13 @@
     "attempt": 0,
     "change": "-DENABLE_CPU_DISPATCH=ON -DCT2_CPU_DISPATCH=SSE4_1 -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof stopped at: RuntimeError: the model did not run: gs.folder, args.source, args.target, args.token or None))), tried beside the fix a round took (Z.AI / glm-4.5-flash)",
     "did": "2ce9c34f9836c6e4",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.5-flash",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "2ce9c34f9836c6e4",
     "proof": "untested",
     "provider": "Z.AI",
@@ -3463,14 +3463,13 @@
     "attempt": 0,
     "change": "cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\",
     "date": "2026-12-21",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: collect2: error: ld returned 1 exit status (error bdba72d08fb83e48)",
     "did": "f773b3e8abfd18bd",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "qwen/qwen3.8-27b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex e06c2ee..8a1f5ad 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -55,7 +55,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n   git -C \"$work/ct2/third_party/$name\" fetch -q --depth 1 origin tag \"$tag\"\n   git -C \"$work/ct2/third_party/$name\" checkout -q \"$tag\"\n done\n-cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_SHARED_LINKER_FLAGS=\"-Wl,--allow-multiple-definition\" \\\n+cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_C_FLAGS=\"-fno-math-errno\" -DCMAKE_CXX_FLAGS=\"-msse4.1 -fno-math-errno\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n",
+    "outcome": "tests-failed",
     "ph": "f773b3e8abfd18bd",
     "proof": "untested",
     "provider": "Groq",
@@ -4187,9 +4186,9 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-21T23:53:58Z",
-   "date": "2026-12-21",
-   "n": 88,
+   "at": "2026-12-22T00:13:23Z",
+   "date": "2026-12-22",
+   "n": 89,
    "sig": "ccff25ca41b3b2f8",
    "since": "2026-12-21"
   },
