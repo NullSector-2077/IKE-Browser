@@ -857,7 +857,7 @@ def fingerprint_rows(repo, sha, api=gh_api):
 
 # the notes the plan adds after a failure's own log (never shown to the reviewers)
 PLAN_NOTES = re.compile(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                        r"|The fix of this attempt's last round|Why earlier fixes were refused|Previous automatic fix)")
+                        r"|The fix of this attempt's last round|Every error of the failed step|Why earlier fixes were refused|Previous automatic fix)")
 
 
 def trimmed(failure, limit):
