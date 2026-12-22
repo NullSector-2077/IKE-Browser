@@ -2003,7 +2003,10 @@ left free (21, the old recipes, 2026-12-07).
   what the checks measured on the commit against main: the lists rule by rule, "Nothing gets worse" by what it
   compares, the fingerprinting rows. Their instructions say what it is: a rule, a request or a value it shows
   lost is a reject; a rule the change drops that main did not apply either is no weakening; it measures nothing
-  else.
+  else. And the owner's rule of the same day ("automat deve mostrarlo sempre ai revisori"): what the authors of
+  the updated component changed in its new version, which the AIs that write a fix have read since 2026-12-03
+  (`tools/upstream-diff.py`), is shown to those that judge it too (`upstream_shown`, from the description the
+  round kept). The fix's authors had read "Support $popup as a distinct request type"; its judges had not.
 - **Guard**: `tests/test_full_chain.py`, `test_the_filter_lists_are_compared_with_mains_engine_on_the_commit`:
   four changes rule by rule (the same rules or fewer not applied: passed; one or two rules main applies lost:
   failed, and named), a list that changed between the readings and a report without rules (not verified), and
@@ -2011,7 +2014,9 @@ left free (21, the old recipes, 2026-12-07).
   `test_the_rules_ike_does_not_apply_count_its_own_rewriting`: five rewritings (none, a rule made a comment, a
   rule rewritten, a rule the engine does not read, both), comments and the engine's own cut of a long rule;
   with the built engine, the real report's rows. `tests/test_no_regression.py`,
-  `test_the_reviewers_see_what_the_checks_measured_on_the_commit`. On today's EasyList (84,211 rules), with the
+  `test_the_reviewers_see_what_the_checks_measured_on_the_commit`; `tests/test_full_auto.py`,
+  `test_the_reviewers_read_the_failure_the_simple_chains_run_kept`: the authors' notes after the failure, their
+  start only, without the words said to the fix's author. On today's EasyList (84,211 rules), with the
   two engines built here and each side's own rewriting: main does not apply 2,774 rules, 2,767 of them pop-up
   rules; the candidate with the AIs' fix does not apply 2,767 and loses none ("every rule main applies is
   applied here"); a made-up fix that also drops the rules with `third-party` loses 1,804 and fails, where the
@@ -2021,7 +2026,9 @@ left free (21, the old recipes, 2026-12-07).
   a bad one. What can be measured is measured by the automation and given to whoever judges; what is left to
   judgement is only what no measure says.
 - **Still open**: the reviewers may refuse again, and the measure does not overrule them: it is what they read,
-  not a verdict. "Applied" is what I.K.E. gives its engine and the engine reads: a rule the engine reads and
+  not a verdict. What the authors changed is known only where `tools/upstream-diff.py` reads it: not for GitHub's
+  machine and the workflows' tools, nor for the translation runtime's parts. "Applied" is what I.K.E. gives its
+  engine and the engine reads: a rule the engine reads and
   I.K.E. never asks about (a pop-up rule in the new engine, with no fix) counts as applied; the judge test of
   the lists is what catches that. The rule-by-rule reading runs where the lists' comparison runs: on the
   automation's branches that change the engine or the adapter. When an update makes a judge test's own data

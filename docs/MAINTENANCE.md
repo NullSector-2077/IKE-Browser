@@ -206,7 +206,11 @@ The reviewers read the last failure of the tests the change answers: the start a
 the artifact `fix-context` of the run that made that attempt (`tests_run`, `failure_of`, `failure_shown`), and
 how many attempts the change holds. An attempt made after a refusal answered reasons, not a failure, and its
 round kept none: it is passed over (2026-12-22: the reviewers of such an attempt read a title with nothing
-under it, `docs/automat/JAMS.md` 103). After the failure comes what AUTOMAT's own tools measured on the commit
+under it, `docs/automat/JAMS.md` 103). After the failure comes, always (the owner, 2026-12-22: "automat deve
+mostrarlo sempre ai revisori"), what the authors of the updated component changed in its new version, as the
+round that made the fix was told (`upstream_shown`: the quoted text of the section "What changed upstream" of
+that round's own description, artifact `fix-base`; its start, without the words said to the fix's author; a
+fix of no component's update has none). Then what AUTOMAT's own tools measured on the commit
 against main (`measured`, from the artifact `tests-checks` of its run of `tests.yml`): the default filter lists
 rule by rule when the engine or I.K.E.'s adapter changed, "Nothing gets worse" by what it compares, and its
 fingerprinting rows that are not the same or stricter, without those a person accepted on main's own list,
