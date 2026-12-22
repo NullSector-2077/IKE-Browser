@@ -664,11 +664,6 @@ are agreed with the project owner; do not reopen them without asking.
   (L-4, owner's choice), workers loaded from an address (H-C, Qt limit).
   Review 4's N11 (the embedded video click checking the frame's content,
   shadow roots) touches the YouTube helpers: with the owner.
-- **Open-Meteo's credit on the new tab page** (found in the review of
-  2026-12-22): Open-Meteo's licence (CC BY 4.0) asks for its name, with a
-  link, next to where its data are shown. Today the credit is in Settings →
-  New tab page and in README.md, not beside the weather on the page
-  (docs/THIRD-PARTY.md). A credit there changes the page: with the owner.
 - **AUR**: publish I.K.E. there when the owner says it is time.
 
 ## Starting a new session
