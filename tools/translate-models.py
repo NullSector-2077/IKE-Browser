@@ -20,9 +20,9 @@ revision, same target token) and its runtime are kept as they are, never built o
 parts into the catalog, which goes to ike/resources/translate-catalog.json once the release is
 published.
 
-Needs (only here, never in the browser): ctranslate2==4.9.1, sentencepiece, numpy, PyYAML; the
-"base" models also need torch and transformers (ct2-transformers-converter). Run by
-.github/workflows/translate-engine.yml; not part of the tests.
+Needs (only here, never in the browser): ctranslate2 at the version tools/build-translate-runtime.sh pins
+(CT2_VERSION), sentencepiece, numpy, PyYAML; the "base" models also need torch and transformers
+(ct2-transformers-converter). Run by .github/workflows/translate-engine.yml; not part of the tests.
 """
 
 import argparse
@@ -218,7 +218,8 @@ def fetch(url, target, attempts=4):
 def tool(name):
     found = shutil.which(name) or str(Path(sys.executable).parent / name)
     if not Path(found).exists():
-        sys.exit("%s is missing: pip install ctranslate2==4.9.1 (and torch transformers for the base models)" % name)
+        sys.exit("%s is missing: pip install ctranslate2 at CT2_VERSION of tools/build-translate-runtime.sh "
+                 "(and torch transformers for the base models)" % name)
     return found
 
 

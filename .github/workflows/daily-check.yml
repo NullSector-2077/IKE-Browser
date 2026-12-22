@@ -50,7 +50,6 @@ jobs:
       updates: ${{ steps.check.outputs.updates }}
       errors: ${{ steps.check.outputs.errors }}
       refused: ${{ steps.check.outputs.refused }}
-      tool_errors: ${{ steps.check.outputs.tool_errors }}
       arch: ${{ steps.check.outputs.arch }}
       arch_testing: ${{ steps.check.outputs.arch_testing }}
     steps:
@@ -117,7 +116,6 @@ jobs:
     permissions:
       contents: read
     outputs:
-      lists: ${{ steps.lists.outputs.lists }}
       findings: ${{ steps.lists.outputs.lists_findings }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

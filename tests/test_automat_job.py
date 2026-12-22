@@ -68,7 +68,7 @@ def test_no_job_when_the_update_does_not_speak_of_the_name(tmp_path):
     assert CONTEXT.job(repo, watch(("ike/view.py", 41, "f", "IndexError: list index out of range")) + prose) is None
     assert CONTEXT.job(repo, watch(MISSING[:3] + (MISSING[3] + "  (normal)",)) + prose) is None
     # then the failure is prepared as before
-    text, _related = CONTEXT.build(repo, watch(MISSING), recent=False)
+    text, _related = CONTEXT.build(repo, watch(MISSING))
     assert text.startswith("# Code at the failure")
 
 
@@ -164,7 +164,7 @@ def test_only_the_first_round_of_a_failure_gets_the_job(tmp_path, monkeypatch):
     repo, out = repo_with(tmp_path), tmp_path / "out"
     out.mkdir()
     (out / "failure.md").write_text(watch(MISSING) + UPSTREAM)
-    args = ["--repo", str(repo), "--failure", str(out / "failure.md"), "--out-dir", str(out), "--no-recent"]
+    args = ["--repo", str(repo), "--failure", str(out / "failure.md"), "--out-dir", str(out)]
     assert CONTEXT.main(args) == 0 and (out / "context.md").read_text().startswith(CONTEXT.JOB)
     assert CONTEXT.main(args + ["--no-job"]) == 0
     assert (out / "context.md").read_text().startswith("# Code at the failure")

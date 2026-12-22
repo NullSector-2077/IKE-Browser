@@ -105,7 +105,8 @@ copy in `tools/licence-texts/` is installed then). `licenses/RUST-CRATES.txt`,
 ```bash
 python3 tools/third-party.py            # rewrite them after a change of Cargo.lock
 python3 tools/third-party.py --check    # what GitHub Actions runs
-cargo install --locked cargo-deny@0.20.2
+# cargo-deny at the version the workflows run (their pin, which tools/ci-pins.py keeps current)
+cargo install --locked "$(grep -ohm1 'cargo-deny@[0-9.]*' .github/workflows/tests.yml)"
 cargo deny --manifest-path ike-adblock/Cargo.toml --locked \
     --config ike-adblock/deny.toml check licenses bans sources
 ```

@@ -2,8 +2,8 @@
 # tests, finds the error, isolates it with a part above and below and gives it to the AIs; the AIs fix it, that
 # part is tested again, and when everything is green it goes to main. The tests are the judge; a light review."
 #
-# Started by the automatic fix's plan (autofix.yml, job simple) for a failure whose branch uses the simple chain
-# (tools/automat-chain.json), and by itself for the next round. A round:
+# Started by the automatic fix's plan (autofix.yml, job simple) for every fix it decides, and by itself for the
+# next round. A round:
 #
 # prep:    no AI: the plan's failure, AUTOMAT's memory, what real work is pending, who can be asked, the tests
 #          GitHub's machines broke (tools/automat-rules.py rule 9).
@@ -12,7 +12,7 @@
 #          fault: no AI), the code at the error with the lines around it; kept with what it was made from
 #          (tools/automat-fix.py prepared).
 # ask:     one job per free provider, at once, as soon as base is ready: what base prepared, nothing of the branch
-#          run there; that provider answers (tools/autofix-reserve.py --simple). The keys are in that one step;
+#          run there; that provider answers (tools/autofix-reserve.py). The keys are in that one step;
 #          its only output is the patch.
 # check:   one job per provider, no key, a token that only reads: AUTOMAT's simple rules, ruff, the failing tests,
 #          I.K.E.'s start, against base's preparation when this machine is the same (else prepared again here);
@@ -549,7 +549,6 @@ jobs:
             echo "ready=yes" >> "$GITHUB_OUTPUT"
           fi
           python3 tools/automat-fix.py others --provider "$PROVIDER" > "$RUNNER_TEMP/unavailable"
-          echo "$PROVIDER" > "$b/provider.txt"
           python3 tools/automat-fix.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"
       # the answer taken from a trial, its proof passed or failed further on than the fix's (the job prep read it,
       # no key): in the AI's place, nobody is asked
@@ -594,9 +593,8 @@ jobs:
           found="$(cat "$RUNNER_TEMP/found" 2> /dev/null || true)"
           # shellcheck disable=SC2086
           python3 -I tools/autofix-reserve.py --workdir "$copy" --prompt .github/autofix/prompt.md \
-              --status "$b/reserve.json" --simple $found --lint --checker tools/automat-rules.py --total-timeout 600 \
-              --related "$copy/.autofix/related.txt" --tried "$copy/.autofix/tried.txt" \
-              --adapt "$copy/.autofix/adapt.txt" \
+              --status "$b/reserve.json" $found --lint --checker tools/automat-rules.py --total-timeout 600 \
+              --tried "$copy/.autofix/tried.txt" --adapt "$copy/.autofix/adapt.txt" \
               --quota-limits tools/ai-quota.json $state --quota-usage "$b/usage.json" \
               --quota-memory "$c/memory.json" --quota-pending "$c/pending" \
               --candidate "$PUSH_BRANCH" || true
@@ -1141,7 +1139,6 @@ jobs:
         if: steps.fix.outputs.new != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW_PUSH: ${{ steps.fix.outputs.workflow }}
           REPAIR: ${{ steps.fix.outputs.repair }}
           NEW: ${{ steps.fix.outputs.new }}
           USED: ${{ steps.fix.outputs.used }}

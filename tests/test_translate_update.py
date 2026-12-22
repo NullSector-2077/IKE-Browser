@@ -105,6 +105,11 @@ def test_a_new_runtime_takes_the_newest_libraries_of_the_majors_its_build_names_
     licence = m.models_tool(root).RUNTIME_LICENCE
     assert licence.startswith("CTranslate2 5.0.0 (MIT), oneDNN 3.14.2 (Apache-2.0), pybind11 2.13.6 (BSD-3-Clause), "
                               "spdlog 1.17.0 (MIT), cpu_features 0.11.0 (Apache-2.0), SentencePiece 0.2.4 (Apache-2.0)")
+    # nothing the update writes still names a version it replaced: a number is written once, by the tool that
+    # moves it (CLAUDE.md, "What describes a component is current with it")
+    was, now = m.runtime_names(m.runtime_pins(ROOT)), m.runtime_names(pins)
+    assert not [(name, path) for path in (m.SCRIPT, m.MODELS_TOOL) for name, old in was.items() if now[name] != old
+                and re.search(r"(?<![\d.])%s(?![\d.])" % re.escape(old), (root / path).read_text("utf-8"))]
     # the same CTranslate2: a newer oneDNN of its major alone is the candidate, never an older one
     same = {"v5.0.0": SHA}
     newer = m.check_runtime(root, **sources(m, same, pypi("0.2.4", ["cp314", "cp315"]),

@@ -18,7 +18,7 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
              a compiler, a builder) is given as its log says it. The tests an answer may adapt: those of a real
              update (rule 6 of tools/automat-rules.py) and those GitHub's machines broke (rule 9: the list the
              job prep read from GitHub's runs, beside the failure, ENV_LIST)
-    ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
+    ask      every provider at once, one job each (tools/autofix-reserve.py)
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the failing
              tests (a skipped test proves nothing: tools/autofix-inner.py ran), I.K.E.'s start (an answer that
              only takes the branch back to main's code: no-effect, never taken; with no test named:
@@ -213,8 +213,10 @@ def _inner(root=ROOT):
 
 
 def failing(failure_text, root=ROOT):
-    """The failing tests the failure names (tools/autofix-inner.py failing_tests: ids of a safe shape)."""
-    return _tool("autofix-inner", root).failing_tests(failure_text)[:MAX_TESTS]
+    """The failing tests the failure names, never the notes AUTOMAT added to it (tools/autofix-inner.py
+    failing_tests: ids of a safe shape)."""
+    own = _tool("automat-memory", root)._own(failure_text)
+    return _tool("autofix-inner", root).failing_tests(own)[:MAX_TESTS]
 
 
 def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
@@ -361,7 +363,7 @@ def upstream(workdir, component, failure, root=ROOT):
             out = subprocess.run(["git", "-C", str(root), "show", "HEAD:" + path], capture_output=True)
         return out.stdout.decode("utf-8", "replace") if out.returncode == 0 else ""
     try:
-        text, _data = _tool("upstream-diff", root).section(component, show, failure, budget=UPSTREAM_BUDGET)
+        text = _tool("upstream-diff", root).section(component, show, failure, budget=UPSTREAM_BUDGET)
     except Exception as e:                  # the network, a registry: the AIs work without it, as before
         print("::warning::what changed upstream could not be read: %s" % str(e)[:200].replace("::", ": "))
         return ""
@@ -374,8 +376,8 @@ def _context(workdir, auto, root, wide, info):
     """What the AIs start from (tools/autofix-context.py): the precise job when AUTOMAT can name it, else (and
     in a later round of the same failure: wide) the code at the error with the lines around it."""
     code, out = _inner(root).run([sys.executable, str(Path(root) / "tools" / "autofix-context.py"), "--repo",
-                                   str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto),
-                                   "--no-recent"] + ["--no-job"] * bool(wide), workdir)
+                                   str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto)]
+                                  + ["--no-job"] * bool(wide), workdir)
     if code:
         info.update(ok=False, why="the context could not be made: " + out[-300:])
         return info

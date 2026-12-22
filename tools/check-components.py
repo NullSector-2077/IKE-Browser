@@ -830,7 +830,7 @@ def apply_test_group(root, info, group):
 
 
 # --- Arch Linux's own packages (the system I.K.E. runs on) ---------------------
-# The "Tests" workflow runs on Ubuntu with PyPI's Qt and Python 3.13; users run
+# The "Tests" workflow runs on Ubuntu with PyPI's Qt and its own Python; users run
 # Arch's Python, Qt, PyQt and Qt WebEngine, which pacman updates at any time.
 # arch.yml tests I.K.E. on them and records what it tested (--record-arch);
 # the daily check compares Arch's repositories with the set of the last green
