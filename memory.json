@@ -34,13 +34,13 @@
     "attempt": 0,
     "change": "-DENABLE_CPU_DISPATCH=ON -DCT2_BUILD_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
     "date": "2026-12-22",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "its proof stopped at: collect2: error: ld returned 1 exit status, tried beside the fix a round took (OpenRouter / openrouter/free)",
     "did": "6345cc5a1591f536",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "openrouter/free",
-    "outcome": "candidate",
+    "outcome": "tests-failed",
     "ph": "6345cc5a1591f536",
     "proof": "untested",
     "provider": "OpenRouter",
@@ -80,14 +80,13 @@
     "attempt": 0,
     "change": "-DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DWITH_AVX=OFF -DWITH_AVX2=OFF -DWITH_AVX512=OFF",
     "date": "2026-12-22",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: collect2: error: ld returned 1 exit status (error bdba72d08fb83e48)",
     "did": "c92d69b172297199",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
     "model": "glm-4.7-flash",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 879fee3..f96d65b 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -57,7 +57,7 @@ done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n   -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n-  -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n+  -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF -DWITH_AVX=OFF -DWITH_AVX2=OFF -DWITH_AVX512=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n \n",
+    "outcome": "tests-failed",
     "ph": "c92d69b172297199",
     "proof": "untested",
     "provider": "Z.AI",
@@ -103,9 +102,9 @@
  "solved": {},
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T03:37:46Z",
+   "at": "2026-12-22T03:56:17Z",
    "date": "2026-12-22",
-   "n": 3,
+   "n": 4,
    "sig": "bdba72d08fb83e48",
    "since": "2026-12-22"
   }
