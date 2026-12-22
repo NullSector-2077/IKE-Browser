@@ -861,15 +861,16 @@ def checks_kept(repo, sha, api=gh_api):
 
 def worse_text(report):
     """"Nothing gets worse" on a commit, in a line: its verdict and, for each thing it compares with main, how many
-    values and how many of them are worse, passed by evidence, accepted by a person, stricter or changed."""
+    values and how many of them are worse, passed by evidence, stricter or changed. Not those a person accepted:
+    main's own list is read, so no change brings them (measured)."""
     words = {"blocking": "ad and tracker blocking", "fingerprinting": "the fingerprinting surface",
              "network": "the hosts contacted by itself", "security": "the security settings"}
     parts = []
     for section, compared in sorted((report.get("compared") or {}).items()):
         found = (report.get("sections") or {}).get(section) or {}
         told = ["%d %s" % (found[kind], said) for kind, said in (
-            ("worse", "worse"), ("evidence", "passed by evidence"), ("accepted", "accepted by a person"),
-            ("stricter", "stricter"), ("changed", "changed")) if found.get(kind)] or ["none worse or changed"]
+            ("worse", "worse"), ("evidence", "passed by evidence"), ("stricter", "stricter"),
+            ("changed", "changed")) if found.get(kind)] or ["none worse or changed"]
         parts.append("%s, %d values compared: %s" % (words.get(section, section), compared, ", ".join(told)))
     if not parts:
         return ""

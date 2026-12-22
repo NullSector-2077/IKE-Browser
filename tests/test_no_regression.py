@@ -1438,7 +1438,7 @@ def test_the_reviewers_see_what_the_checks_measured_on_the_commit():
         < text.index(review.FINGERPRINT_TITLE) and "\n#" not in text[1:]
     assert "not applied here: 2100; on main: 2300" in text
     assert "ad and tracker blocking, 652 values compared: none worse or changed" in text
-    assert "the fingerprinting surface, 3113 values compared: 5 accepted by a person, 1 changed" in text
+    assert "the fingerprinting surface, 3113 values compared: 1 changed" in text and "accepted" not in text
     assert text in review.failure_shown("# Failure to fix\nFAILED tests/test_x.py::test_y\n", 1, text)
     assert "the automation's own tools measured on this commit against" in review.system_of(review.LIGHT_REJECT)
 
