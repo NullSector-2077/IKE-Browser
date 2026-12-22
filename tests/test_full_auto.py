@@ -1524,7 +1524,7 @@ def test_the_signing_notice_says_what_the_signature_covers():
     assert lines[4:6] == ["- **RIPARAZIONE RISERVATA CHE ASPETTA IL TUO SÌ**: #130",
                           "- **CODICE PROTETTO CAMBIATO DA UN'AI**: #121"]
     assert lines[6:10] == ["", "```bash", notice.COMMAND, "```"] and "@owner: **I.K.E. 1.1.23**" in text
-    # the exact invocation: the repository, main up to date, python3 tools/publish.py; the same in fish
+    # the exact invocation: the repository, main up to date, python3 tools/publish.py; the same in any shell
     assert notice.COMMAND.startswith("bash -c '") and notice.COMMAND.endswith("python3 tools/publish.py'")
     assert "cd ~/IKE-Browser && git checkout main && git pull --ff-only && python3 tools/publish.py" in notice.COMMAND
     assert "'" not in notice.STEPS and (ROOT / "tools/publish.py").is_file()

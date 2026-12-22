@@ -60,7 +60,7 @@ from pathlib import Path
 SELF = "(merged by itself"
 MERGE = re.compile(r"^Merge pull request #(\d+)")
 # the clone when it is not there, main up to date, then the one command that signs and publishes
-# (docs/UPDATES.md). In bash -c, so it is the same in fish (CachyOS's shell) as in bash.
+# (docs/UPDATES.md). In bash -c, so it is the same in any shell.
 STEPS = ("[ -d ~/IKE-Browser/.git ] || git clone https://github.com/NullSector-2077/IKE-Browser.git ~/IKE-Browser; "
          "cd ~/IKE-Browser && git checkout main && git pull --ff-only && python3 tools/publish.py")
 COMMAND = "bash -c '%s'" % STEPS
@@ -418,8 +418,8 @@ def body(version, repo, owner, info, light=None):
     out = head + ai_banner(info) + [
            "```bash", COMMAND, "```", "",
            "@%s: **I.K.E. %s** è in `main`, con tutti i test verdi, e non è ancora pubblicata. Per firmarla e "
-           "pubblicarla, apri un terminale sul tuo PC e incolla il comando qui sopra (una riga sola; va bene anche in "
-           "fish)." % (owner, version), "",
+           "pubblicarla, apri un terminale sul tuo PC e incolla il comando qui sopra (una riga sola"
+           ")." % (owner, version), "",
            "La tua firma è l'unico passo fatto da una persona: tutto il resto lo fa AUTOMAT, la manutenzione "
            "automatica. Qui sotto c'è tutto quello che la firma copre, cioè ogni "
            "modifica entrata in `main` dall'ultima versione pubblicata%s." % (
