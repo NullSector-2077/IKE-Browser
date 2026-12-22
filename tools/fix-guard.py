@@ -341,9 +341,12 @@ CHECK_OFF = re.compile(r"--allow-multiple-definition\b|\bmuldefs\b|--unresolved-
                        r"|\|\|\s*(?:true|:|exit\s+0)(?=\s*(?:$|[;)}]))")
 # the commands that check what a build made: a change never leaves a script running one fewer times than it did
 # (attempt 10 of that pull request put a copy in the place of the packaging check). The tool with what it is told
-# to do, counted: the line that installs it names it too, and stayed (2026-12-22, the review of that pull request)
-BUILD_CHECK = re.compile(r"\b(?:auditwheel\s+repair|ctest|pytest|namcap|twine\s+check|cargo\s+test"
-                         r"|make\s+(?:check|test))\b")
+# to do, counted: the line that installs it names it too, and stayed (2026-12-22, the review of that pull request).
+# However the tool is called: by a path or by a variable of its name, in quotes, with options before what it is
+# told (TOLD; the review of that change: "$env/bin/auditwheel" repair was read as the check taken away)
+TOLD = r"[)}\"']*(?:\s+-\S+)*\s+"
+BUILD_CHECK = re.compile(r"\b(?:(auditwheel)%s(repair)|(ctest)|(pytest)|(namcap)|(twine)%s(check)|(cargo)%s(test)"
+                         r"|(make)%s(check|test))\b" % ((TOLD,) * 4), re.I)
 # nor by building less: an option of the build set off (cmake's and meson's -D<NAME>=OFF, in each word they read as
 # off and each way they read the option: -D NAME=OFF, -DNAME:BOOL=OFF, and in quotes, which _parts_off takes away)
 # takes a part of what the users have away (2026-12-22, the same pull request, docs/automat/JAMS.md 96: four of
@@ -951,12 +954,18 @@ def _shell_commands(text):
 
 def _checks_off(old, new):
     """What a change of a script switches off of the build's own checks: each mark of CHECK_OFF it has more of
-    than before, and each checking command (BUILD_CHECK) the script runs fewer times than it did. Taking a mark
-    away, or changing how a check is called, is never refused."""
-    def found(rx, text, gap=""):
-        return collections.Counter(re.sub(r"\s+", gap, m[0]) for cmd in _shell_commands(text) for m in rx.finditer(cmd))
-    more = found(CHECK_OFF, new) - found(CHECK_OFF, old)
-    fewer = found(BUILD_CHECK, old, " ") - found(BUILD_CHECK, new, " ")
+    than before, and each checking command (BUILD_CHECK: its tool and what the tool is told to do) fewer of its
+    lines run than did. Taking a mark away, or changing how a check is called, is never refused."""
+    def found(rx, text, name):
+        return collections.Counter(name(m) for cmd in _shell_commands(text) for m in rx.finditer(cmd))
+
+    def mark(m):
+        return re.sub(r"\s+", "", m[0])
+
+    def check(m):
+        return " ".join(word.lower() for word in m.groups() if word)
+    more = found(CHECK_OFF, new, mark) - found(CHECK_OFF, old, mark)
+    fewer = found(BUILD_CHECK, old, check) - found(BUILD_CHECK, new, check)
     return ["a line switches off a check of the build itself, %s" % mark for mark in sorted(more)] + \
         ["a check of what the build made is taken away, %s" % tool for tool in sorted(fewer)]
 
