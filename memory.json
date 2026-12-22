@@ -302,6 +302,112 @@
     "provider": "BeatAPI",
     "sig": "bdba72d08fb83e48",
     "summary": "La compilazione di CTranslate2 falliva perch\u00e9 il compilatore di Ubuntu 26.04 usa gi\u00e0 di serie istruzioni AVX/AVX2. Cos\u00ec il file base e quelli per AVX definivano le stesse funzioni e il montaggio del programma si fermava. Ho impostato la base a x86-64 con SSE4.1, lasciando che i f"
+   },
+   {
+    "change": "-DCMAKE_CXX_STANDARD=17 \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "4b5c5e1a379ba8f9",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "outcome": "candidate",
+    "ph": "4b5c5e1a379ba8f9",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Ho aggiunto lo standard C++17 esplicito nella compilazione di CTranslate2 per evitare errori di definizioni multiple con il compilatore pi\u00f9 recente. _(Una riserva (Antigravity / gemini-3.5-flash-lite) ha preparato una correzione.)_"
+   },
+   {
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in tools/build-translate-runtime.sh (must be exactly once, or say its \"line\"; copied without the line numbers); it began with 'cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Z.AI",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/build-translate-runtime.sh: a line switches off a part of what it builds, CT2_WITH_CPU_DISPATCH - tools/build-translate-runtime.sh: a line switches off a part of what it build",
+    "files": [],
+    "model": "openrouter/free",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "OpenRouter",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "did": "c0bbddf5be8e10df",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "ineffective",
+    "ph": "c0bbddf5be8e10df",
+    "proof": "no-effect",
+    "provider": "Kilo",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La build falliva perch\u00e9 il compilatore predefinito su Ubuntu 26.04 usa march=x86-64-v3, quindi abilita AVX/AVX2 anche nella compilazione base. Questo faceva definire gli stessi simboli sia in kernels.cc sia nei file per AVX/AVX2, causando definizioni multiple al link. Ho forzato "
+   },
+   {
+    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "did": "c0bbddf5be8e10df",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "big-pickle",
+    "outcome": "ineffective",
+    "ph": "c0bbddf5be8e10df",
+    "proof": "no-effect",
+    "provider": "OpenCode",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Non si riusciva a preparare il motore di traduzione: la costruzione si fermava con un errore che diceva che lo stesso pezzo era definito pi\u00f9 volte. Succedeva perch\u00e9 sul sistema nuovo usato per costruirlo il programma che compila attiva da solo funzioni pensate per computer recent"
+   },
+   {
+    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "no-effect: it only takes the branch back to an earlier commit of its own, where the same job had failed",
+    "did": "c0bbddf5be8e10df",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "hy4-flash-free",
+    "outcome": "ineffective",
+    "ph": "c0bbddf5be8e10df",
+    "proof": "no-effect",
+    "provider": "BeatAPI",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La build del runtime si fermava nel collegamento: il compilatore del server attiva gi\u00e0 AVX2, quindi i file base e quelli AVX2 definivano le stesse funzioni due volte. Ho impostato come base x86-64 con SSE4.1, cos\u00ec AVX, AVX2 e AVX-512 restano solo nei file dedicati e il runtime va"
+   },
+   {
+    "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True, cwd=Path(root))",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "7dcbbc1d6bc154c0",
+    "files": [
+     "tools/translate-update.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "published",
+    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex d2b55b1..7b37748 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,7 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n+    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True, cwd=Path(root))\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "ph": "7dcbbc1d6bc154c0",
+    "proof": "untested",
+    "provider": "Groq",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il problema era che lo script di build del runtime veniva eseguito senza specificare la directory di lavoro, causando errori di percorso e di link. Ho aggiunto l'opzione cwd=root alla chiamata subprocess.run in translate-update.py, cos\u00ec lo script si esegue nella directory corrett",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@c23ef6f2776c8ef9": [
@@ -508,9 +614,9 @@
  "solved": {},
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T11:21:09Z",
+   "at": "2026-12-22T13:21:12Z",
    "date": "2026-12-22",
-   "n": 8,
+   "n": 13,
    "sig": "bdba72d08fb83e48",
    "since": "2026-12-22"
   },
