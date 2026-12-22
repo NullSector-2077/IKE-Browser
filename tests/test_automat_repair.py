@@ -262,6 +262,16 @@ PAST = {
     "down to the fix that answered it, the one between too, never the one under":
         ([UPDATE, fix(1, A, asked=[CMAKE], shows=[LINK]), fix(2, B, asked=[LINK], shows=[SYNTAX]),
           fix(3, C, asked=[SYNTAX], shows=[PACK]), fix(4, "A = 9\n", "ike/a.py", asked=[PACK], shows=[LINK])], 3, 1),
+    # PR #550, attempts 26, 35 and 36: 26 got the link through, 35 the packaging; 36 took 26's line away and the
+    # link's error was back. 36 alone brought it back: it alone comes out, 26 and 35 stay as 35's proof left them
+    # (docs/automat/JAMS.md 92)
+    "the newest took away the line of the fix that answered the error: it alone comes out":
+        ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK]), fix(2, "A = 9\n", "ike/a.py", asked=[PACK], shows=[SYNTAX]),
+          fix(3, "a=1\nb=1\nc=1\n", asked=[SYNTAX], shows=[LINK, WRAP])], 1, 2),
+    "it changed that line, leaving the error it answered: it alone comes out":
+        ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK]), fix(2, "a=7\nb=1\nc=1\n", asked=[PACK], shows=[LINK])], 1, 1),
+    "another line of the same file is no rewrite: down to the fix that answered it":
+        ([UPDATE, fix(1, A, asked=[LINK], shows=[PACK]), fix(2, B, asked=[PACK], shows=[LINK])], 2, None),
     "a fix that does not say what it answered comes out as any":
         ([UPDATE, fix(1, A, shows=[PACK, WRAP])], 1, None),
     "a failure whose log cannot be read tells nothing": ([UPDATE, fix(1, A, asked=[LINK])], 1, None),

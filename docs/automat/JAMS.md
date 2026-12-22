@@ -1650,6 +1650,23 @@ left free (21, the old recipes, 2026-12-07).
   folder, after a copy that runs whatever happened before, and the three downloads are merged.
 - **Rule**: a reader never depends on how many of a thing there were.
 
+### 92. A fix that took an earlier fix's line away took the good fixes back with it (2026-12-22, PR #550)
+
+- **Sign**: at 00:13 UTC "repair: 3 fix(es) whose own proof failed taken back": attempts 36, 35 and 26. 26 had
+  got the link through (its multiple definitions), 35 the packaging (sqrtf at GLIBC_2.43); 36 took 26's
+  `--allow-multiple-definition` line away and its proof showed the multiple definitions again. The branch went
+  back to before 26, and two steps forward were lost.
+- **Cause**: `failed_fixes` took every fix down to the one that had answered an error that shows again, for an
+  earlier fix may only have hidden that error by failing sooner. Here the newest fix had itself removed the
+  line that took the error away.
+- **Done**: `tools/automat-repair.py` `_rewrote`: when the fix whose proof shows the error again took away or
+  changed a line the fix that answered it wrote, that error is its own doing. It alone comes out, and the fixes
+  under it stay as the proof under it left them (the one under it stays when it got past, as any).
+- **Guard**: `tests/test_automat_repair.py`, `test_a_fix_whose_proof_failed_further_on_stays`: the line taken
+  away, the line changed, and another line of the same file (no rewrite: down to the fix that answered it, as
+  before).
+- **Rule**: what a fix itself undid is taken back with that fix alone.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
