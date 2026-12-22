@@ -1344,6 +1344,23 @@ def test_the_error_signature_is_stable_across_runs(tmp_path, capsys):
         assert len(found) == 1 and found != link, refused
         assert memory.stopped_at(BUILD % refused) == refused.replace("`", ""), refused       # no markup passed on
         assert not memory.past(BUILD % refused, ()) and not memory.past(BUILD % (pack + "\n" + refused), link), refused
+        # but for the fix that wrote what it refuses alone: a refusal of what another fix wrote, told by the
+        # caller from the line in the log's own words, leaves the judged fix read by the errors (JAMS.md 101)
+        assert len(memory.refused(BUILD % (pack + "\n" + refused))) == 1, refused
+        for theirs in (True, False):
+            assert memory.past(BUILD % (pack + "\n" + refused), link, lambda text: theirs) is theirs, refused
+        assert not memory.past(BUILD % (LINK + "\n" + refused), link, lambda text: True), refused     # its error stands
+    # what a refusal names: the words it quotes and the options it repeats after its refusal, never the program,
+    # its subcommand or the argument at fault (every call of that command has those)
+    for line, told in (("auditwheel repair: error: argument --plat: invalid choice: 'manylinux_2_43_x86_64' (choose "
+                        "from 'manylinux_2_41_x86_64', 'linux_x86_64')", "manylinux_2_43_x86_64 manylinux_2_41_x86_64 linux_x86_64"),
+                       ("x.py: error: unrecognized arguments: --fast --level=3", "--fast --level=3"),
+                       ("gcc: error: unrecognized command-line option '-mfoo'", "-mfoo"),
+                       ("/usr/local/bin/ninja: invalid option -- 'W'", "W"), ("error: unknown option `x'", "x"),
+                       ("auditwheel repair: error: the following arguments are required: WHEEL_FILE", "")):
+        assert memory.refused(BUILD % line) == [told], line
+    assert memory.names("manylinux_2_43_x86_64 linux_x86_64", {"linux_x86_64"}) and \
+        not memory.names("manylinux_2_43_x86_64", {"manylinux_2_43", "x86_64", "manylinux"})
     # an error of a command that ran is none of those, though it speaks of arguments or options: a compiler's or
     # a type checker's about a call, the system's "Invalid argument", a program's own exception; nor is a
     # warning about an option beside it (PR #550: the packager prints its usage above its own error)
