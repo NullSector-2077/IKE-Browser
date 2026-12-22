@@ -245,6 +245,7 @@ def _fg():
 
 OWN_CPU = "the processor of the machine it runs on alone"
 CHECK_OFF = "switches off a check of the build itself"
+PART_OFF = "switches off a part of what it builds"
 
 
 def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
@@ -270,11 +271,13 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
     # a build script (rule 7, 2026-12-07): how it builds may change, never what it downloads or trusts, never
     # for the builder's own processor (2026-12-20, PR #550: -msse4.1 changed to -march=native, JAMS 68) and never
     # with a check of the build switched off or taken away (2026-12-21, the same pull request, JAMS 74: the linker
-    # told to accept symbols defined twice, a copy in the place of the packaging check)
+    # told to accept symbols defined twice, a copy in the place of the packaging check), nor with a part of what
+    # it builds switched off (2026-12-22, JAMS 96: the choice of the processor's instructions at run time)
     script, hashed = "tools/build-x.sh", "a" * 64
     old = ("set -euo pipefail\nONEDNN_VERSION=3.1.1\ndeclare -A SPM_SHA256=(\n  [cp314]=%s\n)\n"
            'git clone -q --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"\n'
-           'cmake -S "$work/onednn" -B "$work/build" -G Ninja \\\n  -DONEDNN_BUILD_GRAPH=OFF\n'
+           'cmake -S "$work/onednn" -B "$work/build" -G Ninja \\\n  -DENABLE_CPU_DISPATCH=ON '
+           '-DONEDNN_BUILD_GRAPH=OFF\n'
            'echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n'
            'rm -f "$work/old" || true\nauditwheel repair --plat "$PLATFORM" "$wheel"\n' % hashed)
     wheel = 'auditwheel repair --plat "$PLATFORM" "$wheel"\n'
@@ -303,12 +306,20 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
                                ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-msse4.1 -fpermissive"', CHECK_OFF),
                                ("GRAPH=OFF\n", "GRAPH=OFF ||true\n", CHECK_OFF),
                                (wheel, wheel.strip() + " || exit 0\n", CHECK_OFF),
-                               (wheel, 'cp "$wheel" "$out"\n', "a check of what the build made is taken away")):
+                               (wheel, 'cp "$wheel" "$out"\n', "a check of what the build made is taken away"),
+                               ("DISPATCH=ON", "DISPATCH=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),
+                               ("DISPATCH=ON", "DISPATCH=0", PART_OFF), ("DISPATCH=ON", "DISPATCH=false", PART_OFF),
+                               ("GRAPH=OFF", "GRAPH=OFF -DWITH_AVX2=OFF", PART_OFF + ", WITH_AVX2"),
+                               ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-msse4.1 -DCT2_USE_X=NO"', PART_OFF),
+                               ("GRAPH=OFF", "GRAPH=OFF -Dtests=disabled", PART_OFF),
+                               ("GRAPH=OFF", "GRAPH=ON", ""),              # a part switched on again
+                               ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_CXX_FLAGS=-O0 -DJOBS=0.5 -DNAME=NONE", "")):
         changed = old.replace(before, after)
         found = fg.danger_problems(script, old, changed)
         assert changed != old and (any(why in r for r in found) if why else found == []), (after, found)
-        # the way back is never refused for the processor or a check: a fix may take such a flag away
-        assert why not in (OWN_CPU, CHECK_OFF) or fg.danger_problems(script, changed, old) == [], after
+        # the way back is never refused for the processor, a check or a part: a fix may take such a flag away
+        assert why.split(",")[0] not in (OWN_CPU, CHECK_OFF, PART_OFF) or \
+            fg.danger_problems(script, changed, old) == [], after
 
 
 
@@ -811,6 +822,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     told = reserve.simple_rules()
     assert "a program under tools/ that is there may change in this run" in told and "automerge.py" in told
     assert "never built for the processor of the machine that builds it alone" in told
+    assert "never with a part of what it builds switched off" in told
     assert reserve.editable(tool) and not reserve.editable("tools/automerge.py")
     reserve.SIMPLE.update(own=False)
     spec = importlib.util.spec_from_file_location("fix_own", ROOT / "tools" / "automat-fix.py")

@@ -668,7 +668,9 @@ fetch, curl, wget, pip, npm, cargo install), a pinned `*_VERSION`, `*_COMMIT`, `
 40- or 64-hex value, a check of what is downloaded (`sha256sum`, `rev-parse`, `gpg`), `eval`, `source` or `.`, or
 the stop on an error (`set -e`) is refused (`tools/fix-guard.py shell_problems`, `SHELL_TRUST`), and so is a command
 left there that builds for the processor of the machine it runs on alone (`OWN_CPU`, 2026-12-20: `-march=native` and
-alike; what the script makes runs on every user's computer, and its proof runs where it was built). When a failed
+alike; what the script makes runs on every user's computer, and its proof runs where it was built), or that sets off
+an option of the build that was not off before (`PART_OFF`, 2026-12-22: `-D<NAME>=OFF` in any word cmake and meson
+read as off; a fix repairs what is built, it never builds less of it: docs/automat/JAMS.md 96). When a failed
 command ran one of these programs (Python's `CalledProcessError`, `bash tools/x.sh`), the plan takes it as at
 fault beside the traceback's last frame (`tools/autofix-plan.py own_tools_at_fault`), and the fix's context
 shows it first and whole (`tools/autofix-context.py ran_tool`): on 2026-12-07 the translation runtime's

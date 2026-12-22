@@ -342,13 +342,33 @@ TOO_NEW = ["newer than glibc 2.39 of the tag: exp2m1f (GLIBC_2.43)",
            "newer than glibc 2.39 of the tag: pthread_new (GLIBC_2.41)"]
 
 
-def test_the_builds_print_the_commands_they_run():
+@pytest.mark.parametrize("fails", [True, False])
+def test_a_build_prints_its_commands_and_when_it_fails_what_compiled_it(tmp_path, fails):
     """docs/automat/JAMS.md 95: a link's error names the files at fault, not how each was compiled, and the AIs can
-    run nothing. Every build of AUTOMAT's own build scripts prints its commands, so the failed step's log holds
-    them (tools/autofix-plan.py made gives the AIs the ones of the files the errors name)."""
-    builds = [line for script in sorted((ROOT / "tools").glob("*.sh"))
-              for line in script.read_text("utf-8").splitlines() if line.startswith("cmake --build ")]
-    assert len(builds) >= 2 and all(line.endswith(" --verbose") for line in builds), builds
+    run nothing: every build of the script prints its commands (tools/autofix-plan.py made gives the AIs the ones
+    of the files the errors name). JAMS.md 96: a file compiled with no option of its own held what the compiler
+    turns on by itself, and no command says that: a build that fails ends with the compiler and its own target."""
+    script = (ROOT / "tools" / "build-translate-runtime.sh").read_text("utf-8")
+    block = re.search(r"\n(build\(\) \{\n.*?\n\}\n)", script, re.S).group(1)
+    assert [ln.strip() for ln in script.splitlines() if "cmake --build" in ln] == [
+        'cmake --build "$1" -j "$jobs" --target install --verbose && return']
+    assert re.findall(r'^build "\$work/([\w-]+)"$', script, re.M) == ["onednn-build", "ct2-build"]
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "cmake").write_text('#!/bin/bash\necho "cmake $*"\nexit %d\n' % fails)
+    target = ["  -march=                     \t\tx86-64-v3", "  -mabm                       \t\t[enabled]",
+              "  -mavx2                      \t\t[enabled]", "  -mtune=                     \t\tgeneric"]
+    (tools / "c++").write_text("#!/bin/bash\nif [ \"$1\" = --version ]; then echo 'c++ (X) 15.2.0'; echo more; exit 0; fi\n"
+                               "[ \"$*\" = '-Q --help=target' ] && printf '%%s\\n' %s\n"
+                               % " ".join("'%s'" % line for line in target))
+    for stub in (tools / "cmake", tools / "c++"):
+        stub.chmod(0o755)
+    done = subprocess.run(["bash", "-c", "set -euo pipefail\njobs=2\n" + block + 'build "$1"\necho went on\n', "bash",
+                           str(tmp_path / "b")], capture_output=True, text=True, env={"PATH": "%s:/usr/bin:/bin" % tools})
+    assert done.returncode == int(fails)
+    assert done.stdout.splitlines() == ["cmake --build %s -j 2 --target install --verbose" % (tmp_path / "b")] + [
+        "went on"] * (not fails)
+    assert done.stderr.splitlines()[1:] == (["c++ (X) 15.2.0", target[0], target[2], target[3]] if fails else [])
 
 
 @pytest.mark.parametrize("repairs, platform, told", [(False, "manylinux_2_39_x86_64", TOO_NEW),

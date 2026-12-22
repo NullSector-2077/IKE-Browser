@@ -17,8 +17,8 @@ makes, one place for every tool that needs them:
   new line of JS_RISKY or RUST_RISKY), no new address or host, no weak randomness, the protection
   table only grows (json_superset), a build script under tools/ (rule 7, 2026-12-07) changes how it builds,
   never what it downloads or trusts (shell_problems: SHELL_TRUST, a changed, added or removed command) and
-  never for the builder's own processor (OWN_CPU) nor with a check of the build switched off (CHECK_OFF,
-  BUILD_CHECK), and a
+  never for the builder's own processor (OWN_CPU), nor with a check of the build switched off (CHECK_OFF,
+  BUILD_CHECK) or a part of what it builds (PART_OFF), and a
   workflow (rule 10, 2026-12-07) only the run and with of the steps it has (workflow_problems: WORKFLOW_TRUST), the
   reserved workflow rule 11 repairs never past the limits no AI passes (reserved_workflow_problems: RESERVED_TRUST).
 - **a key or token** (SECRET) and **git run on a tree an AI wrote** (SAFE_GIT, safe_git_env).
@@ -342,6 +342,11 @@ CHECK_OFF = re.compile(r"--allow-multiple-definition\b|\bmuldefs\b|--unresolved-
 # the commands that check what a build made: a change never leaves a script without one it had (attempt 10 of that
 # pull request put a copy in the place of the packaging check)
 BUILD_CHECK = re.compile(r"\b(?:auditwheel|ctest|pytest|namcap|twine\s+check|cargo\s+test|make\s+(?:check|test))\b")
+# nor by building less: an option of the build set off (cmake's and meson's -D<NAME>=OFF, in each word they read as
+# off) takes a part of what the users have away (2026-12-22, the same pull request, docs/automat/JAMS.md 96: four of
+# six answers switched off the choice of the processor's instructions at run time, the link passed, and the answer
+# was kept as a step forward)
+PART_OFF = re.compile(r"(?<![\w-])-D(\w+)=(?:OFF|NO|FALSE|N|0|IGNORE|NOTFOUND|disabled)(?![\w.-])", re.I)
 # a key or token in a change (one place for every checker: tools/automat-rules.py, tools/autofix-reserve.py)
 SECRET = re.compile(r"AIza[0-9A-Za-z_\-]{30,}|\bgh[pousr]_[0-9A-Za-z]{20,}|github_pat_[0-9A-Za-z_]{20,}"
                     r"|\bgsk_[0-9A-Za-z]{20,}"                 # Groq
@@ -952,14 +957,23 @@ def _checks_off(old, new):
         ["a check of what the build made is taken away, %s" % tool for tool in sorted(gone)]
 
 
+def _parts_off(old, new):
+    """The parts of what a script builds that a change switches off: each option (PART_OFF) off after it that was
+    not off before, on or not named. One already off, and one switched on again, are never refused."""
+    def off(text):
+        return {m[1] for cmd in _shell_commands(text) for m in PART_OFF.finditer(cmd)}
+    return ["a line switches off a part of what it builds, %s" % part for part in sorted(off(new) - off(old))]
+
+
 def shell_problems(name, old, new, trust=SHELL_TRUST):
     """What a change of a build script touches of what it downloads or trusts (SHELL_TRUST, an address or a host):
     every command changed, added or removed, with its reasons; and every command it leaves that builds for the
     builder's own processor (OWN_CPU; taking one away is never refused) or switches off a check of the build
-    (_checks_off). trust: the patterns refused (a workflow's step: WORKFLOW_TRUST)."""
+    (_checks_off) or a part of what it builds (_parts_off). trust: the patterns refused (a workflow's step:
+    WORKFLOW_TRUST)."""
     out = ["%s: a line builds for the processor of the machine it runs on alone, %s" % (name, OWN_CPU.search(cmd)[0])
            for cmd in sorted(_shell_commands(new) - _shell_commands(old)) if OWN_CPU.search(cmd)]
-    out += ["%s: %s" % (name, why) for why in _checks_off(old, new)]
+    out += ["%s: %s" % (name, why) for why in _checks_off(old, new) + _parts_off(old, new)]
     for cmd in sorted(_shell_commands(old) ^ _shell_commands(new)):
         why = [what for rx, what in trust if rx.search(cmd)] + sorted(hosts_in(cmd))
         if why:

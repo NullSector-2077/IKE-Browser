@@ -1715,6 +1715,28 @@ left free (21, the old recipes, 2026-12-07).
   `test_the_builds_print_the_commands_they_run`.
 - **Rule**: an error is whole with what explains it: a build shows how it made what failed.
 
+### 96. Four answers of six switched a part of the build off, and the rules kept it (2026-12-22, PR #550)
+
+- **Sign**: with the step's own commands in the note (entry 95), four answers of six set
+  `ENABLE_CPU_DISPATCH=OFF`: CTranslate2 then builds one set of kernels, and the link passes. AUTOMAT took one as
+  attempt 41 (attempt 39 had been the same, taken back by hand on the owner's order); its proof got past the
+  link, the rules kept it as a step forward, and the next round was asked for the error after it. No answer said
+  why the plain kernels' file, compiled with no option of its own, held the AVX2 ones.
+- **Cause**: the danger checks of a build script knew a check of the build switched off (entry 74), not a part of
+  what is built: to AUTOMAT, building less was a repair, while a lost feature is one of the things that block.
+  And no line of the log says what the compiler turns on when no option asks.
+- **Done**: `tools/fix-guard.py` `PART_OFF` (`_parts_off`, read by `shell_problems` for a build script and a
+  workflow's step, and by the verified merge on the whole pull request): a change is refused when it sets off an
+  option of the build that was not off before, `-D<NAME>=OFF` in each word cmake and meson read as off. One
+  already off, and one switched on again, are never refused. The AIs read the rule with the others
+  (`tools/autofix-reserve.py simple_rules`). `tools/build-translate-runtime.sh` `build`: a build that fails ends
+  with the compiler and what it turns on by itself (`c++ -Q --help=target`: its `-march`, `-mtune`, SSE4.1, AVX,
+  AVX2, AVX-512), in the log's end the AIs read.
+- **Guard**: `tests/test_automat_rules.py` (the build script's cases: set off, in other words, a part the script
+  did not name, a value that is no "off"; on again never refused). `tests/test_translate_update.py`,
+  `test_a_build_prints_its_commands_and_when_it_fails_what_compiled_it`.
+- **Rule**: a fix repairs what is built, it never builds less of it.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
