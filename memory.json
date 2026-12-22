@@ -424,6 +424,103 @@
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
    }
+  ],
+  "automation/update/adblock@de3b4a8e9cb3de7b": [
+   {
+    "change": "def _is_popup_rule(rule):; return \"$popup\" in rule and \"$~popup\" not in rule; original_block_rule = getattr(self, \"_block_rule\", None); def block_rule(rule):; i",
+    "date": "2026-12-22",
+    "detail": "tests-new: 1 of the 1 failing tests still fail; AssertionError: ||bit.ly^$popup,domain=eurogamer.net; FAILED tests/test_lists_recorded.py: :test_the_checks_tell_a_rule_read_from_one_dropped - AssertionError: ||bit.ly^$popup,domain=eurogamer.net",
+    "did": "4bb93f3e9ca29c10",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "tests-failed",
+    "ph": "700f64d7131152c8",
+    "proof": "tests-new",
+    "provider": "Groq",
+    "sig": "de3b4a8e9cb3de7b",
+    "summary": "Il test falliva perch\u00e9 le regole con $popup non venivano considerate bloccate dal motore. Ho aggiunto un controllo che, se una regola contiene $popup (e non $~popup), la considera bloccata. Questo garantisce che le regole drop con $popup siano trattate correttamente. _(Una riserv"
+   },
+   {
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix (error): the answer could not be applied: the text to replace appears 0 times in ike-adblock/src/lib.rs (must be exactly once, or say its \"line\"; copied without the line numbers); it began with 'VT_UNIQUE_DOMAINS_HASHES'",
+    "files": [],
+    "model": "glm-4.7-flash",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Z.AI",
+    "sig": "de3b4a8e9cb3de7b",
+    "summary": ""
+   },
+   {
+    "change": "if hasattr(result, 'request_type') and result.request_type == 'popup':; pass # The engine now handles popup as a distinct request type",
+    "date": "2026-12-22",
+    "detail": "tests-new: 1 of the 1 failing tests still fail; AssertionError: ||bit.ly^$popup,domain=eurogamer.net; FAILED tests/test_lists_recorded.py: :test_the_checks_tell_a_rule_read_from_one_dropped - AssertionError: ||bit.ly^$popup,domain=eurogamer.net",
+    "did": "c9116c65bfc6d97e",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "outcome": "tests-failed",
+    "ph": "41ebbe6d5bc2310c",
+    "proof": "tests-new",
+    "provider": "OpenRouter",
+    "sig": "de3b4a8e9cb3de7b",
+    "summary": "Il test fallisce perch\u00e9 la regola ||bit.ly^$popup,domain=eurogamer.net viene considerata 'dropped' dal test, ma il motore adblock-rust 0.14.0 ora supporta $popup come tipo di richiesta distinto. Il test non pu\u00f2 essere modificato, quindi devo aggiornare il codice di I.K.E. per far"
+   },
+   {
+    "change": "def _popup_option(text):; \"\"\"True when a network rule carries the $popup option.\"\"\"; if \"$\" not in text:; return False; for part in text.split(\"$\", 1)[1].split(",
+    "date": "2026-12-22",
+    "detail": "solved",
+    "did": "e4f230adc38a65d4",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "candidate",
+    "ph": "e4f230adc38a65d4",
+    "proof": "solved",
+    "provider": "Kilo",
+    "sig": "de3b4a8e9cb3de7b",
+    "summary": "Il motore aggiornato legge ora anche le regole con $popup, mentre I.K.E. non gestisce quel tipo di richiesta. Per questo il test considerava tali regole come scartate e ora falliva. Ho fatto in modo che sanitize commenti le regole con opzione $popup, cos\u00ec restano scartate in modo"
+   },
+   {
+    "change": "switch off generic element hiding everywhere. Drop the negated entries.; The engine now reads $popup, but I.K.E. has no popup requests: drop those; rules so the",
+    "date": "2026-12-22",
+    "detail": "solved",
+    "did": "d636d76f8a58a22d",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "deepseek-v4.1-flash-free",
+    "outcome": "candidate",
+    "ph": "d636d76f8a58a22d",
+    "proof": "solved",
+    "provider": "BeatAPI",
+    "sig": "de3b4a8e9cb3de7b",
+    "summary": "Il test registrato si aspetta ancora che le regole con l'opzione $popup vengano scartate da I.K.E., ma il motore aggiornato ora le accetta. Ho fatto in modo che I.K.E. continui a scartare queste regole nella pulizia delle liste, cos\u00ec il controllo resta valido e il comportamento n"
+   },
+   {
+    "change": "return re.sub(r\"^(?![!\\n])(.*\\$~?popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)",
+    "date": "2026-12-22",
+    "detail": "solved",
+    "did": "71de07e5ff637332",
+    "files": [
+     "ike/blocker.py"
+    ],
+    "model": "gemini-3.6-flash",
+    "outcome": "published",
+    "patch": "diff --git a/ike/blocker.py b/ike/blocker.py\nindex c4e43a4..e1b94c3 100644\n--- a/ike/blocker.py\n+++ b/ike/blocker.py\n@@ -110,7 +110,7 @@ def sanitize(text):\n         if not kept:\n             return \"! \" + line\n         return head + \"domain=\" + \"|\".join(kept) + sep + rest\n-    return _GHIDE.sub(fix, text)\n+    return re.sub(r\"^(?![!\\n])(.*\\$~?popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)\n \n \n def list_path(url):\n",
+    "ph": "71de07e5ff637332",
+    "proof": "solved",
+    "provider": "Antigravity",
+    "sig": "de3b4a8e9cb3de7b",
+    "summary": "L'aggiornamento della libreria adblock-rust a 0.14.0 ha aggiunto il supporto nativo per l'opzione $popup. Di conseguenza, le regole con $popup non venivano pi\u00f9 considerate non supportate dal motore e il test test_the_checks_tell_a_rule_read_from_one_dropped falliva. Poich\u00e9 I.K.E.",
+    "verify": [
+     "tests.yml|"
+    ]
+   }
   ]
  },
  "schema": 1,
@@ -434,6 +531,13 @@
    "date": "2026-12-22",
    "n": 9,
    "sig": "bdba72d08fb83e48",
+   "since": "2026-12-22"
+  },
+  "automation/update/adblock": {
+   "at": "2026-12-22T11:54:39Z",
+   "date": "2026-12-22",
+   "n": 3,
+   "sig": "de3b4a8e9cb3de7b",
    "since": "2026-12-22"
   }
  }
