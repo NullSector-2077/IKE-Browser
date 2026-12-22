@@ -20,7 +20,8 @@ It stops, changing nothing on GitHub, at the first thing that is not right:
    owner answers yes, at exactly the commit shown (a workflow's repair, kept as data on its branch
    so that nothing of it runs before, first put in its file's place by the owner's own gh login);
    a no leaves it open, and GitHub not answering never stops the signature (reserved_repairs);
-4. the package is built (`makepkg -Csf`);
+4. the package is built (`makepkg -Csf`) and nothing of this computer stays in it or in what is signed
+   after it: no folder of the build, no list of what is installed here (tools/build-traces.py);
 5. the update files are signed by tools/make-release.py, which asks the
    passphrase of the private key (the key never leaves this computer); the
    AdBlock engine just built travels inside the update, so every user gets
@@ -387,6 +388,48 @@ def _merge_reserved(r, text):
     return False
 
 
+# what a finding of tools/build-traces.py is, in the owner's words
+TRACES = {"folder": "contiene il percorso di una cartella di questo computer",
+          "buildinfo": "è l'elenco che makepkg fa delle cartelle e dei programmi installati su questo computer",
+          "packager": "porta il nome di chi ha fatto il pacchetto",
+          "owner": "risulta di un utente di questo computer"}
+
+
+def no_traces(files):
+    """Stops when a file about to be published holds something of this computer (the owner's order of
+    2026-12-01; tools/build-traces.py): a folder of the home or of the clone, makepkg's own list, a name."""
+    found = _tool("build-traces").traces(files, [Path.home(), ROOT])
+    if found:
+        raise Stop("in quello che sto per pubblicare resta qualcosa di questo computer:\n%s\n"
+                   "    Non pubblico niente. Non è un errore tuo: dillo a Claude, con queste righe."
+                   % "\n".join("    %s: %s" % (" → ".join(filter(None, (name, member))), TRACES[what])
+                               for name, member, what, _ in found))
+
+
+def build_package(version, pkgrel):
+    """The package of this version, built by makepkg and with nothing of this computer left in it, and the
+    folder of the AdBlock engine it built: it goes inside the signed update, so every user gets it by the
+    self-update, without a new package (1.1.12)."""
+    say("Costruisco il pacchetto (makepkg -Csf)")
+    traces = _tool("build-traces")
+    # the Rust crates the build downloads go to a folder of this signature, removed with it (not to
+    # ~/.cargo, where they would stay); the package names nobody as its packager, whatever makepkg.conf says
+    build = subprocess.run(["makepkg", "-Csf"], cwd=ROOT, check=False,
+                           env={**os.environ, "CARGO_HOME": str(ROOT / "dist" / ("build-" + version) / "cargo"),
+                                "PACKAGER": traces.PACKAGER})
+    if build.returncode:
+        raise Stop("makepkg -Csf non è riuscito")
+    pkg = ROOT / package_name(version, pkgrel)
+    if not pkg.is_file():
+        raise Stop("makepkg non ha prodotto %s" % pkg.name)
+    engine = ROOT / "pkg" / "ike-browser" / "usr" / "lib" / "ike-browser" / "vendor" / "adblock"
+    if not (engine / "ike_adblock.abi3.so").is_file():
+        raise Stop("makepkg non ha lasciato il motore dell'ad blocker in %s" % engine)
+    traces.neutral_package(pkg)
+    no_traces([pkg])
+    return pkg, engine
+
+
 def fetch(url, tries=6):
     for i in range(tries):
         try:
@@ -464,22 +507,7 @@ def publish(a):
             release = json.loads(found.stdout)
             check_engine_published({x["name"]: x["size"] for x in release.get("assets", [])}, items, other)
 
-        say("Costruisco il pacchetto (makepkg -Csf)")
-        # the Rust crates the build downloads go to a folder of this signature, removed with it (not to
-        # ~/.cargo, where they would stay)
-        build = subprocess.run(["makepkg", "-Csf"], cwd=ROOT, check=False,
-                               env={**os.environ, "CARGO_HOME": str(ROOT / "dist" / ("build-" + version) / "cargo")})
-        if build.returncode:
-            raise Stop("makepkg -Csf non è riuscito")
-        pkg = ROOT / package_name(version, pkgrel)
-        if not pkg.is_file():
-            raise Stop("makepkg non ha prodotto %s" % pkg.name)
-
-        # the engine just built goes inside the signed update: every user gets it
-        # by the self-update, without a new package (1.1.12)
-        engine = ROOT / "pkg" / "ike-browser" / "usr" / "lib" / "ike-browser" / "vendor" / "adblock"
-        if not (engine / "ike_adblock.abi3.so").is_file():
-            raise Stop("makepkg non ha lasciato il motore dell'ad blocker in %s" % engine)
+        pkg, engine = build_package(version, pkgrel)
 
         say("Firmo gli aggiornamenti: ti chiedo la passphrase della chiave")
         cmd = [sys.executable, str(ROOT / "tools" / "make-release.py"), "--engine", str(engine)]
@@ -496,6 +524,7 @@ def publish(a):
         assets = sorted(p for p in out.iterdir() if p.is_file())
         if not any(p.name == "stable.json.sig" for p in assets):
             raise Stop("make-release.py non ha scritto i file firmati in %s" % out)
+        no_traces(assets)
         notes_file = out.parent / ("notes-%s.md" % version)
         notes_file.write_text(notes, "utf-8")
 
