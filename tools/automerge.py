@@ -445,8 +445,6 @@ def commit_problem(ref, commits):
     for c in commits:
         msg = (c.get("commit") or {}).get("message") or ""
         first = msg.split("\n", 1)[0]
-        if TRIAL.search(first):
-            return "a trial"
         if AUTOFIX_COMMIT.match(msg) or REPAIR.match(msg):
             continue                         # the repair's own files: repair_problem (decide)
         if c.get("files") is None:
@@ -459,8 +457,6 @@ def commit_problem(ref, commits):
         rule = [u for u in UPDATE_COMMITS if u[0].match(first) and u[1](ref)]
         if not rule:
             return "a commit the automation did not write (%s)" % first[:60]
-        if c.get("files") is None:
-            return "the files of a commit could not be read (%s)" % first[:60]
         _rx, _branches, allowed, version = rule[0]
         for name in c["files"]:
             if not (version and name in VERSION_FILES) and not name.startswith(allowed):
@@ -1559,9 +1555,9 @@ API_SECONDS = 60
 NO_ANSWER_IN = "no answer in %d seconds" % API_SECONDS
 
 
-def gh(*args, data=None, timeout=None):
+def gh(*args, timeout=None):
     try:
-        out = subprocess.run(["gh", *args], capture_output=True, text=True, input=data, timeout=timeout)
+        out = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         raise RuntimeError("gh %s: %s" % (" ".join(args[:3]), NO_ANSWER_IN)) from None
     if out.returncode:

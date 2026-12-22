@@ -161,9 +161,9 @@ def test_the_ai_caller_follows_the_same_rules():
     reserve = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(reserve)
     reserve.SIMPLE.update(youtube=False)
-    assert reserve.editable("ike/app.py") and reserve.editable("ike/blocker.py")
-    assert not reserve.editable("tests/test_x.py") and not reserve.editable("tools/x.py")
-    assert not reserve.editable("ike/updater.py")
+    assert not reserve._why_not("ike/app.py") and not reserve._why_not("ike/blocker.py")
+    assert reserve._why_not("tests/test_x.py") and reserve._why_not("tools/x.py")
+    assert reserve._why_not("ike/updater.py")
 
 
 def test_in_the_simple_chain_each_provider_is_asked_and_nothing_is_kept_for_a_review():
@@ -823,7 +823,7 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     assert "a program under tools/ that is there may change in this run" in told and "automerge.py" in told
     assert "never built for the processor of the machine that builds it alone" in told
     assert "never with a part of what it builds switched off" in told
-    assert reserve.editable(tool) and not reserve.editable("tools/automerge.py")
+    assert not reserve._why_not(tool) and reserve._why_not("tools/automerge.py")
     reserve.SIMPLE.update(own=False)
     spec = importlib.util.spec_from_file_location("fix_own", ROOT / "tools" / "automat-fix.py")
     fix = importlib.util.module_from_spec(spec)
@@ -870,9 +870,9 @@ def test_nothing_gets_worse_changes_only_on_the_proofs_own_branch(tmp_path):
     spec = importlib.util.spec_from_file_location("reserve_proof", ROOT / "tools" / "autofix-reserve.py")
     reserve = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(reserve)
-    assert not reserve.editable(tool) and "only so that it sees more" not in reserve.simple_rules()
+    assert reserve._why_not(tool) and "only so that it sees more" not in reserve.simple_rules()
     reserve.SIMPLE.update(proof=True)
-    assert reserve.editable(tool) and "only so that it sees more" in reserve.simple_rules()
+    assert not reserve._why_not(tool) and "only so that it sees more" in reserve.simple_rules()
     reserve.SIMPLE.update(proof=False)
 
 

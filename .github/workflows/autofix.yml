@@ -417,11 +417,6 @@ jobs:
     permissions:
       issues: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
-        with:
-          name: autofix-failure
-          path: ${{ runner.temp }}/failure
       # WP8, WP9: a run where no provider at all was free asks nobody (the work
       # waits in the maintenance ledger, the daily check starts it again; the
       # owner is told only at the cap, tools/ai-work.py)
@@ -469,17 +464,14 @@ jobs:
           REASON: ${{ needs.plan.outputs.reason }}
           KIND: ${{ needs.plan.outputs.kind }}
           WORKFLOW: ${{ needs.plan.outputs.workflow }}
-          CHECKOUT: ${{ needs.plan.outputs.checkout || needs.plan.outputs.head_sha }}
           HEAD_SHA: ${{ needs.plan.outputs.head_sha }}
           BRANCH: ${{ needs.plan.outputs.branch }}
           UPDATE_REASON: ${{ needs.security-update.outputs.reason }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # in plain Italian: quota / chiave / modello / tempo / rifiutata
-          if [ "$ACTION" = "issue" ]; then why="$REASON"
-          elif [ "$ACTION" = "update" ]; then why="${UPDATE_REASON:-blocked: the cargo update of the security fix stopped (see the run)}"
-          else why="$REASON"
-          fi
+          why="$REASON"
+          if [ "$ACTION" = "update" ]; then why="${UPDATE_REASON:-blocked: the cargo update of the security fix stopped (see the run)}"; fi
           body="$RUNNER_TEMP/issue.md"
           {
             if [ "$KIND" = "infra" ]; then

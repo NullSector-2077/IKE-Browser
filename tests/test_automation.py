@@ -1829,8 +1829,6 @@ def _report(tmp_path, issues, **env_):
     script = step_script("Tell the owner")
     temp = tmp_path / "runner"
     (temp / "autofix").mkdir(parents=True, exist_ok=True)
-    (temp / "failure").mkdir(exist_ok=True)
-    (temp / "failure" / "failure.md").write_text("## Job `tests`\nboom\n")
     bin_ = tmp_path / "bin"
     bin_.mkdir(exist_ok=True)
     (bin_ / "gh").write_text(r'''#!/usr/bin/env python3
@@ -1860,7 +1858,7 @@ json.dump(issues, open(db, "w"))
 ''')
     (bin_ / "gh").chmod(0o755)
     env = dict(os.environ, RUNNER_TEMP=str(temp), PATH="%s:%s" % (bin_, os.environ["PATH"]), ACTION="issue",
-               REASON="r", KIND="", WORKFLOW="Tests", CHECKOUT="d0b6c21", HEAD_SHA="abc1234def", FIX="skipped",
+               REASON="r", KIND="", WORKFLOW="Tests", HEAD_SHA="abc1234def", FIX="skipped",
                PATCH="", AGENT="", GUARD="skipped", PUBLISH="skipped", RUN_URL="u", GH_TOKEN="x", GH_REPO="o/r")
     env.update(env_)
     run = subprocess.run(["bash", "-e", "-c", script], env=env, capture_output=True, text=True, timeout=60)

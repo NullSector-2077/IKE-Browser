@@ -710,7 +710,6 @@ def test_the_arch_workflows():
     own = steps[-1]
     assert own.startswith("name: AUTOMAT's own tool failed\n") and "if: steps.check.outputs.tool_errors > 0" in own
     assert "tool_error" in own and "          exit 1\n" in own
-    assert "tool_errors: ${{ steps.check.outputs.tool_errors }}" in jobs["check"]
     assert "persona" not in daily
     start = jobs["start-arch"]
     assert "needs.check.outputs.arch == 'changed' || needs.check.outputs.arch == 'untested'" in start

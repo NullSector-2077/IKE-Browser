@@ -24,7 +24,7 @@ dropped), SOLVED_PER_SIG solved hints per signature, MAX_KEYS keys and MAX_BYTES
   answer was chosen; partial: a published fix that took a part of the failure away, the next round went on from
   it; tests-failed with the next signature; ineffective: nothing that runs changed; guard-refused with the rule;
   review-rejected or merge-refused with the reasons; no-fix; merged), what the judge proved of it (proof: solved,
-  progress, untested...), the date, the attempt. A provider that could not answer (its quota, an error of its
+  progress, untested...), the date. A provider that could not answer (its quota, an error of its
   service, its time) leaves no record: that is no failure of the model.
 - **Verified**: a merged real fix is pending until its failed jobs (verify) pass on main in a run begun after the
   merge (settle, read by automerge.yml): then proven; failed when the same error is attempted again first (its
@@ -53,7 +53,7 @@ Part 2 of AUTOMAT adds, still written only by the workflow:
 
     automat-memory.py answered --failure FILE       (the commit line of the failure's errors; nothing: it names none)
     automat-memory.py note --memory FILE --component ID --failure FILE --outcome OUTCOME [--provider P]
-                           [--model M] [--files a,b] [--summary FILE] [--detail TEXT] [--attempt N]
+                           [--model M] [--files a,b] [--summary FILE] [--detail TEXT]
                            [--proof VERDICT] [--job wf.yml|job]...
     automat-memory.py merged --memory FILE --component ID       (any merge: the row of failures ends)
     automat-memory.py settle --memory FILE --repo OWNER/NAME    (merged fixes whose failed job passed on main since)
@@ -422,8 +422,8 @@ def _failed(memory, component, sig, when, at=""):
     row.pop("closed", None)                      # failing again: the work goes on
 
 
-def note(memory, component, sig, outcome, provider="", model="", files=(), summary="", detail="", attempt=0,
-         now=None, patch="", proof="", jobs=(), stopped=""):
+def note(memory, component, sig, outcome, provider="", model="", files=(), summary="", detail="", now=None,
+         patch="", proof="", jobs=(), stopped=""):
     """One attempt's record. An earlier record of the component still "published" (its tests were to
     decide) is closed first: a new failure after it means its tests failed (with this signature; stopped: where
     that failure stops, in its log's words, whichever job or test it is), a refusal that it was refused; a round's own answers are noted with the chosen one last
@@ -466,8 +466,7 @@ def note(memory, component, sig, outcome, provider="", model="", files=(), summa
     if outcome in ("review-rejected", "merge-refused", "tests-failed", "partial") and not provider:
         return bound(memory)                     # only the earlier attempt's ending was recorded
     record = {"provider": clean(provider, 40), "model": clean(model, 80), "files": [clean(f, 120) for f in files][:8],
-              "summary": clean(summary), "outcome": outcome, "detail": clean(detail, 400), "date": when,
-              "attempt": int(attempt or 0), "sig": sig}
+              "summary": clean(summary), "outcome": outcome, "detail": clean(detail, 400), "date": when, "sig": sig}
     if proof:
         record["proof"] = clean(proof, 20)
     if jobs and outcome == "published":
@@ -688,7 +687,6 @@ def main(argv=None):
     ap.add_argument("--files", default="")
     ap.add_argument("--summary")
     ap.add_argument("--detail", default="")
-    ap.add_argument("--attempt", default="0")
     ap.add_argument("--patch")
     ap.add_argument("--hash", default="", help="trial: the fingerprint of the answer whose trial failed")
     ap.add_argument("--proof", default="", help="note: what AUTOMAT's judge proved of the answer (its verdict)")
@@ -708,9 +706,8 @@ def main(argv=None):
         return 0
     memory = load(a.memory)
     if a.cmd == "note":
-        attempt = int(a.attempt) if a.attempt.isdigit() else 0
         note(memory, a.component, signature(failure), a.outcome, a.provider, a.model,
-             [f for f in a.files.split(",") if f], text_of(a.summary), a.detail, attempt, patch=text_of(a.patch),
+             [f for f in a.files.split(",") if f], text_of(a.summary), a.detail, patch=text_of(a.patch),
              proof=a.proof, jobs=a.job, stopped=stopped_at(failure))
     elif a.cmd == "trial":
         print("a failed trial: %d record(s) ended" % trial_failed(memory, a.component, a.hash, a.detail))
