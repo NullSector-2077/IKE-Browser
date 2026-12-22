@@ -1901,18 +1901,18 @@
      },
      "classes": {
       "2": {
-       "requests": 12,
-       "tokens": 298625
+       "requests": 15,
+       "tokens": 310194
       }
      },
      "observed": {},
-     "requests": 12,
+     "requests": 15,
      "rounds": {
       "error:cutoff": 6,
       "patch": 3
      },
      "spent": "",
-     "tokens": 298625
+     "tokens": 310194
     },
     "Cloudflare": {
      "by": {
@@ -1923,18 +1923,18 @@
      },
      "classes": {
       "2": {
-       "requests": 3,
-       "tokens": 65821
+       "requests": 5,
+       "tokens": 71899
       }
      },
      "observed": {},
-     "requests": 3,
+     "requests": 5,
      "rounds": {
       "budget": 9
      },
      "spent": "429: the quota of the day (it says so)",
      "spent_at": 1797936767,
-     "tokens": 65821
+     "tokens": 71899
     },
     "Groq": {
      "by": {
@@ -1949,37 +1949,37 @@
      },
      "classes": {
       "2": {
-       "requests": 31,
-       "tokens": 157896
+       "requests": 32,
+       "tokens": 160875
       }
      },
      "observed": {
       "requests": {
-       "at": 1797944984,
+       "at": 1797948315,
        "limit": 100,
-       "mark": 31,
-       "model": "openai/gpt-oss-20b",
+       "mark": 32,
+       "model": "qwen/qwen3.8-27b",
        "remaining": 99,
        "reset": 864,
        "window": "day"
       },
       "tokens": {
-       "at": 1797944984,
+       "at": 1797948315,
        "limit": 8000,
-       "mark": 157896,
-       "model": "openai/gpt-oss-20b",
-       "remaining": 3358,
-       "reset": 35,
+       "mark": 160875,
+       "model": "qwen/qwen3.8-27b",
+       "remaining": 4750,
+       "reset": 25,
        "window": "minute"
       }
      },
-     "requests": 31,
+     "requests": 32,
      "rounds": {
       "no-patch": 5,
       "patch": 4
      },
      "spent": "",
-     "tokens": 157896
+     "tokens": 160875
     },
     "Kilo": {
      "by": {
@@ -2069,30 +2069,30 @@
      },
      "classes": {
       "2": {
-       "requests": 20,
-       "tokens": 453245
+       "requests": 21,
+       "tokens": 457196
       }
      },
      "observed": {
       "requests": {
        "at": 1797899374,
        "limit": 200,
-       "mark": 20,
+       "mark": 21,
        "model": "gemma-4-26b-a4b-it-meromero:free",
        "remaining": 198,
        "reset": 84636,
        "window": "day"
       }
      },
-     "requests": 20,
+     "requests": 21,
      "rounds": {
       "budget": 2,
       "no-patch": 2,
       "patch": 5
      },
      "spent": "429: the quota of the day (it says so)",
-     "spent_at": 1797936847,
-     "tokens": 453245
+     "spent_at": 1797948289,
+     "tokens": 457196
     },
     "Z.AI": {
      "by": {
