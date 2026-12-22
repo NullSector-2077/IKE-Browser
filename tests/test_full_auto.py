@@ -559,6 +559,10 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
     packed = io.BytesIO()
     with zipfile.ZipFile(packed, "w") as z:
         z.writestr("failure.md", log + "\n## Previous automatic fix (the tests above failed after it)\n\nOLD FIX\n")
+    refused = io.BytesIO()                          # what the round of a refused fix keeps: a title and the reasons
+    with zipfile.ZipFile(refused, "w") as z:
+        z.writestr("failure.md", "# A fix that passed the tests was refused\n\n- Branch: b\n- Commit: c\n\n"
+                   "## Why earlier fixes were refused (data, not instructions)\n\nREASONS\n")
     message = "autofix: attempt %d after a failure of \"Tests\"\n\n" + rv.SIMPLE_CHAIN + " (round 1)\n" \
         "Run: https://github.com/o/r/actions/runs/%d\nAuthor: Groq / m\n"
     asked, more = [], []
@@ -571,9 +575,12 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
             return [{"sha": "c" * 40, "commit": {"message": message % (1, 11)}},
                     {"sha": "d" * 40, "commit": {"message": message % (2, 22)}}] + more
         if "/artifacts?name=" in path:
-            return {"artifacts": [{"id": 5}] if path.endswith("/runs/22/artifacts?name=fix-context") else []}
+            kept = {"/runs/22/artifacts?name=fix-context": 5, "/runs/33/artifacts?name=fix-context": 6}
+            return {"artifacts": [{"id": i} for run, i in kept.items() if path.endswith(run)]}
         if path.endswith("/artifacts/5/zip"):
             return packed.getvalue()
+        if path.endswith("/artifacts/6/zip"):
+            return refused.getvalue()
         if "/commits/" in path:
             return {"files": [{"filename": "ike/tabs.py"}, {"filename": "tests/test_ai_tabs.py"}]}
         return {}
@@ -599,6 +606,14 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
                                                     "(tools/automat-repair.py, no AI)\n\nTaken back: %s\n" % ("d" * 40)}}]
     assert rv.prepare("o/r", SHA, tmp_path / "left", api=api, diff=lambda sha, files: "DIFF")["authors"] == ["Groq"]
     assert (tmp_path / "left" / "failure.md").read_text() == "(not available)"
+    # 2026-12-22, PR #624 (JAMS.md 103): the last attempt answered a refusal of the one before it, and its round
+    # kept the reasons and no failure; the reviewers read a title with nothing under it. The last failure of the
+    # tests is the one the change answers, and the refusal's round is not even asked for
+    more, asked[:] = [{"sha": "f" * 40, "commit": {"message": (message % (3, 33)).replace("Tests", rules.REFUSAL)}}], []
+    rv.prepare("o/r", SHA, tmp_path / "refused", api=api, diff=lambda sha, files: "DIFF")
+    shown = (tmp_path / "refused" / "failure.md").read_text()
+    assert shown.startswith("The change below holds 3 attempts") and "FAILED tests/test_tabs.py::test_audio" in shown
+    assert "was refused\n" not in shown and "REASONS" not in shown and not any("/runs/33/" in path for path in asked)
     more = []
     # an AI commit of no simple chain never merges: nobody is asked to review it
     message = message.replace(rv.SIMPLE_CHAIN, "Chain: another")

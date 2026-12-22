@@ -12,8 +12,9 @@ commit (until 2026-12-07 a second mode with two reviewers was kept for the old c
   (the provider the last ``autofix:`` commit names in its ``Author:`` line); providers that wrote no commit of the
   branch are asked first. A fix whose author is not recorded cannot be reviewed (no answer).
 - **They see only the change and the failure**: the diff of the files the AI commits changed and the
-  failure the last attempt answered (its log's start and end, from the artifact fix-context of the run
-  that made the fix; when the change holds several attempts, the request says how many), both between
+  last failure of the tests the attempts answered (its log's start and end, from the artifact fix-context of
+  the run that made that attempt; an attempt made after a refusal answered reasons and kept no failure; when
+  the change holds several attempts, the request says how many), both between
   marks made for this request and named as data, never instructions (lists, logs and upstream text are
   someone else's words).
 - **Adversarial**: each is asked how this change could weaken ad blocking, privacy, the
@@ -832,7 +833,9 @@ FINGERPRINT_TITLE = "# What \"Nothing gets worse\" found changed in the fingerpr
 def fingerprint_rows(repo, sha, api=gh_api):
     """N5 of the fourth review of "Nothing gets worse": the fingerprinting rows that are not the same or
     stricter on this commit (report.json's fingerprint_review, in the artifact tests-checks of its run of
-    tests.yml), as text for the reviewers; "" when there are none or they cannot be read."""
+    tests.yml), as text for the reviewers; "" when there are none or they cannot be read. Never a row a person
+    accepted: main's own list is read, so no change brings it (the session's report key, new at every start,
+    stood in every review as a change of the fingerprinting and was taken for the failure: JAMS.md 103)."""
     try:
         runs = api("repos/%s/actions/runs?head_sha=%s&per_page=20" % (repo, sha)).get("workflow_runs", [])
         for run in runs:
@@ -845,7 +848,8 @@ def fingerprint_rows(repo, sha, api=gh_api):
                     name = "no-regression/report.json"
                     if name not in z.namelist() or z.getinfo(name).file_size > 20_000_000:
                         continue
-                    rows = json.loads(z.read(name).decode("utf-8", "replace")).get("fingerprint_review") or []
+                    rows = [r for r in json.loads(z.read(name).decode("utf-8", "replace")).get("fingerprint_review")
+                            or [] if r.get("passed_by") != "person"]
                     if not rows:
                         return ""
                     return "%s\n\n%s\n" % (FINGERPRINT_TITLE, "\n".join(
@@ -864,14 +868,25 @@ def trimmed(failure, limit):
     return text[:limit // 4].rstrip() + "\n\n(... cut ...)\n\n" + text[-(limit - limit // 4):].lstrip()
 
 
+def tests_run(attempts, refusal):
+    """The run that made the last attempt which answered a failure of the tests (its commit's Run line), or None.
+    An attempt made after a refusal (refusal: what its commit names, tools/automat-rules.py REFUSAL) answered the
+    reasons the fix before it was refused for: its round kept those, as the plan's notes, and no failure
+    (2026-12-22, PR #624: the reviewers of such an attempt read a title with nothing under it and found the
+    change no answer to the failure, docs/automat/JAMS.md 103)."""
+    made = [m for m in attempts if m.split("\n", 1)[0] != AUTOFIX_COMMIT.match(m)[0] + '"%s"' % refusal]
+    return RUN.search(made[-1]) if made else None
+
+
 def failure_shown(failure, attempts, rows):
     """What the reviewers read of the failure, within FAILURE_SHOWN: how many attempts the change holds when more
-    than one (the failure is the last one's only), the start and the end of the failure's own log (never the notes
-    the plan added after it: trimmed) and the fingerprinting rows."""
+    than one (the failure is the last the tests gave them only), the start and the end of the failure's own log
+    (never the notes the plan added after it: trimmed) and the fingerprinting rows."""
     rows = rows[:FAILURE_SHOWN // 2]
     log = trimmed(failure, FAILURE_SHOWN - len(rows))
-    many = ("The change below holds %d attempts, each made after a failure of the tests: this is the failure the "
-            "last one answered.\n\n" % attempts if attempts > 1 else "")
+    many = ("The change below holds %d attempts, each made after a failure of the tests or after a refusal of the "
+            "attempt before it: this is the last failure of the tests they answered.\n\n" % attempts
+            if attempts > 1 else "")
     return many + (log or "(not available)") + ("\n\n" + rows if rows else "")
 
 
@@ -909,7 +924,7 @@ def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
                 if AUTOFIX_COMMIT.match((c.get("commit") or {}).get("message") or "")]
     if not all(SIMPLE_CHAIN in message for message in attempts):
         return None                     # an AI commit of no simple chain never merges (tools/automerge.py)
-    run, said = RUN.search(attempts[-1]), AUTHOR.search(attempts[-1])
+    said = AUTHOR.search(attempts[-1])
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     rules = _tool("automat-rules")
@@ -927,6 +942,7 @@ def prepare(repo, sha, out, api=gh_api, diff=ai_diff):
                "proof": proof, "workflow": workflow, "reserved": reserved}
     (out / "request.json").write_text(json.dumps(request) + "\n", "utf-8")
     (out / "diff.patch").write_text(diff(sha, files), "utf-8")
+    run = tests_run(attempts, rules.REFUSAL)
     failure = failure_of(repo, run.group(1), api) if run else ""
     # what "Nothing gets worse" found changed in the fingerprinting: shown to the reviewers with the failure
     rows = fingerprint_rows(repo, sha, api)
