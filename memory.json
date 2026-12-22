@@ -302,25 +302,6 @@
     "provider": "BeatAPI",
     "sig": "bdba72d08fb83e48",
     "summary": "La compilazione di CTranslate2 falliva perch\u00e9 il compilatore di Ubuntu 26.04 usa gi\u00e0 di serie istruzioni AVX/AVX2. Cos\u00ec il file base e quelli per AVX definivano le stesse funzioni e il montaggio del programma si fermava. Ho impostato la base a x86-64 con SSE4.1, lasciando che i f"
-   },
-   {
-    "change": "-DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
-    "date": "2026-12-22",
-    "detail": "the failure after it stopped at: auditwheel repair: error: argument --plat: invalid choice: 'manylinux_2_43_x86_64' (choose from 'manylinux_2_41_x86_64', 'manylinux_2_40_x86_64', 'manylinux_2_39_x86_64', 'manylinux_2_38_x86_64', 'man (error a0924cc1cfa1372c)",
-    "did": "c0bbddf5be8e10df",
-    "files": [
-     "tools/build-translate-runtime.sh"
-    ],
-    "model": "iceman-free",
-    "outcome": "tests-failed",
-    "ph": "c0bbddf5be8e10df",
-    "proof": "untested",
-    "provider": "OpenCode",
-    "sig": "bdba72d08fb83e48",
-    "summary": "Quando si preparava il motore di traduzione, la costruzione si fermava perch\u00e9 gli stessi pezzi venivano inclusi due volte. Il compilatore del computer usato per la costruzione attivava da solo istruzioni per computer pi\u00f9 nuovi anche nei pezzi che dovevano andare bene su tutti, co",
-    "verify": [
-     "daily-maintenance.yml|candidate (translate-runtime)"
-    ]
    }
   ],
   "automation/autofix-main@c23ef6f2776c8ef9": [
@@ -527,9 +508,9 @@
  "solved": {},
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T11:39:55Z",
+   "at": "2026-12-22T11:21:09Z",
    "date": "2026-12-22",
-   "n": 9,
+   "n": 8,
    "sig": "bdba72d08fb83e48",
    "since": "2026-12-22"
   },
