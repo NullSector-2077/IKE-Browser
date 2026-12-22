@@ -910,6 +910,61 @@ def _ike_root():
     return APP
 
 
+@pytest.mark.parametrize("rewriting, unread, expected", [
+    (lambda t: t, [], []),                                                        # everything applied
+    # a rule the rewriting turns into a comment, and one it rewrites: neither is applied as the list writes it
+    (lambda t: t.replace("||pop.example^$popup", "! ||pop.example^$popup"), [], ["||pop.example^$popup"]),
+    (lambda t: t.replace("domain=a.example|~b.example", "domain=a.example"), [],
+     ["@@||x.example^$ghide,domain=a.example|~b.example"]),
+    # a rule the engine does not read of what it is given, alone and beside one the rewriting drops
+    (lambda t: t, ["x.example##^script:has-text(ad)"], ["x.example##^script:has-text(ad)"]),
+    (lambda t: t.replace("||pop.example^$popup", "! ||pop.example^$popup"), ["x.example##^script:has-text(ad)"],
+     ["x.example##^script:has-text(ad)", "||pop.example^$popup"]),
+])
+def test_the_rules_ike_does_not_apply_count_its_own_rewriting(rewriting, unread, expected):
+    """2026-12-22, PR #624 (docs/automat/JAMS.md 104): the engine's unread share alone never saw a rule I.K.E.'s
+    own rewriting drops, so a fix that dropped rules there lost nothing in it. Comments and blank lines are no
+    rules; a rule is named as the engine's report names it (its first characters)."""
+    tool = load_tool()
+    long = "||long.example/" + "a" * 400
+    text = "\n".join(["! a comment", "[Adblock Plus 2.0]", "", "# ", "||ads.example^", "||pop.example^$popup",
+                      "@@||x.example^$ghide,domain=a.example|~b.example", "x.example##^script:has-text(ad)", long])
+    seen = []
+
+    def parse_report(given, trusted, examples):
+        seen.append((given, examples))
+        return {"examples": [("error", rule, "why") for rule in unread]}
+    assert tool.not_applied(text, rewriting, parse_report) == sorted(expected)
+    assert seen == [(rewriting(text), text.count("\n") + 1)]            # the engine reads what the rewriting gives
+    assert tool.not_applied(text, lambda t: t.replace(long, "! " + long), parse_report) == \
+        sorted(set(unread) | {long[:tool.RULE_KEPT]})
+
+
+def test_two_runs_of_one_job_read_the_very_same_lists(tmp_path):
+    """The candidate's engine and main's are compared rule by rule (JAMS.md 104): a list that changed between two
+    downloads would set rules of two texts against each other. The first run keeps what it read, the second reads
+    it from there; what could not be read is kept nowhere and asked again."""
+    tool = load_tool()
+    asked, pages = [], {"https://a.example/list.txt": b"||one.example^\n"}
+
+    def get(url):
+        asked.append(url)
+        if url not in pages:
+            raise OSError("unreachable")
+        return pages[url]
+    first, second = tool.kept(get, tmp_path / "lists"), tool.kept(get, tmp_path / "lists")
+    assert first("https://a.example/list.txt") == b"||one.example^\n"
+    pages["https://a.example/list.txt"] = b"||two.example^\n"                  # the list moved meanwhile
+    assert second("https://a.example/list.txt") == b"||one.example^\n" and len(asked) == 1
+    for read in (first, second):
+        with pytest.raises(OSError):
+            read("https://b.example/list.txt")
+    assert len(asked) == 3 and len(list((tmp_path / "lists").iterdir())) == 1
+    text = (ROOT / ".github" / "workflows" / "tests.yml").read_text()
+    step = text.split("- name: Today's lists in both engines", 1)[1].split("\n      - name: ", 1)[0]
+    assert step.count('--lists-kept "$RUNNER_TEMP/lists"') == 2
+
+
 @needs_engine
 def test_the_default_lists_in_the_bundled_engine():
     tool = load_tool()
@@ -925,6 +980,10 @@ def test_the_default_lists_in_the_bundled_engine():
     assert ubo["state"] == "ok" and ubo["includes_missing"] == ["missing.txt"]
     assert ubo["network"] >= 3 and ubo["cosmetic"] >= 15 and ubo["errors"] >= 2 and ubo["unsupported"] == 0
     assert any("html filtering" in e[2] for e in ubo["examples"])
+    # the rules I.K.E. does not apply, its own rewriting counted, and the text this run read (JAMS.md 104): here
+    # the rewriting drops none, so they are the ones the engine does not read
+    assert set(ubo["not_applied"]) == {rule for _kind, rule, _why in ubo["unread"]} and ubo["not_applied"]
+    assert re.fullmatch(r"[0-9a-f]{16}", ubo["text"]) and ubo["text"] != easy["text"]
     # the scriptlets as I.K.E. reads them: the trusted ones only from uBlock Origin's own site;
     # the "!#else" branch (another blocker's rules) is not read
     assert ubo["scriptlets"]["rules"] == 15 and ubo["scriptlets"]["untrusted"] == 0          # 14 + the sub-list's
@@ -953,7 +1012,7 @@ def test_the_lists_check_writes_its_report(tmp_path, monkeypatch):
     tool = load_tool()
     monkeypatch.setattr(tool, "fetch_source", lambda url, timeout=60: served({UBO_URL: SNAPSHOT})(url))
     real = tool.check_filter_lists
-    monkeypatch.setattr(tool, "check_filter_lists", lambda root: real(_ike_root(), lists=LISTS[:2]))
+    monkeypatch.setattr(tool, "check_filter_lists", lambda root, get=None: real(_ike_root(), lists=LISTS[:2], get=get))
     out = tmp_path / "gh-output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(out))
     assert tool.main(["--filter-lists", str(tmp_path / "lists.json"), "--markdown", str(tmp_path / "lists.md")]) == 0

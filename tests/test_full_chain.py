@@ -770,10 +770,30 @@ def test_every_shipped_automation_fix_raises_the_version():
 def test_the_filter_lists_are_compared_with_mains_engine_on_the_commit():
     """Item 4: the candidate's engine against main's on the same day's lists: worse fails, a list not
     downloaded is not verified (never passed)."""
-    def info(share, state="ok", built=True, findings=()):
+    def info(share, state="ok", built=True, findings=(), not_applied=("||a^$popup",), text="t1"):
+        row = {"name": "uBlock filters", "url": "u1", "state": state, "unread_share": share, "error": ""}
+        if not_applied is not None:
+            row.update(not_applied=list(not_applied), text=text)
         return {"engine": {"built": built, "error": "" if built else "boom"}, "findings": list(findings),
-                "lists": [{"name": "uBlock filters", "url": "u1", "state": state, "unread_share": share, "error": ""}]}
+                "lists": [row]}
     assert lists_tool.compare(info(0.10), info(0.11))[0] == "pass"
+    # 2026-12-22, PR #624 (JAMS.md 104): rule by rule, I.K.E.'s own rewriting counted. The engine's share alone
+    # never saw what the rewriting drops: a fix that dropped rules there lost nothing in it, and one that dropped
+    # only rules main's engine had never read could not show that either (two reviewers refused it as a weakening)
+    main = info(0.10, not_applied=("||a^$popup", "||b^$popup,domain=x.example", "x.example##^script"))
+    for here, verdict, said in (
+            (("||a^$popup", "||b^$popup,domain=x.example"), "pass", "every rule main applies is applied here"),
+            ((), "pass", "not applied here: 0; on main: 3"),                              # it reads more
+            (("||a^$popup", "||ads.example^"), "fail", "1 rule(s) main applies are not applied here"),
+            (("||ads.example^$third-party", "||trk.example^"), "fail", "||ads.example^$third-party; ||trk.example^")):
+        got, lines = lists_tool.compare(main, info(0.10, not_applied=here))
+        assert got == verdict and said in "\n".join(lines), (here, got, lines)
+    # nothing compared rule by rule is never passed: the list changed between the two readings, or a run could
+    # not load I.K.E.'s rewriting (no rules in its report)
+    for other in (info(0.10, text="t2"), info(0.10, not_applied=None)):
+        got, lines = lists_tool.compare(main, other)
+        assert got == "unverified" and "not compared rule by rule" in lines[-1], (got, lines)
+    assert lists_tool.compare(info(0.10, not_applied=None), main)[0] == "unverified"
     assert lists_tool.compare(info(0.10), info(0.20))[0] == "fail"
     assert lists_tool.compare(info(0.10), info(0.10, built=False))[0] == "fail"
     assert lists_tool.compare(info(0.10), info(0.10, findings=["uBlock filters: the engine refused the list"]))[0] \
@@ -786,7 +806,8 @@ def test_the_filter_lists_are_compared_with_mains_engine_on_the_commit():
         row["lists"][0]["error"] = error
         return row
     removed = unreachable("SourceUnreachable: u1: HTTP Error 404: Not Found")
-    other = {"name": "EasyList", "url": "u2", "state": "ok", "unread_share": 0.1, "error": ""}
+    other = {"name": "EasyList", "url": "u2", "state": "ok", "unread_share": 0.1, "error": "", "not_applied": [],
+             "text": "t"}
     two = dict(removed, lists=removed["lists"] + [other])
     verdict, lines = lists_tool.compare(two, two)
     assert verdict == "pass" and "no longer published" in lines[0]
@@ -801,6 +822,9 @@ def test_the_filter_lists_are_compared_with_mains_engine_on_the_commit():
     step = checks.split("- name: Filter lists in this engine", 1)[1].split("\n      - ", 1)[0]
     assert "steps.lists.outputs.verdict == 'pass'" in step and "'unverified'" not in step   # skipped: not verified
     assert "tools/filter-lists.py compare" in checks
+    # the comparison is kept with the job's results, where the review of the commit reads it (ai-review.py measured)
+    assert '--markdown "$RUNNER_TEMP/test-results/%s"' % load("ai-review").LISTS_FILE in checks
+    assert "path: ${{ runner.temp }}/test-results/" in checks.split("name: tests-checks", 1)[1][:200]
     assert "filter-lists: ${{ steps.filter-lists.outcome }}" in checks and "id: filter-lists" in step
     tests = text.split("\n  tests:\n", 1)[1].split("\n  hand-over:\n", 1)[0]
     mirror = tests.split("- name: Filter lists in this engine", 1)[1].split("\n      - ", 1)[0]

@@ -1976,6 +1976,64 @@ left free (21, the old recipes, 2026-12-07).
   what such a test holds as true (here, which rules the engine drops), the AIs can only make I.K.E. behave as
   before; whether that is wanted is the reviewers' question, and the owner's when it comes back.
 
+### 104. Nobody measured what a fix of the lists' rewriting drops, so its reviewers could only guess (2026-12-22, PR #624)
+
+- **Sign**: the new version of the blocking engine reads the lists' pop-up rules, which the old one refused.
+  I.K.E. never names a request as a pop-up, so it has never applied them; one of AUTOMAT's judge tests, which no
+  AI may adapt, holds that such a rule is not read with its meaning, and failed. The AIs' fix made I.K.E.'s own
+  rewriting of the lists drop the rules whose options begin with that word. Every check passed. The reviewers
+  refused it three times, the last with the right failure before them (entry 103): "it comments out blocking
+  rules: a weakening". The plan started the next round on those reasons, and would have gone on.
+- **Cause**: whether a rule the change drops was applied before is a fact, and nothing measured it. The
+  comparison of the lists in the candidate's engine with main's counted the share of rules the *engine* does not
+  read, on the list before I.K.E.'s rewriting: on that commit it said "EasyList: unread 0.0% (main's engine
+  3.3%)" while the rewriting dropped about as many. So a reviewer who read "these rules are now comments" had
+  no way to know that main's engine had never read them, and the instruction "when in doubt, reject" did the
+  rest. The same blindness cut the other way: a fix that dropped in the rewriting rules main *does* apply would
+  have passed that comparison too. And what the checks did measure on the commit never reached the reviewers,
+  but for the fingerprinting rows.
+- **Done**: `tools/check-components.py` `not_applied`: for each default list, the rules I.K.E. does not apply as
+  the list writes them, its own rewriting counted (what `sanitize` does not pass on as written, and what the
+  engine does not read of the rest), with the text the run read. `tools/filter-lists.py` `compare`: a rule main
+  applies that the candidate does not is a failure, whoever drops it; a list whose text changed between the two
+  readings, or a run that could not load the rewriting, is not verified (never passed). So that the text does
+  not change, the job reads every list once (`--lists-kept`): the second engine reads what the first read.
+  `tests.yml` keeps the
+  comparison with the job's results, and `tools/ai-review.py` `measured` gives the reviewers, after the failure,
+  what the checks measured on the commit against main: the lists rule by rule, "Nothing gets worse" by what it
+  compares, the fingerprinting rows. Their instructions say what it is: a rule, a request or a value it shows
+  lost is a reject; a rule the change drops that main did not apply either is no weakening; it measures nothing
+  else. And the owner's rule of the same day ("automat deve mostrarlo sempre ai revisori"): what the authors of
+  the updated component changed in its new version, which the AIs that write a fix have read since 2026-12-03
+  (`tools/upstream-diff.py`), is shown to those that judge it too (`upstream_shown`, from the description the
+  round kept). The fix's authors had read "Support $popup as a distinct request type"; its judges had not.
+- **Guard**: `tests/test_full_chain.py`, `test_the_filter_lists_are_compared_with_mains_engine_on_the_commit`:
+  four changes rule by rule (the same rules or fewer not applied: passed; one or two rules main applies lost:
+  failed, and named), a list that changed between the readings and a report without rules (not verified), and
+  the workflow's line. `tests/test_components.py`,
+  `test_the_rules_ike_does_not_apply_count_its_own_rewriting`: five rewritings (none, a rule made a comment, a
+  rule rewritten, a rule the engine does not read, both), comments and the engine's own cut of a long rule;
+  with the built engine, the real report's rows. `tests/test_no_regression.py`,
+  `test_the_reviewers_see_what_the_checks_measured_on_the_commit`; `tests/test_full_auto.py`,
+  `test_the_reviewers_read_the_failure_the_simple_chains_run_kept`: the authors' notes after the failure, their
+  start only, without the words said to the fix's author. On today's EasyList (84,211 rules), with the
+  two engines built here and each side's own rewriting: main does not apply 2,774 rules, 2,767 of them pop-up
+  rules; the candidate with the AIs' fix does not apply 2,767 and loses none ("every rule main applies is
+  applied here"); a made-up fix that also drops the rules with `third-party` loses 1,804 and fails, where the
+  engine's share still said 0.0%. The whole step as the job runs it, on the twelve default lists of that day:
+  passed, a line a list, and what the reviewers read still holds the failed test's assertion.
+- **Rule**: a judge who cannot know a fact will decide by caution, and caution refuses a good fix as readily as
+  a bad one. What can be measured is measured by the automation and given to whoever judges; what is left to
+  judgement is only what no measure says.
+- **Still open**: the reviewers may refuse again, and the measure does not overrule them: it is what they read,
+  not a verdict. What the authors changed is known only where `tools/upstream-diff.py` reads it: not for GitHub's
+  machine and the workflows' tools, nor for the translation runtime's parts. "Applied" is what I.K.E. gives its
+  engine and the engine reads: a rule the engine reads and
+  I.K.E. never asks about (a pop-up rule in the new engine, with no fix) counts as applied; the judge test of
+  the lists is what catches that. The rule-by-rule reading runs where the lists' comparison runs: on the
+  automation's branches that change the engine or the adapter. When an update makes a judge test's own data
+  outdated, and not, as here, I.K.E.'s behaviour unproven, no AI can follow it: that case has not occurred.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
