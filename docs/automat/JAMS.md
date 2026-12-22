@@ -1677,9 +1677,14 @@ left free (21, the old recipes, 2026-12-07).
 - **Done**: an answer that got past the very error asked about comes first in the memory the AIs read, "GOT PAST
   THIS ERROR", with what it added and its author's words whole, and the text says what that means: the approach
   works on this error, even where another way of writing it failed.
-- **Guard**: `tests/test_full_auto.py`, `test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructions`:
-  it comes first, an option at the end of a long command is there, another error's is not told.
-- **Rule**: what worked on an error is told as plainly as what failed.
+- **Taken out** (the same day, found by the audit of what AUTOMAT no longer needs): the answer this put first
+  is one two older rules refuse when an AI writes it again. The check calls it a step back to an earlier
+  commit of the branch (`tools/automat-fix.py` `back_to`), and `--allow-multiple-definition` switches off a
+  check of the build (entry 74, `CHECK_OFF`). The refusal was recorded as a failed answer, so the memory said
+  of one change both that it works and that it failed. `_past_line`, its lines and its test's block are gone;
+  this entry stays as the record of the mistake.
+- **Guard**: none; nothing of it is left to guard.
+- **Rule**: before the AIs are told that a way works, the rules are asked whether they would accept it.
 
 ### 94. The AIs read only the end of the failed step's log (2026-12-22, PR #550, every failure)
 
@@ -1755,6 +1760,27 @@ left free (21, the old recipes, 2026-12-07).
 - **Guard**: `tests/test_translate_update.py`, the runtime's update: nothing it writes still names a version it
   replaced.
 - **Rule**: a number an update moves is written once, by the tool that moves it; a sentence names where.
+
+### 98. The playbook told the AIs rules no longer in force (2026-12-22, found by the audit)
+
+- **Sign**: none in a run; the audit of what AUTOMAT no longer needs read it in the code. Every fix's context
+  carried the playbook's "Rules of every fix": "Only ADD statements: never change, move or delete an existing
+  line", "never touch ... the tests, the workflows or tools/". The round that asks the AIs to repair a
+  workflow's step (rule 10) matched the entry `tier-b-engine-switches`, which told them "answer fixable:
+  false".
+- **Cause**: the rules were written twice. The checks' own lists are told to the AIs by
+  `tools/autofix-reserve.py` `simple_rules`; the playbook kept the text of the static guard that went on
+  2026-12-07, and nobody changed it when a rule changed (lines of protected code since 2026-12-02, the sandbox
+  and the start since 2026-12-03, AUTOMAT's own tools by rule 7, a workflow's step by rule 10).
+- **Done**: `tools/automat-playbook.py`: `GENERAL` and "Rules of every fix" are gone, with the words of a rule
+  no longer in force in four entries; the sign of `tier-b-engine-switches` no longer matches any workflow path.
+  The same audit took out what nothing used or read: the switch between two chains that had one position, the
+  entry points and outputs no workflow called, what was left of the chain of all providers in one run, and the
+  places where a failure's notes were told apart a second time (now one list, `tools/automat-memory.py`
+  `NOTES`).
+- **Guard**: `tests/test_automat_playbook.py`: each entry's sample is one its sign matches, the context holds no
+  "Rules of every fix", and the plan's line of rule 10 matches no entry.
+- **Rule**: a rule is told to the AIs once, by the list that enforces it.
 
 ## Prepared responses (what Claude does, in order)
 
