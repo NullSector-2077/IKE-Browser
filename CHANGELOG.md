@@ -6,6 +6,8 @@
   small, with a link to its site, as its licence (CC BY 4.0) asks. Nothing is sent to it unless the link is
   clicked; a right click on it opens the page's own menu. With a weather text of one line nothing else of
   the page moves.
+- New tab page: the file of the preview picture is 21 KB smaller: a block of data that was not part of
+  the picture is taken out. The picture is the same, pixel for pixel.
 
 ## 1.2.4
 
