@@ -110,7 +110,7 @@ def sanitize(text):
         if not kept:
             return "! " + line
         return head + "domain=" + "|".join(kept) + sep + rest
-    return re.sub(r"^(?![!\n])(.*\$~?popup\b.*)$", r"! \1", _GHIDE.sub(fix, text), flags=re.M)
+    return re.sub(r"^(?![!\n])(.*\$popup\b.*)$", r"! \1", _GHIDE.sub(fix, text), flags=re.M)
 
 
 def list_path(url):
