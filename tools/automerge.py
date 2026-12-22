@@ -686,12 +686,12 @@ def is_refresh(first_line):
     return bool(REFRESH.match(first_line or "") or UPDATE_BRANCH.match(first_line or ""))
 
 
-BOT_NAME, BOT_MAIL = "github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com"
+BOT, BOT_MAIL = "github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com"
 
 
 def bot_env(**more):
     """The environment of a commit AUTOMAT writes by itself: the bot's name and address, never the machine's."""
-    return dict(os.environ, GIT_AUTHOR_NAME=BOT_NAME, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT_NAME,
+    return dict(os.environ, GIT_AUTHOR_NAME=BOT, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT,
                 GIT_COMMITTER_EMAIL=BOT_MAIL, **more)
 
 
@@ -1621,7 +1621,6 @@ def released(repo, tag):
 
 
 MARK = "<!-- automerge: left for a person -->"
-BOT = "github-actions[bot]"
 NO_EVIDENCE = "the results of its checks could not be read"
 
 

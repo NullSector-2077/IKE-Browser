@@ -2386,9 +2386,9 @@ def _arch_main(monkeypatch, tmp_path, capsys, tests="success", green_record=True
         if path.endswith("/artifacts/50/zip"):
             return zipped(green)
         raise AssertionError(path)
-    components = plan_tool._components()
+    components, tool = plan_tool._tool("check-components"), plan_tool._tool
     monkeypatch.setattr(components, "gh_api", artifacts)
-    monkeypatch.setattr(plan_tool, "_components", lambda: components)
+    monkeypatch.setattr(plan_tool, "_tool", lambda name: components if name == "check-components" else tool(name))
     monkeypatch.setattr(plan_tool, "gh_api", api)
     monkeypatch.setattr(plan_tool, "tip", lambda b: "abc" if b == "main" else "")
     monkeypatch.setattr(plan_tool, "autofix_commits", lambda b: 0)

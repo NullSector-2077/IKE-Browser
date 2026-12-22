@@ -84,18 +84,18 @@ import urllib.request
 from pathlib import Path
 
 
-def _registry():
-    """tools/ai-providers.py next to this script (both come from main in the
-    workflow): the one place for the providers' order, models and limits."""
+@functools.lru_cache(maxsize=None)
+def _tool(name):
+    """A tool next to this script (all come from main in the workflow)."""
     import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "ike_ai_providers", Path(__file__).resolve().parent / "ai-providers.py")
+    spec = importlib.util.spec_from_file_location("ike_" + name.replace("-", "_"),
+                                                  Path(__file__).resolve().parent / (name + ".py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-REGISTRY = _registry()
+REGISTRY = _tool("ai-providers")          # the one place for the providers' order, models and limits
 # name, endpoint, key variable, models variable, default models, characters of
 # failure + code sent, tokens of the answer (tools/ai-providers.py, RESERVES)
 PROVIDERS = tuple(tuple(p) for p in REGISTRY.RESERVES)
@@ -118,7 +118,7 @@ def simple_rules():
     """The rules of AUTOMAT's simple chain as the AI reads them, written from tools/automat-rules.py's own lists
     and limits (one place: the text and the checks cannot drift apart; 2026-12-03, the old prompt said "at most 5
     files, never the ad blocker, a test may change" while the checks said 8 files, the wrapper may, never a test)."""
-    r = _simple()
+    r = _tool("automat-rules")
     yt = ("YouTube's ad blocking (%s) may change in this run" % ", ".join(r.YOUTUBE)
           if SIMPLE["youtube"] else "never YouTube's ad blocking (%s): the error is not there" % ", ".join(r.YOUTUBE))
     tools = ("never a tool under tools/" if not SIMPLE["own"] else
@@ -177,32 +177,11 @@ def _adapt_rule(tests):
             % ", ".join(tests))
 
 
-@functools.lru_cache(maxsize=1)
-def _simple():
-    """tools/automat-rules.py next to this script (both from main in the workflow)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("ike_automat_rules", Path(__file__).resolve().parent /
-                                                  "automat-rules.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def _why_not(path, **more):
     """Why AUTOMAT's simple rules do not let this run's fix change the file ("" when they do)."""
-    return _simple().allowed_path(path, youtube=SIMPLE["youtube"], own=SIMPLE["own"], proof=SIMPLE["proof"],
-                                  workflow=SIMPLE["workflow"], reserved=SIMPLE["reserved"], **more)
-
-
-@functools.lru_cache(maxsize=None)
-def _tool(name):
-    """A tool next to this script (all come from main in the workflow)."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("ike_" + name.replace("-", "_"),
-                                                  Path(__file__).resolve().parent / (name + ".py"))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return _tool("automat-rules").allowed_path(
+        path, youtube=SIMPLE["youtube"], own=SIMPLE["own"], proof=SIMPLE["proof"], workflow=SIMPLE["workflow"],
+        reserved=SIMPLE["reserved"], **more)
 
 
 def _git(workdir, *args, text=True):
@@ -951,7 +930,8 @@ def apply_edits(workdir, edits):
                 raise ValueError("%s may not be created: %s" % (path, why))
             if (workdir / path).exists() or (workdir / path).is_symlink() or path in new:
                 raise ValueError("%s is there already: a file that exists is changed with find and replace" % path)
-            if _simple().ADDED_TEST.match(path) and any(_simple().ADDED_TEST.match(x) for x in new):
+            added = _tool("automat-rules").ADDED_TEST
+            if added.match(path) and any(added.match(x) for x in new):
                 raise ValueError("%s: only one new test tests/test_ai_<name>.py may be created" % path)
             created.add(path)
             new[path] = e["create"] if e["create"].endswith("\n") else e["create"] + "\n"
@@ -963,7 +943,7 @@ def apply_edits(workdir, edits):
             path = path[2:]
         if ".." in Path(path).parts or Path(path).is_absolute() or not (workdir / path).is_file():
             raise ValueError("%s is not a file of the repository (a new file is made with \"create\")" % path)
-        why = _why_not(path, adapt=_simple().listed(SIMPLE["adapt"]))
+        why = _why_not(path, adapt=_tool("automat-rules").listed(SIMPLE["adapt"]))
         if why:                             # AUTOMAT's simple rules say why, as the next answer must hear it
             raise ValueError("%s may not be changed: %s; fix I.K.E.'s own code instead" % (path, why))
         current = new.get(path)
@@ -1554,7 +1534,8 @@ def main(argv=None, env=os.environ, opener=urllib.request.urlopen):
         return 0
     a = _options(argv)
     SIMPLE.update(youtube=bool(a.youtube), own=bool(a.own), proof=bool(a.proof), workflow=bool(a.workflow),
-                  reserved=a.reserved if _simple().reserved_branch(a.reserved or "") else "", adapt=a.adapt or "")
+                  reserved=a.reserved if _tool("automat-rules").reserved_branch(a.reserved or "") else "",
+                  adapt=a.adapt or "")
     workdir = Path(a.workdir)
     failure, context, related = _failure_files(workdir / ".autofix")
     precise = context.startswith(JOB)
