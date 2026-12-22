@@ -40,7 +40,7 @@ def failing_tests(failure, limit=MAX_TESTS):
     """The ids of the failing tests of the description (not of the notes the plan adds to it). Only ids of a
     safe shape."""
     head = re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                    r"|The fix of this attempt's last round)", failure or "")[0]
+                    r"|The fix of this attempt's last round|Every error of the failed step)", failure or "")[0]
     ids = [m.group(1) for m in (TEST_ID.match(line.strip()) for line in head.splitlines()) if m]
     out = []
     for i in ids:
