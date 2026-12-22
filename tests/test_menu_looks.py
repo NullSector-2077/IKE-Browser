@@ -1,4 +1,4 @@
-"""How the menus and the menu buttons look (1.1.23, the owner on KDE Plasma).
+"""How the menus and the menu buttons look (1.1.23, on KDE Plasma).
 
 - The ☰ menu button and the dark mode button of the toolbar show their icon
   only, with no arrow and no part of their own for one, in every widget style

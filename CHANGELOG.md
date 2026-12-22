@@ -6,6 +6,8 @@
   small, with a link to its site, as its licence (CC BY 4.0) asks. Nothing is sent to it unless the link is
   clicked; a right click on it opens the page's own menu. With a weather text of one line nothing else of
   the page moves.
+- New tab page: the file of the preview picture is 21 KB smaller: a block of data that was not part of
+  the picture is taken out. The picture is the same, pixel for pixel.
 
 ## 1.2.4
 
@@ -1202,8 +1204,7 @@ where needed, and for that to be a strict rule for every change from now on
 
 ### Startpage with the Dark Engine
 
-- **Startpage with the Dark Engine on a dark desktop** (the owner: "con il Dark
-  Engine attivo non carica Startpage"): Startpage follows the system's dark
+- **Startpage with the Dark Engine on a dark desktop**: Startpage follows the system's dark
   theme by itself, and the Dark Engine darkening it again left its results
   page blank about one time in two. I.K.E. now tells the Dark Engine that
   Startpage is dark by itself on a dark desktop (its own hint, kept with every
@@ -2694,7 +2695,7 @@ Dark mode:
   it is now keeps that verdict, only pictures that hold data are let go for
   their size, and a sheet, rule or element is written again for a returning
   picture at most 40 times in 10 s.
-- The live check (`tests/dark_engine/live-diag.py`) can click a site's age or
+- The live check (`tests/dark_engine/live-diag.py`) can click a site's
   cookie question first (`--click "Accept"`), takes a page that never stops
   loading as it is after 20 s, runs inside a running I.K.E. on the page as it
   is seen, lists light text on a light layer with the site's own rules, and

@@ -16,9 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from test_security import JS
 
-HEXAGON = ("M43.7 2.9a12.7 12.7 0 0112.6 0l15.9 9.1 15.8 9a12.7 12.7 0 016.4 11.1L94.4 50l0 18a12.7 12.7 0 01-6.4 "
-           "11l-15.8 9-15.9 9.1a12.7 12.7 0 01-12.6 0l-15.9-9.1-15.8-9a12.7 12.7 0 01-6.4-11L5.6 50l0-18a12.7 12.7 0 "
-           "016.4-11.1l15.8-9 15.9-9.1z")
+HEXAGON = "M50 1L94 26.5V73.5L50 99L6 73.5V26.5Z"
 GRADIENTS = ('<svg class="defs" width="0" height="0" style="position:absolute"><defs>' + "".join(
     '<linearGradient id="lv-%s" x1=".5" y1="0" x2=".5" y2="1"><stop offset="0%%" stop-color="%s"/>'
     '<stop offset="100%%" stop-color="%s"/></linearGradient>' % g

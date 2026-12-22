@@ -9,12 +9,12 @@ from conftest import APP, ROOT
 sys.path.insert(0, str(APP))
 from ike import mailto  # noqa: E402
 
-LINK = "mailto:arc@example.it,b@example.org?subject=Ciao%20mondo&body=riga1%0Ariga2%20%26%20altro&cc=c@example.org"
+LINK = "mailto:ann@example.it,b@example.org?subject=Ciao%20mondo&body=riga1%0Ariga2%20%26%20altro&cc=c@example.org"
 
 
 def test_the_parts_of_an_email_link():
     f = mailto.fields(LINK)
-    assert f == {"to": "arc@example.it,b@example.org", "cc": "c@example.org", "bcc": "",
+    assert f == {"to": "ann@example.it,b@example.org", "cc": "c@example.org", "bcc": "",
                  "subject": "Ciao mondo", "body": "riga1\nriga2 & altro"}
     assert mailto.fields("mailto:?To=x@y.it&SUBJECT=a")["to"] == "x@y.it"
     assert mailto.fields("http://x.it/") == dict.fromkeys(mailto.FIELDS, "")
@@ -27,7 +27,7 @@ def test_each_service_gets_the_whole_email():
     for key, base in (("outlook", "https://outlook.live.com/mail/0/deeplink/compose?"),
                       ("yahoo", "https://compose.mail.yahoo.com/?")):
         url = mailto.compose_url(key, LINK)
-        assert url == base + ("to=arc%40example.it%2Cb%40example.org&cc=c%40example.org"
+        assert url == base + ("to=ann%40example.it%2Cb%40example.org&cc=c%40example.org"
                               "&subject=Ciao%20mondo&body=riga1%0Ariga2%20%26%20altro"), url
     # nothing from the link can change the service's address
     trick = "mailto:x@y.it?body=a#@evil.example/&to=z"
@@ -64,7 +64,7 @@ def click(view, x, y):
         QCoreApplication.sendEvent(target, QMouseEvent(kind, QPointF(x, y), QPointF(view.mapToGlobal(QPointF(x, y).toPoint())),
                                                        Qt.MouseButton.LeftButton, held, Qt.KeyboardModifier.NoModifier))
 
-PAGE = ("<body style='margin:0'><a href='mailto:arc@example.it?subject=Ciao' "
+PAGE = ("<body style='margin:0'><a href='mailto:ann@example.it?subject=Ciao' "
         "style='display:block;width:400px;height:120px;background:#ccc'>write</a>")
 
 def steps(ike, qapp, out):
@@ -161,11 +161,11 @@ def test_email_links_go_to_the_chosen_service(run_ike):
     assert any(u.startswith("https://mail.proton.me/inbox/#mailto=mailto%3Astart%40example.it")
                for u in out["start"]), out["start"]
     assert out["proton"][0] == [] and out["proton"][2] == "proton", out["proton"]
-    assert out["proton"][1] == [mailto.compose_url("proton", "mailto:arc@example.it?subject=Ciao")]
+    assert out["proton"][1] == [mailto.compose_url("proton", "mailto:ann@example.it?subject=Ciao")]
     asked, started, opened = out["system"]
-    assert asked == ["http://site.example"] and started == ["mailto:arc@example.it?subject=Ciao"] and opened == []
+    assert asked == ["http://site.example"] and started == ["mailto:ann@example.it?subject=Ciao"] and opened == []
     assert out["cancel"] == [1, [], 1, "ask"], out["cancel"]
     assert out["loop"] == [["x@example.it", True], 1], out["loop"]
-    assert out["remembered"] == ["gmail", [mailto.compose_url("gmail", "mailto:arc@example.it?subject=Ciao")]]
+    assert out["remembered"] == ["gmail", [mailto.compose_url("gmail", "mailto:ann@example.it?subject=Ciao")]]
     assert out["combo"] == ["ask", "gmail", "outlook", "proton", "yahoo", "system"]
     assert out["saved"] == "gmail"

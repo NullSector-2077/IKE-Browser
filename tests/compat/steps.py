@@ -2,7 +2,7 @@
 its own tab at the profile's level, lets it work, then records what the page
 did (see probe.js), the engine's console messages, the requests I.K.E.
 blocked and a screenshot. Optionally changes the level while the page is open
-(COMPAT_SWITCH) to reproduce the owner's "white page after a level change".
+(COMPAT_SWITCH) to reproduce a "white page after a level change".
 """
 import json
 import os

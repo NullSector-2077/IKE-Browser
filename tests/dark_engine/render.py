@@ -468,7 +468,7 @@ def main():
                 QTimer.singleShot(settle, click_then_shoot)
 
         # DE_CLICK=text: a button or link with that text is clicked first (a site's
-        # age or cookie question), then the page is given the time to settle again
+        # cookie question), then the page is given the time to settle again
         # DE_SCROLL=1: the page is scrolled down six screens and back first, as a
         # reader does, so that what a page loads only when it is reached is there
         def scroll_then_shoot():

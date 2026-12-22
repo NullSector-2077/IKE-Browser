@@ -210,7 +210,7 @@ def in_dark_list(url):
 # I.K.E.'s own hints, after Dark Reader's (which the lists' refresh replaces; these stay): sites
 # that follow the system's light or dark theme by themselves. On a dark desktop they come dark
 # already, and the Dark Engine mapping them again left Startpage's results page blank about one
-# time in two (the owner, 2026-12-03: "con il Dark Engine attivo non carica Startpage"; 12 loads of
+# time in two (reported on 2026-12-03; 12 loads of
 # 12 shown with this hint, 3 of 6 blank without it). With the hint the engine leaves the site's own
 # dark theme as it is, and darkens it as before on a light desktop.
 OWN_HINTS = (

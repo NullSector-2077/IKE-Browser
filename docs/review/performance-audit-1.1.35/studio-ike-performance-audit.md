@@ -522,7 +522,7 @@ Without a graphics card the GPU could not be measured; what could be said:
 - Everything else of the interface is drawn by Qt in software already (the
   widgets, the shield, the counters) and costs nothing measurable at rest.
 - Not measurable here: video decoding (VA-API), WebGL, compositing cost on old
-  GPUs. The owner's real machine (any GPU, ≥ 10 years old) is the place to
+  GPUs. A real machine (any GPU, ≥ 10 years old) is the place to
   measure the new tab page's frames per second and the GPU's load with
   `nvtop`/`intel_gpu_top`/`radeontop` (29).
 

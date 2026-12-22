@@ -20,7 +20,7 @@ OLD_NAME = re.compile(r"I\.C\.E|\bICE\b|\bIce\b|\bice[-_.:]\w")
 # a small circuit as the logo's, the 32 px I.K.E with its dots).
 ASSET_SHA256 = {'ike.svg': '02e809d5688cb12c5ff858b54dd29c03a9ddd6bf0bdc1f6a52c58198d84ab1aa',
  'newtab-background.webp': '1a19c03e487fe347e80aea413cf8fc71d85811523904a6e96c93c37aa1d50583',
- 'newtab-preview.png': '8f4ff86982dc2dcaa94b360831e73aba5f4122369dd89023d5116aa8b322f6fd',
+ 'newtab-preview.png': '0d684c4a06037fbe11a593e53335a6444e74424380fd79bb01cbca1ee2436dc5',
  'wordmark.svg': '243492fe1eef8d65fbc483de9fe06052bcde871b88e81e2245839f795ac72ab1'}
 PNG_SHA256 = {16: 'e8823aa42f108c27c6857a041d0e2175e7553e57d0583328756c93a602098da2',
  22: '849312f8d9895f73e746b8dbe61b6d0c7251d1d5f213d576797abdafbb162c32',

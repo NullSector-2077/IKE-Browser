@@ -38,8 +38,8 @@ def page(bg, fg, box, text, dot):
       t.setAttribute('x', '8'); t.setAttribute('y', '20');
       t.setAttribute('style', 'color:%s;font-size:11px;fill:%s');
       t.id = 'tiptext';
-      t.innerHTML = '<tspan x="8" dy="0">Tuesday, Nov 24</tspan><tspan x="8" dy="15" id="dot" style="fill:%s">●</tspan>' +
-        '<tspan dx="3" style="font-weight:bold">All: $1 674 724</tspan>';
+      t.innerHTML = '<tspan x="8" dy="0">Monday, Jan 5</tspan><tspan x="8" dy="15" id="dot" style="fill:%s">●</tspan>' +
+        '<tspan dx="3" style="font-weight:bold">All: 1 234 567</tspan>';
       g.appendChild(t);
       document.getElementById('chart').appendChild(g);
       var b = document.createElementNS(NS, 'path');

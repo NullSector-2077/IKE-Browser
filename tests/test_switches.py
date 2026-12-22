@@ -156,7 +156,7 @@ def test_every_check_box_is_a_switch(run_ike, tmp_path):
 
 @pytest.mark.parametrize("style", ["Breeze", "Fusion", "Windows", "Oxygen", "kvantum"])
 def test_switches_are_whole_in_the_desktops_style(run_ike, tmp_path, style):
-    """1.1.22, seen by the owner on KDE Plasma: with Breeze only the first part
+    """1.1.22, seen on KDE Plasma: with Breeze only the first part
     of each switch showed (Breeze keeps a check box's box at its own size), and
     in the shield its text was drawn over it. Fusion, the style of the other
     tests, measured them right. Every widget style an Arch desktop may use

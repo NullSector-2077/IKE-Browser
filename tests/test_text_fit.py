@@ -2,7 +2,7 @@
 
 For each language pack (ike/resources/lang, and English) a new window is
 opened in that language, inside one browser per group of languages, on a
-screen of 1366 x 768 (a common laptop; the owner's QHD screen has more
+screen of 1366 x 768 (a common laptop; a larger screen has more
 room): the window itself, the ☰ menu and every submenu, the menus of the
 menu bar, the shield's panel, the find bar, the notice of a page in full
 screen, every page of the Settings and the other windows that open without

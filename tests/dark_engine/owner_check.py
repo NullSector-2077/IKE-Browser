@@ -6,7 +6,7 @@ Each site is opened three times, in a private profile that keeps nothing (no
 cookies, no history, no login, nothing of the user's own I.K.E. profile): as it
 is ("off"), with Dark Reader as I.K.E. ships it ("dr") and with the Dark Engine
 ("proto"). Only plain page loads: nothing is typed or sent, and nothing is
-clicked unless --click names a button (a site's age or cookie question).
+clicked unless --click names a button (a site's cookie question).
 
 Saved in the folder given (default ~/ike-dark-check-<date>):
   shots/<site>__<mode>.png and .json   the screenshots and what the page held
@@ -157,7 +157,7 @@ def main():
     ap.add_argument("--url", action="append", default=[],
                     help="any other address to check (repeatable); kept on this computer only")
     ap.add_argument("--click", default="",
-                    help="click first a button or link with this text (an age or cookie question), e.g. \"Accept\"")
+                    help="click first a button or link with this text (a cookie question), e.g. \"Accept\"")
     ap.add_argument("--modes", default="",
                     help="the renders to compare (default off,proto); with DE_JS_<mode>=file a mode runs another "
                          "copy of the engine, e.g. --modes off,proto128,proto with DE_JS_proto128=an older darkengine.js")

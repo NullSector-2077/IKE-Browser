@@ -333,7 +333,7 @@ f, d = sys.argv[1], sys.argv[2]
 h.open_file(f)
 h.show_in_folder(f)
 h.open_file(d)
-h.open_uri("mailto:arc@example.it?subject=Ciao")
+h.open_uri("mailto:ann@example.it?subject=Ciao")
 end = time.time() + 5
 while time.time() < end:
     app.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
@@ -395,7 +395,7 @@ def test_the_portal_gets_the_file_itself(portal_bus, tmp_path):
     assert all(c["event"] == "call" for c in calls)
     assert [(c["member"], c.get("path") or c.get("uri")) for c in calls] == [
         ("OpenFile", str(f)), ("OpenDirectory", str(f)), ("OpenFile", str(f.parent)),
-        ("OpenURI", "mailto:arc@example.it?subject=Ciao")], calls
+        ("OpenURI", "mailto:ann@example.it?subject=Ciao")], calls
     assert all(c["parent"] == "" and c["options"]["handle_token"].startswith("ike") for c in calls)
     assert len({c["options"]["handle_token"] for c in calls}) == 4
     assert out == {"fallback": [], "connected": True}
@@ -409,7 +409,7 @@ def test_an_older_portal_and_no_portal(portal_bus, tmp_path):
     every = _calls(log)
     calls = sorted((c["member"], c.get("path") or c.get("uri")) for c in every if c["event"] == "call")
     assert calls == sorted([("OpenFile", str(f)), ("OpenFile", str(f.parent)), ("OpenFile", str(f.parent)),
-                            ("OpenURI", "mailto:arc@example.it?subject=Ciao")]), calls
+                            ("OpenURI", "mailto:ann@example.it?subject=Ciao")]), calls
     assert [c["member"] for c in every if c["event"] == "refused"] == ["OpenDirectory"]
     assert out["fallback"] == []
     address, log = portal_bus("none")
@@ -417,7 +417,7 @@ def test_an_older_portal_and_no_portal(portal_bus, tmp_path):
     (tmp_path / "dir with space").rmdir()
     f, out = _drive(address, tmp_path)
     assert sorted(out["fallback"]) == sorted([str(f), str(f.parent), str(f.parent),
-                                              "mailto:arc@example.it?subject=Ciao"]), out
+                                              "mailto:ann@example.it?subject=Ciao"]), out
 
 
 def test_no_session_bus_at_all(tmp_path, monkeypatch):

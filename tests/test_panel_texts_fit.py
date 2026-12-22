@@ -22,7 +22,7 @@ import json
 from PyQt6.QtCore import QPoint, QUrl
 from PyQt6.QtWidgets import QAbstractButton, QLabel
 
-LONG_SITE = "ilfattoquotidiano.it"            # a long real site name
+LONG_SITE = "a-fairly-long-name.test"            # a long site name
 
 def cut(panel, ElideLabel):
     bad = []

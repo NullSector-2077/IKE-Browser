@@ -81,7 +81,7 @@ PAGES = {
       <h2 id="over">Ecco la nuova gamma</h2></div><p id="below">A caption under the picture</p>""",
     "layers": """<!doctype html><style>body{background:#fff;color:#111;margin:0}
       .ti{background:linear-gradient(0deg,#fff,#fff),rgba(0,0,0,.03);height:60px}</style>
-      <div id="ti" class="ti">I Do in Private Shows</div>""",
+      <div id="ti" class="ti">A panel of the page</div>""",
     "late": """<!doctype html><style>body{background:#fff;color:#111;margin:0}</style><style id="js"></style>
       <div id="a" class="a" style="height:40px">a</div><div id="b" class="b" style="height:40px">b</div>
       <div id="c" class="c" style="height:40px">c</div>
