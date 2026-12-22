@@ -67,7 +67,7 @@ marked "normal" and come last):
 def test_the_context_shows_the_watched_place_first_and_never_the_normal_ones():
     found = context.watched(REPORT, ROOT)
     assert found == [("ike/tabmemory.py", 346)]
-    text, related = context.build(ROOT, REPORT, recent=False)
+    text, related = context.build(ROOT, REPORT)
     assert related[0] == "ike/tabmemory.py" and "ike/uistyle.py" not in related
     assert text.index("ike/tabmemory.py") < text.index("tests/test_resources.py")
     assert "`inherits`" not in text                  # nor the names a normal error says are missing

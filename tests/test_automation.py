@@ -717,8 +717,7 @@ def test_the_code_at_the_failure_is_prepared(repo, tmp_path):
     assert "`ike/window.py`, lines 1-" in text and "    1  def width():" in text
     assert "passwd" not in text and "secret" not in text   # only files of the repository
     out = tmp_path / "ctx"
-    assert ctx.main(["--repo", str(repo), "--failure", str(tmp_path / "missing.md"), "--out-dir", str(out),
-                     "--no-recent"]) == 0
+    assert ctx.main(["--repo", str(repo), "--failure", str(tmp_path / "missing.md"), "--out-dir", str(out)]) == 0
     assert "names no line" in (out / "context.md").read_text() and (out / "related.txt").read_text() == ""
 
 
@@ -920,7 +919,7 @@ def test_cargo_errors_point_at_the_wrapper_never_at_the_engine(repo):
     failure = ("error[E0425]: cannot find value\n  --> src/lib.rs:1:5\n"
                "warning: --> /home/runner/.cargo/registry/src/x/adblock-0.13.6/src/engine.rs:40:1\n"
                '  File "/usr/lib/ike-browser/vendor/adblock/__init__.py", line 1, in <module>\n')
-    text, related = ctx.build(repo, failure, recent=False)
+    text, related = ctx.build(repo, failure)
     assert related == ["ike-adblock/src/lib.rs", "vendor/adblock/__init__.py"]
     assert "engine.rs" not in text
 
@@ -942,7 +941,7 @@ def test_a_file_the_failure_names_in_quotes_is_shown(repo):
                "tests/test_v.py:2: AssertionError\n"
                "E   where read_text = (PosixPath('/w') / 'ike-adblock/src/lib.rs').read_text\n"
                "    (ROOT / \"tools/fix-guard.py\").read_text() and 'ike/missing.py'\n")
-    text, related = ctx.build(repo, failure, recent=False)
+    text, related = ctx.build(repo, failure)
     assert related[:2] == ["tests/test_v.py", "ike-adblock/src/lib.rs"], related
     assert "tests/test_other.py" not in related and "tools/fix-guard.py" not in related
     assert "ike/missing.py" not in related
@@ -951,15 +950,14 @@ def test_a_file_the_failure_names_in_quotes_is_shown(repo):
     # that it is shown whole and rule 7 holds for it (2026-12-07)
     (repo / "tools/build-translate-runtime.sh").write_text("set -e\n")
     (repo / "tools/translate-update.py").write_text("x = 1\n" * 500)
-    assert ctx.build(repo, SCRIPT_RAN, recent=False)[1] == ["tools/build-translate-runtime.sh",
-                                                            "tools/translate-update.py"]
+    assert ctx.build(repo, SCRIPT_RAN)[1] == ["tools/build-translate-runtime.sh", "tools/translate-update.py"]
     assert ctx.ran_tool(SCRIPT_RAN.replace("build-translate-runtime.sh", "fix-guard.py"), repo) == []
     # the workflow the plan found the error in (rule 10): first too, from the failure's header alone, never one of
     # WORKFLOW_NEVER
     (repo / ".github/workflows/automerge.yml").write_text("name: x\n")
     header = "# Failure to fix\n\n%s.github/workflows/tests.yml, .github/workflows/automerge.yml (failed: " \
              ".github/workflows/tests.yml, job tests)\n\n## Job\n" % load("autofix-plan").WORKFLOW_LINE
-    assert ctx.build(repo, header + APT_RENAMED, recent=False)[1][:1] == [".github/workflows/tests.yml"]
+    assert ctx.build(repo, header + APT_RENAMED)[1][:1] == [".github/workflows/tests.yml"]
     assert ctx.workflow_at_fault("# x\n\n## Job\n" + header, repo) == []
 
 
@@ -973,7 +971,7 @@ def test_the_place_of_a_missing_name_comes_before_the_others(repo):
         (repo / ("ike/%s.py" % name)).write_text("x = 1\n" * 30)
     failure = "".join('  File "ike/%s.py", line 5, in f: FileNotFoundError: no such file\n' % n for n in "abcdefgh")
     failure += "  File \"ike/plasma.py\", line 9, in m: AttributeError: 'WebPage' object has no attribute 'audible'\n"
-    text, related = ctx.build(repo, failure, recent=False)
+    text, related = ctx.build(repo, failure)
     assert related[0] == "ike/plasma.py" and related[1:3] == ["ike/a.py", "ike/b.py"], related
     assert "### `ike/plasma.py`, lines" in text
 
@@ -999,7 +997,7 @@ def test_the_steps_of_a_test_are_shown_around_the_line_that_failed(repo):
                "      twice()\n"
                '  File "ike/window.py", line 5, in f: ValueError: x\n')
     assert ctx.step_places(failure, repo) == [("tests/test_tabs.py", 26)]
-    text, related = ctx.build(repo, failure, recent=False)
+    text, related = ctx.build(repo, failure)
     assert "### `tests/test_tabs.py`, lines 1-44 (the failure points at line 26)" in text
     assert text.index("`ike/window.py`, lines") < text.index("`tests/test_tabs.py`, lines")
     assert ctx.step_places(failure.replace("tests/test_tabs.py", "tests/test_none.py"), repo) == []
@@ -1019,7 +1017,7 @@ def test_the_code_a_failed_step_names_is_shown_before_the_step(repo):
                '    File "/tmp/pytest-of-x/pytest-1/test_t0/steps.py", line 66, in steps\n'
                "      out = [win._audio_timer.isActive()]\n"
                "  AttributeError: 'NoneType' object has no attribute 'isActive'\n")
-    text, related = ctx.build(repo, failure, recent=False)
+    text, related = ctx.build(repo, failure)
     assert "### `ike/window.py`, lines 21-81 (the failure points at line 51)" in text
     assert text.index("`ike/window.py`, lines") < text.index("`tests/test_tabs.py`, lines")
     assert related[:2] == ["ike/window.py", "tests/test_tabs.py"]
@@ -1051,7 +1049,7 @@ def test_the_fixes_earlier_rounds_left_on_the_branch_are_shown_with_the_code(rep
     assert "-BLOCK = True" not in both                                           # the update is not an AI's fix
     assert ctx.kept_fixes(repo, ["tests/test_window.py"]) == ""
     failure = 'File "%s/ike/window.py", line 2, in width\nValueError: no\n' % repo
-    whole = ctx.build(repo, failure, recent=False)[0]
+    whole = ctx.build(repo, failure)[0]
     assert whole.index("### `ike/window.py`, lines") < whole.index("## What the fixes of earlier rounds changed")
     # a fix AUTOMAT took back since (tools/automat-repair.py, docs/automat/JAMS.md 67) is no longer in the code:
     # it is not shown as kept, and the plan does not tell the next answer to start from it
@@ -1465,7 +1463,7 @@ def test_a_missing_name_comes_with_its_other_uses(repo):
     (repo / "ike/dialogs.py").write_text("def state(d):\n    S = R.DownloadState\n    return S.DownloadInProgress\n")
     failure = ('  File "/x/ike/app.py", line 5, in tick\n'
                "AttributeError: type object 'R' has no attribute 'DownloadInProgress'\n")
-    text, related = ctx.build(repo, failure, recent=False)     # the latest commits' files: their own test
+    text, related = ctx.build(repo, failure)
     part = text.split("# The same names elsewhere in I.K.E.", 1)[1]
     assert "`ike/dialogs.py` uses `DownloadInProgress`" in part and "S = R.DownloadState" in part
     assert "ike/app.py" not in part.split("Files involved")[0]   # never the failing file's own mistakes
@@ -1474,7 +1472,7 @@ def test_a_missing_name_comes_with_its_other_uses(repo):
     # never a file no fix may change, though it is shown
     (repo / "ike/updater.py").write_text("def state(d):\n    return R.DownloadInProgress\n")
     (repo / "ike/dialogs.py").unlink()
-    text, related = ctx.build(repo, failure, recent=False)
+    text, related = ctx.build(repo, failure)
     assert "`ike/updater.py` uses `DownloadInProgress`" in text and related == ["ike/app.py"]
     assert "same names elsewhere" not in ctx.build(repo, "ImportError: x\n")[0]
 
@@ -2208,38 +2206,24 @@ def test_two_models_of_one_provider_do_not_stop_the_chain():
     assert 'len({u.split(" / ")[0] for u in ch.said_none}) >= 2' in text
 
 
-def test_the_reserves_see_the_files_the_latest_commits_changed(tmp_path):
+def test_the_reserves_see_the_page_scripts_a_test_names(tmp_path):
     """Autofix trial 4: the failing tests named neither shields.py nor
     fingerprint.js, so the reserves (which cannot open files) never saw the
-    code that broke; the latest commits' files and the page scripts a test
-    names are given now."""
+    code that broke; the page scripts a test names are given now."""
     ctx = load("autofix-context")
     repo = tmp_path / "r"
     (repo / "ike" / "resources").mkdir(parents=True)
     (repo / "tests").mkdir()
-    (repo / "ike" / "shields.py").write_text("x = 1\n")
-    (repo / "ike" / "other.py").write_text("y = 1\n")
     (repo / "ike" / "resources" / "fingerprint.js").write_text("var a;\n")
     (repo / "tests" / "test_g.py").write_text('"""fingerprint.js protects frames"""\ndef test_g():\n    assert 0\n')
-    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(git[:3] + ["init", "-q"], check=True)
-    subprocess.run(git + ["add", "-A"], check=True)
-    subprocess.run(git + ["commit", "-q", "-m", "base"], check=True)
-    for i in range(6):
-        (repo / "ike" / "other.py").write_text("y = %d\n" % i)
-        subprocess.run(git + ["commit", "-qam", "noise %d" % i], check=True)
-    (repo / "ike" / "shields.py").write_text("x = 2\n")
-    subprocess.run(git + ["commit", "-qam", "the defect"], check=True)
-    text, related = ctx.build(repo, "tests/test_g.py:3: AssertionError\n")
+    _text, related = ctx.build(repo, "tests/test_g.py:3: AssertionError\n")
     assert related[:2] == ["tests/test_g.py", "ike/resources/fingerprint.js"], related
-    assert "ike/shields.py" in related and "`ike/shields.py`" in text.split("latest commits")[1]
-    assert ctx.recent_changes(tmp_path / "not-a-repo") == []
 
 
-def test_the_latest_commits_never_bring_in_a_protected_file():
-    """What the latest commits changed is shown to the assistants, never a file no AI may change
-    (tools/automat-rules.py, the one list); what an AI may and must repair is shown (2026-12-07: the ad blocker's
-    wrapper and AUTOMAT's own tools were hidden from the next round)."""
+def test_a_file_no_ai_may_change_is_never_brought_in():
+    """A file no AI may change is never brought in or shown as a file to change (tools/automat-rules.py, the one
+    list); what an AI may and must repair is shown (2026-12-07: the ad blocker's wrapper and AUTOMAT's own tools
+    were hidden from the next round)."""
     ctx = load("autofix-context")
     for path in ("tools/automerge.py", "ike/updater.py", ".github/workflows/automerge.yml", "tests/conftest.py",
                  "tests/test_full_auto.py", "ike/resources/ubo-scriptlets.json"):

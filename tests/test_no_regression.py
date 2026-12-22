@@ -1321,7 +1321,7 @@ def test_the_page_script_parser_reads_as_the_browser_or_refuses():
             jsp.parse(bad)
     # a text may hold any character, the separators too
     assert jsp.parse("var s = 'p q é';")["body"][0]["declarations"][0]["init"]["value"] == "p q é"
-    # the parser is a rule of the guard: tier B, never changed by an AI's fix, never shown to one as recent
+    # the parser is a rule of the guard: tier B, never changed by an AI's fix, never shown to one as a file to change
     assert guard.tier("tools/js-parse.py") == "B"
     assert load("autofix-context").never_changed("tools/js-parse.py")
 

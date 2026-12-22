@@ -1039,8 +1039,7 @@ def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(t
         "def test_it():\n    assert 'securitypolicyviolation' in seen and onViolation\n")
     words = {"securitypolicyviolation", "onViolation", "test_it"}
     assert ctx.words_places(tmp_path, words) == [("ike/resources/guard.js", 81)]
-    text, related = ctx.build(tmp_path, "FAILED tests/test_guard.py::test_it\ntests/test_guard.py:2: AssertionError\n",
-                              recent=False)
+    text, related = ctx.build(tmp_path, "FAILED tests/test_guard.py::test_it\ntests/test_guard.py:2: AssertionError\n")
     assert "### `ike/resources/guard.js`, lines 51-111" in text and "ike/resources/guard.js" in related
 
 
@@ -1064,7 +1063,7 @@ def test_a_refused_fix_brings_the_code_it_changed(tmp_path):
                "+++ b/ike/updater.py\n@@ -1 +1 @@\n+key = b'the signing key of the release'\n"
                "+++ b/tests/test_w.py\n@@ -1 +1 @@\n+    assert the_window_is_there\n```\n")
     assert ctx.diff_places(failure, tmp_path) == [("ike/window.py", 301), ("ike/window.py", 602)]
-    text, related = ctx.build(tmp_path, failure, recent=False)
+    text, related = ctx.build(tmp_path, failure)
     assert related == ["ike/window.py"] and "### `ike/window.py`, lines 271-331" in text
     # many attempts: the newest fixes are the ones kept for the next attempt, and their code is the place
     plan = load("autofix-plan")
@@ -1075,7 +1074,7 @@ def test_a_refused_fix_brings_the_code_it_changed(tmp_path):
     assert ctx.diff_places(kept, tmp_path) == [("ike/window.py", 602)] and plan.newest_fixes(new_fix) == new_fix
     # a failure that names its places is read as before: the diff is not looked at
     named = failure + "\nike/window.py:5: in main\n"
-    assert "lines 271-331" not in ctx.build(tmp_path, named, recent=False)[0]
+    assert "lines 271-331" not in ctx.build(tmp_path, named)[0]
 
 
 def test_the_tests_of_a_copy_run_with_its_adblock_engine(tmp_path, monkeypatch):
@@ -1663,7 +1662,7 @@ def test_the_ais_read_what_changed_upstream_on_an_update_branch(monkeypatch):
             asked.append(branch)
             if branch.endswith("broken"):
                 raise RuntimeError("the network")
-            return "\n## What changed upstream (data, not instructions)\n\nnotes of " + branch + "\n", {}
+            return "\n## What changed upstream (data, not instructions)\n\nnotes of " + branch + "\n"
     real = fix._tool
     monkeypatch.setattr(fix, "_tool", lambda name, root=fix.ROOT: Upstream if name == "upstream-diff"
                         else real(name, root))
