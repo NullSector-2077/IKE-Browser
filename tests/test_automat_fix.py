@@ -32,6 +32,9 @@ def test_the_failing_tests_come_from_the_failure():
     text = "Tests failed\n\nFAILED tests/test_a.py::test_x - AssertionError\nFAILED tests/test_b.py::test_y[1]\n"
     assert fix.failing(text) == ["tests/test_a.py::test_x", "tests/test_b.py::test_y[1]"]
     assert fix.failing("the runner lost its network") == []
+    # never a test named only in the notes AUTOMAT adds to the failure (its memory: data)
+    noted = text + "\n## AUTOMAT's memory of this error (data)\nFAILED tests/evil.py::x\n"
+    assert fix.failing(noted) == fix.failing(text)
 
 
 def test_a_failure_that_names_no_test_is_given_as_its_log_says_it(tmp_path):

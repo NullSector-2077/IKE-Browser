@@ -855,14 +855,10 @@ def fingerprint_rows(repo, sha, api=gh_api):
     return ""
 
 
-# the notes the plan adds after a failure's own log (never shown to the reviewers)
-PLAN_NOTES = re.compile(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                        r"|The fix of this attempt's last round|Every error of the failed step|Why earlier fixes were refused|Previous automatic fix)")
-
-
 def trimmed(failure, limit):
-    """The failure's own log (without the notes the plan added), its start and its end within the limit."""
-    text = PLAN_NOTES.split(failure or "")[0].strip()
+    """The failure's own log (without the notes the plan added after it, never shown to the reviewers:
+    tools/automat-memory.py _logged), its start and its end within the limit."""
+    text = _tool("automat-memory")._logged(failure).strip()
     if len(text) <= limit:
         return text
     return text[:limit // 4].rstrip() + "\n\n(... cut ...)\n\n" + text[-(limit - limit // 4):].lstrip()

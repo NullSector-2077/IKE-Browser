@@ -1015,9 +1015,8 @@ def files_shown(workdir, related):
     return out
 
 
-NOTES = re.compile(r"\n(?=## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                   r"|The fix of this attempt's last round|Every error of the failed step"
-                   r"|Why earlier fixes were refused|Previous automatic fix))")
+# where each note AUTOMAT added after a failure's logs begins (tools/automat-memory.py NOTES, EARLIER: the one list)
+NOTES = re.compile(r"\n(?=## (?:%s|%s))" % (_tool("automat-memory").NOTES, _tool("automat-memory").EARLIER))
 
 
 def failure_within(failure, room):

@@ -213,8 +213,10 @@ def _inner(root=ROOT):
 
 
 def failing(failure_text, root=ROOT):
-    """The failing tests the failure names (tools/autofix-inner.py failing_tests: ids of a safe shape)."""
-    return _tool("autofix-inner", root).failing_tests(failure_text)[:MAX_TESTS]
+    """The failing tests the failure names, never the notes AUTOMAT added to it (tools/autofix-inner.py
+    failing_tests: ids of a safe shape)."""
+    own = _tool("automat-memory", root)._own(failure_text)
+    return _tool("autofix-inner", root).failing_tests(own)[:MAX_TESTS]
 
 
 def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):

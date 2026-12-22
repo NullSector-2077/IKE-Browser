@@ -151,16 +151,23 @@ def normalise(line):
     return re.sub(r"\s+", " ", line).strip().lower()
 
 
+# the headings of what AUTOMAT adds to a failure description after its logs, written here alone (the tools that
+# cut a failure there take them from here). NOTES: this memory, what changed upstream (tools/upstream-diff.py) and
+# the plan's note of the whole step's errors (tools/autofix-plan.py step_errors). EARLIER: what the plan shows of
+# the branch's earlier fixes (tools/autofix-plan.py previous_fix, refusal_notes)
+NOTES = "AUTOMAT's memory of this error|What changed upstream|Every error of the failed step"
+EARLIER = "Previous automatic fix|Why earlier fixes were refused"
+
+
 def _own(failure):
-    """A failure description without the notes the plan itself adds to it: they are not the error."""
-    return re.split(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                    r"|The fix of this attempt's last round|Every error of the failed step)", failure or "")[0]
+    """A failure description without the notes the plan itself adds to it (NOTES): they are not the error."""
+    return re.split(r"\n## (?:%s)" % NOTES, failure or "")[0]
 
 
 def _logged(failure):
     """A failure description down to the end of its logs: without the plan's notes (_own) and without what it
-    shows of the earlier fixes, their code and their authors' words, which are no line of a log."""
-    return re.split(r"\n## (?:Previous automatic fix|Why earlier fixes were refused)", _own(failure))[0]
+    shows of the earlier fixes (EARLIER), their code and their authors' words, which are no line of a log."""
+    return re.split(r"\n## (?:%s)" % EARLIER, _own(failure))[0]
 
 
 def error_lines(failure):
@@ -695,7 +702,7 @@ def main(argv=None):
             return Path(path).read_text("utf-8", "replace") if path else ""
         except OSError:
             return ""
-    failure = text_of(a.failure).split("\n## AUTOMAT's memory of this error", 1)[0]
+    failure = text_of(a.failure)
     if a.cmd == "answered":
         print(answered(failure))
         return 0

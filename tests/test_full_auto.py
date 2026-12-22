@@ -1360,12 +1360,14 @@ def test_the_error_signature_is_stable_across_runs(tmp_path, capsys):
         assert memory.marks(BUILD % "all is well" + after) == [] and memory.stopped_at(BUILD % "all is well" + after) == ""
         assert memory.marks(BUILD % LINK + after) == link and memory.past(BUILD % pack + after, link), after
         assert memory.signature(BUILD % LINK + after) != memory.signature(BUILD % LINK), after
-    # the plan's own notes are not the error, whatever they hold; an error said twice is one; the signature reads
-    # eight error lines, and where it finds none, the failure's last lines without those notes
-    notes = "\n## AUTOMAT's memory of this error\n\nE   KeyError: 'old'\nFAILED tests/test_o.py::test_old - x\n"
-    assert memory.marks(BUILD % LINK + notes) == link == memory.marks(BUILD % (LINK + "\n" + LINK))
-    for text in (BUILD % LINK, BUILD % "all is well", "all is well\nnothing more\n"):
-        assert memory.signature(text + notes) == memory.signature(text), text
+    # the plan's own notes are not the error, whatever they hold, under each heading of the one list the other
+    # tools cut by (NOTES); an error said twice is one; the signature reads eight error lines, and where it finds
+    # none, the failure's last lines without those notes
+    for heading in memory.NOTES.split("|"):
+        notes = "\n## %s (data)\n\nE   KeyError: 'old'\nFAILED tests/test_o.py::test_old - x\n" % heading
+        assert memory.marks(BUILD % LINK + notes) == link == memory.marks(BUILD % (LINK + "\n" + LINK)), heading
+        for text in (BUILD % LINK, BUILD % "all is well", "all is well\nnothing more\n"):
+            assert memory.signature(text + notes) == memory.signature(text), (heading, text)
     # a program's name may be two words; a line of a patch (+, -) is no line of a log
     assert len(memory.marks(pack)) == 1 and memory.marks("+tools/x.sh: error: y\n-a.cc:1:2: error: z\n") == []
     many = ["a.cc:%d:1: error: x%s" % (n, "y" * n) for n in range(1, 11)]

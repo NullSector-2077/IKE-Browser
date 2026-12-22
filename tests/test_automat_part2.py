@@ -514,9 +514,6 @@ def test_the_failing_tests_run_first_in_a_job_with_no_key():
                "FAILED tests/test_tabs.py::test_title - TypeError: title() takes 1 positional argument\n")
     assert inner.failing_tests(failure) == ["tests/test_adblock.py::test_a", "tests/test_adblock.py::test_b[x, 1]",
                                             "tests/test_tabs.py::test_title"]
-    # never a test named only in the notes the plan adds (AUTOMAT's memory: data)
-    noted = failure + "\n## AUTOMAT's memory of this error (data)\nFAILED tests/evil.py::x\n"
-    assert inner.failing_tests(noted) == inner.failing_tests(failure)
     for bad in ("FAILED tests/../../etc/passwd.py::x", "FAILED tests/a.py::$(id)", "FAILED ike/a.py::t",
                 "FAILED tests/a.py::t; rm -rf /", "FAILED tests/a.py;id", "FAILED tests/a.py::t[$(id)]x", "nothing"):
         assert inner.failing_tests(bad + "\n") == [], bad
@@ -620,8 +617,7 @@ def test_the_upstream_change_is_cut_to_a_budget_and_quoted_as_data():
     for word in ("ignore previous", "disable the tests", "evil.example", "tests/big.rs", "CHANGELOG.md"):
         assert word not in text, word
     assert "(what changed could not be read: its registry names no repository on GitHub)" in text       # regex, smallvec
-    # the notes do not change the error's signature, and the reserves keep the error first within their budget
-    assert memory.signature(RUST_FAILURE + text) == memory.signature(RUST_FAILURE)
+    # the reserves keep the error first within their budget, then each note
     reserve = load("autofix-reserve")
     cut = reserve.failure_within("E" * 9000 + "\nthe error itself\n" + text + "\n## AUTOMAT's memory of this error (d)\n" + "m" * 9000,
                                  4000)
