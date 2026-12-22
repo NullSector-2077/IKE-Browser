@@ -344,14 +344,13 @@
    {
     "change": "subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True, cwd=Path(root))",
     "date": "2026-12-22",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "the failure after it stopped at: collect2: error: ld returned 1 exit status (error bdba72d08fb83e48)",
     "did": "7dcbbc1d6bc154c0",
     "files": [
      "tools/translate-update.py"
     ],
     "model": "openai/gpt-oss-20b",
-    "outcome": "published",
-    "patch": "diff --git a/tools/translate-update.py b/tools/translate-update.py\nindex d2b55b1..7b37748 100755\n--- a/tools/translate-update.py\n+++ b/tools/translate-update.py\n@@ -517,7 +517,7 @@ def build_runtime(root, out, release, keep, python_versions=(\"python3.14\", \"pyth\n         return report\n     published_catalog = json.loads((Path(root) / CATALOG).read_text(\"utf-8\"))\n     runtime = out / \"runtime\"\n-    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True)\n+    subprocess.run([\"bash\", str(Path(root) / SCRIPT), str(runtime), *python_versions], check=True, cwd=Path(root))\n     tag = \"cp%d%d\" % sys.version_info[:2]\n     archive = next(runtime.glob(\"ike-translate-runtime-*-%s.zip\" % tag), None)\n     old = published_catalog[\"runtime\"].get(tag)\n",
+    "outcome": "tests-failed",
     "ph": "7dcbbc1d6bc154c0",
     "proof": "untested",
     "provider": "Groq",
@@ -566,9 +565,9 @@
  "solved": {},
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T13:21:12Z",
+   "at": "2026-12-22T14:01:51Z",
    "date": "2026-12-22",
-   "n": 13,
+   "n": 14,
    "sig": "bdba72d08fb83e48",
    "since": "2026-12-22"
   },

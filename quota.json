@@ -1861,7 +1861,7 @@
     "automation/autofix-main": 8,
     "automation/update/adblock": 1
    },
-   "no_provider": 9,
+   "no_provider": 10,
    "providers": {
     "Antigravity": {
      "by": {
@@ -2122,9 +2122,9 @@
      "tokens": 564522
     }
    },
-   "runs": 18,
+   "runs": 19,
    "unasked": {
-    "automation/autofix-main": 9
+    "automation/autofix-main": 10
    }
   }
  },
