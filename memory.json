@@ -2388,6 +2388,107 @@
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
+   },
+   {
+    "attempt": 0,
+    "change": "-DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "92d1f5d626a75179",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemini-4-helium",
+    "outcome": "candidate",
+    "ph": "92d1f5d626a75179",
+    "proof": "untested",
+    "provider": "Antigravity",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La compilazione del runtime di traduzione (CTranslate2) falliva al collegamento con errori di definizione multipla per le stesse funzioni CPU (CpuIsa 2) tra kernels.cc, kernels_avx.cc e kernels_avx2.cc. Il flag -DCMAKE_CXX_FLAGS=\"-msse4.1\" passato a CMake interferiva con la gesti"
+   },
+   {
+    "attempt": 0,
+    "date": "2026-12-22",
+    "detail": "no-patch: no usable fix (error): the checks refused it: Patch refused by AUTOMAT's rules: - tools/translate-update.py: the change adds the name shutil (nothing new may reach the network, the system, files or other code)",
+    "files": [],
+    "model": "openai/gpt-oss-20b",
+    "outcome": "no-fix",
+    "proof": "no-patch",
+    "provider": "Groq",
+    "sig": "bdba72d08fb83e48",
+    "summary": ""
+   },
+   {
+    "attempt": 0,
+    "change": "-DENABLE_CPU_DISPATCH=OFF -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "a82df97fafe35cc9",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "glm-4.5-flash",
+    "outcome": "candidate",
+    "ph": "a82df97fafe35cc9",
+    "proof": "untested",
+    "provider": "Z.AI",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La costruzione del runtime di traduzione falliva a causa di definizioni multiple di funzioni durante il linking. Il problema era causato dall'abilitazione della CPU dispatch di CTranslate2 che generava conflitti tra le implementazioni base e ottimizzate. Ho disabilitato la CPU di"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_CXX_FLAGS=\"-msse4.1 -mno-avx\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "25989f643715a3c9",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "z-ai/glm-5.3:free",
+    "outcome": "candidate",
+    "ph": "633983f370e6964c",
+    "proof": "untested",
+    "provider": "OpenRouter",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La costruzione del motore di traduzione falliva al collegamento: le funzioni AVX di CTranslate2 risultavano definite pi\u00f9 volte, sia nel file base dei kernel sia in ogni copia per AVX/AVX2. Il motivo: sul nuovo compilatore del sistema di costruzione (GCC 15) l'architettura predefi"
+   },
+   {
+    "attempt": 0,
+    "change": "-DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" -DENABLE_CPU_DISPATCH=OFF \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "3771e73684c767b7",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "gemma-4-26b-a4b-it-meromero:free",
+    "outcome": "candidate",
+    "ph": "3771e73684c767b7",
+    "proof": "untested",
+    "provider": "Routeway",
+    "sig": "bdba72d08fb83e48",
+    "summary": "Il build di CTranslate2 fallisce per definizioni multiple di funzioni template (come exp, log, sin, ecc.) che vengono generate sia in kernels_avx.cc che in kernels_avx2.cc. Poich\u00e9 l'aggiunta di -fvisibility=hidden non ha funzionato, ho aggiunto -fvisibility=default per forzare la"
+   },
+   {
+    "attempt": 0,
+    "change": "-DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\",
+    "date": "2026-12-22",
+    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "did": "92d1f5d626a75179",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "model": "reflection/beam-contributor",
+    "outcome": "published",
+    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 879fee3..9e7564a 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -56,7 +56,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n cmake --build \"$work/ct2-build\" -j \"$jobs\" --target install\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "ph": "92d1f5d626a75179",
+    "proof": "untested",
+    "provider": "Kilo",
+    "sig": "bdba72d08fb83e48",
+    "summary": "La build del runtime di traduzione falliva perch\u00e9 il linker trovava definizioni multiple delle funzioni kernel: il flag -DCMAKE_CXX_FLAGS=\"-msse4.1\" forzava tutte le unit\u00e0 di compilazione (compresi i file kernels_avx*.cc) alla stessa ISA, facendo collidere le specializzazioni. Ri",
+    "verify": [
+     "daily-maintenance.yml|candidate (translate-runtime)"
+    ]
    }
   ],
   "automation/autofix-main@c23ef6f2776c8ef9": [
@@ -4186,11 +4287,11 @@
  },
  "streak": {
   "automation/autofix-main": {
-   "at": "2026-12-22T00:13:23Z",
+   "at": "2026-12-22T00:40:52Z",
    "date": "2026-12-22",
-   "n": 89,
-   "sig": "ccff25ca41b3b2f8",
-   "since": "2026-12-21"
+   "n": 90,
+   "sig": "bdba72d08fb83e48",
+   "since": "2026-12-22"
   },
   "automation/update/lists-2026-11-22": {
    "at": "2026-11-27T10:44:28Z",
