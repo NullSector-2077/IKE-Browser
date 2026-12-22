@@ -551,10 +551,7 @@ judge; a review, not too strict."
    brought up to date first (`automat-fix.py behind`, then tools/automerge.py's refresh, as the verified merge
    makes it; no AI asked), and its tests run again on the tree GitHub tests, so the AIs never work on older code
    or older tests than main's (2026-12-03, a simulated update: 1.1.41's tests among the failing ones; 2026-12-04: the
-   branch's older `tests/conftest.py` did not read what main's tools wrote for it). One case does not wait for
-   those tests (2026-12-20, JAMS.md 60): the failure is a slow proof's job that failed at the same step in main's
-   own run of the very commit merged in (`automat-fix.py left`), so the refresh brought it along; the same round
-   starts again at once on the refreshed commit. A main in conflict with the
+   branch's older `tests/conftest.py` did not read what main's tools wrote for it). A main in conflict with the
    branch is the merge's matter: the AIs go on with the branch as it is. So they do on a commit that is itself
    the refresh, so that a main that keeps moving is not followed for ever with no AI asked. A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
