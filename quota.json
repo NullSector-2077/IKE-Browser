@@ -1901,19 +1901,19 @@
      },
      "classes": {
       "2": {
-       "requests": 24,
-       "tokens": 549033
+       "requests": 25,
+       "tokens": 557095
       }
      },
      "observed": {},
-     "requests": 24,
+     "requests": 25,
      "rounds": {
       "error:cutoff": 7,
       "patch": 3,
       "quota:cutoff": 2
      },
      "spent": "",
-     "tokens": 549033
+     "tokens": 557095
     },
     "Cloudflare": {
      "by": {
@@ -1954,37 +1954,37 @@
      },
      "classes": {
       "2": {
-       "requests": 39,
-       "tokens": 193449
+       "requests": 40,
+       "tokens": 195103
       }
      },
      "observed": {
       "requests": {
-       "at": 1797951377,
+       "at": 1797952162,
        "limit": 100,
-       "mark": 39,
+       "mark": 40,
        "model": "openai/gpt-oss-20b",
-       "remaining": 99,
-       "reset": 864,
+       "remaining": 98,
+       "reset": 1728,
        "window": "day"
       },
       "tokens": {
-       "at": 1797951377,
+       "at": 1797952162,
        "limit": 8000,
-       "mark": 193449,
+       "mark": 195103,
        "model": "openai/gpt-oss-20b",
-       "remaining": 3624,
-       "reset": 33,
+       "remaining": 6465,
+       "reset": 12,
        "window": "minute"
       }
      },
-     "requests": 39,
+     "requests": 40,
      "rounds": {
       "no-patch": 6,
       "patch": 6
      },
      "spent": "",
-     "tokens": 193449
+     "tokens": 195103
     },
     "Kilo": {
      "by": {
@@ -1999,17 +1999,17 @@
      },
      "classes": {
       "2": {
-       "requests": 27,
-       "tokens": 742345
+       "requests": 29,
+       "tokens": 746648
       }
      },
      "observed": {},
-     "requests": 27,
+     "requests": 29,
      "rounds": {
       "patch": 12
      },
      "spent": "",
-     "tokens": 742345
+     "tokens": 746648
     },
     "OpenCode": {
      "by": {
@@ -2024,19 +2024,19 @@
      },
      "classes": {
       "2": {
-       "requests": 20,
-       "tokens": 571345
+       "requests": 22,
+       "tokens": 585079
       }
      },
      "observed": {},
-     "requests": 20,
+     "requests": 22,
      "rounds": {
       "error:timeout": 4,
       "no-patch": 1,
       "patch": 7
      },
      "spent": "",
-     "tokens": 571345
+     "tokens": 585079
     },
     "OpenRouter": {
      "account": "free",
@@ -2052,18 +2052,18 @@
      },
      "classes": {
       "2": {
-       "requests": 45,
-       "tokens": 1526562
+       "requests": 48,
+       "tokens": 1533969
       }
      },
      "observed": {},
-     "requests": 45,
+     "requests": 48,
      "rounds": {
       "no-patch": 1,
       "patch": 11
      },
      "spent": "",
-     "tokens": 1526562
+     "tokens": 1533969
     },
     "Routeway": {
      "by": {
