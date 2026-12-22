@@ -491,8 +491,9 @@ def test_newtab_clock_and_weather(run_ike, weather_server):
     assert weather == ""
     assert out["results"] == ["Rome, Lazio, Italy", "Rome, Georgia, United States"]
     assert out["saved"] == ["Rome", 41.89, 12.51]
-    assert out["after"] == ["☁ 12 °C · Cloudy · Rome", 1]
-    assert out["new_tab"] == "☁ 12 °C · Cloudy · Rome"
+    # 1.2.5: the weather's text, then its source (tests/test_newtab_weather.py has the credit's own checks)
+    assert out["after"] == ["☁ 12 °C · Cloudy · Rome Open-Meteo", 1]
+    assert out["new_tab"] == "☁ 12 °C · Cloudy · Rome Open-Meteo"
     searches = [p for p in seen if p.startswith("/search")]
     forecasts = [p for p in seen if p.startswith("/forecast")]
     assert len(searches) == 1 and "name=Rome" in searches[0]

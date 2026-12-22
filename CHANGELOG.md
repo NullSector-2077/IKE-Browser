@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.5
+
+- New tab page: the name of the service the weather comes from, Open-Meteo, is shown under the weather's text,
+  small, with a link to its site, as its licence (CC BY 4.0) asks. Nothing is sent to it unless the link is
+  clicked; a right click on it opens the page's own menu. With a weather text of one line nothing else of
+  the page moves.
+
 ## 1.2.4
 
 - Carbon and Cyber graphite paint their carbon fibre in the bookmarks bar too, as in the toolbar.
