@@ -8,7 +8,9 @@ whole tests run again, and the owner's signature comes before any user gets it.
 ## What you get
 
 Everything you can see is below: the failure (with the last lines of the logs
-of the failed jobs, then every error of the whole failed step from its first one), the code at the places it names, and the files involved.
+of the failed jobs, then every error of the whole failed step from its first one and the
+commands that made the files those errors name), the code at the places it names,
+and the files involved.
 You cannot open files or run anything, and you do not need to: answer with the
 change. When a section says what earlier answers already tried, do not repeat
 them: try another way.

@@ -396,42 +396,78 @@ SAYS_NONE = re.compile(r"^(?:\[\d+/\d+\] |-- |\$ |##\[error\]Process completed)|
 SCRIPT_LINE = re.compile(r"^\ufeff?(?:\d{4}-\d\d-\d\dT[\d:.]+Z )?\x1b\[36;1m")
 STEP_ERRORS = "Every error of the failed step"
 STEP_ERRORS_CHARS, STEP_LINE_CHARS, STEP_ALIKE = 16000, 500, 3
+# the file a command of the step writes, as compilers and linkers say it; and how many such commands the note
+# holds, each within how many characters (a compiler's line is long, and its flags are near its end)
+WRITES = re.compile(r"(?:^|\s)-o\s+(\S+)")
+STEP_MADE, STEP_MADE_CHARS = 4, 1500
+MADE = "The step's own commands that made the files these errors name:"
+
+
+def _within(line, room):
+    """A line within room characters: its two ends, and how much of its middle is left out."""
+    return line if len(line) <= room else "%s (... %d characters ...) %s" % (
+        line[:room // 2], len(line) - room, line[-room // 2:])
+
+
+def made(lines, around, shown):
+    """How the files the step's errors name were made: the step's own commands that write them (WRITES), the first
+    STEP_MADE in the errors' order, without the lines the note shows already. An error that says two files hold the
+    same thing does not say why; how each was made does (docs/automat/JAMS.md 95). around: the lines at each error;
+    a command among them names every file it reads, which says nothing of the one at fault."""
+    by = {}
+    for i, line in enumerate(lines):
+        for name in WRITES.findall(line):
+            by.setdefault(name, i)
+    found = []
+    for i in around:
+        for word in () if WRITES.search(lines[i]) else re.findall(r"[\w./+-]+", lines[i]):
+            at = by.get(word)
+            if at is not None and at not in shown and at not in found:
+                found.append(at)
+    return [_within(lines[i], STEP_MADE_CHARS) for i in found[:STEP_MADE]]
 
 
 def step_errors(name, text):
     """The errors of the whole failed step of the job name, from its first one, each with the lines around it (one
     before, four after): the log above is the step's end only, and the first error, the one that explains the others,
     may be long before it (docs/automat/JAMS.md 94). Of the errors that differ only in a name, a number or a path
-    STEP_ALIKE are whole and the others counted; what does not fit is counted too, never left out in silence. A note
-    of its own after the logs: the errors' marks and signature stay the ones of the log's end. "" when none."""
+    STEP_ALIKE are whole and the others counted; what does not fit is counted too, never left out in silence. Then
+    how the files they name were made (made). A note of its own after the logs: the errors' marks and signature stay
+    the ones of the log's end. "" when there is none, or when the log's end is the whole step already."""
+    whole = step_lines(text)
+    if len(whole) <= LOG_LINES and sum(map(len, whole)) + len(whole) <= LOG_BYTES:
+        return ""
     memory = _tool("automat-memory")
     lines = step_lines("\n".join(ln for ln in text.splitlines() if not SCRIPT_LINE.match(ln)))
-    alike, shown, more = {}, set(), 0
+    alike, shown, around, more = {}, set(), [], 0
     for i, line in enumerate(lines):
         if SAYS_NONE.search(line) or not (memory.ERROR_LINE.match(line.strip()) or SAYS_ERROR.search(line)):
             continue
         kind = memory.normalise(re.sub(r"`[^`']*'|'[^']*'|\"[^\"]*\"|\S*(?:[:/_.]\S*)+", "N", line))
         alike[kind] = alike.get(kind, 0) + 1
+        here = range(max(0, i - 1), min(len(lines), i + 5))
+        around += here
         if alike[kind] <= STEP_ALIKE:
-            shown.update(range(max(0, i - 1), min(len(lines), i + 5)))
+            shown.update(here)
         else:
             more += 1
     if not shown:
         return ""
     out, used, last, left = [], 0, -1, 0
     for i in sorted(shown):
-        line = lines[i] if len(lines[i]) <= STEP_LINE_CHARS else "%s (... %d characters ...) %s" % (
-            lines[i][:STEP_LINE_CHARS // 2], len(lines[i]) - STEP_LINE_CHARS, lines[i][-STEP_LINE_CHARS // 2:])
+        line = _within(lines[i], STEP_LINE_CHARS)
         used += len(line) + 1
         if used > STEP_ERRORS_CHARS:
             left += 1
             continue
         out += (["(...)"] if i != last + 1 else []) + [line]
         last = i
-    counted = "".join("\n%s" % said % n for n, said in (
-        (more, "(and %d more error lines like the ones above)"), (left, "(%d more lines did not fit here)")) if n)
-    return "\n## %s `%s`, from its first line (%d lines in all)\n\n```text\n%s%s\n```\n" % (
-        STEP_ERRORS, name, len(lines), "\n".join(out).replace("```", "'''"), counted)
+    counted = ["%s" % said % n for n, said in (
+        (more, "(and %d more error lines like the ones above)"), (left, "(%d more lines did not fit here)")) if n]
+    commands = made(lines, around, shown)
+    return "\n## %s `%s`, from its first line (%d lines in all)\n\n```text\n%s\n```\n" % (
+        STEP_ERRORS, name, len(lines),
+        "\n".join(out + counted + ([MADE] + commands if commands else [])).replace("```", "'''"))
 
 
 def clean_log(text):
