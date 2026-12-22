@@ -2451,7 +2451,7 @@ def test_the_failure_of_arch_names_what_changed(monkeypatch, tmp_path, capsys):
         assert line in section, line
     assert "qt6-base" not in section.split("This run tested")[0]          # unchanged: not listed as a change
     assert "https://github.com/o/r/actions/runs/5" in section and "commit old5" in section
-    assert "\"Tests\" (Ubuntu, Python 3.13, PyPI's Qt) passed on this commit" in section
+    assert "\"Tests\" (Ubuntu, its own Python, PyPI's Qt) passed on this commit" in section
     assert "never the package, the engine, the builders, the workflows or the tests" in section
     assert "- FAILED tests/test_polish.py::test_address_field_toolbar_and_bars - TypeError" in section
     assert "- ERROR tests/test_window_parts.py::test_tabs - RuntimeError" in section

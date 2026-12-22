@@ -32,6 +32,14 @@ that differ only in their data one parametrized test, and remove an older test
 that a new one fully covers, in the same change. Never weaken a test to make it
 shorter; AUTOMAT's AIs never remove a test.
 
+## What describes a component is current with it
+
+The owner's order of 2026-12-22 (the full text is in CLAUDE.md, "What
+describes a component is current with it"): a version or a number an update
+moves is written once, by the tool that moves it. Everything else names the
+place where it is pinned, never the number, so that no update leaves a
+description behind.
+
 ## Speed and memory never block
 
 The owner's order of 2026-12-07 (the full text is in CLAUDE.md, "Speed and

@@ -1737,6 +1737,25 @@ left free (21, the old recipes, 2026-12-07).
   `test_a_build_prints_its_commands_and_when_it_fails_what_compiled_it`.
 - **Rule**: a fix repairs what is built, it never builds less of it.
 
+### 97. An update moved a version and left what described it behind (2026-12-22, every component)
+
+- **Sign**: the plan told the AIs that "Tests" runs Python 3.13 when it ran 3.14; `docs/BUILDING.md` installed
+  cargo-deny 0.20.2 when the workflows ran 0.22.3; `docs/TESTING.md` named the runner before the last;
+  `tools/translate-models.py` named CTranslate2's version in two messages the runtime's update does not write.
+- **Cause**: the number was written twice, once where the update's tool writes it and once in a sentence.
+  `tools/ci-pins.py` changes the pin's own line and nothing else (the verified merge accepts exactly that), and
+  `tools/translate-update.py` `apply_runtime` writes the pins and the licence line: no tool reads a sentence.
+- **Done**: those sentences name the place of the pin, not its number (the command of `docs/BUILDING.md` reads
+  cargo-deny's version from the workflow). The owner's rule is in CLAUDE.md and AGENTS.md, "What describes a
+  component is current with it". Looked at for every kind of component: the engine and its crates
+  (`tools/third-party.py`, `--check` on every pull request), the scriptlets' notice, the workflows' pins with
+  their release comments, I.K.E.'s own version (`tools/prepare-maintenance.py`) and the runtime's licence line
+  were already written by their tools. Not touched: the comment beside `PLATFORM` in
+  `tools/build-translate-runtime.sh` still names the builder before the last; PR #550 is repairing that line.
+- **Guard**: `tests/test_translate_update.py`, the runtime's update: nothing it writes still names a version it
+  replaced.
+- **Rule**: a number an update moves is written once, by the tool that moves it; a sentence names where.
+
 ## Prepared responses (what Claude does, in order)
 
 | Situation | First step | Never |
