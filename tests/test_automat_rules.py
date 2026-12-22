@@ -78,7 +78,9 @@ def test_a_reserved_part_only_on_its_own_branch_and_never_its_tests():
 def test_a_reserved_workflow_is_repaired_only_as_data(tmp_path):
     """Rule 11: GitHub runs a branch's workflows with the repository's keys, so a reserved workflow's repair never
     stays in its file: once the patch is accepted (--as-data) its new content is the proposal, the file as it was; a
-    patch that writes a proposal itself is refused. A tool is repaired in place."""
+    patch that writes a proposal itself is refused. A tool is repaired in place. The round then commits the
+    repair's one file (the workflow's own lines, run here), for a tool too, which leaves no folder of proposals
+    (docs/automat/JAMS.md 100: git ended the step there, and no reserved tool's repair was ever delivered)."""
     part, tool = ".github/workflows/daily-check.yml", "tools/automerge.py"
     data = rules.reserved_proposal(part)
     assert data == ".automat/reserved/workflow-daily-check/.github__workflows__daily-check.yml"
@@ -91,6 +93,8 @@ def test_a_reserved_workflow_is_repaired_only_as_data(tmp_path):
            "    steps:\n      - run: echo one\n")
     (repo / ".github" / "workflows").mkdir(parents=True)
     (repo / part).write_text(old)
+    (repo / "tools").mkdir()
+    (repo / tool).write_text('"""The judge."""\nWAIT = 1\n')
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "w"],
                    check=True)
@@ -100,7 +104,20 @@ def test_a_reserved_workflow_is_repaired_only_as_data(tmp_path):
     assert (repo / part).read_text() == old and (repo / data).read_text() == old.replace("echo one", "echo two")
     status = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-uall"], capture_output=True, text=True)
     assert status.stdout.split() == ["??", data]
-    (repo / data).unlink()
+    lines = re.search(r"\n( +git diff --name-only -z \| xargs -0 -r git add --\n(?: +#.*\n)*.*\.automat/reserved/.*\n)",
+                      (ROOT / ".github/workflows/automat-fix.yml").read_text()).group(1)
+
+    def committed(reserved):
+        subprocess.run(["bash", "-ec", "part='%s'\n%s" % (reserved, lines)], cwd=repo, check=True)
+        names = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--name-only"], capture_output=True,
+                               text=True).stdout.split()
+        subprocess.run(["git", "-C", str(repo), "reset", "-q", "--hard"], check=True)
+        subprocess.run(["git", "-C", str(repo), "clean", "-qfd"], check=True)
+        return names
+    assert committed(part) == [data]
+    fix.write_text(_patch(repo, tool, '"""The judge."""\nWAIT = 2\n'))
+    assert rules.main(["--repo", str(repo), "--patch", str(fix), "--reserved", tool, "--as-data"]) == 0
+    assert not (repo / ".automat").exists() and committed(tool) == [tool]
     written = "diff --git a/%s b/%s\nnew file mode 100644\n--- /dev/null\n+++ b/%s\n@@ -0,0 +1 @@\n+name: x\n" % (
         data, data, data)
     assert "a reserved part's proposal" in "".join(rules.check(repo, written, reserved=part))
@@ -308,6 +325,11 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
                                ("GRAPH=OFF\n", "GRAPH=OFF ||true\n", CHECK_OFF),
                                (wheel, wheel.strip() + " || exit 0\n", CHECK_OFF),
                                (wheel, 'cp "$wheel" "$out"\n', "is taken away, auditwheel repair"),
+                               (wheel, 'auditwheel show "$wheel"\n', "is taken away, auditwheel repair"),
+                               # the same check called another way (the review of 2026-12-22: read as taken away)
+                               (wheel, '"$env/bin/auditwheel" repair --plat "$PLATFORM" "$wheel"\n', ""),
+                               (wheel, '"${AUDITWHEEL}" -v repair "$wheel"\n', ""),
+                               (wheel, '"$(command -v auditwheel)" --verbose repair "$wheel"\n', ""),
                                ("DISPATCH=ON", "DISPATCH=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),
                                ("DISPATCH=ON", "DISPATCH=0", PART_OFF), ("DISPATCH=ON", "DISPATCH=false", PART_OFF),
                                ("DISPATCH=ON", "DISPATCH:BOOL=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),

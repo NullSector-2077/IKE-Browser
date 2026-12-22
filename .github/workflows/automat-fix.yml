@@ -28,8 +28,7 @@
 #          beside the fix on automation/trial/<branch>, never merged (2026-12-20, tools/automat-trial.py);
 #          nobody solved it: the next round at once; a failure that was not the code's: the run once more;
 #          nobody could be asked (the free quotas, real work first), or the round stopped short of a fix (the
-#          branch not brought up to date (once it is, the round ends and its tests bring the failure back; it
-#          goes on at once when main, merged in, has the same failure of a slow proof: 2026-12-20, JAMS.md 60),
+#          branch not brought up to date (once it is, the round ends and its tests bring the failure back),
 #          the failed run not started again, the answer refused by the last check of
 #          AUTOMAT's rules): the next round waits (automat-waiting), never nothing left pending (2026-12-07).
 # resume:  every hour, no AI: a waiting round starts again when nothing newer happened on its branch (2026-12-02:
@@ -984,7 +983,9 @@ jobs:
             exit 1
           fi
           git diff --name-only -z | xargs -0 -r git add --
-          if [ -n "$part" ]; then git add -A -- .automat/reserved/; fi
+          # a reserved workflow's proposal, a new file; a reserved tool's repair is the tool's own file, added above,
+          # and leaves no such folder (docs/automat/JAMS.md 100: git ended the step there, and nothing was delivered)
+          if [ -n "$part" ] && [ -d .automat/reserved ]; then git add -A -- .automat/reserved/; fi
           # the files the patch created (AUTOMAT's rules 4 and 5: one new test, new files of I.K.E.'s own code;
           # tools/automat-rules.py accepted each of them just above)
           git apply --summary "$patch" | sed -n 's/^ create mode 100644 //p' | xargs -r -d '\n' git add --

@@ -33,10 +33,24 @@ build() {
   # computer, whose makepkg.conf may target its own newer processor
   # (-march=native, x86-64-v3...); such code stops with "illegal
   # instruction" on an older one. The last option given wins.
-  RUSTFLAGS="${RUSTFLAGS:-} -C target-cpu=x86-64" \
+  #
+  # Nothing of the machine that builds stays in what it builds (1.2.5): a
+  # compiler writes the folders it read into its output (Rust: the folder of
+  # every crate's source, under the builder's home), and the engine travels
+  # in the package and in the self-update. Each folder of the build is given
+  # a fixed name, the widest first (the last one that fits wins); cargo
+  # takes the options one by one (its own separator), so a folder with a
+  # blank in its name still builds. tools/build-traces.py checks the result.
+  local map rust=(${RUSTFLAGS:-} -C target-cpu=x86-64) cc=()
+  for map in "$HOME=/build/home" "$startdir=/build/ike-browser" "${CARGO_HOME:-$HOME/.cargo}=/build/cargo"; do
+    rust+=("--remap-path-prefix=$map")
+    cc+=("-ffile-prefix-map=$map")
+  done
+  CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; printf '%s' "${rust[*]}") \
   cargo build --release --locked --manifest-path ike-adblock/Cargo.toml \
       --target-dir "$srcdir/target"
-  gcc $CFLAGS -march=x86-64 -mtune=generic $LDFLAGS -o "$srcdir/ike-browser-launcher" launcher/ike-browser.c
+  gcc $CFLAGS -march=x86-64 -mtune=generic "${cc[@]}" $LDFLAGS -o "$srcdir/ike-browser-launcher" \
+      launcher/ike-browser.c
 }
 
 package() {

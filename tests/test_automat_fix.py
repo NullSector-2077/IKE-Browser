@@ -849,10 +849,11 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.(py|sh)$'" in text
     assert 'automat-fix.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"' in text
     assert '"$b/reserve.json" $found --lint' in text and "--youtube --own --workflow $proof $reserved \\\n" in text
-    # rule 11: the part from the branch (main's rules), a workflow kept as data and nothing under .github pushed, its
-    # line from main's plan, its pull request labelled and never a draft
+    # rule 11: the part from the branch (main's rules), a workflow kept as data (what is then committed, the lines
+    # run: tests/test_automat_rules.py) and nothing under .github pushed, its line from main's plan, its pull
+    # request labelled and never a draft
     for line in ('print(m.reserved_part(sys.argv[2]))\' "$t/automat-rules.py" "$PUSH_BRANCH")',
-                 'reserved="--reserved $part --as-data"', 'if [ -n "$part" ]; then git add -A -- .automat/reserved/; fi',
+                 'reserved="--reserved $part --as-data"',
                  'if [ -n "$part" ] && git diff --cached --name-only | grep -q \'^\\.github/\'; then',
                  "m.reserved_commit_line(", '[ -n "$found" ] && printf',
                  'case "$PUSH_BRANCH" in automation/reserved/*)', 'labels="autofix,automat-reserved"',

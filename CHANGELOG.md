@@ -2,6 +2,10 @@
 
 ## 1.2.5
 
+- What is published carries nothing of the computer that builds it: the AdBlock engine and the launcher are
+  built with fixed names for the build's folders, the package no longer holds makepkg's record of the build,
+  and the publishing command checks the package and the self-update before it signs. Nothing else of a
+  release changes.
 - New tab page: the name of the service the weather comes from, Open-Meteo, is shown under the weather's text,
   small, with a link to its site, as its licence (CC BY 4.0) asks. Nothing is sent to it unless the link is
   clicked; a right click on it opens the page's own menu. With a weather text of one line nothing else of
