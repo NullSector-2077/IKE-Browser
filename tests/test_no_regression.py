@@ -1396,10 +1396,17 @@ def test_the_reviewers_see_the_fingerprinting_rows():
     import io
     import zipfile
     review = load("ai-review")
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("no-regression/report.json", json.dumps({"fingerprint_review": [
-            {"key": "fingerprint/strict/canvas", "detail": "the noise is smaller", "passed_by": ""}]}))
+
+    def report(*rows):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("no-regression/report.json", json.dumps({"fingerprint_review": list(rows)}))
+        return buf.getvalue()
+    canvas = {"key": "fingerprint/strict/canvas", "detail": "the noise is smaller", "passed_by": ""}
+    # accepted by a person on main's own list (the session's report key, new at every start): there on every
+    # change, so no row of this one. It stood in every review and was once taken for the failure (JAMS.md 103)
+    key = {"key": "fingerprint-config/strict/rk", "detail": "ike-rk-1 on main, ike-rk-2 here", "passed_by": "person"}
+    packed = [report(canvas, key)]
 
     def api(path, raw=False):
         if "actions/runs?head_sha=" in path:
@@ -1408,10 +1415,13 @@ def test_the_reviewers_see_the_fingerprinting_rows():
         if "/runs/6/artifacts?name=tests-checks" in path:
             return {"artifacts": [{"id": 9}]}
         if path.endswith("/artifacts/9/zip"):
-            return buf.getvalue()
+            return packed[0]
         raise AssertionError(path)
     text = review.fingerprint_rows("o/r", "a" * 40, api)
     assert text.startswith(review.FINGERPRINT_TITLE) and "fingerprint/strict/canvas: the noise is smaller" in text
+    assert "/rk" not in text
+    packed[0] = report(key)
+    assert review.fingerprint_rows("o/r", "a" * 40, api) == ""
 
     def down(path, raw=False):
         raise RuntimeError("down")

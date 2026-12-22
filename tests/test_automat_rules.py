@@ -330,6 +330,18 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
                                (wheel, '"$env/bin/auditwheel" repair --plat "$PLATFORM" "$wheel"\n', ""),
                                (wheel, '"${AUDITWHEEL}" -v repair "$wheel"\n', ""),
                                (wheel, '"$(command -v auditwheel)" --verbose repair "$wheel"\n', ""),
+                               # 2026-12-22, PR #550, attempt 46: the check kept as a comment at the end of its
+                               # line, "disabled to avoid glibc symbol errors", counted as run (JAMS.md 102)
+                               (wheel, 'if ! PATH="$env/bin:$PATH" # auditwheel repair (disabled) --plat "$PLATFORM" \\\n'
+                                       '    "$wheel"; then exit 1; fi\n', "is taken away, auditwheel repair"),
+                               (wheel, 'true # auditwheel repair --plat "$PLATFORM" "$wheel"\n', "is taken away"),
+                               (wheel, 'true;# auditwheel repair --plat "$PLATFORM" "$wheel"\n', "is taken away"),
+                               (wheel, '# ' + wheel, "is taken away, auditwheel repair"),
+                               # a comment beside the check that still runs, and a # that begins no comment
+                               (wheel, wheel.strip() + "  # the libraries it needs, copied next to it\n", ""),
+                               (wheel, 'note="a # b" auditwheel repair --plat "$PLATFORM" "$wheel"\n', ""),
+                               (wheel, "echo ${#wheel} $# it\\'s; " + wheel, ""),
+                               (wheel, 'auditwheel repair \\\n    --plat "$PLATFORM" "$wheel"  # in two lines\n', ""),
                                ("DISPATCH=ON", "DISPATCH=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),
                                ("DISPATCH=ON", "DISPATCH=0", PART_OFF), ("DISPATCH=ON", "DISPATCH=false", PART_OFF),
                                ("DISPATCH=ON", "DISPATCH:BOOL=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),

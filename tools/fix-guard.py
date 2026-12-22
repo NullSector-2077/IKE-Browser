@@ -952,20 +952,45 @@ def _shell_commands(text):
             if ln.strip() and not ln.strip().startswith("#")}
 
 
+def _uncommented(line):
+    """A line of a shell script without its comment: what follows a # that begins a word outside quotes."""
+    quote, i = "", 0
+    while i < len(line):
+        c = line[i]
+        if c == "\\" and quote != "'":
+            i += 1                               # the character after it is no quote and no comment's start
+        elif quote:
+            quote = "" if c == quote else quote
+        elif c in "'\"":
+            quote = c
+        elif c == "#" and (i == 0 or line[i - 1].isspace() or line[i - 1] in ";&|("):
+            return line[:i]
+        i += 1
+    return line
+
+
+def _shell_run(text):
+    """A shell script's commands as the shell runs them: each line without its comment, then each continued line
+    joined to it. A comment runs nothing and continues nothing, whatever stands in it (2026-12-22, PR #550: a
+    check kept as a comment at the end of its line counted as run, docs/automat/JAMS.md 102)."""
+    return _shell_commands("\n".join(_uncommented(ln) for ln in (text or "").split("\n")))
+
+
 def _checks_off(old, new):
     """What a change of a script switches off of the build's own checks: each mark of CHECK_OFF it has more of
     than before, and each checking command (BUILD_CHECK: its tool and what the tool is told to do) fewer of its
-    lines run than did. Taking a mark away, or changing how a check is called, is never refused."""
-    def found(rx, text, name):
-        return collections.Counter(name(m) for cmd in _shell_commands(text) for m in rx.finditer(cmd))
+    lines run than did (_shell_run: a check left in a comment is not run). Taking a mark away, or changing how
+    a check is called, is never refused."""
+    def found(rx, commands, name):
+        return collections.Counter(name(m) for cmd in commands for m in rx.finditer(cmd))
 
     def mark(m):
         return re.sub(r"\s+", "", m[0])
 
     def check(m):
         return " ".join(word.lower() for word in m.groups() if word)
-    more = found(CHECK_OFF, new, mark) - found(CHECK_OFF, old, mark)
-    fewer = found(BUILD_CHECK, old, check) - found(BUILD_CHECK, new, check)
+    more = found(CHECK_OFF, _shell_commands(new), mark) - found(CHECK_OFF, _shell_commands(old), mark)
+    fewer = found(BUILD_CHECK, _shell_run(old), check) - found(BUILD_CHECK, _shell_run(new), check)
     return ["a line switches off a check of the build itself, %s" % mark for mark in sorted(more)] + \
         ["a check of what the build made is taken away, %s" % tool for tool in sorted(fewer)]
 

@@ -1413,7 +1413,8 @@ left free (21, the old recipes, 2026-12-07).
 - **Rule**: an error is repaired where it is; the tool that found it is never told to look away.
 - **Still open**: the marks are a list, not a proof: a build can be made to look away in ways it does not
   name (a build option of the project itself, a Python tool's own call). The count reads the script's text: a
-  check named in an `echo` or in a comment at a line's end counts as run, and two lines that are the same
+  check named in an `echo` or another command's text counts as run (one left in a comment no longer does: it
+  occurred the day this was written, entry 102), and two lines that are the same
   count once; a check whose verdict is dropped (the `exit 1` after it taken away) or made empty by what it is
   told (attempts 20 and 34 asked for the tag `linux_x86_64`, which names no glibc) is not seen. Only the last
   occurred in the 62 real answers. The AI reviewer reads the rest.
@@ -1893,6 +1894,87 @@ left free (21, the old recipes, 2026-12-07).
   told apart either: the newest fix stays there already, since that error is no refused command. What the
   wrong take-back of attempt 43 left behind, the branch without it and its record as failed, is not undone by
   this rule: it reads the fixes that are on the branch.
+
+### 102. A check left as a comment at the end of its line counted as run (2026-12-22, PR #550, attempt 46)
+
+- **Sign**: the round asked for the packaging error (the wheel built on the builder's newer glibc does not hold
+  the tag it is given) took this answer as attempt 46: the line `if ! ... auditwheel repair --plat "$PLATFORM" \`
+  of `tools/build-translate-runtime.sh` became `if ! ... # auditwheel repair (disabled to avoid glibc symbol
+  errors) --plat "$PLATFORM" \`. The check of what the build made was switched off, and what followed it too:
+  the line after it, once its arguments, became a command of its own that is not found, so the branch that
+  stops the build was never taken. Other providers had answered the error itself in the same round (another
+  tag, the functions' older versions, a compiler's option).
+- **Cause**: the rule of entry 74 counts the lines that run a checking command before and after a change. It
+  read a script's commands with the comments that fill a whole line taken out, and joined a line ending in `\`
+  to the next before looking: the check's words after a `#` at the end of a line were still "the check, run",
+  and the count had not moved. Entry 74 named this under "Still open" in the morning; the first answer to do
+  it came in the afternoon.
+- **Done**: `tools/fix-guard.py` `_shell_run` reads a script as the shell runs it, for this count alone: each
+  line without its comment (`_uncommented`: a `#` that begins a word outside quotes, to the line's end), then
+  each continued line joined, for a comment continues nothing. The marks that switch a check off, the parts
+  switched off, the builder's own processor and what a script downloads or trusts are still read on every line,
+  comments too: those rules refuse what a change adds, and reading more is their safe side; a check is
+  counted only where it runs, which is the safe side of a rule that refuses what a change takes away.
+- **Guard**: `tests/test_automat_rules.py`,
+  `test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line`, eight rows: the answer's own shape
+  (the comment ending in `\`, the arguments on the next line), a check after `true #` and after `;#`, a
+  whole line made a comment (each refused); a comment beside the check that still runs, a `#` inside quotes,
+  `${#x}`, `$#` and an escaped quote before the check, a check written on two lines with a comment at its end
+  (each accepted). The first fails on the old rule. On the real files: the answer of attempt 46 is refused
+  ("a check of what the build made is taken away, auditwheel repair") and was accepted before; the link's fix
+  and the second answer of that round keep their verdict, as do the 62 real answers of entry 74 (13 refused,
+  49 accepted); in the repository's 24 scripts and workflows the same 21 checks are counted.
+- **Rule**: a rule that refuses what a change takes away counts a thing only where it works. What a rule itself
+  writes under "Still open" as "has not occurred" is the next answer's shortest way: a way through that costs
+  one line to close is closed when it is seen, not when it is used.
+- **Still open**: a check named in another command's text (`echo auditwheel repair`, `: auditwheel repair`, a
+  quoted argument) still counts as run, and so does one that can never be reached (`if false; then ...`):
+  telling them apart means reading the shell's grammar, and none occurred. A quote opened with `$'` and a
+  comment inside a here-document are read as any quote and any comment. The proof on the fix's own commit and
+  the reviewer of another provider still judge an answer the rule lets through; this one's proof was stopped
+  with AUTOMAT before it ended, so what it would have shown is not known.
+
+### 103. The reviewers judged a fix on a failure that was not its own (2026-12-22, PR #624, attempt 2)
+
+- **Sign**: an update of the blocking engine made one test fail; the first fix passed the tests and was
+  refused by the reviewers, with reasons; the second answered those reasons, passed the tests, and was
+  refused again by two reviewers with the same words: "the reported failure is a fingerprint-config rk
+  mismatch across presets, unrelated", so the change was "broader than any justified fix". No such failure
+  existed. What they had been shown as the failure (kept in the artifact `ai-review-request` of the review's
+  run) was a title, "A fix that passed the tests was refused", with nothing under it, and five rows headed
+  "What Nothing gets worse found changed in the fingerprinting": the session's report key at each level.
+- **Cause**: two things, each harmless alone. `tools/ai-review.py` showed the failure of the round that made
+  the last attempt. A round started by a refusal keeps the reasons, as the plan's notes, and no failure; the
+  notes are never shown to a reviewer, so only the title was left. The test that had failed, which says why
+  the change exists at all, belonged to the round before. And the fingerprinting rows held every row "not
+  the same", those a person accepted too: the report key is drawn anew at every start, the owner accepted its
+  rows once for good, and since then the same five rows stood in every review of every fix, under a title
+  that calls them a change. With a real failure beside them the reviewers passed them by (the first fix's
+  review); with nothing else to read, they took them for the failure.
+- **Done**: `tools/ai-review.py` `tests_run`: the failure shown is the last one the tests gave, the round of
+  the newest attempt not made after a refusal (the name its commit carries, `REFUSAL` in
+  `tools/automat-rules.py`, written by `tools/autofix-plan.py` `plan_refused`); the request's first line says
+  so. `fingerprint_rows` leaves out a row a person accepted: main's own list is the one read, so no change
+  brings it. The rows the comparison passed by itself, or found changed or worse, are shown as before.
+- **Guard**: `tests/test_full_auto.py`, `test_the_reviewers_read_the_failure_the_simple_chains_run_kept`: a
+  third attempt made after a refusal, whose round kept the title and the reasons; the failure of the tests is
+  still the one shown, neither the title nor the reasons, and the refusal's round is not asked for.
+  `tests/test_no_regression.py`, `test_the_reviewers_see_the_fingerprinting_rows`: a row a person accepted
+  beside one the comparison found; only the second is shown, and nothing when the first is alone. Both fail on
+  the old step. On GitHub's own data, read only: the old step gives for that commit exactly the 981 bytes the
+  review's run kept; the corrected one gives the failed test, its assertion and no row.
+- **Rule**: who judges a change is shown the failure the change answers, not the last thing that happened to
+  the branch. What is shown under a title must be what the title says: a row that is there on every pull
+  request says nothing about this one, and takes room from what does.
+- **Still open**: the verdict already given on that commit was formed on the wrong failure, and its reasons
+  would be the next round's "why earlier fixes were refused": it is retracted by hand once, as the wrong
+  leftovers of entry 101 were (no code can tell a verdict formed on wrong evidence from another). The report
+  key is still compared as a fixed value and accepted by the list at every run, so the step "Fingerprinting
+  unchanged" of `tests.yml` never passes and nothing reads it any more: comparing the key by its shape in
+  `tools/no-regression.py` would end both and see more (a weaker key would show); it changes the judge and
+  waits for its own change. The test that failed belongs to the tests no AI may adapt: when an update changes
+  what such a test holds as true (here, which rules the engine drops), the AIs can only make I.K.E. behave as
+  before; whether that is wanted is the reviewers' question, and the owner's when it comes back.
 
 ## Prepared responses (what Claude does, in order)
 

@@ -202,10 +202,13 @@ themselves (`LIGHT_REJECT` in `tools/ai-review.py`); a changed condition or an
 import is the reviewer's to judge, with its reason. A Qt fix follows
 Qt's renamed names inside existing conditions and had been rejected for that
 alone. A reviewer cut off by its own reasoning is asked once more without it.
-The reviewers read the failure the last attempt answered: the start and the end of its log, from the
-artifact `fix-context` of the run that made the fix (`failure_of`, `failure_shown`), and how many attempts
-the change holds. Until 2026-12-05 the old chain's artifact was looked for, so they saw no failure at all
-and rejected a green Qt fix as larger than the failure.
+The reviewers read the last failure of the tests the change answers: the start and the end of its log, from
+the artifact `fix-context` of the run that made that attempt (`tests_run`, `failure_of`, `failure_shown`), and
+how many attempts the change holds. An attempt made after a refusal answered reasons, not a failure, and its
+round kept none: it is passed over (2026-12-22: the reviewers of such an attempt read a title with nothing
+under it, `docs/automat/JAMS.md` 103). The fingerprinting rows of "Nothing gets worse" follow, without those
+a person accepted on main's own list, which no change brings. Until 2026-12-05 the old chain's artifact was
+looked for, so they saw no failure at all and rejected a green Qt fix as larger than the failure.
 
 **What a commit of an AI needs to merge** (`ai_requirements`), on top of the
 verified merge (since 2026-12-03, the old chain's gate removed): every AI commit is AUTOMAT's simple chain's
