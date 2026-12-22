@@ -37,7 +37,7 @@ SAMPLES = {
     "python-stdlib-removed": "ModuleNotFoundError: No module named 'imghdr'",
     "rust-wrapper-api": "error[E0599]: no method named `check_network_request` found\n --> ike-adblock/src/lib.rs:250",
     "nothing-gets-worse-fingerprint": "### Nothing gets worse\n\n**Failed**: 6 things worse than on main.",
-    "tier-b-engine-switches": "a step changed .github/workflows/tests.yml",
+    "tier-b-engine-switches": "ike/updater.py:212: in check_now\nE   KeyError: 'version'",
 }
 
 
@@ -69,6 +69,10 @@ def test_a_plain_traceback_is_not_taken_for_a_tier_b_failure(pb):
     plain = ('Traceback (most recent call last):\n  File "/x/ike/app.py", line 40, in main\n'
              '  File "/x/ike/weather.py", line 12, in fetch\nValueError: bad')
     assert not any(e["id"] == "tier-b-engine-switches" for e in pb.match(plain))
+    # nor the plan's own line of a workflow whose step an AI is asked to repair (tools/automat-rules.py rule 10):
+    # the round's own rules say when a workflow may change, no entry says "never" there
+    found = load("autofix-plan").WORKFLOW_LINE + ".github/workflows/tests.yml (failed: Tests, job tests checks)"
+    assert pb.match("# Failure to fix\n- Workflow: Tests\n%s\n" % found) == []
 
 
 def test_the_advice_reaches_the_context_and_its_files_come_first(tmp_path):
@@ -76,13 +80,15 @@ def test_the_advice_reaches_the_context_and_its_files_come_first(tmp_path):
     (tmp_path / "ike-adblock" / "src").mkdir(parents=True)
     (tmp_path / "ike-adblock" / "src" / "lib.rs").write_text("fn x() {}\n")
     failure = "error[E0599]: no method named `x`\n --> somewhere\n"
-    text, related = ctx.build(tmp_path, failure, recent=False)
+    text, related = ctx.build(tmp_path, failure)
     assert related[0] == "ike-adblock/src/lib.rs" and "rust-wrapper-api" in text
     failure = "# Filter lists: possible security regression (network filter error: csp with content type)\n"
-    text, related = ctx.build(tmp_path, failure, recent=False)
-    assert "AUTOMAT's playbook" in text and "Rules of every fix" in text and "outside every class" in text
+    text, related = ctx.build(tmp_path, failure)
+    # the entry alone: the rules of a fix are told once, by the checks' own lists (tools/autofix-reserve.py
+    # simple_rules), never by a second text that can drift from them
+    assert "AUTOMAT's playbook" in text and "Rules of every fix" not in text
     assert "not fixable in I.K.E.'s adapter" in text.lower() or "Not fixable in I.K.E.'s adapter" in text
-    text, related = ctx.build(tmp_path, "nothing known here\n", recent=False)
+    text, related = ctx.build(tmp_path, "nothing known here\n")
     assert "AUTOMAT's playbook" not in text
 
 

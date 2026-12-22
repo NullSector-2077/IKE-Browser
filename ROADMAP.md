@@ -504,13 +504,19 @@ are agreed with the project owner; do not reopen them without asking.
 
 ## Status
 
-- **1.2.1** is being prepared (2026-12-07): the Cyber Effects exactly
-  centred, the window painted again whole as the card's sheets and the pages
-  come and go, and a finer grid on the new tab page with each element back to
-  its place, its size too (CHANGELOG.md, "1.2.1"). **1.2.0** is the last
-  published release (2026-12-07): revoked certificates recognised with
-  Mozilla's CRLite lists, the synchronization through an encrypted file, and
-  I.K.E.'s own code tidied with no long function left. 1.1.49 handed Widevine
+- **1.2.4** is the last published release (2026-12-21): with a Cyber theme,
+  Cyber QML gives menus, lists, buttons and text fields the tabs' look; carbon
+  fibre in the bookmarks bar too; adblock-rust 0.13.11 and newer uBlock Origin
+  scriptlets. 1.2.3 (2026-12-21) brought Cyber QML, the experimental interface
+  whose tabs are drawn by Qt Quick (off by default, docs/cyber-qml/), the
+  I.K.E. Cyber Icons and the theme Cyber graphite; 1.2.2 (2026-12-19) the
+  download protection that checks the received bytes before a file is made
+  available (docs/review/download-protection.md); 1.2.1 (2026-12-07) the
+  Cyber Effects exactly centred, a finer grid on the new tab page and every
+  external part followed by the automatic maintenance; 1.2.0 (2026-12-07)
+  revoked certificates recognised with Mozilla's CRLite lists, the
+  synchronization through an encrypted file, and I.K.E.'s own code tidied
+  with no long function left. 1.1.49 handed Widevine
   to the system's package manager, 1.1.48 put
   every graphic effect on the card wherever there is one, 1.1.47 videos
   decoded by the card, NVIDIA's cards included. 1.1.46 put the
@@ -520,12 +526,16 @@ are agreed with the project owner; do not reopen them without asking.
   experimental Cyber Effects, off until the user turns them on, 1.1.41 the
   I.K.E. Translation Engine (51 languages), 1.1.42 its "Fast" and "Quality"
   models.
-- **In progress** (branches kept, not merged yet): Qt WebEngine 146 on
-  its own branch (`experiment/qtwebengine-146`), the font names experiment
-  of Kontrol and Maximum (`claude/font-names-*`, results in
+- **In progress** (branches kept, not merged yet): the native compatibility
+  layer (`experimental/native-compat-layer`: one identity for every site,
+  canvas exports and the card's name at Kontrol and Maximum, with its study
+  in `study/web-compat-deep/` on that branch; waiting for the owner's tests),
+  Qt WebEngine 146 on its own branch (`experiment/qtwebengine-146`), the font
+  names experiment of Kontrol and Maximum (`claude/font-names-*`, results in
   docs/review/fontmask-names/).
-- **Open pull requests waiting for the owner**: #283 (new animated logos)
-  and #316 (AUTOMAT: house rules for the AIs).
+- **Open pull requests waiting for the owner**: none (checked on
+  2026-12-22). #283 (new animated logos) and #316 (AUTOMAT: house rules for
+  the AIs) were closed without a merge on 2026-12-04 and 2026-12-19.
 - **Dark Engine**: no open point. When a new case comes, the diagnosis tools
   are `tests/dark_engine/live-diag.py` (its docstring says how) and, for a
   private profile, `owner-check.sh` (`docs/DARK-ENGINE.md`).
@@ -539,7 +549,13 @@ are agreed with the project owner; do not reopen them without asking.
   findings fixed); the providers' reset times are not verified.
 - **Kept for the owner's decision**: `release/rollback-command` (point 5 of
   the signing's security plan, not adopted) and `claude/jolly-clarke-xw3fzd`
-  (the archive of the Native Privacy Layer study's working material).
+  (the archive of the Native Privacy Layer study's working material). Two
+  more branches hold studies that are not in `main`:
+  `claude/trusting-cerf-urbrvn` (the font masks' memory at Kontrol and
+  Maximum measured for 1.1.38, `docs/review/fontmask-1.1.38/` there; pull
+  request #304, closed without a merge) and `ccr-3b139635-uomvx1` (the
+  feasibility and coverage studies written before the I.K.E. Translation
+  Engine of 1.1.41).
   `experiment/file-workers` (workers started from a file) is in the branch
   sweep's protected list (`tools/branch-sweep.py`) but is no longer on
   GitHub (checked on 2026-12-04); its approach is in docs/SECURITY.md.
@@ -577,11 +593,12 @@ are agreed with the project owner; do not reopen them without asking.
      light (point 1) already reads the code's changes for a new host, a new download, a protection removed or
      signing code touched.
 - **The Translation Engine's updates** (the owner's request of 2026-12-03: "AUTOMAT deve occuparsi autonomamente
-  degli aggiornamenti", deterministic first, free AIs only when needed, the owner only signs): done on
+  degli aggiornamenti", deterministic first, free AIs only when needed, the owner only signs): done
   in 1.1.41 with the 51 languages (the owner's decision of 2026-12-03). `tools/translate-update.py` gives AUTOMAT
   two candidates of its own, no AI: `translate-runtime` (daily: CTranslate2's tags, the oneDNN version
   CTranslate2's own build script names at that tag, SentencePiece's wheels and hashes on PyPI, Arch's Python
-  ABI said when new) and `translate-models` (weekly, Mondays: Hugging Face's metadata; only a change of a
+  ABI said when new; since 2026-12-07 also the libraries CTranslate2 is built with, each within the major
+  version CTranslate2 names) and `translate-models` (daily too since 2026-12-07: Hugging Face's metadata; only a change of a
   model's weights, tokenizer or configuration is an update, a card or README alone is not; a changed licence is
   refused and said). The candidate is built in `daily-maintenance.yml` and only what changed: a new runtime is
   tried by the real worker in its sandbox and on published models of every kind (shared and separate

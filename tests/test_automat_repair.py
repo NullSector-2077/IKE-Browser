@@ -122,7 +122,7 @@ def test_what_needs_no_ai_is_found_and_repaired_in_one_commit(world, tmp_path, r
         return
     # one commit of AUTOMAT's own, the child of the branch's: only what was found, each file as it must be
     assert git("rev-list", "--parents", "-n", "1", new).split() == [new, head]
-    assert git("log", "-1", "--format=%an <%ae>", new) == "%s <%s>" % (merge.BOT_NAME, merge.BOT_MAIL)
+    assert git("log", "-1", "--format=%an <%ae>", new) == "%s <%s>" % (merge.BOT, merge.BOT_MAIL)
     assert merge.REPAIR.match(git("log", "-1", "--format=%B", new))
     assert set(git("diff", "--name-only", head, new).split()) == stale | taken
     lock = git("show", "%s:ike-adblock/Cargo.lock" % new) + "\n"
@@ -221,7 +221,7 @@ def test_a_fix_whose_own_proof_failed_is_taken_back_before_any_ai_is_asked(world
     over = branch(("repair: the licence files written again (tools/automat-repair.py, no AI)", {DOC: "again\n"}), start=head)
     assert repair.back(over, tmp_path / "over", proved, repo) == lines              # under a repair of another kind too
     assert git("rev-list", "--parents", "-n", "1", new).split() == [new, head]
-    assert git("log", "-1", "--format=%an <%ae>", new) == "%s <%s>" % (merge.BOT_NAME, merge.BOT_MAIL)
+    assert git("log", "-1", "--format=%an <%ae>", new) == "%s <%s>" % (merge.BOT, merge.BOT_MAIL)
     message = git("log", "-1", "--format=%B", new)
     assert merge.REPAIR.match(message) and merge.TAKEN.findall(message) == fixes
     # exactly what those fixes changed, as it was under them: the update and the fixes below stay

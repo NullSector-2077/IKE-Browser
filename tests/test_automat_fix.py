@@ -7,7 +7,6 @@ review." Every free AI at once; the first answer that passed is the fix; nobody 
 import importlib.util
 import json
 import re
-import shutil
 from pathlib import Path
 
 import pytest
@@ -32,6 +31,9 @@ def test_the_failing_tests_come_from_the_failure():
     text = "Tests failed\n\nFAILED tests/test_a.py::test_x - AssertionError\nFAILED tests/test_b.py::test_y[1]\n"
     assert fix.failing(text) == ["tests/test_a.py::test_x", "tests/test_b.py::test_y[1]"]
     assert fix.failing("the runner lost its network") == []
+    # never a test named only in the notes AUTOMAT adds to the failure (its memory: data)
+    noted = text + "\n## AUTOMAT's memory of this error (data)\nFAILED tests/evil.py::x\n"
+    assert fix.failing(noted) == fix.failing(text)
 
 
 def test_a_failure_that_names_no_test_is_given_as_its_log_says_it(tmp_path):
@@ -406,17 +408,14 @@ def test_the_keys_never_meet_the_ais_code_and_main_is_never_pushed():
     assert "automation/*" in jobs["prep"]                                                # only the automation's
 
 
-def test_the_plan_hands_the_chosen_branches_to_the_simple_chain():
+def test_the_plan_hands_every_fix_to_the_simple_chain():
     text = (ROOT / ".github" / "workflows" / "autofix.yml").read_text()
-    chain = json.loads((ROOT / "tools" / "automat-chain.json").read_text())
-    assert chain["simple"] and all(p.startswith("automation/") for p in chain["simple"])
-    # every branch of the automation since 2026-12-02 (the owner): main's fix, the security fixes and the builders
-    # included, a failing test named or not
-    assert "automation/" in chain["simple"] and "kind != \"builder\"" not in text and "fix.failing(" not in text
-    assert "automat-fix.yml" in text and "needs.plan.outputs.chain == 'simple'" in text
-    # the filter lists' branch too (2026-12-03: it had been left out of the simple chain)
-    chain_step = text.split("id: chain", 1)[1].split("run:", 1)[0]
-    assert "mode" not in chain_step.split("if:", 1)[1].split("\n", 1)[0]
+    # every fix the plan decides since 2026-12-02 (the owner): every branch of the automation, main's fix, the
+    # security fixes and the builders included, a failing test named or not; the filter lists' branch too
+    # (2026-12-03: it had been left out). The job asks for the plan's action and nothing else
+    simple = text.split("\n  simple:\n", 1)[1].split("\n  security-update:\n", 1)[0]
+    assert "\n    if: needs.plan.outputs.action == 'fix'\n" in simple and "automat-fix.yml" in simple
+    assert "kind != \"builder\"" not in text and "fix.failing(" not in text
 
 
 def test_several_errors_one_a_round_an_answer_that_takes_one_away_is_progress(tmp_path):
@@ -849,11 +848,12 @@ def test_the_merge_takes_a_repaired_tool_only_with_the_workflows_line_and_never_
     text = WORKFLOW.read_text()
     assert 'own="%s"' % rules.OWN_FOUND in text and "grep -Eq '^tools/[a-z0-9-]+\\.(py|sh)$'" in text
     assert 'automat-fix.py found --workdir "$RUNNER_TEMP/copy" --branch "$PUSH_BRANCH" > "$RUNNER_TEMP/found"' in text
-    assert "--simple $found --lint" in text and "--youtube --own --workflow $proof $reserved \\\n" in text
-    # rule 11: the part from the branch (main's rules), a workflow kept as data and nothing under .github pushed, its
-    # line from main's plan, its pull request labelled and never a draft
+    assert '"$b/reserve.json" $found --lint' in text and "--youtube --own --workflow $proof $reserved \\\n" in text
+    # rule 11: the part from the branch (main's rules), a workflow kept as data (what is then committed, the lines
+    # run: tests/test_automat_rules.py) and nothing under .github pushed, its line from main's plan, its pull
+    # request labelled and never a draft
     for line in ('print(m.reserved_part(sys.argv[2]))\' "$t/automat-rules.py" "$PUSH_BRANCH")',
-                 'reserved="--reserved $part --as-data"', 'if [ -n "$part" ]; then git add -A -- .automat/reserved/; fi',
+                 'reserved="--reserved $part --as-data"',
                  'if [ -n "$part" ] && git diff --cached --name-only | grep -q \'^\\.github/\'; then',
                  "m.reserved_commit_line(", '[ -n "$found" ] && printf',
                  'case "$PUSH_BRANCH" in automation/reserved/*)', 'labels="autofix,automat-reserved"',
@@ -906,7 +906,7 @@ def test_the_merge_takes_a_repaired_workflow_only_with_its_line_two_reviewers_an
     assert merge.failed_job_unproven([_commit("a person's commit\n" + rules.workflow_line(path, job), [])], None) == []
 
 
-def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit(tmp_path):
+def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit():
     """2026-12-07, PR #540: a fix of the translation runtime's build (no test named the error) would have merged on
     Tests alone, the build never made again. The decide step writes the failed jobs in the commit (a workflow whose
     run on a branch is a rehearsal), the merge starts that workflow on the branch and waits for that job's success;
@@ -957,17 +957,14 @@ def test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_comm
     assert merge.failed_job_unproven([_commit("a person's commit\n" + lines[0], [])], None) == []
     step = WORKFLOW.read_text()
     assert "m.proof_lines(" in step and '"$proven" = untested' in step
-    # the lines are written from main's tools copied aside, and from that copy alone (2026-12-19, JAMS.md 40: a tool
-    # the rules load was not copied, the error was dropped and an untested fix got no line at all)
-    copied = re.search(r"for f in ([a-z. \\\n-]+); do\n +cp \"tools/\$f\" \"\$t/\"", step).group(1).replace("\\", "").split()
-    for name in copied:
-        shutil.copy(ROOT / "tools" / name, tmp_path / name)
-    spec = importlib.util.spec_from_file_location("trusted_rules", tmp_path / "automat-rules.py")
-    trusted = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(trusted)
-    assert trusted.proof_lines(failure, ROOT / ".github" / "workflows") == lines
-    assert trusted.proof_lines(failure.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job", 1),
-                               ROOT / ".github" / "workflows")              # a failing test: the whole run
+    assert rules.proof_lines(failure.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job", 1),
+                             ROOT / ".github" / "workflows")                # a failing test: the whole run
+    # the lines are written by main's own tools where they are, all of them, from main's workflows: the job copies
+    # no tool aside and puts the branch in a work tree of its own after them (2026-12-19, JAMS.md 40: a tool the
+    # rules load was not among those copied, the error was dropped and an untested fix got no line at all)
+    decide = step.split("\n  decide:\n")[1]
+    assert 'cp "tools/' not in decide and 't="$GITHUB_WORKSPACE/tools"' in decide
+    assert decide.index("m.proof_lines(") < decide.index('git worktree add -q --detach "$RUNNER_TEMP/copy" "$CHECKOUT"')
     assert 'wait_round "the proof an untested fix needs could not be written"' in step
     assert '|| : > "$RUNNER_TEMP/proof"' not in step
 
@@ -1039,8 +1036,7 @@ def test_a_failure_that_names_only_its_test_brings_the_code_its_words_point_at(t
         "def test_it():\n    assert 'securitypolicyviolation' in seen and onViolation\n")
     words = {"securitypolicyviolation", "onViolation", "test_it"}
     assert ctx.words_places(tmp_path, words) == [("ike/resources/guard.js", 81)]
-    text, related = ctx.build(tmp_path, "FAILED tests/test_guard.py::test_it\ntests/test_guard.py:2: AssertionError\n",
-                              recent=False)
+    text, related = ctx.build(tmp_path, "FAILED tests/test_guard.py::test_it\ntests/test_guard.py:2: AssertionError\n")
     assert "### `ike/resources/guard.js`, lines 51-111" in text and "ike/resources/guard.js" in related
 
 
@@ -1064,7 +1060,7 @@ def test_a_refused_fix_brings_the_code_it_changed(tmp_path):
                "+++ b/ike/updater.py\n@@ -1 +1 @@\n+key = b'the signing key of the release'\n"
                "+++ b/tests/test_w.py\n@@ -1 +1 @@\n+    assert the_window_is_there\n```\n")
     assert ctx.diff_places(failure, tmp_path) == [("ike/window.py", 301), ("ike/window.py", 602)]
-    text, related = ctx.build(tmp_path, failure, recent=False)
+    text, related = ctx.build(tmp_path, failure)
     assert related == ["ike/window.py"] and "### `ike/window.py`, lines 271-331" in text
     # many attempts: the newest fixes are the ones kept for the next attempt, and their code is the place
     plan = load("autofix-plan")
@@ -1075,7 +1071,7 @@ def test_a_refused_fix_brings_the_code_it_changed(tmp_path):
     assert ctx.diff_places(kept, tmp_path) == [("ike/window.py", 602)] and plan.newest_fixes(new_fix) == new_fix
     # a failure that names its places is read as before: the diff is not looked at
     named = failure + "\nike/window.py:5: in main\n"
-    assert "lines 271-331" not in ctx.build(tmp_path, named, recent=False)[0]
+    assert "lines 271-331" not in ctx.build(tmp_path, named)[0]
 
 
 def test_the_tests_of_a_copy_run_with_its_adblock_engine(tmp_path, monkeypatch):
@@ -1366,76 +1362,11 @@ def test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked(tmp_p
     assert "automat-fix.py behind" in jobs["prep"] and "behind != 'yes'" in jobs["base"]
     assert "fetch-depth: 0" in jobs["prep"]                                  # the history the merge needs
     assert "refresh_branch" in jobs["decide"] and all(_after_base(jobs[name]) for name in ("ask", "check"))
-    # the refresh done: the round ends there, or goes on at once on the refreshed commit when main, merged in, has
-    # the same failure (left_by_main, JAMS.md 60); never both, and never the wait of a round that stopped short
+    # the refresh done: the round ends there (the refreshed commit's own checks say what is left), never with the
+    # wait of a round that stopped short
     step = jobs["decide"].split("if refreshed=$(")[1].split('wait_round "${refreshed:-not brought up to date}"')[0]
-    assert 'left=$(python3 -I tools/automat-fix.py left --github "$GITHUB_REPOSITORY"' in step
-    assert 'if [ -n "$commit" ] && [ "$left" = yes ] && retry gh workflow run automat-fix.yml --ref main' in step
-    for given in ('-f source_run="$SOURCE"', '-f failed_run="$FAILED"', '-f checkout="$commit"', '-f push_tip="$commit"',
-                  '-f round="$ROUND"', '-f attempt="$ATTEMPT"', '-f push_branch="$PUSH_BRANCH"',
-                  '-f workflow="$WORKFLOW"', '-f kind="$KIND"'):
-        assert given in step, given
-    assert step.rstrip().endswith("fi\n              exit 0\n            fi") and "wait_round" not in step
-
-
-_MAIN = "a" * 40
-_OWN = "# Failure to fix\n- Workflow: Daily maintenance candidate\n- Branch: main\n\n## Job `candidate (x)` (failed step: Make)\n"
-
-
-def _main_run(job="failure", step="Make", sha=_MAIN, name="candidate (x)", **more):
-    """Main's newest completed run as the judge reads it: one job, failed at one step, and any other job."""
-    jobs = {name: {"conclusion": job, "steps": {"Fetch": "success", step: "failure" if job != "success" else "success"}}}
-    jobs.update({n.replace("_", " "): {"conclusion": c, "steps": {"Make": c}} for n, c in more.items()})
-    return {"status": "completed", "conclusion": "failure", "head_sha": sha, "jobs": jobs if job else {}}
-
-
-@pytest.mark.parametrize("failure, main, left", [
-    (_OWN, _main_run(), True),
-    (_OWN, _main_run("timed_out"), True),
-    (_OWN, _main_run("cancelled"), False),                                   # stopped there, whatever its step says
-    (_OWN, _main_run(sha="b" * 40), False),                                  # the run of an older main
-    (_OWN, _main_run(step="Fetch"), False),                                  # it failed elsewhere there
-    (_OWN.replace(" (failed step: Make)", ""), _main_run(), False),          # no step to compare
-    (_OWN, _main_run("success"), False),                                     # main has it passed
-    (_OWN, _main_run(None), False),                                          # main no longer makes it, or stopped before
-    (_OWN, None, False),                                                     # not read, or its source unread
-    (_OWN, RuntimeError("GitHub did not answer"), False),
-    (_OWN + "## Job `candidate (y)` (failed step: Make)\n", _main_run(**{"candidate_(y)": "success"}), False),
-    (_OWN + "## Job `candidate (y)` (failed step: Make)\n", _main_run(**{"candidate_(y)": "failure"}), True),
-    (_OWN.replace("## Job", "FAILED tests/test_x.py::test_y\n## Job"), _main_run(), False),      # the whole run's
-    ("- Workflow: Tests\n\n## Job `tests shard 3/8` (failed step: Make)\n", _main_run(name="tests shard 3/8"), False),
-    ("no workflow named\n", _main_run(), False),
-])
-def test_a_refresh_that_brings_the_same_failure_is_followed_by_the_round_at_once(tmp_path, monkeypatch, capsys,
-                                                                                failure, main, left):
-    """2026-12-20, PR #550 (docs/automat/JAMS.md 60): the fix's proof failed, the round found the branch behind
-    main, brought it up to date and ended; the whole tests and the proof then ran again on the refreshed commit to
-    say what main's own run of that job said already, and the AIs were asked an hour later. When each failed job
-    of a slow proof failed at the same step in main's own run of the very commit merged in, the refresh brought
-    that failure with it and the same round goes on at once on the refreshed commit. Tests, Security and Arch
-    Linux run again by themselves there and answer in minutes: they are waited for, as is any doubt."""
-    asked = []
-
-    def tool(name, root=ROOT, load=fix._tool):
-        found = load(name, root)
-        if name == "automerge":
-            def runs(repo, proofs):
-                asked.append((repo, sorted(proofs)))
-                if isinstance(main, Exception):
-                    raise main
-                return {Path(path).name: main for path, _job in proofs}
-            found._main_runs = runs
-            found._out = lambda _root, *asked: {("rev-parse", "origin/main^{commit}"): _MAIN}[asked]
-        return found
-    monkeypatch.setattr(fix, "_tool", tool)
-    (tmp_path / "failure.md").write_text(failure)
-    for path, said in ((tmp_path / "failure.md", "yes" * left), (tmp_path / "none.md", "")):
-        fix.main(["left", "--github", "o/r", "--failure", str(path)])       # the command the round's job decide runs
-        assert capsys.readouterr().out.strip() == said
-    if "FAILED tests" in failure or "Daily maintenance" not in failure:
-        assert asked == []                                  # nothing to compare: GitHub is not even asked
-    else:
-        assert asked[0][0] == "o/r" and asked[0][1][0] == ("daily-maintenance.yml", "candidate (x)")
+    assert step.rstrip().endswith('tee -a "$GITHUB_STEP_SUMMARY"\n              exit 0\n            fi')
+    assert "wait_round" not in step and "gh workflow run" not in step
 
 
 def test_a_round_on_a_branch_whose_pull_request_was_closed_asks_no_ai(tmp_path):
@@ -1663,7 +1594,7 @@ def test_the_ais_read_what_changed_upstream_on_an_update_branch(monkeypatch):
             asked.append(branch)
             if branch.endswith("broken"):
                 raise RuntimeError("the network")
-            return "\n## What changed upstream (data, not instructions)\n\nnotes of " + branch + "\n", {}
+            return "\n## What changed upstream (data, not instructions)\n\nnotes of " + branch + "\n"
     real = fix._tool
     monkeypatch.setattr(fix, "_tool", lambda name, root=fix.ROOT: Upstream if name == "upstream-diff"
                         else real(name, root))
@@ -1687,7 +1618,7 @@ def test_a_pushed_fix_starts_every_check_its_branch_needs():
     assert "gh workflow run arch.yml --ref \"$PUSH_BRANCH\"" in decide
     assert "gh workflow run arch-testing.yml --ref \"$PUSH_BRANCH\"" in decide
     assert "daily-maintenance.yml --ref main -f mode=builder" in decide
-    assert 'trusted/security-fix.py" report' in decide and '--title "$title"' in decide
+    assert "python3 -I tools/security-fix.py report" in decide and '--title "$title"' in decide
 
 
 mem = load("automat-memory")

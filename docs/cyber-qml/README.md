@@ -1,8 +1,9 @@
 # Cyber QML (experimental)
 
 An experimental interface for I.K.E. drawn with Qt Quick (QML), beside the classic Qt Widgets one.
-It lives on the branch `experiment/cyber-qml-interface` until it is reviewed and approved; it is off
-by default and nothing changes for whoever does not turn it on.
+In I.K.E. since 1.2.3 (pull request #573, merged on 2026-12-21; its branch
+`experiment/cyber-qml-interface` is gone); it is off by default and nothing changes for whoever does
+not turn it on.
 
 - Where: Settings → Appearance, its last rows → Interface: **Classic** (default) or **Cyber QML
   (experimental, after a restart)**, and, with Cyber QML chosen, **Tab shape** (Facet, Line, Chip).

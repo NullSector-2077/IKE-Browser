@@ -2,8 +2,9 @@
 
 What I.K.E. ships, what it only downloads or uses, and under which licence.
 Checked against the sources of 1.1.30 (2026-11-28); the shipped components'
-versions and the translation engine checked again against 1.1.43
-(2026-12-04). What could not be checked is marked **not verified**.
+versions and the translation engine checked again against 1.2.4
+(2026-12-22), with what 1.1.44 to 1.2.4 added. What could not be checked is
+marked **not verified**.
 
 Every component falls in one of four categories:
 
@@ -47,12 +48,19 @@ release (`v<version>`).
 | Fallback icons | `ike/resources/icons/fallback` | simple outline icons drawn for I.K.E. (in the repository since 1.0.0; no outside source is known); I.K.E.'s licence | `LICENSE` | — |
 
 Nothing else of other projects is in the package: the other files of
-`ike/resources/` (page scripts, the new tab page and its greeting
-(`greeting.js`, `holidays.json`, `holidays-national.json`) and its robot
-(`robot.html`, drawn for I.K.E. with I.K.E.'s own logo), the language
-files, the logo, `lookalike.json`, the translation catalog), the Cyber
-Effects' artwork (`ike/cyber-trial.dat`) and their QR encoder
-(`ike/trialqr.py`), and the files of `data/` are I.K.E.'s own.
+`ike/resources/` (page scripts, the new tab page with its greeting
+(`greeting.js`, `holidays.json`, `holidays-national.json`), its robot
+(`robot.html`, drawn for I.K.E. with I.K.E.'s own logo) and the arcs of its
+photo (`newtab-earth.json`), the language files, the logo, `lookalike.json`,
+the translation catalog), the I.K.E. Cyber Icons
+(`ike/resources/icons/sets/cyber`, drawn for I.K.E.:
+docs/cyber-qml/ICONS.md), the Cyber Effects (programs for the graphics card
+written for I.K.E., `ike/cybershaders.py`; no file of pictures since 1.1.44)
+and their QR encoder (`ike/trialqr.py`), Cyber QML's files (`ike/qml/`), and
+the files of `data/` are I.K.E.'s own. The reader of Mozilla's revocation
+lists (`ike/crlite.py`) follows the format of Mozilla's clubcard and
+clubcard-crlite (Rust, MPL-2.0) and was written again from its description:
+none of their code is in the package.
 
 ## Filter lists (category 2)
 
@@ -70,6 +78,19 @@ uses them unchanged and only reads them. Defaults (Settings → Protection → A
 | Phishing URL Blocklist | curben (malware-filter), https://gitlab.com/malware-filter/phishing-filter, from OpenPhish, IPThreat and PhishTank, updated twice a day | the list CC BY-SA 4.0, the project's code CC0 1.0 and MIT (the project's README, LICENSE and LICENSE-CC0.md); its sources: OpenPhish and PhishTank "available free of charge", IPThreat CC BY-SA 4.0 | verified in the project's repository on 2026-11-28 | on |
 
 Lists a user adds keep their own terms.
+
+## Other data fetched at run time (category 2)
+
+Besides the filter lists, three kinds of data come from services with terms
+of their own. Each user's browser asks the service itself: I.K.E. ships none
+of it and passes none of it on. What every service I.K.E. contacts receives
+is in README.md, "External services".
+
+| Data | Service | Terms | Checked | When |
+|---|---|---|---|---|
+| Revoked certificates: Mozilla's CRLite filters, the ones Firefox downloads | Mozilla: Firefox's Remote Settings (collection `security-state/cert-revocations`) and its file server | no licence of the data and no terms for programs other than Firefox were found: **not verified**. The lists are read unchanged, and used only when the record list carries Mozilla's content signature (`ike/crlitefetch.py`) | 2026-12-22 (the code) | once a day, with automatic updates on |
+| Weather for the new tab page | Open-Meteo, https://open-meteo.com | the data: CC BY 4.0, with credit and a link "next to any location Open-Meteo data are displayed"; the free service: non-commercial use, fewer than 10,000 requests a day (I.K.E. asks at most once every 30 minutes, from each user's own computer). the new tab page shows its name under the weather's text, a link to its site (`ike/resources/newtab.html`, `credit`), and Settings → New tab page and README.md name it | 2026-12-22, https://open-meteo.com/en/licence and https://open-meteo.com/en/terms | only after the user chose a city |
+| Passwords found in known data breaches | Have I Been Pwned, the Pwned Passwords range service | "no licencing or attribution requirements on the Pwned Passwords API"; Settings names the service | 2026-12-22, https://haveibeenpwned.com/API/v3 | only with the breach check turned on |
 
 ## Widevine (not included, not downloaded)
 
@@ -182,6 +203,17 @@ are **not verified** here.
 | Node.js | MIT | runs `tools/build-ubo-scriptlets.mjs` (maintenance only) |
 | the Python packages of the tests (`tools/test-requirements.txt`, pytest, ruff) | their own | automatic tests only; never shipped |
 | cargo-deny | MIT OR Apache-2.0 | licence check in GitHub Actions |
+
+## In the repository only, for the tests
+
+Never in the package. Each says its origin where it is.
+
+| Material | Where | Licence |
+|---|---|---|
+| Scenarios of Dark Reader's own tests (pages, styles and steps; no engine source) | `tests/dark_engine/scenarios/fixtures.py` | MIT; the text is `LICENSE.darkreader` in the same folder |
+| Samples of real rules of uBlock Origin's lists (uAssets), a few dozen lines | `tests/data/filter-lists-snapshot.txt`, `tests/data/filter-lists-classes.txt` | GPL-3.0-or-later, as their first lines say; the text is `LICENSE` |
+| Names of real sites close to the famous ones, from the Chrome UX Report's top origins (github.com/zakird/crux-top-lists) | `tests/data/lookalike-near-real.txt` | CC BY 4.0, as its first lines say; the text is `licenses/LICENSE.cc-by-4.0` |
+| The evaluation of a filter's equation, a few lines written after `Equation::eval` of Mozilla's clubcard (https://github.com/mozilla/clubcard), to check I.K.E.'s own reader against Mozilla's | `tests/test_crlite.py` (`rust_eval`) | MPL-2.0; the text is `tools/licence-texts/MPL-2.0.txt` |
 
 ## Approving a new licence
 

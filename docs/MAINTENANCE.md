@@ -481,7 +481,7 @@ by their two commits; the test packages from PyPI. Only api.github.com, crates.i
 pypi.org are asked, JSON only, the repository's token to GitHub alone. It is
 cut to a budget (the lines about the names the failure mentions first) and
 quoted as data: lines that look like instructions are left out, links cut,
-fences defused. The renames a program is sure of go to the recipes.
+fences defused. The renames a program is sure of come first in it.
 
 (2026-12-02: the plan no longer adds this to the failure; it was read by the old fix only.)
 
@@ -506,7 +506,7 @@ the next model is asked.
 (2026-12-03, cleanup of the simple chain: the reserve's old modes were removed: the inner loop with its
 strict format, cheap checks and rounds, the routing by kind of task, the rotation of `--first`/`--order`, and
 the `--security`, `--builder`, `--lists`, `--allow-adblock`, `--auto` and `--tier-b` runs. The reserve has
-only AUTOMAT's simple rules now; `--simple` is still accepted.)
+only AUTOMAT's simple rules now.)
 
 **Stricter gate of the fingerprint protection** (2026-11-24; removed on 2026-12-03 with the old chain,
 the owner's decision: "remove the corrections the old chain needed"). It asked three reviewers and only
@@ -522,7 +522,7 @@ tested again, and when everything is green it goes to main. Multiple errors, mul
 judge; a review, not too strict."
 
 1. **Find and isolate.** A failure of the tests goes to the plan (`tools/autofix-plan.py`: which branch, the
-   failure). On a branch of the simple chain (`tools/automat-chain.json`) the plan hands it to
+   failure), which hands every fix it decides to
    `automat-fix.yml`. There the failing tests run again on the branch's copy, once a round in the job `base`
    (no key; its result kept for the asks and the checks, docs/automat/PREPARE.md), with its built AdBlock engine
    (`tools/autofix-inner.py engine`: without it the tests that need it are skipped, and a skipped test counts
@@ -551,10 +551,7 @@ judge; a review, not too strict."
    brought up to date first (`automat-fix.py behind`, then tools/automerge.py's refresh, as the verified merge
    makes it; no AI asked), and its tests run again on the tree GitHub tests, so the AIs never work on older code
    or older tests than main's (2026-12-03, a simulated update: 1.1.41's tests among the failing ones; 2026-12-04: the
-   branch's older `tests/conftest.py` did not read what main's tools wrote for it). One case does not wait for
-   those tests (2026-12-20, JAMS.md 60): the failure is a slow proof's job that failed at the same step in main's
-   own run of the very commit merged in (`automat-fix.py left`), so the refresh brought it along; the same round
-   starts again at once on the refreshed commit. A main in conflict with the
+   branch's older `tests/conftest.py` did not read what main's tools wrote for it). A main in conflict with the
    branch is the merge's matter: the AIs go on with the branch as it is. So they do on a commit that is itself
    the refresh, so that a main that keeps moving is not followed for ever with no AI asked. A failure that names no test (a
    build, a compiler, a builder that refused a new upstream version) is given as its log says it, with the code
@@ -565,7 +562,7 @@ judge; a review, not too strict."
    an earlier answer, which the fix may have to correct or take away (2026-12-05, a simulated Qt update: a line a kept
    answer had put at the top of `ike/window.py` made the later answers fail, and no AI took it away). It says
    what was changed, never which change is right.
-2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py --simple`), each with the failure,
+2. **Every free AI at once.** One job per provider (`tools/autofix-reserve.py`), each with the failure,
    the code and AUTOMAT's memory of what was already tried and failed (never to be repeated): what `base`
    prepared, nothing of the branch run where the keys are.
 3. **The quick check.** Each answer on its own copy, with no key (against `base`'s preparation only when its
@@ -668,7 +665,9 @@ fetch, curl, wget, pip, npm, cargo install), a pinned `*_VERSION`, `*_COMMIT`, `
 40- or 64-hex value, a check of what is downloaded (`sha256sum`, `rev-parse`, `gpg`), `eval`, `source` or `.`, or
 the stop on an error (`set -e`) is refused (`tools/fix-guard.py shell_problems`, `SHELL_TRUST`), and so is a command
 left there that builds for the processor of the machine it runs on alone (`OWN_CPU`, 2026-12-20: `-march=native` and
-alike; what the script makes runs on every user's computer, and its proof runs where it was built). When a failed
+alike; what the script makes runs on every user's computer, and its proof runs where it was built), or that sets off
+an option of the build that was not off before (`PART_OFF`, 2026-12-22: `-D<NAME>=OFF` in any word cmake and meson
+read as off; a fix repairs what is built, it never builds less of it: docs/automat/JAMS.md 96). When a failed
 command ran one of these programs (Python's `CalledProcessError`, `bash tools/x.sh`), the plan takes it as at
 fault beside the traceback's last frame (`tools/autofix-plan.py own_tools_at_fault`), and the fix's context
 shows it first and whole (`tools/autofix-context.py ran_tool`): on 2026-12-07 the translation runtime's
@@ -857,7 +856,7 @@ starts from the refused commit, whose code holds the fix.
 Since 2026-12-02 (the owner's decision: the old automatic fix never repaired anything by itself, the simple chain
 did on its first night) it takes every branch
 of the automation, `main`'s fix, the security fixes and the builders' repair included, failing tests named
-or not (`tools/automat-chain.json`). The old fix's jobs are removed step by step. Under the same rules ten real faults of November
+or not. The old fix's jobs are removed step by step. Under the same rules ten real faults of November
 (fixes on `main` whose own tests fail before them) can be repaired; under the old ones one could.
 
 ### AUTOMAT's watch: where the error happened (2026-12-01)
@@ -1491,7 +1490,7 @@ snapshot of real rules (`tests/data/filter-lists-snapshot.txt`), offline;
 
 ### Arch Linux's own packages
 
-`Tests` runs on Ubuntu with Python 3.13 and PyPI's Qt; users run Arch's
+`Tests` runs on Ubuntu with its own Python and PyPI's Qt; users run Arch's
 Python, Qt, PyQt and Qt WebEngine, which `pacman -Syu` updates at any time,
 outside I.K.E.'s releases. These are followed as components too
 (`ARCH_PACKAGES` in `tools/check-components.py`): `qt6-webengine`,

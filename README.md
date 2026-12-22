@@ -12,7 +12,7 @@ The interface, the protections, the password manager and the updater are
 I.K.E.'s own code (Python and Qt). Pages are drawn by Qt WebEngine, the
 Chromium engine, which Arch Linux provides and keeps up to date.
 
-**Version 1.2.4** - see [CHANGELOG.md](CHANGELOG.md).
+**Version 1.2.5** - see [CHANGELOG.md](CHANGELOG.md).
 
 ## What makes I.K.E. special
 
@@ -150,7 +150,7 @@ Install a ready-made package from the
 [releases page](https://github.com/NullSector-2077/IKE-Browser/releases):
 
 ```bash
-sudo pacman -U ike-browser-1.2.4-1-x86_64.pkg.tar.zst
+sudo pacman -U ike-browser-1.2.5-1-x86_64.pkg.tar.zst
 ```
 
 or build it from a clone of this repository:
@@ -371,7 +371,7 @@ sudo pacman -S --needed intel-media-driver
 
 ### Interface
 
-- Follows the system theme; light or dark interface; six ready-made
+- Follows the system theme; light or dark interface; seven ready-made
   interface themes (I.K.E. Cyber, Cyber graphite, Neon city, Carbon, Aurora, Porcelain,
   High contrast), most with a picture painted once in their bars (circuit
   traces, a neon floor grid, carbon fibre, northern lights, a dot grid);
@@ -385,7 +385,8 @@ sudo pacman -S --needed intel-media-driver
   shapes and colours, results in cards, the engine's name instead of its
   logo, no pop-ups, sponsored results or self-promotion, from a small local
   style sheet; the results themselves stay as they are.
-- A new tab page with a clock, the weather for a city you choose, tiles of
+- A new tab page with a clock, the weather for a city you choose (from
+  Open-Meteo, named under it), tiles of
   your bookmarks or most visited sites, the trackers and ads blocked this
   month, short friendly messages worked out in the page itself, and I.K.E.'s
   photo of the Earth or your own picture as background.
@@ -446,18 +447,20 @@ automatically, not yet by native speakers: corrections are welcome
 
 ## Updates
 
-- Filter lists and Dark Reader's site lists update themselves once a day and
-  are checked before use.
+- Filter lists, Dark Reader's site lists, Brave's debounce list and Mozilla's
+  revocation lists update themselves once a day and are checked before use.
 - I.K.E. itself, the AdBlock engine included, updates from the latest signed
   GitHub release (Settings → Updates: automatic by default, or ask, or off at
   your own risk); see [docs/UPDATES.md](docs/UPDATES.md).
 - The web engine updates with the system (`sudo pacman -Syu`); the Chrome
   version I.K.E. presents to sites is the engine's own, so it changes with
   the system's `qt6-webengine`.
-- The components inside I.K.E. (the AdBlock engine, the uBlock Origin
-  scriptlets, Brave's debounce list, KDE's Breeze icons) are checked every
-  day by the automatic maintenance, which prepares and tests a candidate
-  release ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)).
+- The components inside I.K.E. (the AdBlock engine and its Rust libraries,
+  the uBlock Origin scriptlets, Dark Reader's lists, Brave's debounce list,
+  KDE's Breeze icons) and those of the I.K.E. Translation Engine (CTranslate2,
+  its libraries, the models) are checked every day by the automatic
+  maintenance, which prepares and tests a candidate release
+  ([docs/MAINTENANCE.md](docs/MAINTENANCE.md)).
 
 ## External services
 
@@ -475,7 +478,7 @@ I.K.E. has no servers of its own and sends no telemetry. It contacts only:
 | The sites of the installed search engines | once per engine, until its icon is known | a plain request for the site's icon (favicon.ico), nothing else |
 | Encrypted DNS provider | only if you turn DNS over HTTPS on | the names of the sites you visit |
 | The project's GitHub releases (github.com and its download servers) | only when you ask to download a translation model or the engine | a plain download, checked against the SHA-256 hash in the signed update |
-| Open-Meteo (open-meteo.com), free, no account, no key | weather on the new tab page, only after you choose a city | finding the city: its name, once; then only the city's rounded coordinates, asking for the current weather (one request), at most every 30 minutes and only when a new tab is open. Your location is never asked. Can be switched off in Settings → New tab page |
+| Open-Meteo (open-meteo.com), free, no account, no key | weather on the new tab page, only after you choose a city | finding the city: its name, once; then only the city's rounded coordinates, asking for the current weather (one request), at most every 30 minutes and only when a new tab is open. Your location is never asked. Its name under the weather is a link to its site: nothing is sent unless you click it. Can be switched off in Settings → New tab page |
 | The pages you chose to watch | at the interval you chose, only while I.K.E. is open | a normal page load, like a private window: without your cookies |
 | The sites of your user scripts | once a day, if automatic updates are on | a plain download of each script |
 | GitHub (github.com and its download servers) | once a day, unless I.K.E. updates are off | a plain download of the latest release's signed manifest, and of the update when you install it |
@@ -527,6 +530,7 @@ run where the page cannot reach them. A small C launcher starts it.
 - [docs/TRANSLATING.md](docs/TRANSLATING.md): translating the interface.
 - [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md): third-party components and their licences.
 - [docs/automat/](docs/automat/): AUTOMAT's scenarios and the research on its AI providers.
+- [docs/cyber-qml/](docs/cyber-qml/README.md): Cyber QML, the experimental interface, and the I.K.E. Cyber Icons.
 - [study/cyber-effects/](study/cyber-effects/REPORT.md): the Cyber Effects study (in Italian).
 - [docs/review/](docs/review/README.md): reviews, audits and studies.
 - [ROADMAP.md](ROADMAP.md): working rules, decisions and planned work.
@@ -557,8 +561,11 @@ I.K.E. stands on the work of these projects, each under its own licence:
 The filter lists are not shipped: the browser downloads them from their
 maintainers. The translation engine and its models are not in the package
 either: I.K.E. downloads them from its own release only when you ask, checked
-against the hashes of the signed update. The same list is in Help → About; the complete one, with every
-Rust library of the engine, the new tab picture and the icons, is
+against the hashes of the signed update. Help → About lists the components
+of the package and the filter lists; Settings → Language and translation
+lists each installed translation model with its licence and its credit. The
+complete list, with every Rust library of the engine, the new tab picture
+and the icons, is
 [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md), kept up to date by the daily
 maintenance.
 

@@ -171,7 +171,10 @@ python3 tools/publish.py
 the first problem: it checks that the clone is `main` without local changes and
 equal to GitHub's, that the version of `ike/__init__.py` and the PKGBUILD agree
 and is not published yet, and that the automatic tests passed on that exact
-commit; it builds the package (`makepkg -Csf`), signs the update files with
+commit; it builds the package (`makepkg -Csf`), takes makepkg's record of the
+build out of it and stops when anything of the computer is left in what it is
+about to publish (`tools/build-traces.py`: a folder of the home or of the
+clone, a packager's name), signs the update files with
 `tools/make-release.py` (which asks the passphrase), takes the release notes
 from the version's section of CHANGELOG.md, creates the GitHub release with its
 tag on that commit (the package with its real pkgrel, e.g. `-3`), and finally
@@ -183,8 +186,10 @@ GitHub only builds and tests; the key never leaves the owner's computer.
 By hand, step by step (what the command does):
 
 ```sh
-makepkg -Csf
+PACKAGER="Unknown Packager" makepkg -Csf
+python3 tools/build-traces.py ike-browser-<version>-<pkgrel>-x86_64.pkg.tar.zst --neutral --trace "$HOME" --trace "$PWD"
 python3 tools/make-release.py
+python3 tools/build-traces.py dist/release-<version>/* --trace "$HOME" --trace "$PWD"
 gh release create v<version> dist/release-<version>/* \
     ike-browser-<version>-<pkgrel>-x86_64.pkg.tar.zst \
     --title "I.K.E. <version>" --notes-file <notes>

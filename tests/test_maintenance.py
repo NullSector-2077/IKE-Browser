@@ -890,7 +890,7 @@ def test_an_engine_that_does_not_compile_in_the_test_environment_is_the_codes_fa
 def test_a_proof_whose_source_could_not_be_read_asks_no_ai():
     # GitHub answered "rate limit exceeded" to the runner that proved a fix of the translator, and a round of every
     # AI was planned for it (2026-12-20, docs/automat/JAMS.md 50): the tool's own words, read in the failed step's log
-    comps = plan_tool._components()
+    comps = plan_tool._tool("check-components")
     said = comps.failed_check(comps.SourceUnreachable("HTTPError: HTTP Error 403: rate limit exceeded"))["error"]
     log = plan_tool.clean_log("2026-12-20T00:42:46.3914818Z %stranslate-runtime: %s\n2026-12-20T00:42:46.4520821Z "
                               "##[error]Process completed with exit code 1.\n" % (comps.NOTHING_APPLIED, said))

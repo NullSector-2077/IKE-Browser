@@ -146,7 +146,7 @@ ISSUE_TITLE = "ATTENZIONE E' RICHIESTO IL TUO INTERVENTO!!! (%s)"
 SHA_MARK = "<!-- autofix-sha: %s -->"
 SHA_BRANCH_MARK = "<!-- autofix-sha: %s on %s -->"
 SHA_MARK_RE = re.compile(r"<!-- autofix-sha: ([0-9a-f]{7,40})(?: on ([A-Za-z0-9._/-]{1,100}))? -->")
-REPORTER = "github-actions[bot]"      # the author of the report job's comments
+BOT = "github-actions[bot]"           # who writes the workflows' comments (the report job's) and starts their runs
 # The step of the daily maintenance's plan that no AI fix of main can help (1.1.18): the check of the component
 # updates fails only when an upstream source cannot be reached (tools/check-components.py exits 1); a builder that
 # refuses a new upstream version does not stop it (it takes the builders' path, automation/builder/<id>).
@@ -213,7 +213,6 @@ TESTS_WAIT_TRIES, TESTS_WAIT_PAUSE = 50, 60
 FAILED_TEST = re.compile(r"^(?:FAILED|ERROR) ((?:tests/)?[\w./-]+\.py(?:::\S+)?)(?: - (.*))?$")
 NAMED_FILE = re.compile(r'File "[^"]*?((?:ike|tests|tools)/[\w./-]+\.py)", line (\d+)'
                         r"|(?<![\w.-])((?:ike|tests|tools)/[\w./-]+\.(?:py|js))(?::(\d+))?")
-BOT = "github-actions[bot]"
 LOG_LINES = 160              # of the failed step only (1.1.16: the whole job's end was mostly noise)
 LOG_BYTES = 20000
 # lines that never explain a failure: package installs, downloads, the runner's cleanup
@@ -280,7 +279,7 @@ def refusal_notes(comments, sha):
     lines, judge = [], _tool("automerge")
     for c in comments or []:
         body = c.get("body") or ""
-        if (c.get("user") or {}).get("login") != REPORTER:
+        if (c.get("user") or {}).get("login") != BOT:
             continue
         if judge.MARK in body and judge.recorded_step([c], sha)[0] == "fix":
             m = re.search(r"entrata in `main`: (.*?)\.\n\nCosa succede", body, re.S)
@@ -720,7 +719,7 @@ def source_not_read(plan, run, failed, logs, now=None):
     asked in a loop.
     A run that is a day old keeps its plan: the fix itself may be what stops the source from being read (one rule
     of times with the judge's, tools/automerge.py source_again). logs: {job: its log}."""
-    words = _components()
+    words = _tool("check-components")
     said = re.compile(r"^%s.*%s" % (re.escape(words.NOTHING_APPLIED), re.escape(words.UNREACHABLE)), re.M)
     if plan["action"] != "fix" or run["name"] != MAINTENANCE or not failed or not all(
             said.search(logs.get(job["name"]) or "") for job in failed):
@@ -760,17 +759,9 @@ def rehearsal_reason(name, branch):
             "no automatic fix of main" % (name, branch or "?"))
 
 
-def _security_tool():
-    spec = importlib.util.spec_from_file_location("security_fix", Path(__file__).resolve().parent /
-                                                  "security-fix.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def security_branch(finding_id):
     """automation/update/security-<id>: the isolated branch of one security finding."""
-    return _security_tool().branch_for(finding_id)
+    return _tool("security-fix").branch_for(finding_id)
 
 
 def isolated(branch):
@@ -1576,7 +1567,7 @@ def security_locks(repo, waiting):
     for ref in waiting:
         try:
             data = gh_api("repos/%s/contents/%s?ref=%s" % (repo, ENGINE_LOCK, ref)) or {}
-            out[ref] = _security_tool().lock_versions(base64.b64decode(data.get("content") or "").decode("utf-8"))
+            out[ref] = _tool("security-fix").lock_versions(base64.b64decode(data.get("content") or "").decode("utf-8"))
         except (RuntimeError, ValueError) as e:
             print("::warning::%s's Cargo.lock not read: %s" % (ref, str(e)[:200].replace("::", ": ")))
     return out
@@ -1587,8 +1578,8 @@ def advisories_in_log(repo, job):
     when the log cannot be read. The whole log, not the cleaned end: one advisory's text is long."""
     for n in range(LOG_TRIES):
         try:
-            return _security_tool().parse(gh_api("repos/%s/actions/jobs/%s/logs" % (repo, job["id"]), raw=True,
-                                                 tries=1))
+            return _tool("security-fix").parse(gh_api("repos/%s/actions/jobs/%s/logs" % (repo, job["id"]), raw=True,
+                                                      tries=1))
         except RuntimeError as e:
             if n + 1 == LOG_TRIES:
                 print("::warning::cargo-deny's log is not available: %s" % str(e)[:200].replace("::", ": "))
@@ -1610,7 +1601,7 @@ def open_reports(repo, name):
         except RuntimeError:
             comments = []
         # anyone may comment; only the report job's comments count
-        shas += [report_sha(c.get("body")) for c in comments if (c.get("user") or {}).get("login") == REPORTER]
+        shas += [report_sha(c.get("body")) for c in comments if (c.get("user") or {}).get("login") == BOT]
         out.append({"title": i["title"], "shas": [m for m in shas if m]})
     return out
 
@@ -1638,19 +1629,10 @@ def tests_result(repo, sha, tries=TESTS_WAIT_TRIES, pause=TESTS_WAIT_PAUSE, slee
     return "running"
 
 
-def _components():
-    """tools/check-components.py, beside this file (it reads what arch.yml recorded)."""
-    spec = importlib.util.spec_from_file_location("check_components", Path(__file__).resolve().parent /
-                                                  "check-components.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def arch_versions(repo, run_id, components=None):
     """(what the failed Arch run recorded, what the last green run on main
     recorded); None for what cannot be read."""
-    cc = components or _components()
+    cc = components or _tool("check-components")
     records = []
     for read in (lambda: cc.arch_record_of_run(repo, run_id), lambda: cc.last_tested_arch(repo)):
         try:
@@ -1666,7 +1648,7 @@ def arch_change_lines(failed, green, components=None):
     and Chromium I.K.E. reported, that differ between the two records."""
     if not failed or not green:
         return []
-    cc = components or _components()
+    cc = components or _tool("check-components")
     out = ["%s %s -> %s" % (n, o or "(not recorded)", v or "(not installed)")
            for n, o, v in cc.arch_changes(green.get("packages", {}), failed.get("packages", {}))]
     for key, label in (("python", "Python"), ("qt", "Qt"), ("pyqt", "PyQt"), ("chromium", "Chromium")):
@@ -1679,7 +1661,7 @@ def arch_failure(failed, green, changes, logs):
     """The part of failure.md for an Arch-only failure: what changed, what was
     tested, the failed tests and the files the logs name."""
     out = ["\n## Arch Linux: an incompatibility with Arch's own packages\n\n",
-           "\"Tests\" (Ubuntu, Python 3.13, PyPI's Qt) passed on this commit; \"Arch Linux\" failed with Arch "
+           "\"Tests\" (Ubuntu, its own Python, PyPI's Qt) passed on this commit; \"Arch Linux\" failed with Arch "
            "Linux's own Python, Qt, PyQt and Qt WebEngine, which users get with `pacman -Syu`. Adapt I.K.E.'s "
            "code (ike/ and its own page scripts) so that it works with the versions below and still with those "
            "of \"Tests\"; never the package, the engine, the builders, the workflows or the tests.\n\n"]

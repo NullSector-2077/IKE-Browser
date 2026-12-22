@@ -102,6 +102,12 @@ def steps(ike, qapp, out):
               menus: [].map.call(document.querySelectorAll('[data-menu]'), function (b) {
                 return b.getAttribute('data-menu').replace(/k=\\w+/, 'k'); })};
     })()""")
+    # 1.2.5: a right click on the weather's credit, a link, keeps the page's menu, as one on a site's tile (below)
+    kept = yield from js(view, "(function () { var a = document.querySelector('.wx-by'), r = a.getBoundingClientRect();"
+                               " return a.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true,"
+                               " clientX: r.left + 4, clientY: r.top + 4})); })()")
+    yield 300
+    out["credit_link"] = [kept, len(asked)]
     steps_before = view.history().count()
     m = yield from menu_of(ike, view, "clock")
     out["corner"] = texts(m) if m else None
@@ -238,7 +244,7 @@ def test_the_widgets_menus_on_the_page(run_ike):
     assert "Blocked counter" in st and "I.K.E. Kontrol" in st and "Settings" in st and "Site tiles" not in st, st
     assert out["counter"] == "total"
     assert "Site tiles" in out["tiles"] and "My bookmarks" in out["tiles"], out["tiles"]
-    assert out["tile_link"] == 0
+    assert out["tile_link"] == 0 and out["credit_link"] == [True, 0], out["credit_link"]
     assert out["removed"] == [["stats"], "none"], out["removed"]
     assert out["edit"] == [True, 5], out["edit"]
     assert list(out["moved"]) == ["clock"] and out["moved"]["clock"][1] <= 1, out["moved"]

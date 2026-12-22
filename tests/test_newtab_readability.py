@@ -70,6 +70,7 @@ GATHER = """(function () {
   add("greeting", ".greet", "#greet-t", 4.5); add("greeting line", ".greet", "#greet-l", 4.5);
   add("clock", ".corner", ".clock", 4.5); add("date", ".corner", ".date", 4.5);
   add("weather", ".corner", "#weather .wtxt", 4.5); add("weather details", ".corner", ".wx-v", 4.5);   // 1.1.25
+  add("weather credit", ".corner", "#weather .wx-by", 4.5);                                              // 1.2.5
   add("counter", ".stats", ".stats b", 3); add("counter label", ".stats", ".stats span", 4.5);
   add("settings", ".nt-settings .name", ".nt-settings .name", 4.5);
   add("photo button", ".nt-photo .name", ".nt-photo .name", 4.5);
@@ -156,7 +157,7 @@ def check(out, shots, scheme, names=("white", "black", "busy", "default")):
             ratio = _ratio(colour, (c.red(), c.green(), c.blue()))
             assert ratio >= least - 0.1, (scheme, name, label, ratio, least, colour, (c.red(), c.green(), c.blue()), cls)
             seen += 1
-    assert seen >= len(names) * 11                                  # 1.1.25: the weather and its details too
+    assert seen >= len(names) * 12                                  # 1.1.25: the weather and its details too; 1.2.5: its credit
     del app
 
 

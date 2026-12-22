@@ -445,8 +445,6 @@ def commit_problem(ref, commits):
     for c in commits:
         msg = (c.get("commit") or {}).get("message") or ""
         first = msg.split("\n", 1)[0]
-        if TRIAL.search(first):
-            return "a trial"
         if AUTOFIX_COMMIT.match(msg) or REPAIR.match(msg):
             continue                         # the repair's own files: repair_problem (decide)
         if c.get("files") is None:
@@ -459,8 +457,6 @@ def commit_problem(ref, commits):
         rule = [u for u in UPDATE_COMMITS if u[0].match(first) and u[1](ref)]
         if not rule:
             return "a commit the automation did not write (%s)" % first[:60]
-        if c.get("files") is None:
-            return "the files of a commit could not be read (%s)" % first[:60]
         _rx, _branches, allowed, version = rule[0]
         for name in c["files"]:
             if not (version and name in VERSION_FILES) and not name.startswith(allowed):
@@ -690,12 +686,12 @@ def is_refresh(first_line):
     return bool(REFRESH.match(first_line or "") or UPDATE_BRANCH.match(first_line or ""))
 
 
-BOT_NAME, BOT_MAIL = "github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com"
+BOT, BOT_MAIL = "github-actions[bot]", "41898282+github-actions[bot]@users.noreply.github.com"
 
 
 def bot_env(**more):
     """The environment of a commit AUTOMAT writes by itself: the bot's name and address, never the machine's."""
-    return dict(os.environ, GIT_AUTHOR_NAME=BOT_NAME, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT_NAME,
+    return dict(os.environ, GIT_AUTHOR_NAME=BOT, GIT_AUTHOR_EMAIL=BOT_MAIL, GIT_COMMITTER_NAME=BOT,
                 GIT_COMMITTER_EMAIL=BOT_MAIL, **more)
 
 
@@ -1559,9 +1555,9 @@ API_SECONDS = 60
 NO_ANSWER_IN = "no answer in %d seconds" % API_SECONDS
 
 
-def gh(*args, data=None, timeout=None):
+def gh(*args, timeout=None):
     try:
-        out = subprocess.run(["gh", *args], capture_output=True, text=True, input=data, timeout=timeout)
+        out = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         raise RuntimeError("gh %s: %s" % (" ".join(args[:3]), NO_ANSWER_IN)) from None
     if out.returncode:
@@ -1625,7 +1621,6 @@ def released(repo, tag):
 
 
 MARK = "<!-- automerge: left for a person -->"
-BOT = "github-actions[bot]"
 NO_EVIDENCE = "the results of its checks could not be read"
 
 
@@ -1748,22 +1743,6 @@ def own_failure(run, job):
     cancelled, lost or stopped before the job."""
     own = ((run.get("jobs") or {}).get(job) or {}) if job else run
     return own.get("conclusion") in ("failure", "timed_out")
-
-
-def still_in_main(repo, main, failed):
-    """Whether main at this very commit has the same failure ({(workflow, job): the steps that failed}): for each
-    job, main's newest completed run of its workflow (_main_runs) is of that commit, and the job failed itself
-    there at those steps. Main merged into a branch brings that failure with it. False for a job with no step
-    named, a run of an older main, a run not read, a job that passed there, was not made or failed elsewhere,
-    and when no job is given (GitHub is not asked then)."""
-    runs = _main_runs(repo, set(failed)) if failed else {}
-
-    def same(path, job, steps):
-        run = runs.get(Path(path).name) or {}
-        there = ((run.get("jobs") or {}).get(job) or {}).get("steps") or {}
-        return bool(steps) and run.get("head_sha") == main and own_failure(run, job) \
-            and all(there.get(step) == "failure" for step in steps)
-    return bool(failed) and all(same(path, job, steps) for (path, job), steps in failed.items())
 
 
 def gather_evidence(repo, sha, ref="", commits=()):

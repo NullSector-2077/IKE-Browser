@@ -2,7 +2,9 @@
 the page drawn for real, offscreen: the boxes and the ink of the pixels), and the small row of details
 under it as in Plasma's weather widget, kept simple (felt temperature, wind and where it comes from,
 humidity, pressure, chance of precipitation: one discreet row), asked in the same request to
-Open-Meteo, with the units of the setting (°C with km/h and hPa, °F with mph and inHg). No test here reaches the network: a stand-in server answers,
+Open-Meteo, with the units of the setting (°C with km/h and hPa, °F with mph and inHg). 1.2.5: the name
+of the service under the weather's text, a link to it (Open-Meteo's licence asks for the credit beside the
+data), with nothing else of the block moved. No test here reaches the network: a stand-in server answers,
 or the weather is put in place before the page is drawn."""
 
 import http.server
@@ -24,6 +26,7 @@ FULL = {"latitude": 41.9, "longitude": 12.5, "current_units": {"temperature_2m":
 FIELDS = ("temperature_2m%2Cweather_code%2Cwind_speed_10m%2Cwind_direction_10m%2Capparent_temperature"
           "%2Crelative_humidity_2m%2Cpressure_msl")
 NO_NETWORK = {"IKE_TEST_WEATHER": "http://127.0.0.1:9"}     # nothing listens there: never the real service
+BY = " Open-Meteo"                                           # 1.2.5: the source, read after the weather's text
 
 
 # --- plain Python ------------------------------------------------------------------------------------
@@ -150,6 +153,8 @@ READ = """(function () {
   var w = document.getElementById('weather'), more = document.getElementById('weather-more');
   if (!w || !more) return null;
   return {text: w.textContent, html: w.innerHTML.replace(/ style="[^"]*"/g, ''), more: more.textContent,
+          links: Array.prototype.map.call(w.querySelectorAll('a'), function (a) {
+            return [a.className, a.getAttribute('href'), a.rel, a.textContent]; }),
           items: Array.prototype.map.call(more.querySelectorAll('.wx-i'), function (i) {
             var use = i.querySelector('svg.wx-s use');
             return {cls: i.className, text: i.textContent, label: i.querySelector('.wx-l').textContent,
@@ -173,6 +178,19 @@ def steps(ike, qapp, out):
     yield 1500
     out["drawn"] = yield from js(view, READ)
     out["data"] = ike.weather.data
+    # 1.2.5: the mouse reaches the credit and the page lets its link work. The click is stopped here, after
+    # the page's own handlers, so that no test opens the real site
+    from PyQt6.QtCore import QPoint, Qt
+    from PyQt6.QtTest import QTest
+    spot = yield from js(view, """(function () {
+      window.addEventListener('click', function (e) {
+        window.__credit = [e.target.className, e.defaultPrevented]; e.preventDefault(); });
+      var r = document.querySelector('#weather .wx-by').getBoundingClientRect();
+      return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; })()""")
+    QTest.mouseClick(view.focusProxy() or view, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     QPoint(int(spot[0]), int(spot[1])))
+    yield 400
+    out["click"] = [(yield from js(view, "window.__credit")), view.url().toString()]
 '''
 
 
@@ -188,7 +206,9 @@ def test_the_details_come_with_the_same_request(run_ike, service):
     assert forecasts == ["/forecast?latitude=41.89&longitude=12.51&current=" + FIELDS
                          + "%2Cprecipitation_probability"]
     for page in (out["pushed"], out["drawn"]):
-        assert page["text"] == "⛅ 12 °C · Partly cloudy · Rome"                # the 1.1.24 rule: sym + " " + rest
+        assert page["text"] == "⛅ 12 °C · Partly cloudy · Rome" + BY           # the 1.1.24 rule: sym + " " + rest
+        # 1.2.5: the one link of the block is the credit, to Open-Meteo's own site, and tells it nothing
+        assert page["links"] == [["wx-by", "https://open-meteo.com/", "noreferrer", "Open-Meteo"]]
         items = page["items"]
         assert [(i["label"], i["value"]) for i in items] == [
             ("Feels like", "10 °C"), ("Wind", "14 km/h NW"), ("Humidity", "78%"), ("Pressure", "1016 hPa"),
@@ -202,7 +222,10 @@ def test_the_details_come_with_the_same_request(run_ike, service):
     # the page that got the weather later and the page drawn with it: the same block
     assert out["pushed"]["html"] == out["drawn"]["html"]
     assert out["pushed"]["html"] == ('<span class="wsym"><span class="wg">⛅</span></span> '
-                                     '<span class="wtxt">12 °C · Partly cloudy · Rome</span>')
+                                     '<span class="wtxt">12 °C · Partly cloudy · Rome '
+                                     '<a class="wx-by" href="https://open-meteo.com/" rel="noreferrer">Open-Meteo</a>'
+                                     '</span>')
+    assert out["click"] == [["wx-by", False], "ike:newtab"], out["click"]      # reached by the mouse, not held back
 
 
 def test_fahrenheit_and_miles_per_hour(run_ike, service):
@@ -211,7 +234,7 @@ def test_fahrenheit_and_miles_per_hour(run_ike, service):
     assert forecasts == ["/forecast?latitude=41.89&longitude=12.51&current=" + FIELDS
                          + "%2Cprecipitation_probability&temperature_unit=fahrenheit"]
     page = out["drawn"]
-    assert page["text"] == "⛅ 54 °F · Partly cloudy · Rome"
+    assert page["text"] == "⛅ 54 °F · Partly cloudy · Rome" + BY
     assert [i["value"] for i in page["items"]] == ["50 °F", "9 mph NW", "78%", "30.01 inHg", "20%"]
     assert out["data"]["wind"] == 14.4                                         # kept in km/h (the greeting's unit)
 
@@ -223,7 +246,7 @@ def test_a_refused_field_does_not_cost_the_weather(run_ike, service):
     base = "/forecast?latitude=41.89&longitude=12.51&current=" + FIELDS
     assert forecasts == [base + "%2Cprecipitation_probability", base]     # once more, at once, once
     page = out["drawn"]
-    assert page["text"] == "⛅ 12 °C · Partly cloudy · Rome"
+    assert page["text"] == "⛅ 12 °C · Partly cloudy · Rome" + BY
     assert [i["label"] for i in page["items"]] == ["Feels like", "Wind", "Humidity", "Pressure"]
 
 
@@ -233,6 +256,7 @@ MEASURE = """(function () {
   var q = function (s) { return document.querySelector(s); }, all = function (s) {
     return Array.prototype.map.call(document.querySelectorAll(s), box); };
   return {sym: box(q('#weather .wsym')), txt: box(q('#weather .wtxt')), weather: box(q('#weather')),
+          by: box(q('#weather .wx-by')), line: parseFloat(getComputedStyle(q('#weather .wtxt')).lineHeight),
           clock: box(q('.clock')), date: box(q('.date')), more: box(q('#weather-more')), items: all('.wx-i'),
           corner: box(q('.corner')), stats: box(q('.stats')), shown: getComputedStyle(q('#weather-more')).display,
           off: q('#weather-more').dataset.off || '',
@@ -347,6 +371,12 @@ def test_symbol_and_text_are_one_tidy_block(run_ike, tmp_path):
         assert abs(mid(sym) - mid(txt)) <= 1, (name, sym, txt)
         assert sym[2] + 6 <= txt[0], (name, sym, txt)
         assert abs(w[2] - clock[2]) <= 1.5 and w[0] >= 0 and w[2] <= m["vw"], (name, w, clock)
+        # 1.2.5: the credit under the text's one line, in the text's box and from its start, only its word a
+        # link; the block stays lower than the symbol, so the corner is as tall as without the credit
+        by = m["by"]
+        assert abs(by[0] - txt[0]) <= 0.5 and abs(by[1] - (txt[1] + m["line"])) <= 0.5 and by[3] <= txt[3] + 0.5, (name, by, txt)
+        assert 30 < by[2] - by[0] < 100 and by[3] - by[1] >= 12, (name, by)
+        assert txt[3] - txt[1] <= sym[3] - sym[1] + 0.5 and abs((w[3] - w[1]) - (sym[3] - sym[1])) <= 0.5, (name, txt, sym, w)
         # a small window or a large zoom: the details give way (nothing else of the block changes)
         if m["vh"] <= 540 or m["vw"] <= 820:
             assert m["shown"] == "none" and more[2] - more[0] == 0 and m["off"] == "", name

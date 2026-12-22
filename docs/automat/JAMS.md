@@ -541,10 +541,10 @@ left free (21, the old recipes, 2026-12-07).
 - **Cause**: since 2026-12-07 the rules load `tools/autofix-inner.py` to read a failure, the decide job's copy of
   main's tools did not hold it, and the step dropped the error (`|| : > proof`).
 - **Done**: `automat-fix.yml` copies `autofix-inner.py` with the other trusted tools; when the lines cannot be
-  written the fix is not pushed and the round waits.
+  written the fix is not pushed and the round waits. Since 2026-12-22 the job copies no tool at all (entry 99).
 - **Guard**: `tests/test_automat_fix.py`,
-  `test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit`: the lines are written from the
-  very files the workflow copies, and from those alone.
+  `test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit`: the lines are written by
+  main's own tools where they are, before the branch's work tree is made, and the step drops no error.
 - **Rule**: a step that writes a protection never drops its own error.
 
 ### 41. A commit whose checks ran again was still read by what the cut-off runs left behind (2026-12-19, #550)
@@ -974,18 +974,19 @@ left free (21, the old recipes, 2026-12-07).
   when it is the failure's first and nothing but the refresh came since: the fix's proof failed on the fix
   itself and has not ended on the refreshed commit (`tools/automat-trial.py read`; where it passed there,
   another job failed and the trial is not read).
-- **Guard**: `tests/test_automat_fix.py::test_a_refresh_that_brings_the_same_failure_is_followed_by_the_round_at_once`
-  (fifteen cases through the command the workflow runs),
-  `tests/test_automat_fix.py::test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked` (the
-  workflow's wiring), `tests/test_automat_trial.py` (a trial read after such a refresh).
-- **Still open**: the same job failing at the same step on the same main is strong evidence, not proof, that
-  the refresh repaired nothing: two causes can stop one step, and main fails that job for as long as the fix
-  is not merged, so it says nothing of main and the branch together (half a repair merged into `main` by
-  another hand, the other half on the branch). Being wrong costs one round asked on code that works, its fix
-  proven like any other. The rule holds only while main's run is of main's last commit: any merge after the daily run
-  switches it off until the next one (jam 64 then keeps the wait to the proof alone). The proof the refresh
-  starts on the refreshed commit decides nothing once the round's fix is pushed on top, and can keep the fix's
-  own waiting.
+- **Taken out** (2026-12-22, the review of the pull requests made after #550): it never acted. Main's daily
+  maintenance ran three times in the two days after it merged, once well and twice ending after the refresh
+  that had merged its commit, so no refresh ever merged a commit whose own run had already failed. As wired it
+  could hardly act: since entry 61 the judge brings a branch up to date minutes after `main` moves, a round
+  seldom finds it behind, and then main's commit is minutes old while its daily run takes sixteen to twenty
+  minutes, once or twice a day. And entry 64, 48 minutes later, took most of what it saved: after a refresh
+  the proof alone runs, about twenty minutes, not the whole tests. `left_by_main` and the command `left`,
+  `tools/automerge.py` `still_in_main`, the workflow's lines after the refresh, the trial reader's look at the
+  fix's proof on the fix itself and the test are gone: a round that brings its branch up to date ends there,
+  as before.
+- **Guard**: `tests/test_automat_fix.py::test_a_branch_behind_main_is_brought_up_to_date_before_any_ai_is_asked`
+  (the refresh ends the round, with no wait and no round started), `tests/test_automat_trial.py` (the fix's own
+  proof is read on the commit the round works on).
 - **Rule**: a wait is kept only where its answer is not known yet.
 
 ### 61. A fix of AUTOMAT reached its work an hour after its merge (2026-12-20, #550)
@@ -1019,10 +1020,10 @@ left free (21, the old recipes, 2026-12-07).
   the list of what is copied did not have `tools/automat-memory.py`, which the trial's tool loads for the
   answer's fingerprint (added by the review of jam 59, after the list was written). Every test ran the tool
   from the repository's own `tools/`, where nothing is missing.
-- **Done**: `automat-memory.py` is copied too.
-- **Guard**: `tests/test_automat_trial.py::test_the_trial_runs_with_only_the_tools_the_round_copied_aside`: the
-  step's own commands (`make`, `branch`, `proofs`) run from a folder that holds only what the workflow copies,
-  and every tool the job runs from the copy is among them.
+- **Done**: `automat-memory.py` is copied too. Since 2026-12-22 nothing is copied (entry 99).
+- **Guard**: `tests/test_automat_trial.py::test_the_trial_is_made_in_the_branchs_work_tree_by_mains_own_tools`:
+  the step's own commands (`make`, `branch`, `proofs`) run from main's checkout on a work tree beside it, as
+  the workflow runs them, and leave that checkout as it was.
 - **Rule**: what runs from a copy on GitHub is tested from the same copy.
 
 ### 63. An answer refused because I.K.E.'s window was late once (2026-12-20, #550)
@@ -1387,9 +1388,9 @@ left free (21, the old recipes, 2026-12-07).
   proof of an untested fix runs the branch's own script: a script told to look away passes by construction.
 - **Done**: `CHECK_OFF` and `BUILD_CHECK`, read by `shell_problems` (`_checks_off`) for a build script and for
   a workflow's step alike: a change is refused when it has more than before of a mark that tells the linker,
-  the compiler or the shell to accept what failed, or when it leaves the script without a checking command
-  it had. Taking such a mark away, changing how a check is called and a line that already had its `|| true`
-  are never refused. A reserved workflow's repair (rule 11) may no longer take its tests' step away either.
+  the compiler or the shell to accept what failed, or when it leaves the script running a checking command
+  fewer times than it did. Taking such a mark away, changing how a check is called and a line that already
+  had its `|| true` are never refused. A reserved workflow's repair (rule 11) may no longer take its tests' step away either.
   The verified merge reads the whole pull request against main with the same rule, so a
   branch that already carries such a flag is refused there with the flag named, and the AIs are asked to
   change what the rule names.
@@ -1397,9 +1398,24 @@ left free (21, the old recipes, 2026-12-07).
   `test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line` (the linker's, the compiler's and
   the shell's marks, a check taken away; a warning no longer an error, a check called another way and the
   way back pass). The real branch of #550 against main is refused for its flag; attempt 28 alone is not.
+- **Amended** (2026-12-22, the review of the pull requests made after #550): the second half did not hold on
+  the real script. `BUILD_CHECK` asked whether the checking tool's name was still in the script, and the line
+  that installs it names it too (`pip install ... auditwheel`): attempt 10's own change, tried again, passed.
+  The tool is now read with what it is told to do (`auditwheel repair`) and counted, and the test's script has
+  the installing line as the real one does.
+- **Amended again** (the same day, the review of that change): the tool was then read only where its name
+  stood right before what it is told, so the same check called another way was read as taken away
+  (`"$env/bin/auditwheel" repair`, `auditwheel -v repair`, `"$AUDITWHEEL" repair`), and a good fix would have
+  been refused for it. The tool is read however it is called: by a path, by a variable of its name, in quotes,
+  with options before what it is told. Judged again, the 62 real answers to that script get the verdict they
+  had.
 - **Rule**: an error is repaired where it is; the tool that found it is never told to look away.
 - **Still open**: the marks are a list, not a proof: a build can be made to look away in ways it does not
-  name (a build option of the project itself, a Python tool's own call). The AI reviewer reads the rest.
+  name (a build option of the project itself, a Python tool's own call). The count reads the script's text: a
+  check named in an `echo` or in a comment at a line's end counts as run, and two lines that are the same
+  count once; a check whose verdict is dropped (the `exit 1` after it taken away) or made empty by what it is
+  told (attempts 20 and 34 asked for the tag `linux_x86_64`, which names no glibc) is not seen. Only the last
+  occurred in the 62 real answers. The AI reviewer reads the rest.
 
 ### 76. A reserved part's repair ran its checks, and their end went to nobody (2026-12-21, from the review of AUTOMAT's complexity)
 
@@ -1677,9 +1693,14 @@ left free (21, the old recipes, 2026-12-07).
 - **Done**: an answer that got past the very error asked about comes first in the memory the AIs read, "GOT PAST
   THIS ERROR", with what it added and its author's words whole, and the text says what that means: the approach
   works on this error, even where another way of writing it failed.
-- **Guard**: `tests/test_full_auto.py`, `test_the_prompt_quotes_the_failures_and_leaves_out_what_looks_like_instructions`:
-  it comes first, an option at the end of a long command is there, another error's is not told.
-- **Rule**: what worked on an error is told as plainly as what failed.
+- **Taken out** (the same day, found by the audit of what AUTOMAT no longer needs): the answer this put first
+  is one two older rules refuse when an AI writes it again. The check calls it a step back to an earlier
+  commit of the branch (`tools/automat-fix.py` `back_to`), and `--allow-multiple-definition` switches off a
+  check of the build (entry 74, `CHECK_OFF`). The refusal was recorded as a failed answer, so the memory said
+  of one change both that it works and that it failed. `_past_line`, its lines and its test's block are gone;
+  this entry stays as the record of the mistake.
+- **Guard**: none; nothing of it is left to guard.
+- **Rule**: before the AIs are told that a way works, the rules are asked whether they would accept it.
 
 ### 94. The AIs read only the end of the failed step's log (2026-12-22, PR #550, every failure)
 
@@ -1714,6 +1735,123 @@ left free (21, the old recipes, 2026-12-07).
   not), and a step the log's end holds whole. `tests/test_translate_update.py`,
   `test_the_builds_print_the_commands_they_run`.
 - **Rule**: an error is whole with what explains it: a build shows how it made what failed.
+
+### 96. Four answers of six switched a part of the build off, and the rules kept it (2026-12-22, PR #550)
+
+- **Sign**: with the step's own commands in the note (entry 95), four answers of six set
+  `ENABLE_CPU_DISPATCH=OFF`: CTranslate2 then builds one set of kernels, and the link passes. AUTOMAT took one as
+  attempt 41 (attempt 39 had been the same, taken back by hand on the owner's order); its proof got past the
+  link, the rules kept it as a step forward, and the next round was asked for the error after it. No answer said
+  why the plain kernels' file, compiled with no option of its own, held the AVX2 ones.
+- **Cause**: the danger checks of a build script knew a check of the build switched off (entry 74), not a part of
+  what is built: to AUTOMAT, building less was a repair, while a lost feature is one of the things that block.
+  And no line of the log says what the compiler turns on when no option asks.
+- **Done**: `tools/fix-guard.py` `PART_OFF` (`_parts_off`, read by `shell_problems` for a build script and a
+  workflow's step, and by the verified merge on the whole pull request): a change is refused when it sets off an
+  option of the build that was not off before, `-D<NAME>=OFF` in each word cmake and meson read as off. One
+  already off, and one switched on again, are never refused. The AIs read the rule with the others
+  (`tools/autofix-reserve.py simple_rules`). `tools/build-translate-runtime.sh` `build`: a build that fails ends
+  with the compiler and what it turns on by itself (`c++ -Q --help=target`: its `-march`, `-mtune`, SSE4.1, AVX,
+  AVX2, AVX-512), in the log's end the AIs read.
+- **Guard**: `tests/test_automat_rules.py` (the build script's cases: set off, in other words, a part the script
+  did not name, a value that is no "off"; on again never refused). `tests/test_translate_update.py`,
+  `test_a_build_prints_its_commands_and_when_it_fails_what_compiled_it`.
+- **Amended** (the same day, the review of the pull requests made after #550): three ways of writing the same
+  option passed, each one cmake reads as off: a blank after `-D`, the typed form (`-DNAME:BOOL=OFF`) and the
+  option or its value in quotes. All are read now, and none is refused when it says ON.
+- **Rule**: a fix repairs what is built, it never builds less of it.
+- **Still open** (the review of that amendment tried each): the rule reads the words cmake and meson take as
+  off. An option left empty, given by a variable (`${X:-OFF}`), set to a word of the project's own (`NONE`), or
+  one that was on and is no longer named, is not seen; and an option whose "off" builds more
+  (`-DCMAKE_SKIP_RPATH=OFF`) is refused like any other. None of these occurred in the 62 real answers. The AI
+  reviewer reads the rest.
+
+### 97. An update moved a version and left what described it behind (2026-12-22, every component)
+
+- **Sign**: the plan told the AIs that "Tests" runs Python 3.13 when it ran 3.14; `docs/BUILDING.md` installed
+  cargo-deny 0.20.2 when the workflows ran 0.22.3; `docs/TESTING.md` named the runner before the last;
+  `tools/translate-models.py` named CTranslate2's version in two messages the runtime's update does not write.
+- **Cause**: the number was written twice, once where the update's tool writes it and once in a sentence.
+  `tools/ci-pins.py` changes the pin's own line and nothing else (the verified merge accepts exactly that), and
+  `tools/translate-update.py` `apply_runtime` writes the pins and the licence line: no tool reads a sentence.
+- **Done**: those sentences name the place of the pin, not its number (the command of `docs/BUILDING.md` reads
+  cargo-deny's version from the workflow). The owner's rule is in CLAUDE.md and AGENTS.md, "What describes a
+  component is current with it". Looked at for every kind of component: the engine and its crates
+  (`tools/third-party.py`, `--check` on every pull request), the scriptlets' notice, the workflows' pins with
+  their release comments, I.K.E.'s own version (`tools/prepare-maintenance.py`) and the runtime's licence line
+  were already written by their tools. Not touched: the comment beside `PLATFORM` in
+  `tools/build-translate-runtime.sh` still names the builder before the last; PR #550 is repairing that line.
+- **Guard**: `tests/test_translate_update.py`, the runtime's update: nothing it writes still names a version it
+  replaced.
+- **Rule**: a number an update moves is written once, by the tool that moves it; a sentence names where.
+
+### 98. The playbook told the AIs rules no longer in force (2026-12-22, found by the audit)
+
+- **Sign**: none in a run; the audit of what AUTOMAT no longer needs read it in the code. Every fix's context
+  carried the playbook's "Rules of every fix": "Only ADD statements: never change, move or delete an existing
+  line", "never touch ... the tests, the workflows or tools/". The round that asks the AIs to repair a
+  workflow's step (rule 10) matched the entry `tier-b-engine-switches`, which told them "answer fixable:
+  false".
+- **Cause**: the rules were written twice. The checks' own lists are told to the AIs by
+  `tools/autofix-reserve.py` `simple_rules`; the playbook kept the text of the static guard that went on
+  2026-12-07, and nobody changed it when a rule changed (lines of protected code since 2026-12-02, the sandbox
+  and the start since 2026-12-03, AUTOMAT's own tools by rule 7, a workflow's step by rule 10).
+- **Done**: `tools/automat-playbook.py`: `GENERAL` and "Rules of every fix" are gone, with the words of a rule
+  no longer in force in four entries; the sign of `tier-b-engine-switches` no longer matches any workflow path.
+  The same audit took out what nothing used or read: the switch between two chains that had one position, the
+  entry points and outputs no workflow called, what was left of the chain of all providers in one run, and the
+  places where a failure's notes were told apart a second time (now one list, `tools/automat-memory.py`
+  `NOTES`).
+- **Guard**: `tests/test_automat_playbook.py`: each entry's sample is one its sign matches, the context holds no
+  "Rules of every fix", and the plan's line of rule 10 matches no entry.
+- **Rule**: a rule is told to the AIs once, by the list that enforces it.
+
+### 99. The job that publishes a fix ran main's tools from a list kept by hand (2026-12-22, the audit)
+
+- **Sign**: none this time; entries 40 and 62 are the two times it jammed. The job decide copied thirteen of
+  main's tools to a folder aside and checked the branch out over main's checkout. Those thirteen load fourteen
+  more the list did not have. Tried from such a folder, the rules asked whether a builder's branch is
+  AUTOMAT's own ended on `FileNotFoundError` (`tools/update-candidates.py`); no command of the job was shown
+  to reach it yet.
+- **Cause**: the jobs base, ask and check put the branch's commit in a work tree of its own and run main's
+  tools where they are. The job decide did it the other way round, so each tool one of its tools came to load
+  had to be remembered in a list in the workflow, and every test ran the tools from the repository, where
+  nothing is missing. A tool run from the folder also took the folder above it for the repository: the danger
+  check that reads a module of `ike/` to know whether it reaches the network (`tools/fix-guard.py`
+  `_reaches_network`) found no module there and took each for one that does not, so the job's second look at
+  the chosen answer was weaker than the check job's first.
+- **Done**: `automat-fix.yml`, job decide: no tool is copied. Main's checkout stays as it is, the branch's
+  commit goes in a work tree (`$RUNNER_TEMP/copy`), the fix and the trial beside it are committed there
+  (`tools/automat-trial.py make --root`), and the steps after it push and name the commit by its id. Run
+  before and after on a made repository (a build script's fix, a fix of the browser's code with its version
+  and changelog line, a security fix): the same commit, message, push, pull request text and trial each time.
+- **Guard**: `tests/test_automat_fix.py`,
+  `test_an_untested_fix_merges_only_when_the_job_that_failed_passed_on_its_commit` (no tool copied, the proof
+  lines written before the work tree is made);
+  `tests/test_automat_trial.py::test_the_trial_is_made_in_the_branchs_work_tree_by_mains_own_tools`;
+  `tests/test_full_auto.py::test_with_the_owners_token_the_pull_requests_own_runs_are_started` (the job's
+  checkout is main's and stays so, and in the work tree only git, the shell and main's tools by their own
+  path run, never a file of the tree).
+- **Rule**: main's tools run from main's checkout, whole; the code they judge goes beside them, never over them.
+
+### 100. A reserved tool's repair was never delivered (2026-12-22, the review of entry 99's change)
+
+- **Sign**: none in a real run. The review of entry 99's change ran the step that commits a fix on a made
+  repository, one case for each of its paths, and the repair of a reserved tool (rule 11,
+  `automation/reserved/tool-*`) ended there: `fatal: pathspec '.automat/reserved/' did not match any files`.
+  No commit, no push, no pull request, and no waiting round, since the stop was none of the step's own.
+- **Cause**: since rule 11 was written (2026-12-07) the step added the folder of proposals for every reserved
+  part. Only a workflow or an action is kept as a proposal (`tools/automat-rules.py` `keep_as_data`); a tool
+  is repaired in its own file and leaves no such folder, git refuses a path that matches nothing, and the
+  shell ends the step at the first command that fails. The tests read the line's spelling in the workflow and
+  the rules one function at a time; none ran the lines for a tool.
+- **Done**: `automat-fix.yml`, job decide: the folder is added where there is one. Run again on a made
+  repository: a reserved tool's repair is committed (its one file), pushed, and its pull request opened; a
+  reserved workflow's repair, a build script's fix, a fix of the browser's code and a security fix as before.
+- **Guard**: `tests/test_automat_rules.py::test_a_reserved_workflow_is_repaired_only_as_data` runs the
+  workflow's own lines after an accepted repair of a workflow and of a tool: each commits its one file.
+- **Rule**: a line of a step is proven by running it, on each kind of input its rule names; its spelling in a
+  test proves nothing.
 
 ## Prepared responses (what Claude does, in order)
 

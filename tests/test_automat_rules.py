@@ -78,7 +78,9 @@ def test_a_reserved_part_only_on_its_own_branch_and_never_its_tests():
 def test_a_reserved_workflow_is_repaired_only_as_data(tmp_path):
     """Rule 11: GitHub runs a branch's workflows with the repository's keys, so a reserved workflow's repair never
     stays in its file: once the patch is accepted (--as-data) its new content is the proposal, the file as it was; a
-    patch that writes a proposal itself is refused. A tool is repaired in place."""
+    patch that writes a proposal itself is refused. A tool is repaired in place. The round then commits the
+    repair's one file (the workflow's own lines, run here), for a tool too, which leaves no folder of proposals
+    (docs/automat/JAMS.md 100: git ended the step there, and no reserved tool's repair was ever delivered)."""
     part, tool = ".github/workflows/daily-check.yml", "tools/automerge.py"
     data = rules.reserved_proposal(part)
     assert data == ".automat/reserved/workflow-daily-check/.github__workflows__daily-check.yml"
@@ -91,6 +93,8 @@ def test_a_reserved_workflow_is_repaired_only_as_data(tmp_path):
            "    steps:\n      - run: echo one\n")
     (repo / ".github" / "workflows").mkdir(parents=True)
     (repo / part).write_text(old)
+    (repo / "tools").mkdir()
+    (repo / tool).write_text('"""The judge."""\nWAIT = 1\n')
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "w"],
                    check=True)
@@ -100,7 +104,20 @@ def test_a_reserved_workflow_is_repaired_only_as_data(tmp_path):
     assert (repo / part).read_text() == old and (repo / data).read_text() == old.replace("echo one", "echo two")
     status = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "-uall"], capture_output=True, text=True)
     assert status.stdout.split() == ["??", data]
-    (repo / data).unlink()
+    lines = re.search(r"\n( +git diff --name-only -z \| xargs -0 -r git add --\n(?: +#.*\n)*.*\.automat/reserved/.*\n)",
+                      (ROOT / ".github/workflows/automat-fix.yml").read_text()).group(1)
+
+    def committed(reserved):
+        subprocess.run(["bash", "-ec", "part='%s'\n%s" % (reserved, lines)], cwd=repo, check=True)
+        names = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--name-only"], capture_output=True,
+                               text=True).stdout.split()
+        subprocess.run(["git", "-C", str(repo), "reset", "-q", "--hard"], check=True)
+        subprocess.run(["git", "-C", str(repo), "clean", "-qfd"], check=True)
+        return names
+    assert committed(part) == [data]
+    fix.write_text(_patch(repo, tool, '"""The judge."""\nWAIT = 2\n'))
+    assert rules.main(["--repo", str(repo), "--patch", str(fix), "--reserved", tool, "--as-data"]) == 0
+    assert not (repo / ".automat").exists() and committed(tool) == [tool]
     written = "diff --git a/%s b/%s\nnew file mode 100644\n--- /dev/null\n+++ b/%s\n@@ -0,0 +1 @@\n+name: x\n" % (
         data, data, data)
     assert "a reserved part's proposal" in "".join(rules.check(repo, written, reserved=part))
@@ -161,9 +178,9 @@ def test_the_ai_caller_follows_the_same_rules():
     reserve = importlib.util.module_from_spec(spec2)
     spec2.loader.exec_module(reserve)
     reserve.SIMPLE.update(youtube=False)
-    assert reserve.editable("ike/app.py") and reserve.editable("ike/blocker.py")
-    assert not reserve.editable("tests/test_x.py") and not reserve.editable("tools/x.py")
-    assert not reserve.editable("ike/updater.py")
+    assert not reserve._why_not("ike/app.py") and not reserve._why_not("ike/blocker.py")
+    assert reserve._why_not("tests/test_x.py") and reserve._why_not("tools/x.py")
+    assert reserve._why_not("ike/updater.py")
 
 
 def test_in_the_simple_chain_each_provider_is_asked_and_nothing_is_kept_for_a_review():
@@ -245,6 +262,7 @@ def _fg():
 
 OWN_CPU = "the processor of the machine it runs on alone"
 CHECK_OFF = "switches off a check of the build itself"
+PART_OFF = "switches off a part of what it builds"
 
 
 def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
@@ -270,12 +288,15 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
     # a build script (rule 7, 2026-12-07): how it builds may change, never what it downloads or trusts, never
     # for the builder's own processor (2026-12-20, PR #550: -msse4.1 changed to -march=native, JAMS 68) and never
     # with a check of the build switched off or taken away (2026-12-21, the same pull request, JAMS 74: the linker
-    # told to accept symbols defined twice, a copy in the place of the packaging check)
+    # told to accept symbols defined twice, a copy in the place of the packaging check, in a script whose
+    # install line names the tool too), nor with a part of what it builds switched off, however the option is
+    # written (2026-12-22, JAMS 96: the choice of the processor's instructions at run time)
     script, hashed = "tools/build-x.sh", "a" * 64
     old = ("set -euo pipefail\nONEDNN_VERSION=3.1.1\ndeclare -A SPM_SHA256=(\n  [cp314]=%s\n)\n"
            'git clone -q --branch "v$ONEDNN_VERSION" https://github.com/oneapi-src/oneDNN.git "$work/onednn"\n'
-           'cmake -S "$work/onednn" -B "$work/build" -G Ninja \\\n  -DONEDNN_BUILD_GRAPH=OFF\n'
-           'echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n'
+           'cmake -S "$work/onednn" -B "$work/build" -G Ninja \\\n  -DENABLE_CPU_DISPATCH=ON '
+           '-DONEDNN_BUILD_GRAPH=OFF\n'
+           'echo "${SPM_SHA256[$tag]}  $spm" | sha256sum -c --quiet\n"$env/bin/pip" install -q wheel auditwheel\n'
            'rm -f "$work/old" || true\nauditwheel repair --plat "$PLATFORM" "$wheel"\n' % hashed)
     wheel = 'auditwheel repair --plat "$PLATFORM" "$wheel"\n'
     export = "set -euo pipefail\nexport CMAKE_POLICY_VERSION_MINIMUM=3.5\n"
@@ -303,12 +324,30 @@ def test_a_change_is_refused_for_what_is_dangerous_not_for_changing_a_line():
                                ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-msse4.1 -fpermissive"', CHECK_OFF),
                                ("GRAPH=OFF\n", "GRAPH=OFF ||true\n", CHECK_OFF),
                                (wheel, wheel.strip() + " || exit 0\n", CHECK_OFF),
-                               (wheel, 'cp "$wheel" "$out"\n', "a check of what the build made is taken away")):
+                               (wheel, 'cp "$wheel" "$out"\n', "is taken away, auditwheel repair"),
+                               (wheel, 'auditwheel show "$wheel"\n', "is taken away, auditwheel repair"),
+                               # the same check called another way (the review of 2026-12-22: read as taken away)
+                               (wheel, '"$env/bin/auditwheel" repair --plat "$PLATFORM" "$wheel"\n', ""),
+                               (wheel, '"${AUDITWHEEL}" -v repair "$wheel"\n', ""),
+                               (wheel, '"$(command -v auditwheel)" --verbose repair "$wheel"\n', ""),
+                               ("DISPATCH=ON", "DISPATCH=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),
+                               ("DISPATCH=ON", "DISPATCH=0", PART_OFF), ("DISPATCH=ON", "DISPATCH=false", PART_OFF),
+                               ("DISPATCH=ON", "DISPATCH:BOOL=OFF", PART_OFF + ", ENABLE_CPU_DISPATCH"),
+                               ("-DENABLE_CPU", "-D ENABLE_CPU", ""), ("DISPATCH=ON", "DISPATCH:BOOL=ON", ""),
+                               ("-DENABLE_CPU_DISPATCH=ON", "-D ENABLE_CPU_DISPATCH=OFF", PART_OFF),
+                               ("DISPATCH=ON", 'DISPATCH="OFF"', PART_OFF),
+                               ("-DENABLE_CPU_DISPATCH=ON", "'-DENABLE_CPU_DISPATCH=OFF'", PART_OFF),
+                               ("GRAPH=OFF", "GRAPH=OFF -DWITH_AVX2=OFF", PART_OFF + ", WITH_AVX2"),
+                               ("GRAPH=OFF", 'GRAPH=OFF -DCMAKE_CXX_FLAGS="-msse4.1 -DCT2_USE_X=NO"', PART_OFF),
+                               ("GRAPH=OFF", "GRAPH=OFF -Dtests=disabled", PART_OFF),
+                               ("GRAPH=OFF", "GRAPH=ON", ""),              # a part switched on again
+                               ("GRAPH=OFF", "GRAPH=OFF -DCMAKE_CXX_FLAGS=-O0 -DJOBS=0.5 -DNAME=NONE", "")):
         changed = old.replace(before, after)
         found = fg.danger_problems(script, old, changed)
         assert changed != old and (any(why in r for r in found) if why else found == []), (after, found)
-        # the way back is never refused for the processor or a check: a fix may take such a flag away
-        assert why not in (OWN_CPU, CHECK_OFF) or fg.danger_problems(script, changed, old) == [], after
+        # the way back is never refused for the processor, a check or a part: a fix may take such a flag away
+        assert why.split(",")[0] not in (OWN_CPU, CHECK_OFF, PART_OFF) or \
+            fg.danger_problems(script, changed, old) == [], after
 
 
 
@@ -811,7 +850,8 @@ def test_automats_own_tools_only_where_automat_found_the_error_and_never_what_ju
     told = reserve.simple_rules()
     assert "a program under tools/ that is there may change in this run" in told and "automerge.py" in told
     assert "never built for the processor of the machine that builds it alone" in told
-    assert reserve.editable(tool) and not reserve.editable("tools/automerge.py")
+    assert "never with a part of what it builds switched off" in told
+    assert not reserve._why_not(tool) and reserve._why_not("tools/automerge.py")
     reserve.SIMPLE.update(own=False)
     spec = importlib.util.spec_from_file_location("fix_own", ROOT / "tools" / "automat-fix.py")
     fix = importlib.util.module_from_spec(spec)
@@ -858,9 +898,9 @@ def test_nothing_gets_worse_changes_only_on_the_proofs_own_branch(tmp_path):
     spec = importlib.util.spec_from_file_location("reserve_proof", ROOT / "tools" / "autofix-reserve.py")
     reserve = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(reserve)
-    assert not reserve.editable(tool) and "only so that it sees more" not in reserve.simple_rules()
+    assert reserve._why_not(tool) and "only so that it sees more" not in reserve.simple_rules()
     reserve.SIMPLE.update(proof=True)
-    assert reserve.editable(tool) and "only so that it sees more" in reserve.simple_rules()
+    assert not reserve._why_not(tool) and "only so that it sees more" in reserve.simple_rules()
     reserve.SIMPLE.update(proof=False)
 
 

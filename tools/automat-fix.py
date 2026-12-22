@@ -18,7 +18,7 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
              a compiler, a builder) is given as its log says it. The tests an answer may adapt: those of a real
              update (rule 6 of tools/automat-rules.py) and those GitHub's machines broke (rule 9: the list the
              job prep read from GitHub's runs, beside the failure, ENV_LIST)
-    ask      every provider at once, one job each (tools/autofix-reserve.py --simple)
+    ask      every provider at once, one job each (tools/autofix-reserve.py)
     judge    each answer on its own copy, no key: AUTOMAT's simple rules (tools/automat-rules.py), ruff, the failing
              tests (a skipped test proves nothing: tools/autofix-inner.py ran), I.K.E.'s start (an answer that
              only takes the branch back to main's code: no-effect, never taken; with no test named:
@@ -37,7 +37,6 @@ writes the failure (failure.md). Then automat-fix.yml, a round at a time, every 
     automat-fix.py judge --workdir DIR --patch FILE --out FILE [--status FILE]
     automat-fix.py choose --verdicts DIR --names JSON          (prints the provider whose fix passed, or nothing)
     automat-fix.py second --verdicts DIR --names JSON --provider NAME   (prints whose answer is tried beside NAME's)
-    automat-fix.py left --github OWNER/NAME --failure FILE     (prints yes: main, merged in, has the same failure)
     automat-fix.py same --answers DIR --names JSON --provider NAME   (prints who wrote the same answer before NAME)
     automat-fix.py fill --answers DIR --verdicts DIR --names JSON    (their verdict for the same answers: same)
     automat-fix.py record --memory FILE --quota FILE --component BRANCH --answers DIR --verdicts DIR --names JSON
@@ -213,8 +212,10 @@ def _inner(root=ROOT):
 
 
 def failing(failure_text, root=ROOT):
-    """The failing tests the failure names (tools/autofix-inner.py failing_tests: ids of a safe shape)."""
-    return _tool("autofix-inner", root).failing_tests(failure_text)[:MAX_TESTS]
+    """The failing tests the failure names, never the notes AUTOMAT added to it (tools/autofix-inner.py
+    failing_tests: ids of a safe shape)."""
+    own = _tool("automat-memory", root)._own(failure_text)
+    return _tool("autofix-inner", root).failing_tests(own)[:MAX_TESTS]
 
 
 def prepare(workdir, failure_path, component, memory, root=ROOT, wide=False):
@@ -361,7 +362,7 @@ def upstream(workdir, component, failure, root=ROOT):
             out = subprocess.run(["git", "-C", str(root), "show", "HEAD:" + path], capture_output=True)
         return out.stdout.decode("utf-8", "replace") if out.returncode == 0 else ""
     try:
-        text, _data = _tool("upstream-diff", root).section(component, show, failure, budget=UPSTREAM_BUDGET)
+        text = _tool("upstream-diff", root).section(component, show, failure, budget=UPSTREAM_BUDGET)
     except Exception as e:                  # the network, a registry: the AIs work without it, as before
         print("::warning::what changed upstream could not be read: %s" % str(e)[:200].replace("::", ": "))
         return ""
@@ -374,8 +375,8 @@ def _context(workdir, auto, root, wide, info):
     """What the AIs start from (tools/autofix-context.py): the precise job when AUTOMAT can name it, else (and
     in a later round of the same failure: wide) the code at the error with the lines around it."""
     code, out = _inner(root).run([sys.executable, str(Path(root) / "tools" / "autofix-context.py"), "--repo",
-                                   str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto),
-                                   "--no-recent"] + ["--no-job"] * bool(wide), workdir)
+                                   str(workdir), "--failure", str(auto / "failure.md"), "--out-dir", str(auto)]
+                                  + ["--no-job"] * bool(wide), workdir)
     if code:
         info.update(ok=False, why="the context could not be made: " + out[-300:])
         return info
@@ -755,28 +756,6 @@ def behind_main(checkout, root=ROOT):
     if merge.REFRESH.match(merge._out(root, "log", "-1", "--format=%s", checkout)):
         return False
     return not merge.refreshed_tree(checkout, main, root)[1]
-
-
-def left_by_main(repo, failure, root=ROOT):
-    """Whether main, just merged into the branch (origin/main), has this same failure (the plan's failure.md), so
-    that bringing the branch up to date most likely repaired nothing: its failed jobs are a slow proof's (a
-    workflow done again on the fix's commit, tools/automat-rules.py REPLAYABLE; never Tests, Security or Arch
-    Linux, which run again by themselves on the refreshed commit and answer within minutes) and each failed at
-    the same step in main's own run of that very commit (tools/automerge.py still_in_main). The round then goes
-    on at once on the refreshed commit: waiting for the whole tests and the proof to say again what main's own
-    run says was an hour with no AI asked (2026-12-20, JAMS.md 60). False on any doubt: GitHub not read, main's
-    run of an older commit, no step named, a job main has passed or failed elsewhere."""
-    rules, merge = _tool("automat-rules", root), _tool("automerge", root)
-    try:
-        text = Path(failure).read_text("utf-8", "replace")
-        jobs = rules.failed_jobs(text, Path(root) / ".github" / "workflows")
-        if not all(job and name in rules.REPLAYABLE and name not in merge.RUNS for name, job in jobs):
-            return False                        # the whole run, a workflow no fix proves again, or the quick checks
-        steps = dict(_tool("maintenance-ledger", root).FAILED_STEP.findall(text))
-        failed = {(name, job): [s for s in steps.get(job, "").split(", ") if s] for name, job in jobs}
-        return merge.still_in_main(repo, merge._out(root, "rev-parse", "origin/main^{commit}"), failed)
-    except (OSError,) + merge.PROOF_UNREAD:
-        return False
 
 
 REFUSED_HEADING = "## Why earlier fixes were refused"
@@ -1173,8 +1152,8 @@ def record_round(memory_path, quota_path, component, answers, verdicts, names, r
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "second", "record", "resume", "behind", "left",
-                                     "same", "fill", "found", "others"))
+    ap.add_argument("cmd", choices=("prepare", "judge", "choose", "second", "record", "resume", "behind", "same",
+                                     "fill", "found", "others"))
     ap.add_argument("--provider", default="")
     ap.add_argument("--checkout", default="")
     ap.add_argument("--branch", default="", help="found: the branch the fix goes to")
@@ -1183,7 +1162,6 @@ def main(argv=None):
     ap.add_argument("--tips")
     ap.add_argument("--now", default="")
     ap.add_argument("--repo", default=str(ROOT))
-    ap.add_argument("--github", default="", help="left: OWNER/NAME, whose runs on main are read (GET calls)")
     ap.add_argument("--workdir")
     ap.add_argument("--failure")
     ap.add_argument("--component", default="")
@@ -1252,9 +1230,6 @@ def main(argv=None):
         return 0
     if a.cmd == "behind":
         print("yes" if behind_main(a.checkout, root) else "")
-        return 0
-    if a.cmd == "left":
-        print("yes" if left_by_main(a.github, a.failure, root) else "")
         return 0
     if a.cmd == "resume":
         from datetime import datetime, timezone

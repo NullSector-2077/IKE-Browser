@@ -151,6 +151,7 @@ OWN_NEVER = frozenset("tools/%s.py" % name for name in (
     "test-select", "test-categories", "shard-tests", "same-tree",
     # the signing, the release and the package, and what the owner reads before signing
     "publish", "make-release", "release-gate", "release-round", "release-notice", "sign-light", "pkgbuild-sync",
+    "build-traces",
     # what holds a key or a token in its own variables while it runs (the danger checks refuse a new line that
     # reads one or reaches out, not a line that passes on one already at hand)
     "autofix-reserve", "ai-quota", "upstream-diff", "opencode-cli",
@@ -353,9 +354,6 @@ def workflow_jobs(message):
 PROOF_NEEDED = "Proof: the failed job must pass on this commit"
 REPLAYABLE = ("tests.yml", "arch.yml", "arch-testing.yml", "security.yml", "daily-maintenance.yml")
 _JOB = re.compile(r"^## Job `([\w .()/,:+-]{1,120})`", re.M)
-# the plan's failure ends where the notes AUTOMAT adds begin (tools/automat-memory.py signature): never read past it
-_NOTES = re.compile(r"\n## (?:One problem per attempt|AUTOMAT's memory of this error|What changed upstream"
-                    r"|The fix of this attempt's last round|Every error of (?:these tests|the failed step))")
 
 
 def failed_jobs(failure, workflows=Path(".github/workflows")):
@@ -364,7 +362,8 @@ def failed_jobs(failure, workflows=Path(".github/workflows")):
     tests is the whole run's, job "": the job that runs a test is not the same from run to run (Tests' shards are
     balanced by their durations, tools/shard-tests.py). So is one with a failed job not read here (a name _JOB
     does not know): the whole run is still to pass, never less."""
-    head = _NOTES.split(failure or "", 1)[0]
+    # the plan's failure ends where the notes AUTOMAT adds begin: never read past it
+    head = _tool("automat-memory")._own(failure)
     name = re.search(r"^- Workflow: (.{1,120})$", head, re.M)
     if not name:
         return []
@@ -923,7 +922,7 @@ def main(argv=None):
     ap.add_argument("--reserved", default="", help="the reserved part of rule 11's branch (reserved_part)")
     ap.add_argument("--as-data", action="store_true",
                     help="once applied, a reserved workflow's new content kept as data (rule 11: keep_as_data)")
-    a, _rest = ap.parse_known_args(argv)        # the old checker's options (--related, --auto...) change nothing
+    a = ap.parse_args(argv)
     text = Path(a.patch).read_text("utf-8", errors="replace")
     if not text.strip():
         print("an empty patch: nothing to apply")

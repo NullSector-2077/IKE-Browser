@@ -154,5 +154,5 @@ def test_built_for_every_x86_64_processor():
     from pathlib import Path
     recipe = (Path(__file__).resolve().parent.parent / "PKGBUILD").read_text()
     build = recipe.split("build() {", 1)[1].split("\n}", 1)[0]
-    assert '-C target-cpu=x86-64"' in build and "cargo build" in build
+    assert "(${RUSTFLAGS:-} -C target-cpu=x86-64)" in build and "cargo build" in build      # after the builder's own
     assert "-march=x86-64 -mtune=generic" in build

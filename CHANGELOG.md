@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2.5
+
+- What is published carries nothing of the computer that builds it: the AdBlock engine and the launcher are
+  built with fixed names for the build's folders, the package no longer holds makepkg's record of the build,
+  and the publishing command checks the package and the self-update before it signs. Nothing else of a
+  release changes.
+- New tab page: the name of the service the weather comes from, Open-Meteo, is shown under the weather's text,
+  small, with a link to its site, as its licence (CC BY 4.0) asks. Nothing is sent to it unless the link is
+  clicked; a right click on it opens the page's own menu. With a weather text of one line nothing else of
+  the page moves.
+- New tab page: the file of the preview picture is 21 KB smaller: a block of data that was not part of
+  the picture is taken out. The picture is the same, pixel for pixel.
+
 ## 1.2.4
 
 - Carbon and Cyber graphite paint their carbon fibre in the bookmarks bar too, as in the toolbar.
@@ -1483,8 +1496,7 @@ seconds longer.
   colour for SVGs drawn with no colour (the text's) is now inherited from the
   page's root, no longer given to every svg, which cut the white the svg takes
   from its box (the number had the hexagon's colour: red on red, gold on gold).
-  The test:
-  `tests/test_dark_engine_badges.py`.
+  The test: `tests/test_dark_engine_badges.py`.
 
 ### Lighter
 

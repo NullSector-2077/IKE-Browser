@@ -7,9 +7,14 @@ files with a real Ed25519 key: a wrong signature, version or hash stops it.
 """
 
 import base64
+import gzip
 import hashlib
 import importlib.util
+import io
 import json
+import os
+import subprocess
+import tarfile
 from pathlib import Path
 
 import pytest
@@ -29,6 +34,7 @@ def load(name, path):
 
 publish = load("publish", ROOT / "tools" / "publish.py")
 make_release = load("make_release", ROOT / "tools" / "make-release.py")
+build_traces = load("build_traces", ROOT / "tools" / "build-traces.py")
 
 
 def test_versions_of_this_repository_agree():
@@ -197,7 +203,7 @@ def test_nothing_of_a_signature_stays_on_the_owners_computer(tmp_path):
     src = (ROOT / "tools" / "publish.py").read_text("utf-8")
     body = src[src.index("def publish(a):"):]
     assert body.index("finally:") < body.index("        tidy()")
-    assert '"CARGO_HOME": str(ROOT / "dist" / ("build-" + version) / "cargo")' in body
+    assert '"CARGO_HOME": str(ROOT / "dist" / ("build-" + version) / "cargo")' in src
 
 
 def test_translation_engine_files_come_from_several_runs_each_checked():
@@ -334,4 +340,173 @@ def test_reserved_repairs_never_stop_the_signature(monkeypatch):
     assert publish.reserved_repairs(False, ask=closed) == [] and not any("PUT" in c for c in calls)
     src = (ROOT / "tools" / "publish.py").read_text("utf-8")
     body = src[src.index("def publish(a):"):]
-    assert body.index("check_tests(sha)") < body.index("reserved_repairs(a.dry_run)") < body.index('["makepkg", "-Csf"]')
+    assert body.index("check_tests(sha)") < body.index("reserved_repairs(a.dry_run)") < body.index("build_package(")
+
+
+# --- nothing of the machine that builds a release in what is published (tools/build-traces.py) ---
+
+HOME, CLONE = "/home/someone", "/home/someone/IKE-Browser"
+CRATE = (CLONE + "/dist/build-1.2.5/cargo/registry/src/index.crates.io-0/regex-1.0/src/lib.rs").encode()
+MTREE = ("#mtree\n/set type=file uid=0 gid=0 mode=644\n./.BUILDINFO time=1.0 size=9 sha256digest=aa\n"
+         "./.PKGINFO time=1.0 size=9 sha256digest=bb\n/set mode=755\n./usr time=1.0 type=dir\n"
+         "./usr/bin/ike-browser time=1.0 size=3 sha256digest=cc\n").encode()
+
+
+def _tar(members, compressed=""):
+    """A tar of [(name, bytes; None: a folder; str: a link to it)], owned as makepkg's fakeroot writes it; the
+    owner's name and the folder's mode set here show whether a copy keeps each member as it was."""
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w:" + compressed, format=tarfile.PAX_FORMAT) as tar:
+        for name, data in members:
+            info = tarfile.TarInfo(name)
+            info.uname = info.gname = "root"
+            info.mtime, info.mode = 1797927900, 0o755 if data is None or name.startswith("usr/bin") else 0o644
+            info.type = tarfile.DIRTYPE if data is None else tarfile.SYMTYPE if isinstance(data, str) else tarfile.REGTYPE
+            info.linkname = data if isinstance(data, str) else ""
+            info.size = len(data) if isinstance(data, bytes) else 0
+            tar.addfile(info, io.BytesIO(data) if isinstance(data, bytes) else None)
+    return out.getvalue()
+
+
+def _package(engine=b"\x7fELF /build/cargo/registry/src/index.crates.io-0/regex-1.0/src/lib.rs", packager="Unknown Packager"):
+    """A package as makepkg leaves it: its own four files first, then what it installs."""
+    info = "builddir = %s\nstartdir = %s\ninstalled = glibc-2.43-1-x86_64\ninstalled = kwin-6.5-1-x86_64\n" % (CLONE, CLONE)
+    return _tar([(".BUILDINFO", info.encode()), (".MTREE", gzip.compress(MTREE)),
+                 (".PKGINFO", ("pkgname = ike-browser\npackager = %s\nsize = 3\n" % packager).encode()),
+                 ("usr/", None), ("usr/bin/", None), ("usr/bin/ike-browser", b"ELF"), ("usr/bin/ike", "ike-browser"),
+                 ("usr/lib/ike-browser/vendor/adblock/a-folder-with-a-name-long-enough-to-pass-the-hundred-bytes-of-a-"
+                  "tar-header/ike_adblock.abi3.so", engine)])
+
+
+def _members(tar):
+    with tarfile.open(fileobj=io.BytesIO(tar)) as t:
+        return [(m.name, m.type, m.mode, m.uid, m.gid, m.uname, m.gname, m.mtime, m.linkname,
+                 t.extractfile(m).read() if m.isreg() else None) for m in t]
+
+
+def test_a_package_loses_makepkgs_own_list_and_nothing_else():
+    """makepkg writes .BUILDINFO into every package by itself: the build's folders and every package installed on
+    the machine. It is taken out with its line of .MTREE; every other member stays as makepkg wrote it, in its
+    order (tried on a real package, installed by pacman, whose own check of it gave the same answer as for
+    makepkg's; arch.yml does the same with I.K.E.'s)."""
+    before = _members(_package())
+    after = _members(build_traces.neutral(_package()))
+    assert [m[0] for m in after] == [m[0] for m in before if m[0] != ".BUILDINFO"] and len(after) == len(before) - 1
+    assert [m for m in after if m[0] != ".MTREE"] == [m for m in before if m[0] not in (".BUILDINFO", ".MTREE")]
+    mtree = gzip.decompress(dict((m[0], m[-1]) for m in after)[".MTREE"])
+    assert mtree == MTREE.replace(b"./.BUILDINFO time=1.0 size=9 sha256digest=aa\n", b"") and b"BUILDINFO" not in mtree
+
+
+@pytest.mark.parametrize("name, data, found", [
+    ("ike-browser-1.2.5-1-x86_64.pkg.tar", _package(), [(".BUILDINFO", "folder", 2), (".BUILDINFO", "buildinfo", 0)]),
+    ("ike-browser-1.2.5-1-x86_64.pkg.tar", build_traces.neutral(_package()), []),
+    ("ike-browser-1.2.5-1-x86_64.pkg.tar", build_traces.neutral(_package(b"\x7fELF " + CRATE * 3)),
+     [("usr/lib/ike-browser/vendor/adblock/a-folder-with-a-name-long-enough-to-pass-the-hundred-bytes-of-a-tar-header/"
+       "ike_adblock.abi3.so", "folder", 3)]),
+    ("ike-browser-1.2.5-1-x86_64.pkg.tar", build_traces.neutral(_package(packager="Some One <one@example.org>")),
+     [(".PKGINFO", "packager", 0)]),
+    ("ike-1.2.5.tar.gz", _tar([("ike/_engine/adblock/ike_adblock.abi3.so", b"\x7fELF " + CRATE)], "gz"),
+     [("ike/_engine/adblock/ike_adblock.abi3.so", "folder", 1)]),
+    ("ike-1.2.5.tar.gz", _tar([("ike/app.py", b"x = 1\n"), ("ike/ca.crt", b"https://ca.example%s-ca.crt %s2/x" % (
+        HOME.encode(), HOME.encode()))], "gz"), []),                    # another name that only begins the same
+    ("ike-1.2.5.tar.gz", _tar([("ike/link", HOME + "/.config/x")], "gz"), [("ike/link", "folder", 1)]),
+    ("stable.json", b'{"version": "1.2.5", "payload": "ike-1.2.5.tar.gz"}', []),
+    ("stable.json", ('{"built": "%s"}' % HOME).encode(), [("", "folder", 1)]),
+], ids=["as makepkg leaves it", "neutral", "the engine holds the crates' folder", "a packager's name",
+        "the update's engine", "a name that only begins the same", "a link into the home", "a manifest",
+        "a manifest that names the home"])
+def test_what_is_published_holds_nothing_of_the_machine_that_built_it(tmp_path, name, data, found):
+    """The check a signature runs before it publishes, and arch.yml on the package GitHub's machine builds: the
+    home folder or the clone anywhere in a file or in a member of an archive (2026-12-22: the engine, built
+    without the recipe's fixed names, held the folder of each Rust crate's source 145 times), makepkg's own
+    list, a packager's name."""
+    (tmp_path / name).write_bytes(data)
+    assert build_traces.traces([tmp_path / name], [HOME, CLONE + "/"]) == [(name, *one) for one in found]
+    assert build_traces.main([str(tmp_path / name), "--trace", HOME]) == (1 if found else 0)
+
+
+def test_a_member_of_a_named_user_is_found(tmp_path):
+    """A tar keeps who owns each file by name: makepkg's fakeroot writes root, the self-update nobody."""
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w") as tar:
+        info = tarfile.TarInfo("ike/app.py")
+        info.uname = "someone"
+        tar.addfile(info)
+    (tmp_path / "ike-1.2.5.tar").write_bytes(out.getvalue())
+    assert build_traces.traces([tmp_path / "ike-1.2.5.tar"], []) == [("ike-1.2.5.tar", "ike/app.py", "owner", 0)]
+    payload = make_release.build_payload()
+    (tmp_path / "ike-1.2.5.tar.gz").write_bytes(payload)
+    assert build_traces.traces([tmp_path / "ike-1.2.5.tar.gz"], [str(Path.home()), str(ROOT)]) == []
+
+
+@pytest.mark.parametrize("cargo_home", ["", "a cargo/home"])
+def test_the_recipe_gives_the_builds_folders_fixed_names(tmp_path, cargo_home):
+    """PKGBUILD's own build(), run with stand-ins for cargo and gcc: each compiler is told a fixed name for the
+    home, the clone and the cargo folder, the widest first (the last that fits wins), each option whole although
+    every folder here has a blank in its name; the builder's own options stay, before the processor's."""
+    home, clone, tools = tmp_path / "a home", tmp_path / "a home" / "a clone", tmp_path / "bin"
+    clone.mkdir(parents=True)
+    tools.mkdir()
+    for tool, said in (("cargo", 'printf "%s" "$CARGO_ENCODED_RUSTFLAGS"'), ("gcc", 'printf "%s\\n" "$@"')):
+        (tools / tool).write_text('#!/bin/sh\n%s > "$SAID/%s"\n' % (said, tool))
+        (tools / tool).chmod(0o755)
+    env = dict(os.environ, PATH="%s:%s" % (tools, os.environ["PATH"]), HOME=str(home), SAID=str(tmp_path),
+               RUSTFLAGS="-C force-frame-pointers=yes", CFLAGS="-O2 -pipe", LDFLAGS="-Wl,-O1")
+    env.pop("CARGO_HOME", None)
+    if cargo_home:
+        env["CARGO_HOME"] = str(tmp_path / cargo_home)
+    done = subprocess.run(["bash", "-ec", 'source "$1/PKGBUILD"\nstartdir=$2 srcdir=$3\nbuild', "pkgbuild", str(ROOT),
+                           str(clone), str(tmp_path)], env=env, capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr[-800:]
+    maps = ["%s=/build/home" % home, "%s=/build/ike-browser" % clone,
+            "%s=/build/cargo" % (tmp_path / cargo_home if cargo_home else home / ".cargo")]
+    assert (tmp_path / "cargo").read_text().split("\x1f") == [
+        "-C", "force-frame-pointers=yes", "-C", "target-cpu=x86-64"] + ["--remap-path-prefix=" + m for m in maps]
+    gcc = (tmp_path / "gcc").read_text().splitlines()
+    assert gcc[:4] == ["-O2", "-pipe", "-march=x86-64", "-mtune=generic"] and gcc[-1] == "launcher/ike-browser.c"
+    assert gcc[4:7] == ["-ffile-prefix-map=" + m for m in maps] and "-Wl,-O1" in gcc
+
+
+def test_a_signature_builds_a_neutral_package_and_stops_on_a_trace(monkeypatch, tmp_path):
+    """tools/publish.py build_package, makepkg and zstd replaced: the package is built with nobody as its packager,
+    loses makepkg's list before anything is signed, and a folder of this computer left in it stops the signature
+    with a plain message that names the file; so does one in the signed files, before they are published."""
+    asked = []
+
+    def makepkg(cmd, env=None, **kw):
+        asked.append((cmd, env["PACKAGER"], env["CARGO_HOME"]))
+        engine = tmp_path / "pkg/ike-browser/usr/lib/ike-browser/vendor/adblock"
+        engine.mkdir(parents=True, exist_ok=True)
+        (engine / "ike_adblock.abi3.so").write_bytes(b"ELF")
+        (tmp_path / "ike-browser-1.2.5-1-x86_64.pkg.tar.zst").write_bytes(_package(*built))
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(publish, "ROOT", tmp_path)
+    monkeypatch.setattr(publish.subprocess, "run", makepkg)
+    monkeypatch.setattr(build_traces, "_zstd", lambda *o, data=None: data if data is not None else Path(o[-1]).read_bytes())
+    monkeypatch.setattr(publish, "_tool", lambda name: {"build-traces": build_traces}[name])
+    built = ()
+    pkg, engine = publish.build_package("1.2.5", "1")
+    assert asked == [(["makepkg", "-Csf"], "Unknown Packager", str(tmp_path / "dist/build-1.2.5/cargo"))]
+    assert pkg == tmp_path / "ike-browser-1.2.5-1-x86_64.pkg.tar.zst" and (engine / "ike_adblock.abi3.so").is_file()
+    assert ".BUILDINFO" not in [m[0] for m in _members(pkg.read_bytes())]
+    built = (b"ELF %s/dist/build-1.2.5/cargo/registry/src/x.rs" % str(tmp_path).encode(),)
+    with pytest.raises(publish.Stop, match=r"(?s)resta qualcosa di questo computer.*pkg\.tar\.zst → usr/lib.*"
+                                           r"ike_adblock\.abi3\.so: contiene il percorso.*Non pubblico niente"):
+        publish.build_package("1.2.5", "1")
+    (tmp_path / "stable.json").write_text('{"built": "%s"}' % Path.home())
+    with pytest.raises(publish.Stop, match="stable.json: contiene il percorso"):
+        publish.no_traces([tmp_path / "stable.json"])
+    with pytest.raises(publish.Stop, match="non riesco a leggere quello che sto per pubblicare"):
+        publish.no_traces([tmp_path / "not-there.json"])
+
+    def no_zstd(*options, data=None):
+        raise FileNotFoundError("zstd")
+    monkeypatch.setattr(build_traces, "_zstd", no_zstd)
+    built = ()
+    with pytest.raises(publish.Stop, match="non riesco a togliere dal pacchetto"):
+        publish.build_package("1.2.5", "1")
+    src = (ROOT / "tools" / "publish.py").read_text("utf-8")
+    body = src[src.index("def publish(a):"):]
+    assert body.index("build_package(") < body.index('"make-release.py"') < body.index("no_traces(assets)") \
+        < body.index("if a.dry_run:") < body.index('"release", "create"')
+    assert set(publish.TRACES) == set(build_traces.SAID)

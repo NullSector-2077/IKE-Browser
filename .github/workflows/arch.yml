@@ -539,7 +539,14 @@ jobs:
           if bsdtar -tf "$pkg" | grep -E '\.(key|pem)$'; then
             echo "Private-key-like file found in the package"; exit 1
           fi
+          # nothing of the machine that built it stays in the package, as before a signature (tools/build-traces.py,
+          # 1.2.5): makepkg's own list taken out, then no folder of this build (the builder's home, where cargo kept
+          # the crates, and this clone) in any file of it; pacman installs that package and reads its list of files
+          python3 tools/build-traces.py "$pkg" --neutral --trace /home/builder --trace "$PWD"
           pacman -U --noconfirm "$pkg"
+          checked=$(pacman -Qkk ike-browser 2>&1 || true)
+          echo "$checked" | tail -n 3
+          echo "$checked" | grep -q 'total files' && ! echo "$checked" | grep -qi 'mtree'
           ike-browser --version
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: matrix.kind == 'installed'
