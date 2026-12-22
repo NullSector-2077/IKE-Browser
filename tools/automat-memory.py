@@ -124,6 +124,8 @@ MISCALLED = re.compile(r"^(?![\w.]+(?:error|exception):)(?:[\w./+-]+(?: [\w.+-]+
                        r"(?:(?:invalid|unrecogni[sz]ed|unknown|unsupported) (?:command[- ]line )?option\b"
                        r"|(?:unrecogni[sz]ed|unknown|unexpected) arguments?\b|option requires an argument\b"
                        r"|argument [^ ]+: |the following arguments are required\b|no such option\b)")
+# what a refused command names of what it refuses, after its words of refusal: what it quotes, an option it repeats
+NAMED = re.compile(r"['\"`]([^'\"`]+)['\"`]|(?<![\w'\"`-])(--?\w[\w.+=-]*)")
 # the errors of the failure a fix answers, in the fix's commit message (written by the workflow from marks): the
 # failure after the fix shows whether one of them still stands (tools/automat-repair.py, tools/automat-trial.py)
 ANSWERED = "Errors answered: %s"
@@ -209,14 +211,35 @@ def marks(failure):
     return [hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in _errors(failure)]
 
 
-def past(failure, under):
+def refused(failure):
+    """What each command refused as it was called (MISCALLED) says it refuses, one text for each such line of the
+    failure's logs: the words the line quotes and the options it repeats after its refusal (NAMED), as the command
+    wrote them. Never the program's own name nor the name of the argument at fault: every call has those."""
+    kept = {line for line in _errors(failure) if MISCALLED.search(line)}
+    told = []
+    for line in (raw.strip() for raw in _logged(failure).splitlines()):
+        said = MISCALLED.search(line.lower()) if normalise(line) in kept else None
+        if normalise(line) in kept:
+            told.append(" ".join(m.group(1) or m.group(2) for m in NAMED.finditer(line[said.end():])) if said else "")
+    return told
+
+
+def names(text, words):
+    """Whether a text holds one of these words as a word of its own, never as a part of another."""
+    return any(re.search(r"(?<![\w.+-])%s(?![\w+-])" % re.escape(word), text) for word in words)
+
+
+def past(failure, under, anothers=None):
     """Whether a failed proof got past the errors the fixes under it were written for (under: their marks): its
     logs show errors, none of them one of those, and no command refused as it was called (MISCALLED: whatever
-    else they show, that command did no work, so nothing says the build went further). The one rule of
-    tools/automat-repair.py failed_fixes and tools/automat-trial.py further."""
+    else they show, that command did no work, so nothing says the build went further). A command that refuses
+    what another fix wrote is that fix's doing, not this one's (anothers(text): whose words a refusal names,
+    refused, tools/automat-repair.py anothers; docs/automat/JAMS.md 101): the judged fix is then read by the
+    errors alone. The one rule of tools/automat-repair.py failed_fixes and tools/automat-trial.py further."""
     lines = _errors(failure)
     shows = {hashlib.sha256(line.encode("utf-8")).hexdigest()[:16] for line in lines}
-    return bool(shows) and not shows & set(under) and not any(MISCALLED.search(line) for line in lines)
+    own = [text for text in refused(failure) if not (anothers and anothers(text))]
+    return bool(shows) and not shows & set(under) and not own
 
 
 def stopped_at(failure):
