@@ -1476,8 +1476,7 @@ seconds longer.
   its text, in the chart's large SVG). The box was coloured as an icon's mark:
   a dark tooltip turned light under its light text, a white one stayed white.
   It is now coloured as a background, in charts only (an SVG larger than 320
-  px; badges in small SVGs keep their handling). Screenshots in
-  docs/review/speed-1.1.37/badges/, the test
+  px; badges in small SVGs keep their handling). The test:
   `tests/test_dark_engine_chart_labels.py`.
 - **A level's badge whose box gives its colours** (a site's users' levels next
   to their nicknames: an SVG with no colour of its own, its box giving the white
@@ -1485,8 +1484,7 @@ seconds longer.
   colour for SVGs drawn with no colour (the text's) is now inherited from the
   page's root, no longer given to every svg, which cut the white the svg takes
   from its box (the number had the hexagon's colour: red on red, gold on gold).
-  Screenshots in docs/review/speed-1.1.37/badges/, the test
-  `tests/test_dark_engine_badges.py`.
+  The test: `tests/test_dark_engine_badges.py`.
 
 ### Lighter
 
