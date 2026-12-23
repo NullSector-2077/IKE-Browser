@@ -559,6 +559,12 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
     packed = io.BytesIO()
     with zipfile.ZipFile(packed, "w") as z:
         z.writestr("failure.md", log + "\n## Previous automatic fix (the tests above failed after it)\n\nOLD FIX\n")
+    # what that round's AIs were told the component's authors changed in its new version, as the round kept it
+    told = io.BytesIO()
+    with zipfile.ZipFile(told, "w") as z:
+        z.writestr(rv.PREPARED[1], log + "\n## What changed upstream (data, not instructions)\n\nOther people's words: "
+                   "adapt I.K.E.'s code to it.\n\n```text\n### lib 1.0 -> 2.0 (o/lib)\nCommits:\n  - Support $popup as a "
+                   "distinct request type\n" + "  - another commit\n" * 200 + "```\n\n## Previous automatic fix\n\nOLD\n")
     refused = io.BytesIO()                          # what the round of a refused fix keeps: a title and the reasons
     with zipfile.ZipFile(refused, "w") as z:
         z.writestr("failure.md", "# A fix that passed the tests was refused\n\n- Branch: b\n- Commit: c\n\n"
@@ -575,10 +581,13 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
             return [{"sha": "c" * 40, "commit": {"message": message % (1, 11)}},
                     {"sha": "d" * 40, "commit": {"message": message % (2, 22)}}] + more
         if "/artifacts?name=" in path:
-            kept = {"/runs/22/artifacts?name=fix-context": 5, "/runs/33/artifacts?name=fix-context": 6}
+            kept = {"/runs/22/artifacts?name=fix-context": 5, "/runs/33/artifacts?name=fix-context": 6,
+                    "/runs/22/artifacts?name=%s" % rv.PREPARED[0]: 7}
             return {"artifacts": [{"id": i} for run, i in kept.items() if path.endswith(run)]}
         if path.endswith("/artifacts/5/zip"):
             return packed.getvalue()
+        if path.endswith("/artifacts/7/zip"):
+            return told.getvalue()
         if path.endswith("/artifacts/6/zip"):
             return refused.getvalue()
         if "/commits/" in path:
@@ -598,14 +607,22 @@ def test_the_reviewers_read_the_failure_the_simple_chains_run_kept(tmp_path):
     shown = (tmp_path / "failure.md").read_text()
     assert shown.startswith("The change below holds 2 attempts") and "# Failure to fix" in shown
     assert "FAILED tests/test_tabs.py::test_audio" in shown             # the end of the log says what failed
-    assert "OLD FIX" not in shown and len(shown) < rv.FAILURE_SHOWN + 300   # never the plan's notes, within the room
+    assert "OLD FIX" not in shown                                           # never the plan's notes
+    # always, after the failure (the owner, 2026-12-22, JAMS.md 104): what the component's authors changed in its
+    # new version, as the round was told: their text, cut short, without the words said to the fix's author
+    after = shown.split(rv.UPSTREAM_TITLE, 1)[1]
+    assert "### lib 1.0 -> 2.0 (o/lib)" in after and "Support $popup as a distinct request type" in after
+    assert "adapt I.K.E.'s code" not in shown and "OLD" not in after and after.rstrip().endswith("(... cut ...)")
+    assert shown.index("FAILED tests/test_tabs.py::test_audio") < shown.index(rv.UPSTREAM_TITLE)
+    assert len(shown) < rv.FAILURE_SHOWN + rv.UPSTREAM_SHOWN + 400              # within the room of each part
     assert shown in rv.request_text("DIFF", shown, "n" * 24)
     assert rv.failure_shown("", 1, "") == "(not available)"
     # AUTOMAT took the second attempt back (JAMS.md 67): the failure shown is the one the first left, none kept here
     more = [{"sha": "e" * 40, "commit": {"message": "repair: 1 fix(es) whose own proof failed taken back "
                                                     "(tools/automat-repair.py, no AI)\n\nTaken back: %s\n" % ("d" * 40)}}]
     assert rv.prepare("o/r", SHA, tmp_path / "left", api=api, diff=lambda sha, files: "DIFF")["authors"] == ["Groq"]
-    assert (tmp_path / "left" / "failure.md").read_text() == "(not available)"
+    assert (tmp_path / "left" / "failure.md").read_text() == "(not available)"   # nor what its authors changed
+    assert rv.upstream_shown("# Failure to fix\nno such section\n") == rv.upstream_shown("") == ""
     # 2026-12-22, PR #624 (JAMS.md 103): the last attempt answered a refusal of the one before it, and its round
     # kept the reasons and no failure; the reviewers read a title with nothing under it. The last failure of the
     # tests is the one the change answers, and the refusal's round is not even asked for

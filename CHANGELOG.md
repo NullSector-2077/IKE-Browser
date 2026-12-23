@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.6
+
+- Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.282 -> 2.1.283)
+- adblock-rust (AdBlock engine): 0.13.11 -> 0.14.0 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
+
 ## 1.2.5
 
 - What is published carries nothing of the computer that builds it: the AdBlock engine and the launcher are
