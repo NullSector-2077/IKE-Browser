@@ -806,19 +806,20 @@
    {
     "change": "return re.sub(r\"^(?![!\\n])(.*\\$popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)",
     "date": "2026-12-22",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "merged into main",
     "did": "5b9975f9a63d1419",
     "files": [
      "ike/blocker.py"
     ],
+    "merged_at": "2026-12-23T16:25:15Z",
     "model": "glm-4.5-flash",
-    "outcome": "published",
-    "patch": "diff --git a/ike/blocker.py b/ike/blocker.py\nindex e1b94c3..38a57c6 100644\n--- a/ike/blocker.py\n+++ b/ike/blocker.py\n@@ -110,7 +110,7 @@ def sanitize(text):\n         if not kept:\n             return \"! \" + line\n         return head + \"domain=\" + \"|\".join(kept) + sep + rest\n-    return re.sub(r\"^(?![!\\n])(.*\\$~?popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)\n+    return re.sub(r\"^(?![!\\n])(.*\\$popup\\b.*)$\", r\"! \\1\", _GHIDE.sub(fix, text), flags=re.M)\n \n \n def list_path(url):\n",
+    "outcome": "merged",
     "ph": "5b9975f9a63d1419",
     "proof": "untested",
     "provider": "Z.AI",
     "sig": "d022c806498eaa7e",
-    "summary": "Il codice disabilitava tutte le regole con l'opzione $popup, inclusi quelli con $~popup che sono eccezioni. Ho corretto la regex per disabilitare solo le regole con $popup, mantenendo quelle con $~popup attive. _(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzione.)_"
+    "summary": "Il codice disabilitava tutte le regole con l'opzione $popup, inclusi quelli con $~popup che sono eccezioni. Ho corretto la regex per disabilitare solo le regole con $popup, mantenendo quelle con $~popup attive. _(Una riserva (Z.AI / glm-4.5-flash) ha preparato una correzione.)_",
+    "verified": "unverified"
    }
   ],
   "automation/update/adblock@de3b4a8e9cb3de7b": [
@@ -927,13 +928,6 @@
    "date": "2026-12-22",
    "n": 17,
    "sig": "c23ef6f2776c8ef9",
-   "since": "2026-12-22"
-  },
-  "automation/update/adblock": {
-   "at": "2026-12-22T14:17:59Z",
-   "date": "2026-12-22",
-   "n": 8,
-   "sig": "d022c806498eaa7e",
    "since": "2026-12-22"
   }
  }
