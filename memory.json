@@ -704,19 +704,20 @@
    {
     "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer; -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_CXX_FLAGS=\"-fno-ma",
     "date": "2026-12-22",
-    "detail": "untested: no test named the error: the failed job must pass on the fix's commit (the merge waits for it) and the whole run on the branch judges it",
+    "detail": "merged into main",
     "did": "4bcd0360f54d97c0",
     "files": [
      "tools/build-translate-runtime.sh"
     ],
+    "merged_at": "2026-12-23T21:23:08Z",
     "model": "reflection/beam-contributor",
-    "outcome": "published",
-    "patch": "diff --git a/tools/build-translate-runtime.sh b/tools/build-translate-runtime.sh\nindex 1aec2de8..2abccc42 100755\n--- a/tools/build-translate-runtime.sh\n+++ b/tools/build-translate-runtime.sh\n@@ -25,7 +25,7 @@ PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the n\n SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major\n CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names\n SPM_VERSION=0.2.3\n-PLATFORM=manylinux_2_31_x86_64  # glibc 2.31 (oldest supported, compatible with Arch Linux's newer glibc)\n+PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer\n declare -A SPM_SHA256=(\n   [cp314]=22dce81a65b8a1819eef9fef4970d6581ea0cbde7f58fbbbb42521535eba15e2\n   [cp315]=016218e381da4c492323f2d7959012338795a2fb2dfccf14a2bc421c1b040612\n@@ -51,7 +51,7 @@ build() {\n \n git clone -q --depth 1 --branch \"v$ONEDNN_VERSION\" https://github.com/oneapi-src/oneDNN.git \"$work/onednn\"\n cmake -S \"$work/onednn\" -B \"$work/onednn-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n-  -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \\\n+  -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_CXX_FLAGS=\"-fno-math-errno\" -DCMAKE_POSITION_INDEPENDENT_CODE=ON \\\n   -DONEDNN_LIBRARY_TYPE=STATIC -DONEDNN_BUILD_EXAMPLES=OFF -DONEDNN_BUILD_TESTS=OFF \\\n   -DONEDNN_ENABLE_WORKLOAD=INFERENCE -DONEDNN_ENABLE_PRIMITIVE=\"CONVOLUTION;REORDER\" \\\n   -DONEDNN_BUILD_GRAPH=OFF\n@@ -67,7 +67,7 @@ for sub in \"spdlog v$SPDLOG_VERSION\" \"cpu_features v$CPU_FEATURES_VERSION\"; do\n done\n cmake -S \"$work/ct2\" -B \"$work/ct2-build\" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \\\n   -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_PREFIX_PATH=\"$work/prefix\" \\\n-  -DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n+  -DCMAKE_CXX_FLAGS=\"-march=x86-64 -msse4.1 -fno-math-errno\" -DWITH_MKL=OFF -DWITH_DNNL=ON -DOPENMP_RUNTIME=COMP \\\n   -DENABLE_CPU_DISPATCH=ON -DWITH_CUDA=OFF -DBUILD_CLI=OFF -DBUILD_TESTS=OFF\n build \"$work/ct2-build\"\n strip --strip-unneeded \"$work\"/prefix/lib/libctranslate2.so.*.*.*\n",
+    "outcome": "merged",
     "ph": "73089ff06fac8e4f",
     "proof": "untested",
     "provider": "Kilo",
     "sig": "c23ef6f2776c8ef9",
     "summary": "",
+    "verified": "pending",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -922,13 +923,5 @@
  },
  "schema": 1,
  "solved": {},
- "streak": {
-  "automation/autofix-main": {
-   "at": "2026-12-22T17:18:42Z",
-   "date": "2026-12-22",
-   "n": 17,
-   "sig": "c23ef6f2776c8ef9",
-   "since": "2026-12-22"
-  }
- }
+ "streak": {}
 }
