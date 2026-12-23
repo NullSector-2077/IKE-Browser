@@ -15,8 +15,8 @@ one (/usr/share/licenses/ike-browser/LICENSE).
 
 The file holds 154 scriptlets of uBlock Origin, taken from its source at
 
-  commit 832faa22c8a42c1b580b396c7c6e4d822cc7edbd (2026-12-20)
-  https://github.com/gorhill/uBlock/tree/832faa22c8a42c1b580b396c7c6e4d822cc7edbd/src/js/resources
+  commit 6e0acf8de00de87d8982f14ae58a4fdcab258b19 (2026-12-23)
+  https://github.com/gorhill/uBlock/tree/6e0acf8de00de87d8982f14ae58a4fdcab258b19/src/js/resources
 
 Corresponding source. The JSON file is generated: tools/build-ubo-scriptlets.mjs
 of the I.K.E. repository (https://github.com/NullSector-2077/IKE-Browser, the
@@ -28,7 +28,7 @@ corresponding source is therefore:
 
   1. uBlock Origin's sources at the commit above:
        git clone https://github.com/gorhill/uBlock src
-       git -C src checkout 832faa22c8a42c1b580b396c7c6e4d822cc7edbd
+       git -C src checkout 6e0acf8de00de87d8982f14ae58a4fdcab258b19
   2. the build tool: tools/build-ubo-scriptlets.mjs of I.K.E.;
   3. the command, run in the folder that holds "src":
        node /path/to/build-ubo-scriptlets.mjs
