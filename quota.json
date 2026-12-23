@@ -1875,6 +1875,19 @@
      "spent": "",
      "tokens": 14625
     },
+    "Cloudflare": {
+     "by": {},
+     "classes": {
+      "2": {
+       "requests": 1,
+       "tokens": 4089
+      }
+     },
+     "observed": {},
+     "requests": 1,
+     "spent": "",
+     "tokens": 4089
+    },
     "Groq": {
      "by": {},
      "classes": {
@@ -1925,24 +1938,24 @@
      "by": {},
      "classes": {
       "2": {
-       "requests": 1,
-       "tokens": 3599
+       "requests": 2,
+       "tokens": 8384
       }
      },
      "observed": {
       "requests": {
-       "at": 1798043032,
+       "at": 1798058937,
        "limit": 200,
-       "mark": 1,
-       "model": "gemma-4-26b-a4b-it-luminous:free",
-       "remaining": 196,
-       "reset": 27376,
+       "mark": 2,
+       "model": "gemma-4-26b-a4b-it-meromero:free",
+       "remaining": 195,
+       "reset": 11467,
        "window": "day"
       }
      },
-     "requests": 1,
+     "requests": 2,
      "spent": "",
-     "tokens": 3599
+     "tokens": 8384
     }
    },
    "runs": 0
