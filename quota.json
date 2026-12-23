@@ -1920,6 +1920,29 @@
      "requests": 2,
      "spent": "",
      "tokens": 9030
+    },
+    "Routeway": {
+     "by": {},
+     "classes": {
+      "2": {
+       "requests": 1,
+       "tokens": 3599
+      }
+     },
+     "observed": {
+      "requests": {
+       "at": 1798043032,
+       "limit": 200,
+       "mark": 1,
+       "model": "gemma-4-26b-a4b-it-luminous:free",
+       "remaining": 196,
+       "reset": 27376,
+       "window": "day"
+      }
+     },
+     "requests": 1,
+     "spent": "",
+     "tokens": 3599
     }
    },
    "runs": 0
