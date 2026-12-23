@@ -1866,14 +1866,14 @@
      "by": {},
      "classes": {
       "2": {
-       "requests": 3,
-       "tokens": 14625
+       "requests": 4,
+       "tokens": 19374
       }
      },
      "observed": {},
-     "requests": 3,
+     "requests": 4,
      "spent": "",
-     "tokens": 14625
+     "tokens": 19374
     },
     "Cloudflare": {
      "by": {},
