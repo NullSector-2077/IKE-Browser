@@ -313,7 +313,7 @@ serde v1.0.230 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
 serde_core v1.0.230 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
 serde_json v1.0.157 — MIT OR Apache-2.0 — https://github.com/serde-rs/json
 servo_arc v0.4.3 — MIT OR Apache-2.0 — https://github.com/servo/stylo
-siphasher v1.0.5 — MIT OR Apache-2.0 — https://github.com/jedisct1/rust-siphash
+siphasher v1.0.6 — MIT OR Apache-2.0 — https://github.com/jedisct1/rust-siphash
 smallvec v1.16.7 — MIT OR Apache-2.0 — https://github.com/smallvec/smallvec
 stable_deref_trait v1.2.1 — MIT OR Apache-2.0 — https://github.com/storyyeller/stable_deref_trait
 thiserror v1.0.69 — MIT OR Apache-2.0 — https://github.com/dtolnay/thiserror

@@ -6,6 +6,7 @@
 - adblock-rust (AdBlock engine): 0.13.11 -> 0.14.0 (engine: travels in the signed self-update; adapt ike-adblock/src/lib.rs if the API changed)
 - uBlock Origin scriptlets: 832faa22c8 (2026-12-20) -> 6e0acf8de0 (2026-12-23) (1 changed, 0 new, 0 removed)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.283 -> 2.1.284)
+- Rust crates of the AdBlock engine: 88 crates -> 88 crates (siphasher 1.0.5 -> 1.0.6)
 
 ## 1.2.5
 
