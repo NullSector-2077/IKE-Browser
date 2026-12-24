@@ -704,7 +704,7 @@
    {
     "change": "PLATFORM=manylinux_2_39_x86_64 # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer; -DCMAKE_INSTALL_PREFIX=\"$work/prefix\" -DCMAKE_CXX_FLAGS=\"-fno-ma",
     "date": "2026-12-22",
-    "detail": "merged into main",
+    "detail": "merged into main; its failed job passed there since",
     "did": "4bcd0360f54d97c0",
     "files": [
      "tools/build-translate-runtime.sh"
@@ -717,7 +717,7 @@
     "provider": "Kilo",
     "sig": "c23ef6f2776c8ef9",
     "summary": "",
-    "verified": "pending",
+    "verified": "proven",
     "verify": [
      "daily-maintenance.yml|candidate (translate-runtime)"
     ]
@@ -922,6 +922,18 @@
   ]
  },
  "schema": 1,
- "solved": {},
+ "solved": {
+  "c23ef6f2776c8ef9": [
+   {
+    "component": "automation/autofix-main",
+    "date": "2026-12-24",
+    "files": [
+     "tools/build-translate-runtime.sh"
+    ],
+    "provider": "Kilo",
+    "summary": ""
+   }
+  ]
+ },
  "streak": {}
 }
