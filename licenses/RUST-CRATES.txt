@@ -274,11 +274,11 @@ precomputed-hash 0.1.1
   source:     https://crates.io/api/v1/crates/precomputed-hash/0.1.1/download (sha256 925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c)
   texts:      [23] LICENSE
 
-psl 2.1.283
+psl 2.1.284
   licence:    MIT OR Apache-2.0
   copyright:  Copyright (c) 2016 Rushmore Mushambi
   repository: https://github.com/addr-rs/psl
-  source:     https://crates.io/api/v1/crates/psl/2.1.283/download (sha256 2340eed5346825622847452b39d0ed75c708776208659031cae68884585eabff)
+  source:     https://crates.io/api/v1/crates/psl/2.1.284/download (sha256 c1efa97a61df3b3d545f834703de3e5557f9f3669f7795e66c7bbac012a89afe)
   texts:      [2] LICENSE
 
 psl-types 2.0.11
@@ -848,7 +848,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 ===============================================================================
 [2] MIT
-Used by: addr 0.15.6 (LICENSE), psl 2.1.283 (LICENSE)
+Used by: addr 0.15.6 (LICENSE), psl 2.1.284 (LICENSE)
 ===============================================================================
 
 MIT License
