@@ -372,11 +372,11 @@ servo_arc 0.4.3
   source:     https://crates.io/api/v1/crates/servo_arc/0.4.3/download (sha256 170fb83ab34de17dc69aa7c67482b22218ddb85da56546f9bd6b929e32a05930)
   texts:      [3] LICENSE-APACHE; [13] LICENSE-MIT
 
-siphasher 1.0.5
+siphasher 1.0.6
   licence:    MIT OR Apache-2.0
   copyright:  Copyright 2012-2016 The Rust Project Developers.; Copyright 2016-2026 Frank Denis.
   repository: https://github.com/jedisct1/rust-siphash
-  source:     https://crates.io/api/v1/crates/siphasher/1.0.5/download (sha256 54b968a05db2b6e4775083dace666558c5ebb5fce602385006c48dfe8d68454e)
+  source:     https://crates.io/api/v1/crates/siphasher/1.0.6/download (sha256 cec46f711611ccc34f2e73b2c8a1ae785dc993c84467a374c7f9f70cc30acfb5)
   texts:      [29] COPYING; [16] LICENSE-APACHE; [30] LICENSE-MIT
 
 smallvec 1.16.7
@@ -2264,7 +2264,7 @@ DEALINGS IN THE SOFTWARE.
 
 ===============================================================================
 [16] Apache-2.0
-Used by: flatbuffers 25.12.19 ((standard text of Apache-2.0: the crate's source has none)), siphasher 1.0.5 (LICENSE-APACHE), utf8_iter 1.1.0 (LICENSE-APACHE), utf_types 1.0.0 (LICENSE-APACHE), the Rust standard library
+Used by: flatbuffers 25.12.19 ((standard text of Apache-2.0: the crate's source has none)), siphasher 1.0.6 (LICENSE-APACHE), utf8_iter 1.1.0 (LICENSE-APACHE), utf_types 1.0.0 (LICENSE-APACHE), the Rust standard library
 ===============================================================================
 
 
@@ -3030,7 +3030,7 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ===============================================================================
 [29] notice
-Used by: siphasher 1.0.5 (COPYING)
+Used by: siphasher 1.0.6 (COPYING)
 ===============================================================================
 
 Copyright 2012-2016 The Rust Project Developers.
@@ -3043,7 +3043,7 @@ option.
 
 ===============================================================================
 [30] MIT
-Used by: siphasher 1.0.5 (LICENSE-MIT)
+Used by: siphasher 1.0.6 (LICENSE-MIT)
 ===============================================================================
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
