@@ -190,8 +190,8 @@ MARIAN = {
 TATOEBA = "https://object.pouta.csc.fi/Tatoeba-MT-models/"
 VERSION = 1
 RUNTIME_LICENCE = (
-    "CTranslate2 4.9.1 (MIT), oneDNN 3.1.1 (Apache-2.0), pybind11 2.13.6 (BSD-3-Clause), spdlog 1.10.0 (MIT), "
-    "cpu_features 0.7.0 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), CTranslate2's headers (MIT, zlib, "
+    "CTranslate2 4.9.5 (MIT), oneDNN 3.15 (Apache-2.0), pybind11 2.13.6 (BSD-3-Clause), spdlog 1.17.0 (MIT), "
+    "cpu_features 0.11.0 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), CTranslate2's headers (MIT, zlib, "
     "BSD-2-Clause), GCC's libgomp (GPL-3.0 with the GCC Runtime Library Exception)")
 # the letters a model's output must mostly be written in (Latin for every other language)
 SCRIPTS = {

@@ -2,16 +2,16 @@
  "version": 1,
  "runtime": {
   "cp314": {
-   "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ike-translate-runtime-4.9.1-cp314.zip",
-   "sha256": "3a4740110c19992f6ccf4186faa53e11bfa372b1ea450f3e97c2186ea02a9dae",
-   "size": 11018388,
-   "licence": "CTranslate2 4.9.1 (MIT), oneDNN 3.1.1 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), GCC's libgomp (GPL-3.0 with the GCC Runtime Library Exception)"
+   "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.2.6/ike-translate-runtime-4.9.5-cp314.zip",
+   "sha256": "16cfe7f711b1130025e57ec28043e4d63b10f8597f1b1b2f06d50e7f8b6a8ba5",
+   "size": 10914618,
+   "licence": "CTranslate2 4.9.5 (MIT), oneDNN 3.15 (Apache-2.0), pybind11 2.13.6 (BSD-3-Clause), spdlog 1.17.0 (MIT), cpu_features 0.11.0 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), CTranslate2's headers (MIT, zlib, BSD-2-Clause), GCC's libgomp (GPL-3.0 with the GCC Runtime Library Exception)"
   },
   "cp315": {
-   "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.1.41/ike-translate-runtime-4.9.1-cp315.zip",
-   "sha256": "e02917801393c8995daf3902ab0065537c3c3e73ed1801c2645797a906908f57",
-   "size": 11018123,
-   "licence": "CTranslate2 4.9.1 (MIT), oneDNN 3.1.1 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), GCC's libgomp (GPL-3.0 with the GCC Runtime Library Exception)"
+   "url": "https://github.com/NullSector-2077/IKE-Browser/releases/download/v1.2.6/ike-translate-runtime-4.9.5-cp315.zip",
+   "sha256": "ec984379910aba838b98c5d8ce034e0fccd035914752901c492ebd77769dc79d",
+   "size": 10915011,
+   "licence": "CTranslate2 4.9.5 (MIT), oneDNN 3.15 (Apache-2.0), pybind11 2.13.6 (BSD-3-Clause), spdlog 1.17.0 (MIT), cpu_features 0.11.0 (Apache-2.0), SentencePiece 0.2.3 (Apache-2.0), CTranslate2's headers (MIT, zlib, BSD-2-Clause), GCC's libgomp (GPL-3.0 with the GCC Runtime Library Exception)"
   }
  },
  "models": [
