@@ -341,7 +341,7 @@ heck v0.5.0 — MIT OR Apache-2.0 — https://github.com/withoutboats/heck
 phf_codegen v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 phf_generator v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 phf_macros v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
-proc-macro2 v1.0.107 — MIT OR Apache-2.0 — https://github.com/dtolnay/proc-macro2
+proc-macro2 v1.0.109 — MIT OR Apache-2.0 — https://github.com/dtolnay/proc-macro2
 pyo3-build-config v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
 pyo3-macros v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
 pyo3-macros-backend v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
