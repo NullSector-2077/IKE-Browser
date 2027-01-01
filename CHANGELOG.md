@@ -7,6 +7,7 @@
 - uBlock Origin scriptlets: 832faa22c8 (2026-12-20) -> 6e0acf8de0 (2026-12-23) (1 changed, 0 new, 0 removed)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.283 -> 2.1.284)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (siphasher 1.0.5 -> 1.0.6)
+- Rust crates of the AdBlock engine: 88 crates -> 88 crates (bitflags 2.13.2 -> 2.13.4; proc-macro2 1.0.107 -> 1.0.113; serde_json 1.0.157 -> 1.0.158; smallvec 1.16.7 -> 1.16.8)
 
 ## 1.2.5
 

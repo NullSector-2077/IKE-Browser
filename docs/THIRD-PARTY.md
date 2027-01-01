@@ -269,7 +269,7 @@ addr v0.15.6 — MIT OR Apache-2.0 — https://github.com/addr-rs/addr
 aho-corasick v1.1.5 — Unlicense OR MIT — https://github.com/BurntSushi/aho-corasick
 arrayvec v0.7.9 — MIT OR Apache-2.0 — https://github.com/bluss/arrayvec
 base64 v0.23.1 — MIT OR Apache-2.0 — https://github.com/marshallpierce/rust-base64
-bitflags v2.13.2 — MIT OR Apache-2.0 — https://github.com/bitflags/bitflags
+bitflags v2.13.4 — MIT OR Apache-2.0 — https://github.com/bitflags/bitflags
 cssparser v0.35.0 — MPL-2.0 — https://github.com/servo/rust-cssparser
 derive_more v2.1.1 — MIT — https://github.com/JelteF/derive_more
 dtoa v1.0.11 — MIT OR Apache-2.0 — https://github.com/dtolnay/dtoa
@@ -311,10 +311,10 @@ seahash v4.1.0 — MIT — https://gitlab.redox-os.org/redox-os/seahash
 selectors v0.32.0 — MPL-2.0 — https://github.com/servo/stylo
 serde v1.0.230 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
 serde_core v1.0.230 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
-serde_json v1.0.157 — MIT OR Apache-2.0 — https://github.com/serde-rs/json
+serde_json v1.0.158 — MIT OR Apache-2.0 — https://github.com/serde-rs/json
 servo_arc v0.4.3 — MIT OR Apache-2.0 — https://github.com/servo/stylo
 siphasher v1.0.6 — MIT OR Apache-2.0 — https://github.com/jedisct1/rust-siphash
-smallvec v1.16.7 — MIT OR Apache-2.0 — https://github.com/smallvec/smallvec
+smallvec v1.16.8 — MIT OR Apache-2.0 — https://github.com/smallvec/smallvec
 stable_deref_trait v1.2.1 — MIT OR Apache-2.0 — https://github.com/storyyeller/stable_deref_trait
 thiserror v1.0.69 — MIT OR Apache-2.0 — https://github.com/dtolnay/thiserror
 tinystr v0.8.5 — Unicode-3.0 — https://github.com/unicode-org/icu4x
@@ -341,7 +341,7 @@ heck v0.5.0 — MIT OR Apache-2.0 — https://github.com/withoutboats/heck
 phf_codegen v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 phf_generator v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
 phf_macros v0.11.3 — MIT — https://github.com/rust-phf/rust-phf
-proc-macro2 v1.0.107 — MIT OR Apache-2.0 — https://github.com/dtolnay/proc-macro2
+proc-macro2 v1.0.113 — MIT OR Apache-2.0 — https://github.com/dtolnay/proc-macro2
 pyo3-build-config v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
 pyo3-macros v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
 pyo3-macros-backend v0.30.1 — MIT OR Apache-2.0 — https://github.com/pyo3/pyo3
@@ -352,7 +352,7 @@ rustc_version v0.4.1 — MIT OR Apache-2.0 — https://github.com/djc/rustc-vers
 semver v1.0.28 — MIT OR Apache-2.0 — https://github.com/dtolnay/semver
 serde_derive v1.0.230 — MIT OR Apache-2.0 — https://github.com/serde-rs/serde
 syn v2.0.119 — MIT OR Apache-2.0 — https://github.com/dtolnay/syn
-syn v3.0.10 — MIT OR Apache-2.0 — https://github.com/dtolnay/syn
+syn v3.0.15 — MIT OR Apache-2.0 — https://github.com/dtolnay/syn
 synstructure v0.14.0 — MIT — https://github.com/mystor/synstructure
 target-lexicon v0.13.6 — Apache-2.0 WITH LLVM-exception — https://github.com/bytecodealliance/target-lexicon
 thiserror-impl v1.0.69 — MIT OR Apache-2.0 — https://github.com/dtolnay/thiserror
