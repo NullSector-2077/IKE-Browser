@@ -7,6 +7,7 @@
 - uBlock Origin scriptlets: 832faa22c8 (2026-12-20) -> 6e0acf8de0 (2026-12-23) (1 changed, 0 new, 0 removed)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (psl 2.1.283 -> 2.1.284)
 - Rust crates of the AdBlock engine: 88 crates -> 88 crates (siphasher 1.0.5 -> 1.0.6)
+- Translation Engine runtime (CTranslate2, oneDNN, SentencePiece): CTranslate2 4.9.1, oneDNN 3.1.1, pybind11 2.13.6, spdlog 1.10.0, cpu_features 0.7.0, SentencePiece 0.2.3 -> CTranslate2 4.9.5, oneDNN 3.15, pybind11 2.13.6, spdlog 1.17.0, cpu_features 0.11.0, SentencePiece 0.2.3 (pybind11 3.1.0 waits until CTranslate2 is built with it (it names 2.13.6))
 
 ## 1.2.5
 

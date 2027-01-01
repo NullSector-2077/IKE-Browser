@@ -18,12 +18,12 @@
 # is a change of this file.
 set -euo pipefail
 
-CT2_VERSION=4.9.1
-CT2_COMMIT=88e735ac42a2a97c7c10daec4e7ce9db49edf562
-ONEDNN_VERSION=3.1.1          # the newest of the major version CTranslate2's own wheels are built with
+CT2_VERSION=4.9.5
+CT2_COMMIT=9682411cc1fe1251617838ea02e70fa91112159b
+ONEDNN_VERSION=3.15          # the newest of the major version CTranslate2's own wheels are built with
 PYBIND11_VERSION=2.13.6       # compiled into CTranslate2's Python module: the newest of the major CTranslate2 names
-SPDLOG_VERSION=1.10.0         # CTranslate2's git submodules, compiled into its library: the newest of the major
-CPU_FEATURES_VERSION=0.7.0    # of the commit CTranslate2's tag names
+SPDLOG_VERSION=1.17.0         # CTranslate2's git submodules, compiled into its library: the newest of the major
+CPU_FEATURES_VERSION=0.11.0    # of the commit CTranslate2's tag names
 SPM_VERSION=0.2.3
 PLATFORM=manylinux_2_39_x86_64  # glibc 2.39 (Ubuntu 24.04, the builder); Arch Linux's is newer
 declare -A SPM_SHA256=(
